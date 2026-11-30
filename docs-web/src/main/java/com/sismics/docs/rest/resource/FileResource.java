@@ -343,7 +343,7 @@ public class FileResource extends BaseResource {
             }
         }
         // Validate input data
-        name = ValidationUtil.validateLength(name, "name", 1, 200, true);
+        name = ValidationUtil.validateFileName(name, "name", 1, 200, true);
         if (name == null) {
             name = file.getName();
         }

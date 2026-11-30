@@ -63,6 +63,29 @@ public class ValidationUtil {
         }
         return s;
     }
+
+    /**
+     * Validate a file name as a single path component.
+     * Rejects path separators and parent directory references.
+     *
+     * @param s File name to validate
+     * @param name Name of the parameter
+     * @param lengthMin Minimum length (or null)
+     * @param lengthMax Maximum length (or null)
+     * @param nullable True if the string can be empty or null
+     * @return Validated file name
+     * @throws ClientException Validation error
+     */
+    public static String validateFileName(String s, String name, Integer lengthMin, Integer lengthMax, boolean nullable) throws ClientException {
+        s = validateLength(s, name, lengthMin, lengthMax, nullable);
+        if (nullable && StringUtils.isEmpty(s)) {
+            return s;
+        }
+        if (s.contains("/") || s.contains("\\") || s.contains("..")) {
+            throw new ClientException("ValidationError", MessageFormat.format("{0} is invalid", name));
+        }
+        return s;
+    }
     
     /**
      * Validate a string length. The string mustn't be empty.
