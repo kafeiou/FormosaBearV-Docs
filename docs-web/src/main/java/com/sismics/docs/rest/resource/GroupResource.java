@@ -168,7 +168,9 @@ public class GroupResource extends BaseResource {
         }
 
         // Protect built-in system groups from being renamed
-        if (("administrators".equalsIgnoreCase(group.getName()) || "tag_editor".equalsIgnoreCase(group.getName()))
+        if (("administrators".equalsIgnoreCase(group.getName())
+                || "tag_editor".equalsIgnoreCase(group.getName())
+                || "common".equalsIgnoreCase(group.getName()))
                 && !group.getName().equals(name)) {
             throw new ClientException("ProtectedGroupName", "Built-in system groups cannot be renamed");
         }
@@ -223,8 +225,10 @@ public class GroupResource extends BaseResource {
             throw new NotFoundException();
         }
 
-        // Ensure that built-in system groups (administrators, tag_editor) are not deleted
-        if ("administrators".equalsIgnoreCase(group.getName()) || "tag_editor".equalsIgnoreCase(group.getName())) {
+        // Ensure that built-in system groups (administrators, tag_editor, common) are not deleted
+        if ("administrators".equalsIgnoreCase(group.getName())
+                || "tag_editor".equalsIgnoreCase(group.getName())
+                || "common".equalsIgnoreCase(group.getName())) {
             throw new ClientException("ForbiddenError", "The " + group.getName() + " group cannot be deleted");
         }
         if (group.getRoleId() != null) {

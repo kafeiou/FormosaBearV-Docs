@@ -58,8 +58,8 @@ public class TestGroupResource extends BaseJerseyTest {
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
                 .get(JsonObject.class);
         JsonArray groups = json.getJsonArray("groups");
-        Assert.assertEquals(7, groups.size());
-        JsonObject groupG11 = groups.getJsonObject(2);
+        Assert.assertEquals(8, groups.size());
+        JsonObject groupG11 = groups.getJsonObject(3);
         Assert.assertEquals("g11", groupG11.getString("name"));
         Assert.assertEquals("g1", groupG11.getString("parent"));
         
@@ -68,13 +68,14 @@ public class TestGroupResource extends BaseJerseyTest {
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
                 .get(JsonObject.class);
         groups = json.getJsonArray("groups");
-        Assert.assertEquals(2, groups.size());
+        Assert.assertEquals(3, groups.size());
         List<String> adminGroupList = new ArrayList<>();
         for (int i = 0; i < groups.size(); i++) {
             adminGroupList.add(groups.getString(i));
         }
         Assert.assertTrue(adminGroupList.contains("administrators"));
         Assert.assertTrue(adminGroupList.contains("tag_editor"));
+        Assert.assertTrue(adminGroupList.contains("common"));
         
         // Check group1 groups (all computed groups)
         json = target().path("/user").request()
@@ -85,20 +86,26 @@ public class TestGroupResource extends BaseJerseyTest {
         for (int i = 0; i < groups.size(); i++) {
             groupList.add(groups.getString(i));
         }
-        Assert.assertEquals(4, groups.size());
+        Assert.assertEquals(5, groups.size());
+        Assert.assertTrue(groupList.contains("common"));
         Assert.assertTrue(groupList.contains("g1"));
         Assert.assertTrue(groupList.contains("g12"));
         Assert.assertTrue(groupList.contains("g11"));
         Assert.assertTrue(groupList.contains("g112"));
         
-        // Check group1 groups with admin (only direct groups)
+        // Check group1 groups with admin (only direct groups: common, g112, g12)
         json = target().path("/user/group1").request()
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
                 .get(JsonObject.class);
         groups = json.getJsonArray("groups");
-        Assert.assertEquals(2, groups.size());
-        Assert.assertEquals("g112", groups.getString(0));
-        Assert.assertEquals("g12", groups.getString(1));
+        Assert.assertEquals(3, groups.size());
+        List<String> directGroups = new ArrayList<>();
+        for (int i = 0; i < groups.size(); i++) {
+            directGroups.add(groups.getString(i));
+        }
+        Assert.assertTrue(directGroups.contains("common"));
+        Assert.assertTrue(directGroups.contains("g112"));
+        Assert.assertTrue(directGroups.contains("g12"));
         
         // List all users in group1
         json = target().path("/user/list")
@@ -120,7 +127,7 @@ public class TestGroupResource extends BaseJerseyTest {
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, group1Token)
                 .get(JsonObject.class);
         groups = json.getJsonArray("groups");
-        Assert.assertEquals(4, groups.size());
+        Assert.assertEquals(5, groups.size());
         
         // Update group g12 (including description)
         target().path("/group/g12").request()
@@ -141,14 +148,19 @@ public class TestGroupResource extends BaseJerseyTest {
                 .get(JsonObject.class);
         Assert.assertEquals("最高系統管理員群組", adminGroupJson.getString("description"));
         
-        // Check group1 groups with admin (only direct groups)
+        // Check group1 groups with admin (only direct groups: common, g112, g12new)
         json = target().path("/user/group1").request()
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
                 .get(JsonObject.class);
         groups = json.getJsonArray("groups");
-        Assert.assertEquals(2, groups.size());
-        Assert.assertEquals("g112", groups.getString(0));
-        Assert.assertEquals("g12new", groups.getString(1));
+        Assert.assertEquals(3, groups.size());
+        List<String> updatedDirectGroups = new ArrayList<>();
+        for (int i = 0; i < groups.size(); i++) {
+            updatedDirectGroups.add(groups.getString(i));
+        }
+        Assert.assertTrue(updatedDirectGroups.contains("common"));
+        Assert.assertTrue(updatedDirectGroups.contains("g112"));
+        Assert.assertTrue(updatedDirectGroups.contains("g12new"));
         
         // Get group g12new
         json = target().path("/group/g12new").request()
@@ -184,7 +196,8 @@ public class TestGroupResource extends BaseJerseyTest {
         for (int i = 0; i < groups.size(); i++) {
             groupList.add(groups.getString(i));
         }
-        Assert.assertEquals(3, groups.size());
+        Assert.assertEquals(4, groups.size());
+        Assert.assertTrue(groupList.contains("common"));
         Assert.assertTrue(groupList.contains("g1"));
         Assert.assertTrue(groupList.contains("g11"));
         Assert.assertTrue(groupList.contains("g112"));
@@ -212,7 +225,8 @@ public class TestGroupResource extends BaseJerseyTest {
         for (int i = 0; i < groups.size(); i++) {
             groupList.add(groups.getString(i));
         }
-        Assert.assertEquals(2, groups.size());
+        Assert.assertEquals(3, groups.size());
+        Assert.assertTrue(groupList.contains("common"));
         Assert.assertTrue(groupList.contains("g11"));
         Assert.assertTrue(groupList.contains("g112"));
 
@@ -259,13 +273,18 @@ public class TestGroupResource extends BaseJerseyTest {
         Assert.assertEquals(Response.Status.BAD_REQUEST, Response.Status.fromStatusCode(renameTagEditorResp.getStatus()));
         Assert.assertEquals("ProtectedGroupName", renameTagEditorResp.readEntity(JsonObject.class).getString("type"));
 
-        // 3. Default GROUP_VIEW_ALL=false: regular user only sees own groups and gets 403 on non-member groups
+        // 3. Default GROUP_VIEW_ALL=false: regular user only sees own groups (common + team_alpha) and gets 403 on non-member groups
         JsonObject myGroupsJson = target().path("/group").request()
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, memberAToken)
                 .get(JsonObject.class);
         JsonArray myGroups = myGroupsJson.getJsonArray("groups");
-        Assert.assertEquals(1, myGroups.size());
-        Assert.assertEquals("team_alpha", myGroups.getJsonObject(0).getString("name"));
+        Assert.assertEquals(2, myGroups.size());
+        List<String> myGroupNames = new ArrayList<>();
+        for (int i = 0; i < myGroups.size(); i++) {
+            myGroupNames.add(myGroups.getJsonObject(i).getString("name"));
+        }
+        Assert.assertTrue(myGroupNames.contains("common"));
+        Assert.assertTrue(myGroupNames.contains("team_alpha"));
 
         Response viewBetaDenied = target().path("/group/team_beta").request()
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, memberAToken)

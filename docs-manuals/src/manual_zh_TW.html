@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <title>FormosaBearV 3.0 使用手冊</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 18mm 16mm 18mm 16mm;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: "Microsoft JhengHei", "Noto Sans TC", "PingFang TC", "Segoe UI", Arial, sans-serif;
+      font-size: 10.5pt;
+      line-height: 1.65;
+      color: #1f2328;
+      margin: 0;
+      padding: 0;
+      background: #ffffff;
+    }
+    .doc-header {
+      border-bottom: 2px solid #222222;
+      padding-bottom: 10px;
+      margin-bottom: 18px;
+    }
+    .doc-title {
+      font-size: 20pt;
+      font-weight: 700;
+      margin: 0 0 4px 0;
+      letter-spacing: 0.5px;
+      color: #111111;
+    }
+    .doc-subtitle {
+      font-size: 9.5pt;
+      color: #555555;
+      margin: 0;
+    }
+    h2 {
+      font-size: 13pt;
+      font-weight: 700;
+      color: #111111;
+      border-bottom: 1px solid #d0d7de;
+      padding-bottom: 4px;
+      margin: 20px 0 10px 0;
+      page-break-after: avoid;
+      break-after: avoid;
+    }
+    h3 {
+      font-size: 11pt;
+      font-weight: 700;
+      color: #222222;
+      margin: 13px 0 6px 0;
+      page-break-after: avoid;
+      break-after: avoid;
+    }
+    p {
+      margin: 0 0 8px 0;
+    }
+    ul, ol {
+      margin: 4px 0 10px 0;
+      padding-left: 20px;
+    }
+    li {
+      margin-bottom: 4px;
+    }
+    code {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 9.2pt;
+      background: #f3f4f6;
+      border: 1px solid #e5e7eb;
+      border-radius: 3px;
+      padding: 1px 4px;
+      color: #111827;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0 14px 0;
+      font-size: 9.5pt;
+    }
+    thead {
+      display: table-header-group;
+    }
+    tr {
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    th, td {
+      border: 1px solid #cfd8dc;
+      padding: 6px 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: #f5f7f9;
+      font-weight: 700;
+      color: #111111;
+      white-space: nowrap;
+    }
+    .col-name {
+      width: 22%;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .note-box {
+      border-left: 3px solid #444444;
+      background: #f8f9fa;
+      padding: 8px 12px;
+      margin: 8px 0 12px 0;
+      font-size: 9.8pt;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .section-block {
+      margin-bottom: 6px;
+    }
+    .footer-meta {
+      margin-top: 22px;
+      padding-top: 8px;
+      border-top: 1px solid #d0d7de;
+      font-size: 8.8pt;
+      color: #666666;
+      text-align: right;
+    }
+  </style>
+</head>
+<body>
+  <div class="doc-header">
+    <h1 class="doc-title">FormosaBearV 3.0 使用手冊</h1>
+    <p class="doc-subtitle">文件管理、標籤權限、日常操作、備份還原、外掛開發與系統設定指南（繁體中文）</p>
+  </div>
+
+  <div class="section-block">
+    <h2>1. 文件與檔案的概念</h2>
+    <p>系統將資料分為「文件（Document）」與「檔案（File）」兩個層級：</p>
+    <ul>
+      <li><strong>文件（Document）</strong>：管理一組資料的容器，包含標題、說明、建立日期、自訂中繼資料、標籤歸類、簽核流程與存取權限（ACL）。</li>
+      <li><strong>檔案（File）</strong>：附掛在文件底下的實體檔案（例如 PDF、Office 文件、圖片、純文字檔等）。一份文件可包含多個檔案，並支援拖曳排序、線上預覽、歷史版本管理與版本標籤。</li>
+    </ul>
+  </div>
+
+  <div class="section-block">
+    <h2>2. 主要工作區</h2>
+    <ul>
+      <li><strong>標籤文件管理</strong>：預設主畫面。左側以階層樹統一瀏覽標籤與其底下的文件，右側直接檢視檔案、快速貼標或管理標籤設定。</li>
+      <li><strong>文件搜尋</strong>：透過關鍵字、全文檢索（含 OCR 文字內容）與多條件篩選快速查找文件。</li>
+    </ul>
+  </div>
+
+  <div class="section-block">
+    <h2>3. 標籤管理、權限、<code>tag_editor</code> 與隱藏功能</h2>
+
+    <h3>3.1 標籤權限與 <code>tag_editor</code> 群組</h3>
+    <ul>
+      <li><strong><code>tag_editor</code> 群組</strong>：專責標籤架構維護的角色。只要管理員在「設定 &gt; 群組管理」中將使用者加入 <code>tag_editor</code> 群組，該使用者即擁有編輯標籤的權限（可在「標籤文件管理」中新增標籤、調整標籤與文件排序、維護標籤階層結構），而不必賦予完整的系統管理員權限（<code>administrators</code>）。一般使用者則依標籤與文件權限進行閱讀、新增文件與貼標。</li>
+      <li><strong>標籤權限（ACL）</strong>：控制個別使用者或群組對「特定標籤」的讀寫範圍。</li>
+    </ul>
+
+    <h3>3.2 新增與修改標籤</h3>
+    <ol>
+      <li>進入「標籤文件管理」，點擊左側上方的「新增標籤」，輸入名稱、顏色與說明，並可指定上層標籤以建立多層目錄結構。</li>
+      <li>點選左側樹狀清單中的標籤，即可於右側修改名稱、顏色、說明、上層標籤與排序值，或直接以左樹旁的上下箭頭調整同層順序。</li>
+      <li>若標籤底下仍有子標籤，系統會阻擋刪除，必須先移除或搬移子標籤。</li>
+    </ol>
+
+    <h3>3.3 標籤權限（ACL）與繼承</h3>
+    <ul>
+      <li>標籤存取權限分為 <strong>讀取（READ）</strong> 與 <strong>寫入（WRITE）</strong>：
+        <ul>
+          <li>具「讀取」權限者：可在樹狀清單看到該標籤，並瀏覽其底下具讀權的文件。</li>
+          <li>具「寫入」權限者：可將文件貼上或移除此標籤，並於管理頁修改標籤設定。</li>
+        </ul>
+      </li>
+      <li>子標籤預設勾選「繼承上層權限」，自動承襲父標籤的權限名單；取消勾選即可改為獨立權限設定。</li>
+    </ul>
+
+    <h3>3.4 標籤隱藏功能</h3>
+    <ul>
+      <li>於新增或編輯標籤時勾選「隱藏」，該標籤與其所有子標籤將對一般使用者與訪客不可見，也不會出現在文件貼標選單中。</li>
+      <li>僅管理員與 <code>tag_editor</code> 在「標籤文件管理」中可見（名稱旁會顯示隱藏標記）。</li>
+      <li>適用情境：暫存歸檔、尚未公開的分類，或系統保留分類（例如內建的 <code>plugins</code> 標籤）。</li>
+    </ul>
+  </div>
+
+  <div class="section-block">
+    <h2>4. 專注模式與下載指定標籤的檔案</h2>
+
+    <h3>4.1 專注模式（Focus Mode）</h3>
+    <p>當標籤層級較多，需要長時間在特定部門或專案目錄下作業時，可使用專注模式：</p>
+    <ol>
+      <li>於左側樹狀清單點選目標標籤。</li>
+      <li>點擊工具列的「專注」，左側樹狀清單將只顯示該標籤與其子標籤、文件（並自動隱藏「未貼標籤的文件」）。</li>
+      <li>網址會自動帶入專注參數，可直接加入瀏覽器書籤或分享給具權限的同事；點擊旁邊的新分頁按鈕，可在新分頁直接以該標籤的專注模式開啟。</li>
+      <li>專注期間瀏覽、編輯或預覽檔案皆會維持在專注視角；隨時點擊工具列的「顯示全部」即可恢復完整標籤樹。</li>
+    </ol>
+
+    <h3>4.2 下載指定標籤的檔案（打包下載 ZIP）</h3>
+    <ol>
+      <li>在「標籤文件管理」點選目標標籤。</li>
+      <li>點擊右側標題列的「打包下載 ZIP」，可選擇兩種模式：
+        <ul>
+          <li><strong>僅下載最新版</strong>：僅匯出每個檔案的最新版本。</li>
+          <li><strong>含歷史版本</strong>：一併匯出每個檔案的歷史版本。僅有一版時維持原檔名；具多版本時於同目錄內依版本順序命名為 <code>檔名_#1_版本標籤.副檔名</code>（未設版本標籤則為 <code>檔名_#2.副檔名</code>）。</li>
+        </ul>
+      </li>
+      <li>匯出的 ZIP 依 <code>標籤 / 子標籤 / 文件標題 / 檔名</code> 階層建立資料夾，並嚴格遵守系統全域下載設定與個別文件的下載權限。</li>
+      <li>ZIP 根目錄固定附帶 <code>_manifest.txt</code>，記錄匯出摘要與每筆檔案狀態（<code>[O]</code> 已納入、<code>[X]</code> 因無下載權限或實體檔缺失而略過）。</li>
+    </ol>
+  </div>
+
+  <div class="section-block">
+    <h2>5. 備份與還原</h2>
+    <p>管理員可至 <strong>設定 &gt; 備份與還原</strong> 執行整站資料保護：</p>
+    <ul>
+      <li><strong>系統資訊檢視</strong>：顯示資料庫路徑與大小、檔案儲存目錄大小、目前儲存加密鎖定狀態，以及上次備份時間。</li>
+      <li><strong>建立備份</strong>：將資料庫與檔案儲存目錄打包為單一壓縮檔供下載保存。建議定期將備份檔保存於異地或獨立磁碟。</li>
+      <li><strong>還原備份</strong>：上傳先前建立的備份壓縮檔進行還原。還原會覆蓋現有資料庫與儲存目錄，完成後系統會重新整理索引；執行前請確認目前無人正在寫入重要資料。</li>
+    </ul>
+  </div>
+
+  <div class="section-block">
+    <h2>6. 內建外掛與 AI 開發指南</h2>
+
+    <h3>6.1 內建外掛安裝</h3>
+    <ul>
+      <li>系統首次啟動並完成儲存加密設定後，會自動建立管理員專用的 <code>plugins</code> 隱藏標籤與對應文件，內含系統附帶的示範外掛 <code>.zip</code> 檔案。</li>
+      <li>下載外掛 <code>.zip</code> 後，前往 <strong>設定 &gt; 外掛程式</strong> 上傳並啟用即可使用。</li>
+    </ul>
+
+    <h3>6.2 使用 AI 開發自訂外掛</h3>
+    <div class="note-box">
+      本專案原始碼目錄 <code>docs-plugins/</code> 內附有專為 AI 編寫的開發規範檔 <code>docs-plugins/AGENTS.md</code>（另附人工閱讀用的 <code>PLUGIN_GUIDE.md</code> 與 <code>PLUGIN_GUIDE.zh-TW.md</code>）。
+    </div>
+    <ul>
+      <li><code>docs-plugins/AGENTS.md</code> 完整定義了外掛目錄結構、<code>manifest.json</code> 規格、前後端 API 呼叫方式、權限檢查、打包指令與防呆規範。</li>
+      <li>需要開發新外掛時，只需將 <code>docs-plugins/AGENTS.md</code> 提供給 AI 助理閱讀並描述需求，AI 即可依照專案規範直接撰寫程式碼並打包成可上傳安裝的外掛 <code>.zip</code>。</li>
+    </ul>
+  </div>
+
+  <div class="section-block">
+    <h2>7. 設定（Settings）功能總覽</h2>
+    <p>設定頁依帳號角色分為「個人設定」與「系統設定（僅管理員可見）」。</p>
+
+    <h3>7.1 個人設定</h3>
+    <table>
+      <thead>
+        <tr>
+          <th class="col-name">功能項目</th>
+          <th>說明</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="col-name">個人帳號</td>
+          <td>修改密碼、介面語系、日期顯示格式，以及文件書本圖示於淺色／深色模式下的自訂顏色。</td>
+        </tr>
+        <tr>
+          <td class="col-name">兩步驟驗證（2FA）</td>
+          <td>啟用或停用 TOTP 動態驗證碼，提升帳號登入安全性。</td>
+        </tr>
+        <tr>
+          <td class="col-name">已開啟的工作階段</td>
+          <td>檢視目前帳號於各裝置的登入狀態，可強制登出其他異常或閒置工作階段。</td>
+        </tr>
+        <tr>
+          <td class="col-name">已分享連結</td>
+          <td>集中檢視、複製、開啟、切換允許下載／僅限預覽或撤銷自己具寫入權限文件上的分享連結；管理員可切換檢視全站所有使用者的分享連結。</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>7.2 系統設定（管理員）</h3>
+    <table>
+      <thead>
+        <tr>
+          <th class="col-name">功能項目</th>
+          <th>說明</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="col-name">工作流程</td>
+          <td>建立與編輯文件簽核路線與各關卡審核對象（使用者或群組）。</td>
+        </tr>
+        <tr>
+          <td class="col-name">使用者管理</td>
+          <td>新增、編輯、停用使用者帳號、設定個人儲存配額，以及辦理離職帳號的文件與權限移轉。</td>
+        </tr>
+        <tr>
+          <td class="col-name">群組管理</td>
+          <td>建立與維護群組階層及成員名單（如 <code>administrators</code>、<code>tag_editor</code> 及各部門群組）。</td>
+        </tr>
+        <tr>
+          <td class="col-name">詞彙表</td>
+          <td>自訂文件欄位（類型、格式、來源等）的可選清單。</td>
+        </tr>
+        <tr>
+          <td class="col-name">系統組態</td>
+          <td>
+            集中管理全站核心開關與參數：<br/>
+            1. 訪客存取（啟用／停用 <code>guest</code> 登入）<br/>
+            2. 檔案儲存加密（首次啟動一次性鎖定加密或不加密，鎖定後不可更改）<br/>
+            3. 重複檔案名稱上傳（允許／不允許同一帳號上傳同名檔案）<br/>
+            4. 全域檔案下載開關（控制一般使用者是否可下載檔案）<br/>
+            5. 靜默替換檔案開關、查看非所屬群組成員權限<br/>
+            6. 搜尋引擎公開性（控制 <code>/robots.txt</code> 與 <code>X-Robots-Tag</code>）<br/>
+            7. OCR 與 AI Vision 文字辨識設定、SMTP 郵件與網站基本設定
+          </td>
+        </tr>
+        <tr>
+          <td class="col-name">自訂中繼資料</td>
+          <td>定義額外的文件自訂欄位（文字、數字、日期、布林值）供建立文件時填寫。</td>
+        </tr>
+        <tr>
+          <td class="col-name">收件匣匯入</td>
+          <td>設定 IMAP 信箱自動收信，將郵件與附件轉為系統文件。</td>
+        </tr>
+        <tr>
+          <td class="col-name">LDAP 認證</td>
+          <td>串接企業 LDAP／Active Directory 進行帳號驗證。</td>
+        </tr>
+        <tr>
+          <td class="col-name">監控</td>
+          <td>檢視系統運作狀態、執行全文索引重建與 OCR 補跑，並提供「資料一致性檢查與選擇性清理」工具（掃描孤兒歷史版本、缺實體檔紀錄與磁碟殘留檔）。</td>
+        </tr>
+        <tr>
+          <td class="col-name">備份與還原</td>
+          <td>建立與下載全站備份檔，或上傳備份檔進行系統還原。</td>
+        </tr>
+        <tr>
+          <td class="col-name">外掛程式</td>
+          <td>上傳、啟用、停用與移除外掛 <code>.zip</code>，檢視外掛狀態與版本。</td>
+        </tr>
+        <tr>
+          <td class="col-name">SBOM</td>
+          <td>檢視系統前後端所使用的第三方開源套件清單與版本資訊，供資安盤點使用。</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="footer-meta">FormosaBearV 3.0 User Manual (zh_TW)</div>
+</body>
+</html>

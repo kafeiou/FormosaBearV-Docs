@@ -5,7 +5,7 @@
   <parent>
     <groupId>com.sismics.docs</groupId>
     <artifactId>docs-parent</artifactId>
-    <version>3.02-SNAPSHOT</version>
+    <version>3.0.2</version>
     <relativePath>../pom.xml</relativePath>
   </parent>
 
@@ -263,6 +263,25 @@
                   <directory>${project.basedir}/../docs-plugins/dist</directory>
                   <includes>
                     <include>plugin-*.zip</include>
+                  </includes>
+                  <filtering>false</filtering>
+                </resource>
+              </resources>
+            </configuration>
+          </execution>
+          <execution>
+            <id>copy-bundled-manuals</id>
+            <phase>process-resources</phase>
+            <goals>
+              <goal>copy-resources</goal>
+            </goals>
+            <configuration>
+              <outputDirectory>${project.build.outputDirectory}/manuals</outputDirectory>
+              <resources>
+                <resource>
+                  <directory>${project.basedir}/../docs-manuals/dist</directory>
+                  <includes>
+                    <include>*.pdf</include>
                   </includes>
                   <filtering>false</filtering>
                 </resource>

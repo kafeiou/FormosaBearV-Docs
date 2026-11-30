@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Hướng dẫn sử dụng FormosaBearV 3.0</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 18mm 16mm 18mm 16mm;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 10.5pt;
+      line-height: 1.65;
+      color: #1f2328;
+      margin: 0;
+      padding: 0;
+      background: #ffffff;
+    }
+    .doc-header {
+      border-bottom: 2px solid #222222;
+      padding-bottom: 10px;
+      margin-bottom: 18px;
+    }
+    .doc-title {
+      font-size: 20pt;
+      font-weight: 700;
+      margin: 0 0 4px 0;
+      letter-spacing: 0.5px;
+      color: #111111;
+    }
+    .doc-subtitle {
+      font-size: 9.5pt;
+      color: #555555;
+      margin: 0;
+    }
+    h2 {
+      font-size: 13pt;
+      font-weight: 700;
+      color: #111111;
+      border-bottom: 1px solid #d0d7de;
+      padding-bottom: 4px;
+      margin: 20px 0 10px 0;
+      page-break-after: avoid;
+      break-after: avoid;
+    }
+    h3 {
+      font-size: 11pt;
+      font-weight: 700;
+      color: #222222;
+      margin: 13px 0 6px 0;
+      page-break-after: avoid;
+      break-after: avoid;
+    }
+    p {
+      margin: 0 0 8px 0;
+    }
+    ul, ol {
+      margin: 4px 0 10px 0;
+      padding-left: 20px;
+    }
+    li {
+      margin-bottom: 4px;
+    }
+    code {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 9.2pt;
+      background: #f3f4f6;
+      border: 1px solid #e5e7eb;
+      border-radius: 3px;
+      padding: 1px 4px;
+      color: #111827;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0 14px 0;
+      font-size: 9.5pt;
+    }
+    thead {
+      display: table-header-group;
+    }
+    tr {
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    th, td {
+      border: 1px solid #cfd8dc;
+      padding: 6px 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: #f5f7f9;
+      font-weight: 700;
+      color: #111111;
+      white-space: nowrap;
+    }
+    .col-name {
+      width: 22%;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .note-box {
+      border-left: 3px solid #444444;
+      background: #f8f9fa;
+      padding: 8px 12px;
+      margin: 8px 0 12px 0;
+      font-size: 9.8pt;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .section-block {
+      margin-bottom: 6px;
+    }
+    .footer-meta {
+      margin-top: 22px;
+      padding-top: 8px;
+      border-top: 1px solid #d0d7de;
+      font-size: 8.8pt;
+      color: #666666;
+      text-align: right;
+    }
+  </style>
+</head>
+<body>
+  <div class="doc-header">
+    <h1 class="doc-title">Hướng dẫn sử dụng FormosaBearV 3.0</h1>
+    <p class="doc-subtitle">Hướng dẫn Quản lý Tài liệu, Phân quyền Thẻ, Thao tác Hàng ngày, Sao lưu &amp; Khôi phục, Phát triển Plugin và Cài đặt Hệ thống (Tiếng Việt)</p>
+  </div>
+
+  <div class="section-block">
+    <h2>1. Khái niệm Tài liệu và Tệp tin</h2>
+    <p>Hệ thống chia dữ liệu thành hai cấp: Tài liệu (Document) và Tệp tin (File).</p>
+    <ul>
+      <li><strong>Tài liệu (Document)</strong>: Vùng chứa quản lý một nhóm dữ liệu, bao gồm tiêu đề, mô tả, ngày tạo, siêu dữ liệu tùy chỉnh, phân loại thẻ, quy trình phê duyệt và quyền truy cập (ACL).</li>
+      <li><strong>Tệp tin (File)</strong>: Tệp vật lý đính kèm trong tài liệu (như PDF, tài liệu Office, hình ảnh, tệp văn bản thuần, v.v.). Một tài liệu có thể chứa nhiều tệp tin và hỗ trợ kéo thả sắp xếp, xem trước trực tuyến, quản lý lịch sử phiên bản và nhãn phiên bản.</li>
+    </ul>
+  </div>
+
+  <div class="section-block">
+    <h2>2. Không gian làm việc chính</h2>
+    <ul>
+      <li><strong>Quản lý Thẻ &amp; Tài liệu</strong>: Màn hình chính mặc định. Bên trái hiển thị cây phân cấp thống nhất gồm thẻ và các tài liệu bên dưới; bên phải cho phép xem trực tiếp tệp tin, gắn thẻ nhanh hoặc quản lý cấu hình thẻ.</li>
+      <li><strong>Tìm kiếm Tài liệu</strong>: Tra cứu tài liệu nhanh theo từ khóa, tìm kiếm toàn văn (bao gồm nội dung văn bản OCR) và bộ lọc đa điều kiện.</li>
+    </ul>
+  </div>
+
+  <div class="section-block">
+    <h2>3. Quản lý Thẻ, Phân quyền, <code>tag_editor</code> và Tính năng Ẩn</h2>
+
+    <h3>3.1 Phân quyền Thẻ và Nhóm <code>tag_editor</code></h3>
+    <ul>
+      <li><strong>Nhóm <code>tag_editor</code></strong>: Vai trò chuyên trách duy trì cấu trúc thẻ. Khi quản trị viên thêm người dùng vào nhóm <code>tag_editor</code> trong &quot;Cài đặt &gt; Quản lý nhóm&quot;, người dùng đó sẽ có quyền chỉnh sửa thẻ (tạo thẻ mới, sắp xếp thứ tự thẻ và tài liệu, duy trì cây phân cấp thẻ trong mục Quản lý Thẻ &amp; Tài liệu) mà không cần cấp toàn quyền quản trị hệ thống (<code>administrators</code>). Người dùng thông thường đọc, tạo tài liệu và gắn thẻ theo quyền của thẻ và tài liệu.</li>
+      <li><strong>Phân quyền Thẻ (ACL)</strong>: Kiểm soát phạm vi đọc và ghi của từng người dùng hoặc nhóm đối với một thẻ cụ thể.</li>
+    </ul>
+
+    <h3>3.2 Tạo và Chỉnh sửa Thẻ</h3>
+    <ol>
+      <li>Vào mục &quot;Quản lý Thẻ &amp; Tài liệu&quot;, nhấn &quot;Thêm thẻ&quot; ở phía trên bên trái, nhập tên, màu sắc và mô tả; có thể chỉ định thẻ cha để tạo cấu trúc thư mục nhiều tầng.</li>
+      <li>Chọn một thẻ trong cây danh sách bên trái để chỉnh sửa tên, màu sắc, mô tả, thẻ cha và giá trị sắp xếp ở bên phải, hoặc dùng nút mũi tên lên/xuống cạnh cây bên trái để đổi thứ tự cùng cấp.</li>
+      <li>Nếu thẻ vẫn còn thẻ con bên dưới, hệ thống sẽ chặn thao tác xóa; phải xóa hoặc di chuyển các thẻ con trước.</li>
+    </ol>
+
+    <h3>3.3 Phân quyền Thẻ (ACL) và Kế thừa</h3>
+    <ul>
+      <li>Quyền truy cập thẻ được chia thành <strong>Đọc (<code>READ</code>)</strong> và <strong>Ghi (<code>WRITE</code>)</strong>:
+        <ul>
+          <li>Người dùng có quyền <code>READ</code>: thấy được thẻ trong cây danh sách và duyệt các tài liệu bên dưới mà họ có quyền đọc.</li>
+          <li>Người dùng có quyền <code>WRITE</code>: có thể gắn hoặc gỡ thẻ này khỏi tài liệu và chỉnh sửa cài đặt thẻ tại trang quản lý.</li>
+        </ul>
+      </li>
+      <li>Thẻ con mặc định bật &quot;Kế thừa quyền từ thẻ cha&quot;, tự động thừa hưởng danh sách quyền của thẻ cha; bỏ chọn để cấu hình quyền độc lập.</li>
+    </ul>
+
+    <h3>3.4 Tính năng Ẩn Thẻ</h3>
+    <ul>
+      <li>Khi tạo hoặc sửa thẻ, tích chọn &quot;Ẩn&quot; thì thẻ đó cùng toàn bộ thẻ con sẽ không hiển thị với người dùng thông thường và khách, đồng thời không xuất hiện trong danh sách gắn thẻ của tài liệu.</li>
+      <li>Chỉ quản trị viên và thành viên <code>tag_editor</code> mới nhìn thấy trong &quot;Quản lý Thẻ &amp; Tài liệu&quot; (có dấu hiệu ẩn bên cạnh tên).</li>
+      <li>Trường hợp sử dụng: lưu trữ tạm thời, danh mục chưa công khai, hoặc danh mục dành riêng cho hệ thống (ví dụ thẻ tích hợp sẵn <code>plugins</code>).</li>
+    </ul>
+  </div>
+
+  <div class="section-block">
+    <h2>4. Chế độ Tập trung và Tải xuống Tệp theo Thẻ</h2>
+
+    <h3>4.1 Chế độ Tập trung (Focus Mode)</h3>
+    <p>Khi cây thẻ có nhiều tầng và bạn cần làm việc liên tục trong thư mục của một phòng ban hoặc dự án cụ thể, hãy dùng Chế độ Tập trung:</p>
+    <ol>
+      <li>Chọn thẻ mục tiêu trong cây danh sách bên trái.</li>
+      <li>Nhấn &quot;Tập trung&quot; trên thanh công cụ; cây bên trái sẽ chỉ hiển thị thẻ đó cùng các thẻ con và tài liệu của nó (tự động ẩn &quot;Tài liệu chưa gắn thẻ&quot;).</li>
+      <li>URL tự động đính kèm tham số tập trung để lưu dấu trang hoặc chia sẻ cho đồng nghiệp có quyền; nhấn nút Tab mới bên cạnh để mở thẳng thẻ đó ở Chế độ Tập trung trong tab mới.</li>
+      <li>Trong lúc tập trung, việc duyệt, chỉnh sửa hoặc xem trước tệp vẫn giữ nguyên góc nhìn tập trung; nhấn &quot;Hiển thị tất cả&quot; trên thanh công cụ bất cứ lúc nào để khôi phục toàn bộ cây thẻ.</li>
+    </ol>
+
+    <h3>4.2 Tải xuống Tệp theo Thẻ Chỉ định (Tải gói ZIP)</h3>
+    <ol>
+      <li>Chọn thẻ mục tiêu trong &quot;Quản lý Thẻ &amp; Tài liệu&quot;.</li>
+      <li>Nhấn &quot;Tải gói ZIP&quot; trên thanh tiêu đề bên phải và chọn một trong hai chế độ:
+        <ul>
+          <li><strong>Chỉ tải bản mới nhất</strong>: Chỉ xuất phiên bản mới nhất của từng tệp.</li>
+          <li><strong>Bao gồm lịch sử phiên bản</strong>: Xuất kèm toàn bộ phiên bản lịch sử của từng tệp. Tệp chỉ có một phiên bản giữ nguyên tên gốc; tệp có nhiều phiên bản được đặt trong cùng thư mục và đánh tên theo thứ tự phiên bản dạng <code>ten-tep_#1_nhan-phien-ban.phan-mo-rong</code> (hoặc <code>ten-tep_#2.phan-mo-rong</code> nếu chưa đặt nhãn phiên bản).</li>
+        </ul>
+      </li>
+      <li>Tệp ZIP xuất ra tạo thư mục theo phân cấp <code>Thẻ / Thẻ con / Tiêu đề tài liệu / Tên tệp</code>, tuân thủ nghiêm ngặt cấu hình tải xuống toàn hệ thống và quyền tải xuống của từng tài liệu.</li>
+      <li>Thư mục gốc của tệp ZIP luôn đính kèm <code>_manifest.txt</code>, ghi lại tóm tắt xuất dữ liệu và trạng thái từng tệp (<code>[O]</code> đã đưa vào gói, <code>[X]</code> bị bỏ qua do không có quyền tải hoặc thiếu tệp vật lý).</li>
+    </ol>
+  </div>
+
+  <div class="section-block">
+    <h2>5. Sao lưu và Khôi phục</h2>
+    <p>Quản trị viên có thể vào <strong>Cài đặt &gt; Sao lưu &amp; Khôi phục</strong> để bảo vệ dữ liệu toàn hệ thống:</p>
+    <ul>
+      <li><strong>Xem thông tin hệ thống</strong>: Hiển thị đường dẫn và dung lượng cơ sở dữ liệu, dung lượng thư mục lưu trữ tệp, trạng thái khóa mã hóa lưu trữ hiện tại và thời gian sao lưu gần nhất.</li>
+      <li><strong>Tạo bản sao lưu</strong>: Đóng gói cơ sở dữ liệu và thư mục lưu trữ tệp thành một tệp nén duy nhất để tải về lưu trữ. Khuyến nghị định kỳ lưu bản sao lưu tại địa điểm khác hoặc ổ đĩa độc lập.</li>
+      <li><strong>Khôi phục bản sao lưu</strong>: Tải lên tệp nén sao lưu đã tạo trước đó để khôi phục. Quá trình khôi phục sẽ ghi đè cơ sở dữ liệu và thư mục lưu trữ hiện tại, sau đó xây dựng lại chỉ mục; hãy đảm bảo không có ai đang ghi dữ liệu quan trọng trước khi thực hiện.</li>
+    </ul>
+  </div>
+
+  <div class="section-block">
+    <h2>6. Plugin Tích hợp và Hướng dẫn Phát triển với AI</h2>
+
+    <h3>6.1 Cài đặt Plugin Tích hợp</h3>
+    <ul>
+      <li>Sau khi hệ thống khởi động lần đầu và hoàn tất thiết lập mã hóa lưu trữ, hệ thống tự động tạo thẻ ẩn <code>plugins</code> dành riêng cho quản trị viên cùng các tài liệu tương ứng chứa tệp <code>.zip</code> plugin mẫu đi kèm.</li>
+      <li>Sau khi tải tệp <code>.zip</code> của plugin, vào <strong>Cài đặt &gt; Plugin</strong> để tải lên và kích hoạt sử dụng.</li>
+    </ul>
+
+    <h3>6.2 Phát triển Plugin Tùy chỉnh bằng AI</h3>
+    <div class="note-box">
+      Thư mục mã nguồn <code>docs-plugins/</code> có sẵn tài liệu đặc tả phát triển viết riêng cho AI là <code>docs-plugins/AGENTS.md</code> (kèm theo <code>PLUGIN_GUIDE.md</code> và <code>PLUGIN_GUIDE.zh-TW.md</code> cho người đọc).
+    </div>
+    <ul>
+      <li><code>docs-plugins/AGENTS.md</code> định nghĩa đầy đủ cấu trúc thư mục plugin, quy cách <code>manifest.json</code>, cách gọi API frontend/backend, kiểm tra quyền hạn, lệnh đóng gói và quy tắc phòng ngừa lỗi.</li>
+      <li>Khi cần phát triển plugin mới, chỉ cần cung cấp <code>docs-plugins/AGENTS.md</code> cho trợ lý AI đọc và mô tả yêu cầu; AI có thể viết mã nguồn theo đúng quy chuẩn dự án và đóng gói thành tệp <code>.zip</code> plugin sẵn sàng cài đặt.</li>
+    </ul>
+  </div>
+
+  <div class="section-block">
+    <h2>7. Tổng quan Chức năng Cài đặt (Settings)</h2>
+    <p>Trang Cài đặt được chia theo vai trò tài khoản thành &quot;Cài đặt cá nhân&quot; và &quot;Cài đặt hệ thống (chỉ quản trị viên thấy)&quot;.</p>
+
+    <h3>7.1 Cài đặt cá nhân</h3>
+    <table>
+      <thead>
+        <tr>
+          <th class="col-name">Hạng mục</th>
+          <th>Mô tả</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="col-name">Tài khoản cá nhân</td>
+          <td>Đổi mật khẩu, ngôn ngữ giao diện, định dạng hiển thị ngày và màu tùy chỉnh cho biểu tượng sách tài liệu ở chế độ sáng/tối.</td>
+        </tr>
+        <tr>
+          <td class="col-name">Xác thực hai bước (2FA)</td>
+          <td>Bật hoặc tắt mã xác thực động TOTP để tăng cường bảo mật đăng nhập tài khoản.</td>
+        </tr>
+        <tr>
+          <td class="col-name">Phiên đang hoạt động</td>
+          <td>Xem trạng thái đăng nhập của tài khoản hiện tại trên các thiết bị và đăng xuất bắt buộc các phiên bất thường hoặc nhàn rỗi.</td>
+        </tr>
+        <tr>
+          <td class="col-name">Liên kết đã chia sẻ</td>
+          <td>Xem tập trung, sao chép, mở, chuyển đổi cho phép tải xuống / chỉ xem trước hoặc thu hồi liên kết chia sẻ trên các tài liệu bạn có quyền ghi; quản trị viên có thể chuyển sang xem liên kết chia sẻ của toàn bộ người dùng.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>7.2 Cài đặt hệ thống (Quản trị viên)</h3>
+    <table>
+      <thead>
+        <tr>
+          <th class="col-name">Hạng mục</th>
+          <th>Mô tả</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="col-name">Quy trình làm việc</td>
+          <td>Tạo và chỉnh sửa luồng phê duyệt tài liệu cùng đối tượng xét duyệt (người dùng hoặc nhóm) ở từng bước.</td>
+        </tr>
+        <tr>
+          <td class="col-name">Quản lý người dùng</td>
+          <td>Thêm, sửa, vô hiệu hóa tài khoản người dùng, thiết lập hạn mức lưu trữ cá nhân và bàn giao tài liệu cùng quyền hạn của tài khoản nghỉ việc.</td>
+        </tr>
+        <tr>
+          <td class="col-name">Quản lý nhóm</td>
+          <td>Tạo và duy trì phân cấp nhóm cùng danh sách thành viên (như <code>administrators</code>, <code>tag_editor</code> và các nhóm phòng ban).</td>
+        </tr>
+        <tr>
+          <td class="col-name">Từ vựng</td>
+          <td>Tùy chỉnh danh sách lựa chọn cho các trường tài liệu (loại, định dạng, nguồn gốc, v.v.).</td>
+        </tr>
+        <tr>
+          <td class="col-name">Cấu hình hệ thống</td>
+          <td>
+            Quản lý tập trung các công tắc và tham số cốt lõi toàn hệ thống:<br/>
+            1. Truy cập khách (bật/tắt đăng nhập <code>guest</code>)<br/>
+            2. Mã hóa lưu trữ tệp (khóa một lần khi khởi động lần đầu ở chế độ mã hóa hoặc không mã hóa; không thể thay đổi sau khi khóa)<br/>
+            3. Tải lên tệp trùng tên (cho phép / không cho phép cùng một tài khoản tải lên tệp trùng tên)<br/>
+            4. Công tắc tải tệp toàn cục (kiểm soát người dùng thông thường có được phép tải tệp hay không)<br/>
+            5. Công tắc thay thế tệp âm thầm và quyền xem thành viên của nhóm không trực thuộc<br/>
+            6. Hiển thị với công cụ tìm kiếm (kiểm soát <code>/robots.txt</code> và <code>X-Robots-Tag</code>)<br/>
+            7. Cấu hình nhận dạng văn bản OCR và AI Vision, thư SMTP và thiết lập cơ bản của trang web
+          </td>
+        </tr>
+        <tr>
+          <td class="col-name">Siêu dữ liệu tùy chỉnh</td>
+          <td>Định nghĩa các trường tài liệu tùy chỉnh bổ sung (văn bản, số, ngày tháng, boolean) để nhập khi tạo tài liệu.</td>
+        </tr>
+        <tr>
+          <td class="col-name">Nhập từ hộp thư đến</td>
+          <td>Cấu hình hộp thư IMAP tự động nhận thư, chuyển đổi email và tệp đính kèm thành tài liệu hệ thống.</td>
+        </tr>
+        <tr>
+          <td class="col-name">Xác thực LDAP</td>
+          <td>Kết nối LDAP / Active Directory doanh nghiệp để xác thực tài khoản.</td>
+        </tr>
+        <tr>
+          <td class="col-name">Giám sát</td>
+          <td>Xem trạng thái vận hành hệ thống, chạy lại lập chỉ mục toàn văn và OCR bổ sung, đồng thời cung cấp công cụ &quot;Kiểm tra tính nhất quán dữ liệu &amp; Dọn dẹp có chọn lọc&quot; (quét phiên bản lịch sử mồ côi, bản ghi thiếu tệp vật lý và tệp dư thừa trên đĩa).</td>
+        </tr>
+        <tr>
+          <td class="col-name">Sao lưu &amp; Khôi phục</td>
+          <td>Tạo và tải xuống tệp sao lưu toàn hệ thống, hoặc tải lên tệp sao lưu để khôi phục hệ thống.</td>
+        </tr>
+        <tr>
+          <td class="col-name">Plugin</td>
+          <td>Tải lên, bật, tắt và gỡ bỏ gói plugin <code>.zip</code>, xem trạng thái và phiên bản plugin.</td>
+        </tr>
+        <tr>
+          <td class="col-name">SBOM</td>
+          <td>Xem danh sách và thông tin phiên bản các gói mã nguồn mở bên thứ ba dùng ở frontend và backend để kiểm kê bảo mật.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="footer-meta">FormosaBearV 3.0 User Manual (vi)</div>
+</body>
+</html>

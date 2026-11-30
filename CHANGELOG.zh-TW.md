@@ -6,9 +6,13 @@
 
 ---
 
-## [v3.02-SNAPSHOT]（未發布）
+## [v3.0.2] - 2026-11-30
 
 ### 新增功能 (Added)
+- **內建 16 國語系 3.0 版使用手冊 PDF 與預設 `common` 群組（`docs-manuals/`、`ManualSeedService.java`、`UserDao.java`、`GroupResource.java`）**：
+  - 撰寫精簡、無 Emoji／裝飾圖示之全 16 國語系 FormosaBearV 3.0 使用手冊原始檔與批次轉檔腳本（`docs-manuals/src/`、`docs-manuals/build-manuals.ps1`），於 `docs-manuals/dist/` 產出各語系精簡檔名 PDF（如 `繁體使用手冊.pdf`、`简体使用手册.pdf`、`User Manual.pdf` 等）並於 Maven 建置時自動封裝至 `docs-core`（`classpath:manuals/`）。
+  - 新增受保護的系統預設 **`common`** 群組（禁止改名與刪除），開機自動確保建立並將既有與所有新增之非訪客使用者自動加入 `common` 群組（`UserDao.create()`）。
+  - 新增 `ManualSeedService`（比照 `PluginSeedService`，於首次啟動鎖定儲存加密模式後執行，並以 `T_CONFIG` 的 `MANUALS_SEEDED` 紀錄語系代碼避免重複匯入），自動建立預設可見的 `manuals` 標籤（授權 `common` 群組讀取）與 **`User Manual / 使用手冊`** 文件，將全部 16 份 PDF 附掛於其中，並補齊 `TestManualSeedResource` 整合測試。
 - **重複檔名上傳定位視窗與防卡死復原（`FileResource.java`、`file.duplicate.modal.html`、`DocumentEdit.js`、`DocumentViewContent.js`）**：
   - HTTP 403 `FileNameDuplicate` 回應新增回傳 `file_name` 與 `duplicates`（含 `file_id`、`file_name`、`document_id`、`document_title`、`tags`、`create_date`），前端於 16 國語系下彈出視窗顯示完整重複檔名、標籤與可點擊開啟之既有文件連結。
   - 改善上傳失敗後的互動流程：多檔批次上傳遇單一失敗會繼續上傳其餘合法檔案；新增文件頁於關閉重複視窗後自動清空 `$scope.newFiles` 並跳轉進入剛建立的文件（避免停留原表單誤建重複文件）；文件檢視頁失敗時自動移除失效的佔位進度卡片。

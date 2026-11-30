@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+  <meta charset="UTF-8" />
+  <title>Manuali i Përdorimit FormosaBearV 3.0</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 18mm 16mm 18mm 16mm;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 10.5pt;
+      line-height: 1.65;
+      color: #1f2328;
+      margin: 0;
+      padding: 0;
+      background: #ffffff;
+    }
+    .doc-header {
+      border-bottom: 2px solid #222222;
+      padding-bottom: 10px;
+      margin-bottom: 18px;
+    }
+    .doc-title {
+      font-size: 20pt;
+      font-weight: 700;
+      margin: 0 0 4px 0;
+      letter-spacing: 0.5px;
+      color: #111111;
+    }
+    .doc-subtitle {
+      font-size: 9.5pt;
+      color: #555555;
+      margin: 0;
+    }
+    h2 {
+      font-size: 13pt;
+      font-weight: 700;
+      color: #111111;
+      border-bottom: 1px solid #d0d7de;
+      padding-bottom: 4px;
+      margin: 20px 0 10px 0;
+      page-break-after: avoid;
+      break-after: avoid;
+    }
+    h3 {
+      font-size: 11pt;
+      font-weight: 700;
+      color: #222222;
+      margin: 13px 0 6px 0;
+      page-break-after: avoid;
+      break-after: avoid;
+    }
+    p {
+      margin: 0 0 8px 0;
+    }
+    ul, ol {
+      margin: 4px 0 10px 0;
+      padding-left: 20px;
+    }
+    li {
+      margin-bottom: 4px;
+    }
+    code {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 9.2pt;
+      background: #f3f4f6;
+      border: 1px solid #e5e7eb;
+      border-radius: 3px;
+      padding: 1px 4px;
+      color: #111827;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0 14px 0;
+      font-size: 9.5pt;
+    }
+    thead {
+      display: table-header-group;
+    }
+    tr {
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    th, td {
+      border: 1px solid #cfd8dc;
+      padding: 6px 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: #f5f7f9;
+      font-weight: 700;
+      color: #111111;
+      white-space: nowrap;
+    }
+    .col-name {
+      width: 22%;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .note-box {
+      border-left: 3px solid #444444;
+      background: #f8f9fa;
+      padding: 8px 12px;
+      margin: 8px 0 12px 0;
+      font-size: 9.8pt;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .section-block {
+      margin-bottom: 6px;
+    }
+    .footer-meta {
+      margin-top: 22px;
+      padding-top: 8px;
+      border-top: 1px solid #d0d7de;
+      font-size: 8.8pt;
+      color: #666666;
+      text-align: right;
+    }
+  </style>
+</head>
+<body>
+  <div class="doc-header">
+    <h1 class="doc-title">Manuali i Përdorimit FormosaBearV 3.0</h1>
+    <p class="doc-subtitle">Udhëzues për menaxhimin e dokumenteve, lejet e etiketave, veprimet e përditshme, kopjen rezervë dhe rikthimin, zhvillimin e shtojcave dhe cilësimet e sistemit (Shqip)</p>
+  </div>
+
+  <div class="section-block">
+    <h2>1. Konceptet e Dokumentit dhe Skedarit</h2>
+    <p>Sistemi i ndan të dhënat në dy nivele: «Dokument (Document)» dhe «Skedar (File)»:</p>
+    <ul>
+      <li><strong>Dokument (Document)</strong>: Kontejner për menaxhimin e një grupi të dhënash, që përfshin titullin, përshkrimin, datën e krijimit, metadatat e personalizuara, klasifikimin me etiketa, rrjedhën e miratimit dhe lejet e qasjes (ACL).</li>
+      <li><strong>Skedar (File)</strong>: Skedar fizik i bashkëngjitur nën një dokument (si PDF, dokumente Office, imazhe, skedarë teksti të thjeshtë etj.). Një dokument mund të përmbajë disa skedarë dhe mbështet renditjen me zvarritje, parashikimin në linjë, menaxhimin e historikut të versioneve dhe etiketat e versioneve.</li>
+    </ul>
+  </div>
+
+  <div class="section-block">
+    <h2>2. Hapësirat Kryesore të Punës</h2>
+    <ul>
+      <li><strong>Menaxhimi i Dokumenteve me Etiketa</strong>: Pamja kryesore e parazgjedhur. Shfletoni etiketat dhe dokumentet nën to në një pemë hierarkike të unifikuar në të majtë, dhe shikoni skedarët, vendosni shpejt etiketa ose menaxhoni cilësimet e etiketave direkt në të djathtë.</li>
+      <li><strong>Kërkimi i Dokumenteve</strong>: Gjeni shpejt dokumentet përmes fjalëve kyçe, kërkimit në tekst të plotë (përfshirë përmbajtjen e tekstit OCR) dhe filtrimit me shumë kritere.</li>
+    </ul>
+  </div>
+
+  <div class="section-block">
+    <h2>3. Menaxhimi i Etiketave, Lejet, <code>tag_editor</code> dhe Funksioni i Fshehjes</h2>
+
+    <h3>3.1 Lejet e Etiketave dhe Grupi <code>tag_editor</code></h3>
+    <ul>
+      <li><strong>Grupi <code>tag_editor</code></strong>: Rol i dedikuar për mirëmbajtjen e strukturës së etiketave. Kur një administrator shton një përdorues në grupin <code>tag_editor</code> te «Cilësimet &gt; Menaxhimi i Grupeve», përdoruesi fiton leje për të redaktuar etiketat (shtimi i etiketave, rregullimi i renditjes së etiketave dhe dokumenteve, mirëmbajtja e hierarkisë së etiketave te «Menaxhimi i Dokumenteve me Etiketa») pa dhënë leje të plota të administratorit të sistemit (<code>administrators</code>). Përdoruesit e zakonshëm lexojnë, krijojnë dokumente dhe vendosin etiketa sipas lejeve të etiketave dhe dokumenteve.</li>
+      <li><strong>Lejet e Etiketave (ACL)</strong>: Kontrollojnë fushën e leximit dhe shkrimit të përdoruesve ose grupeve individuale për një «etiketë specifike».</li>
+    </ul>
+
+    <h3>3.2 Shtimi dhe Modifikimi i Etiketave</h3>
+    <ol>
+      <li>Hyni te «Menaxhimi i Dokumenteve me Etiketa», klikoni «Shto Etiketë» lart majtas, shkruani emrin, ngjyrën dhe përshkrimin, dhe opsionalisht caktoni një etiketë prind për të krijuar një strukturë direktoriumi me shumë nivele.</li>
+      <li>Zgjidhni një etiketë në listën pemë majtas për të modifikuar emrin, ngjyrën, përshkrimin, etiketën prind dhe vlerën e renditjes në të djathtë, ose përdorni direkt shigjetat lart/poshtë pranë pemës së majtë për të rregulluar renditjen brenda të njëjtit nivel.</li>
+      <li>Nëse një etiketë ka ende nën-etiketa poshtë saj, sistemi bllokon fshirjen; nën-etiketat duhet të hiqen ose zhvendosen më parë.</li>
+    </ol>
+
+    <h3>3.3 Lejet e Etiketave (ACL) dhe Trashëgimia</h3>
+    <ul>
+      <li>Lejet e qasjes së etiketave ndahen në <strong>Lexim (<code>READ</code>)</strong> dhe <strong>Shkrim (<code>WRITE</code>)</strong>:
+        <ul>
+          <li>Përdoruesit me leje «Lexim»: Mund ta shohin etiketën në listën pemë dhe të shfletojnë dokumentet poshtë saj për të cilat kanë leje leximi.</li>
+          <li>Përdoruesit me leje «Shkrim»: Mund ta vendosin ose ta heqin këtë etiketë te dokumentet dhe të modifikojnë cilësimet e etiketës në faqen e menaxhimit.</li>
+        </ul>
+      </li>
+      <li>Nën-etiketat kanë të zgjedhur si parazgjedhje «Trashëgo lejet e prindit», duke trashëguar automatikisht listën e lejeve të etiketës prind; hiqni zgjedhjen për të konfiguruar leje të pavarura.</li>
+    </ul>
+
+    <h3>3.4 Funksioni i Fshehjes së Etiketave</h3>
+    <ul>
+      <li>Kur shtoni ose redaktoni një etiketë, zgjedhja e «E fshehur» e bën etiketën dhe të gjitha nën-etiketat e saj të padukshme për përdoruesit e zakonshëm dhe vizitorët, dhe nuk shfaqet në menunë e etiketimit të dokumenteve.</li>
+      <li>E dukshme vetëm për administratorët dhe <code>tag_editor</code> te «Menaxhimi i Dokumenteve me Etiketa» (një shenjë e fshehjes shfaqet pranë emrit).</li>
+      <li>Rastet e përdorimit: Arkivim i përkohshëm, kategori të papublikuara ose kategori të rezervuara nga sistemi (si etiketa e integruar <code>plugins</code>).</li>
+    </ul>
+  </div>
+
+  <div class="section-block">
+    <h2>4. Modaliteti i Fokusit dhe Shkarkimi i Skedarëve të një Etikete Specifike</h2>
+
+    <h3>4.1 Modaliteti i Fokusit (Focus Mode)</h3>
+    <p>Kur ka shumë nivele etiketash dhe ju duhet të punoni për një kohë të gjatë nën një departament ose direktori projekti specifik, mund të përdorni Modalitetin e Fokusit:</p>
+    <ol>
+      <li>Zgjidhni etiketën e synuar në listën pemë majtas.</li>
+      <li>Klikoni «Fokus» në shiritin e veglave; lista pemë majtas do të shfaqë vetëm atë etiketë, nën-etiketat e saj dhe dokumentet (duke fshehur automatikisht «Dokumentet pa etiketa»).</li>
+      <li>Adresa URL përfshin automatikisht parametrin e fokusit, duke lejuar ruajtjen direkt në faqerojtës ose ndarjen me kolegët me leje; klikimi i butonit të skedës së re pranë tij hap Modalitetin e Fokusit për atë etiketë direkt në një skedë të re.</li>
+      <li>Gjatë fokusit, shfletimi, redaktimi ose parashikimi i skedarëve mbetet në pamjen e fokusuar; klikoni «Shfaq të Gjitha» në shiritin e veglave në çdo kohë për të rikthyer pemën e plotë të etiketave.</li>
+    </ol>
+
+    <h3>4.2 Shkarkimi i Skedarëve të një Etikete Specifike (Shkarkim ZIP në Grup)</h3>
+    <ol>
+      <li>Zgjidhni etiketën e synuar te «Menaxhimi i Dokumenteve me Etiketa».</li>
+      <li>Klikoni «Shkarko ZIP» në shiritin e titullit djathtas dhe zgjidhni midis dy modaliteteve:
+        <ul>
+          <li><strong>Vetëm Versioni i Fundit</strong>: Eksporton vetëm versionin më të fundit të secilit skedar.</li>
+          <li><strong>Përfshi Historikun e Versioneve</strong>: Eksporton gjithashtu të gjitha versionet historike të secilit skedar. Kur ka vetëm një version ruhet emri origjinal i skedarit; kur ka shumë versione, skedarët në të njëjtin direktori emërtohen sipas radhës si <code>emri_skedarit_#1_etiketa_versionit.prapashtesa</code> (ose <code>emri_skedarit_#2.prapashtesa</code> nëse nuk është vendosur etiketë versioni).</li>
+        </ul>
+      </li>
+      <li>Skedari ZIP i eksportuar krijon dosje sipas hierarkisë <code>Etiketë / Nën-etiketë / Titulli i Dokumentit / Emri i Skedarit</code> dhe zbaton rreptësisht cilësimet globale të shkarkimit të sistemit dhe lejet individuale të shkarkimit të dokumenteve.</li>
+      <li>Direktoria rrënjë e ZIP përfshin gjithmonë <code>_manifest.txt</code>, i cili regjistron përmbledhjen e eksportit dhe statusin e secilit skedar (<code>[O]</code> i përfshirë, <code>[X]</code> i anashkaluar për mungesë të lejes së shkarkimit ose mungesë të skedarit fizik).</li>
+    </ol>
+  </div>
+
+  <div class="section-block">
+    <h2>5. Kopja Rezervë dhe Rikthimi</h2>
+    <p>Administratorët mund të shkojnë te <strong>Cilësimet &gt; Kopja Rezervë &amp; Rikthimi</strong> për mbrojtjen e të dhënave të të gjithë sajtit:</p>
+    <ul>
+      <li><strong>Pasqyra e Informacionit të Sistemit</strong>: Shfaq shtegun dhe madhësinë e bazës së të dhënave, madhësinë e direktoriumit të ruajtjes së skedarëve, statusin aktual të bllokimit të kriptimit të ruajtjes dhe kohën e kopjes së fundit rezervë.</li>
+      <li><strong>Krijo Kopje Rezervë</strong>: Paketon bazën e të dhënave dhe direktoriumin e ruajtjes së skedarëve në një arkiv të vetëm të kompresuar për shkarkim dhe ruajtje. Rekomandohet ruajtja e rregullt e kopjeve rezervë jashtë vendit ose në një disk të pavarur.</li>
+      <li><strong>Rikthe Kopjen Rezervë</strong>: Ngarkoni një arkiv të krijuar më parë të kopjes rezervë për ta rikthyer. Rikthimi mbishkruan bazën ekzistuese të të dhënave dhe direktoriumin e ruajtjes, dhe sistemi rindërton indeksin më pas; sigurohuni që askush të mos jetë duke shkruar të dhëna të rëndësishme përpara ekzekutimit.</li>
+    </ul>
+  </div>
+
+  <div class="section-block">
+    <h2>6. Shtojcat e Integruara dhe Udhëzuesi i Zhvillimit me AI</h2>
+
+    <h3>6.1 Instalimi i Shtojcave të Integruara</h3>
+    <ul>
+      <li>Pas nisjes së parë të sistemit dhe përfundimit të konfigurimit të kriptimit të ruajtjes, krijohen automatikisht etiketa e fshehur <code>plugins</code> vetëm për administratorët dhe dokumentet përkatëse, të cilat përmbajnë skedarët shembull të shtojcave <code>.zip</code> të përfshira me sistemin.</li>
+      <li>Pasi të shkarkoni një shtojcë <code>.zip</code>, shkoni te <strong>Cilësimet &gt; Shtojcat</strong> për ta ngarkuar dhe aktivizuar për përdorim.</li>
+    </ul>
+
+    <h3>6.2 Zhvillimi i Shtojcave të Personalizuara me AI</h3>
+    <div class="note-box">
+      Direktoria e kodit burimor të projektit <code>docs-plugins/</code> përfshin një skedar specifikimesh zhvillimi të shkruar posaçërisht për AI: <code>docs-plugins/AGENTS.md</code> (së bashku me <code>PLUGIN_GUIDE.md</code> dhe <code>PLUGIN_GUIDE.zh-TW.md</code> për lexim nga njerëzit).
+    </div>
+    <ul>
+      <li><code>docs-plugins/AGENTS.md</code> përcakton plotësisht strukturën e direktoriumit të shtojcave, specifikimin e <code>manifest.json</code>, konvencionet e thirrjeve API frontend/backend, kontrollet e lejeve, komandat e paketimit dhe rregullat mbrojtëse.</li>
+      <li>Kur zhvilloni një shtojcë të re, thjesht jepni <code>docs-plugins/AGENTS.md</code> një asistenti AI dhe përshkruani kërkesat tuaja; AI mund ta shkruajë kodin direkt sipas specifikimeve të projektit dhe ta paketojë në një shtojcë <code>.zip</code> të ngarkueshme dhe të instalueshme.</li>
+    </ul>
+  </div>
+
+  <div class="section-block">
+    <h2>7. Pasqyra e Cilësimeve (Settings)</h2>
+    <p>Faqja e Cilësimeve ndahet sipas rolit të llogarisë në «Cilësimet Personale» dhe «Cilësimet e Sistemit (të dukshme vetëm për administratorët)».</p>
+
+    <h3>7.1 Cilësimet Personale</h3>
+    <table>
+      <thead>
+        <tr>
+          <th class="col-name">Artikulli i Funksionit</th>
+          <th>Përshkrimi</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="col-name">Llogaria Personale</td>
+          <td>Ndryshimi i fjalëkalimit, gjuhës së ndërfaqes, formatit të shfaqjes së datës dhe ngjyrës së personalizuar të ikonës së librit të dokumentit në modalitetin e ndritshëm/errët.</td>
+        </tr>
+        <tr>
+          <td class="col-name">Vërtetimi me Dy Hapa (2FA)</td>
+          <td>Aktivizoni ose çaktivizoni kodet dinamike të verifikimit TOTP për të rritur sigurinë e hyrjes në llogari.</td>
+        </tr>
+        <tr>
+          <td class="col-name">Sesionet Aktive</td>
+          <td>Shikoni statusin e hyrjes së llogarisë aktuale në pajisje të ndryshme dhe dilni me forcë nga sesionet e tjera jonormale ose joaktive.</td>
+        </tr>
+        <tr>
+          <td class="col-name">Lidhjet e Ndara</td>
+          <td>Shikoni, kopjoni, hapni, kaloni midis lejimit të shkarkimit / vetëm parashikimit ose revokoni në mënyrë të centralizuar lidhjet e ndarjes në dokumentet ku keni leje shkrimi; administratorët mund të kalojnë për të parë lidhjet e ndarjes për të gjithë përdoruesit në të gjithë sajtin.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>7.2 Cilësimet e Sistemit (Administrator)</h3>
+    <table>
+      <thead>
+        <tr>
+          <th class="col-name">Artikulli i Funksionit</th>
+          <th>Përshkrimi</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="col-name">Rrjedhat e Punës</td>
+          <td>Krijoni dhe redaktoni rrugët e miratimit të dokumenteve dhe rishikuesit (përdorues ose grupe) për secilën fazë.</td>
+        </tr>
+        <tr>
+          <td class="col-name">Menaxhimi i Përdoruesve</td>
+          <td>Shtoni, redaktoni dhe çaktivizoni llogaritë e përdoruesve, vendosni kuotat personale të ruajtjes dhe trajtoni transferimet e dokumenteve dhe lejeve për llogaritë që largohen.</td>
+        </tr>
+        <tr>
+          <td class="col-name">Menaxhimi i Grupeve</td>
+          <td>Krijoni dhe mirëmbani hierarkitë e grupeve dhe listat e anëtarëve (si <code>administrators</code>, <code>tag_editor</code> dhe grupet e departamenteve).</td>
+        </tr>
+        <tr>
+          <td class="col-name">Fjalorët</td>
+          <td>Personalizoni listat e opsioneve të përzgjedhshme për fushat e dokumenteve (lloji, formati, burimi etj.).</td>
+        </tr>
+        <tr>
+          <td class="col-name">Konfigurimi i Sistemit</td>
+          <td>
+            Menaxhoni në mënyrë të centralizuar çelësat dhe parametrat kryesorë të të gjithë sajtit:<br/>
+            1. Qasja e vizitorëve (aktivizo/çaktivizo hyrjen <code>guest</code>)<br/>
+            2. Kriptimi i ruajtjes së skedarëve (bllokim i njëhershëm në nisjen e parë si i kriptuar ose i pakriptuar; nuk mund të ndryshohet pas bllokimit)<br/>
+            3. Ngarkimi i emrave të dyfishtë të skedarëve (lejo/ndalo të njëjtën llogari të ngarkojë skedarë me të njëjtin emër)<br/>
+            4. Çelësi global i shkarkimit të skedarëve (kontrolloni nëse përdoruesit e zakonshëm mund të shkarkojnë skedarë)<br/>
+            5. Çelësi i zëvendësimit të heshtur të skedarëve, leja për të parë anëtarët e grupeve ku përdoruesi nuk bën pjesë<br/>
+            6. Dukshmëria në motorët e kërkimit (kontrolloni <code>/robots.txt</code> dhe <code>X-Robots-Tag</code>)<br/>
+            7. Cilësimet e njohjes së tekstit OCR dhe AI Vision, posta SMTP dhe cilësimet bazë të sajtit
+          </td>
+        </tr>
+        <tr>
+          <td class="col-name">Metadata të Personalizuara</td>
+          <td>Përcaktoni fusha shtesë të personalizuara të dokumenteve (tekst, numër, datë, vlerë buleane) për t'u plotësuar gjatë krijimit të dokumenteve.</td>
+        </tr>
+        <tr>
+          <td class="col-name">Importi i Kutisë Hyrese</td>
+          <td>Konfiguroni marrjen automatike të kutisë postare IMAP për të konvertuar emailet dhe bashkëngjitjet në dokumente sistemi.</td>
+        </tr>
+        <tr>
+          <td class="col-name">Vërtetimi LDAP</td>
+          <td>Lidhni LDAP / Active Directory të ndërmarrjes për vërtetimin e llogarive.</td>
+        </tr>
+        <tr>
+          <td class="col-name">Monitorimi</td>
+          <td>Shikoni statusin operacional të sistemit, ekzekutoni rindërtimin e indeksit të tekstit të plotë dhe ripërpunimin OCR, dhe ofroni veglën «Kontrolli i Konsistencës së të Dhënave dhe Pastrimi Selektiv» (skanon historikët jetimë të versioneve, regjistrimet pa skedarë fizikë dhe skedarët e mbetur në disk).</td>
+        </tr>
+        <tr>
+          <td class="col-name">Kopja Rezervë &amp; Rikthimi</td>
+          <td>Krijoni dhe shkarkoni arkiva të kopjes rezervë të të gjithë sajtit ose ngarkoni arkiva të kopjes rezervë për rikthimin e sistemit.</td>
+        </tr>
+        <tr>
+          <td class="col-name">Shtojcat</td>
+          <td>Ngarkoni, aktivizoni, çaktivizoni dhe hiqni paketa shtojcash <code>.zip</code>, dhe shikoni statusin dhe versionin e shtojcës.</td>
+        </tr>
+        <tr>
+          <td class="col-name">SBOM</td>
+          <td>Shikoni listën dhe informacionin e versionit të paketave të palëve të treta me burim të hapur të përdorura nga frontend-i dhe backend-i i sistemit për inventarizimin e sigurisë.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="footer-meta">FormosaBearV 3.0 User Manual (sq_AL)</div>
+</body>
+</html>

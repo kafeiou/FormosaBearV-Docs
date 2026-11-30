@@ -6,9 +6,13 @@ This document details the notable changes, security enhancements, architecture i
 
 ---
 
-## [v3.02-SNAPSHOT] (Unreleased)
+## [v3.0.2] - 2026-11-30
 
 ### Added
+- **Built-in 16-Language User Manuals & Default `common` Group (`docs-manuals/`, `ManualSeedService.java`, `UserDao.java`, `GroupResource.java`)**:
+  - Authored concise, plain-text FormosaBearV 3.0 user manuals in all 16 supported languages (`docs-manuals/src/` + `docs-manuals/build-manuals.ps1`) and generated localized PDF manuals under `docs-manuals/dist/` (e.g., `繁體使用手冊.pdf`, `User Manual.pdf`, `日本語ユーザーマニュアル.pdf`), bundled into `docs-core` (`classpath:manuals/`).
+  - Introduced the built-in protected **`common`** group (cannot be renamed or deleted) with automatic membership for existing and newly created non-guest users (`UserDao.create()`).
+  - Added `ManualSeedService` (mirroring `PluginSeedService`, waiting for `isFileEncryptLocked()`, tracked via `ConfigType.MANUALS_SEEDED`) to automatically create the visible `manuals` tag (readable by `common`) and `User Manual / 使用手冊` document with all 16 PDFs attached, with integration tests in `TestManualSeedResource`.
 - **Duplicate Filename Upload Location Modal & Smooth Recovery (`FileResource.java`, `file.duplicate.modal.html`, `DocumentEdit.js`, `DocumentViewContent.js`)**:
   - Enriched HTTP 403 `FileNameDuplicate` responses with `file_name` and `duplicates` (`file_id`, `file_name`, `document_id`, `document_title`, `tags`, `create_date`), displaying a modal with the full duplicate filename, tags, and clickable links to existing document(s) across all 16 locales.
   - Improved upload failure recovery so multi-file batches continue uploading remaining valid files, `DocumentEdit.js` clears `$scope.newFiles` and automatically navigates to the newly created document after closing the modal (preventing accidental duplicate document creation), and `DocumentViewContent.js` removes failed placeholder cards cleanly.

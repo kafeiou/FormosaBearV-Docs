@@ -119,5 +119,9 @@ public enum ConfigType {
     /**
      * Comma-separated list of bundled plugin zip filenames already seeded into the plugins document.
      */
-    PLUGINS_SEEDED
+    PLUGINS_SEEDED,
+    /**
+     * Comma-separated list of bundled user manual PDF filenames already seeded into the manuals document.
+     */
+    MANUALS_SEEDED
 }

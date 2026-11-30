@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>FormosaBearV 3.0 User Manual</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 18mm 16mm 18mm 16mm;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 10.5pt;
+      line-height: 1.65;
+      color: #1f2328;
+      margin: 0;
+      padding: 0;
+      background: #ffffff;
+    }
+    .doc-header {
+      border-bottom: 2px solid #222222;
+      padding-bottom: 10px;
+      margin-bottom: 18px;
+    }
+    .doc-title {
+      font-size: 20pt;
+      font-weight: 700;
+      margin: 0 0 4px 0;
+      letter-spacing: 0.5px;
+      color: #111111;
+    }
+    .doc-subtitle {
+      font-size: 9.5pt;
+      color: #555555;
+      margin: 0;
+    }
+    h2 {
+      font-size: 13pt;
+      font-weight: 700;
+      color: #111111;
+      border-bottom: 1px solid #d0d7de;
+      padding-bottom: 4px;
+      margin: 20px 0 10px 0;
+      page-break-after: avoid;
+      break-after: avoid;
+    }
+    h3 {
+      font-size: 11pt;
+      font-weight: 700;
+      color: #222222;
+      margin: 13px 0 6px 0;
+      page-break-after: avoid;
+      break-after: avoid;
+    }
+    p {
+      margin: 0 0 8px 0;
+    }
+    ul, ol {
+      margin: 4px 0 10px 0;
+      padding-left: 20px;
+    }
+    li {
+      margin-bottom: 4px;
+    }
+    code {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 9.2pt;
+      background: #f3f4f6;
+      border: 1px solid #e5e7eb;
+      border-radius: 3px;
+      padding: 1px 4px;
+      color: #111827;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0 14px 0;
+      font-size: 9.5pt;
+    }
+    thead {
+      display: table-header-group;
+    }
+    tr {
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    th, td {
+      border: 1px solid #cfd8dc;
+      padding: 6px 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: #f5f7f9;
+      font-weight: 700;
+      color: #111111;
+      white-space: nowrap;
+    }
+    .col-name {
+      width: 22%;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .note-box {
+      border-left: 3px solid #444444;
+      background: #f8f9fa;
+      padding: 8px 12px;
+      margin: 8px 0 12px 0;
+      font-size: 9.8pt;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .section-block {
+      margin-bottom: 6px;
+    }
+    .footer-meta {
+      margin-top: 22px;
+      padding-top: 8px;
+      border-top: 1px solid #d0d7de;
+      font-size: 8.8pt;
+      color: #666666;
+      text-align: right;
+    }
+  </style>
+</head>
+<body>
+  <div class="doc-header">
+    <h1 class="doc-title">FormosaBearV 3.0 User Manual</h1>
+    <p class="doc-subtitle">Guide to Document Management, Tag Permissions, Daily Operations, Backup &amp; Restore, Plugin Development, and System Settings (English)</p>
+  </div>
+
+  <div class="section-block">
+    <h2>1. Concepts of Documents and Files</h2>
+    <p>The system organizes data into two levels: Document and File.</p>
+    <ul>
+      <li><strong>Document</strong>: A container that manages a group of records, including title, description, creation date, custom metadata, tag assignments, approval workflow, and access permissions (ACL).</li>
+      <li><strong>File</strong>: A physical file attached to a document (such as PDF, Office documents, images, or plain text files). A document can contain multiple files and supports drag-and-drop reordering, online preview, version history management, and version tags.</li>
+    </ul>
+  </div>
+
+  <div class="section-block">
+    <h2>2. Main Workspaces</h2>
+    <ul>
+      <li><strong>Tag &amp; Document Management</strong>: The default home view. The left pane displays a unified hierarchical tree of tags and their documents, while the right pane allows direct file inspection, quick tagging, or tag settings management.</li>
+      <li><strong>Document Search</strong>: Quickly locate documents using keywords, full-text search (including OCR text content), and multi-criteria filters.</li>
+    </ul>
+  </div>
+
+  <div class="section-block">
+    <h2>3. Tag Management, Permissions, <code>tag_editor</code>, and Hidden Tags</h2>
+
+    <h3>3.1 Tag Permissions and the <code>tag_editor</code> Group</h3>
+    <ul>
+      <li><strong><code>tag_editor</code> Group</strong>: A dedicated role for maintaining the tag structure. When an administrator adds a user to the <code>tag_editor</code> group under &quot;Settings &gt; Group Management&quot;, that user gains permission to edit tags (create tags, reorder tags and documents, and maintain the tag hierarchy in Tag &amp; Document Management) without receiving full system administrator privileges (<code>administrators</code>). Standard users read, create documents, and apply tags according to their tag and document permissions.</li>
+      <li><strong>Tag Permissions (ACL)</strong>: Controls the read and write scope of individual users or groups on a specific tag.</li>
+    </ul>
+
+    <h3>3.2 Creating and Modifying Tags</h3>
+    <ol>
+      <li>Go to &quot;Tag &amp; Document Management&quot;, click &quot;New Tag&quot; above the left tree, enter a name, color, and description, and optionally specify a parent tag to build a multi-level directory structure.</li>
+      <li>Select a tag in the left tree to edit its name, color, description, parent tag, and sort order in the right pane, or use the up/down arrows beside the left tree to adjust its position among sibling tags.</li>
+      <li>If a tag still contains child tags, the system blocks deletion; child tags must be removed or moved first.</li>
+    </ol>
+
+    <h3>3.3 Tag Permissions (ACL) and Inheritance</h3>
+    <ul>
+      <li>Tag access permissions are divided into <strong>Read (<code>READ</code>)</strong> and <strong>Write (<code>WRITE</code>)</strong>:
+        <ul>
+          <li>Users with <code>READ</code> permission can see the tag in the tree and browse documents under it for which they have read access.</li>
+          <li>Users with <code>WRITE</code> permission can attach or detach this tag on documents and modify the tag settings on the management view.</li>
+        </ul>
+      </li>
+      <li>Child tags have &quot;Inherit Parent Permissions&quot; enabled by default, automatically inheriting the parent tag's permission list; uncheck it to configure independent permissions.</li>
+    </ul>
+
+    <h3>3.4 Hidden Tags</h3>
+    <ul>
+      <li>When creating or editing a tag, check &quot;Hidden&quot; to make the tag and all of its child tags invisible to standard users and guests, and exclude them from document tagging menus.</li>
+      <li>Hidden tags are visible only to administrators and <code>tag_editor</code> members in &quot;Tag &amp; Document Management&quot; (marked with a hidden indicator next to the name).</li>
+      <li>Common use cases: temporary archiving, unpublished categories, or system-reserved categories (such as the built-in <code>plugins</code> tag).</li>
+    </ul>
+  </div>
+
+  <div class="section-block">
+    <h2>4. Focus Mode and Downloading Files by Tag</h2>
+
+    <h3>4.1 Focus Mode</h3>
+    <p>When the tag hierarchy is deep and you need to work continuously under a specific department or project directory, use Focus Mode:</p>
+    <ol>
+      <li>Select the target tag in the left tree.</li>
+      <li>Click &quot;Focus&quot; on the toolbar; the left tree will display only that tag, its child tags, and its documents (and automatically hide &quot;Untagged Documents&quot;).</li>
+      <li>The URL automatically includes the focus parameter so it can be bookmarked or shared with authorized colleagues; click the adjacent New Tab button to open that tag directly in Focus Mode in a new tab.</li>
+      <li>Browsing, editing, and previewing files during focus mode remain within the focused scope; click &quot;Show All&quot; on the toolbar at any time to restore the full tag tree.</li>
+    </ol>
+
+    <h3>4.2 Downloading Files for a Specific Tag (Download ZIP)</h3>
+    <ol>
+      <li>Select the target tag in &quot;Tag &amp; Document Management&quot;.</li>
+      <li>Click &quot;Download ZIP&quot; in the right header bar and choose one of two modes:
+        <ul>
+          <li><strong>Latest Version Only</strong>: Exports only the latest version of each file.</li>
+          <li><strong>Include Version History</strong>: Exports all historical versions of each file. Files with a single version keep their original filename; files with multiple versions are placed in the same directory and named in version order as <code>filename_#1_version-tag.ext</code> (or <code>filename_#2.ext</code> when no version tag is set).</li>
+        </ul>
+      </li>
+      <li>The exported ZIP creates folders following the hierarchy <code>Tag / Subtag / Document Title / Filename</code> and strictly enforces global download settings and per-document download permissions.</li>
+      <li>The root of the ZIP always includes <code>_manifest.txt</code>, recording the export summary and the status of each file (<code>[O]</code> included, <code>[X]</code> skipped due to missing download permission or missing physical file).</li>
+    </ol>
+  </div>
+
+  <div class="section-block">
+    <h2>5. Backup and Restore</h2>
+    <p>Administrators can go to <strong>Settings &gt; Backup &amp; Restore</strong> to perform full-site data protection:</p>
+    <ul>
+      <li><strong>System Information</strong>: Displays the database path and size, file storage directory size, current storage encryption lock status, and last backup timestamp.</li>
+      <li><strong>Create Backup</strong>: Packages the database and file storage directory into a single archive for download and safekeeping. Storing backups off-site or on a separate disk periodically is recommended.</li>
+      <li><strong>Restore Backup</strong>: Upload a previously created backup archive to restore the system. Restoring overwrites the existing database and storage directory and rebuilds indexes afterward; ensure no one is writing critical data before running a restore.</li>
+    </ul>
+  </div>
+
+  <div class="section-block">
+    <h2>6. Built-in Plugins and AI Development Guide</h2>
+
+    <h3>6.1 Installing Built-in Plugins</h3>
+    <ul>
+      <li>After the system starts for the first time and storage encryption setup is completed, it automatically creates the administrator-only hidden tag <code>plugins</code> and corresponding documents containing the bundled sample plugin <code>.zip</code> files.</li>
+      <li>After downloading a plugin <code>.zip</code>, go to <strong>Settings &gt; Plugins</strong> to upload and enable it.</li>
+    </ul>
+
+    <h3>6.2 Developing Custom Plugins with AI</h3>
+    <div class="note-box">
+      The source directory <code>docs-plugins/</code> includes <code>docs-plugins/AGENTS.md</code>, a development specification written for AI assistants (alongside <code>PLUGIN_GUIDE.md</code> and <code>PLUGIN_GUIDE.zh-TW.md</code> for human readers).
+    </div>
+    <ul>
+      <li><code>docs-plugins/AGENTS.md</code> defines the plugin directory layout, <code>manifest.json</code> specification, frontend and backend API calling conventions, permission checks, packaging commands, and safety guardrails.</li>
+      <li>When developing a new plugin, provide <code>docs-plugins/AGENTS.md</code> to an AI assistant and describe your requirements so it can implement the code and package an installable plugin <code>.zip</code> following project conventions.</li>
+    </ul>
+  </div>
+
+  <div class="section-block">
+    <h2>7. Settings Overview</h2>
+    <p>The Settings page is divided by account role into &quot;Personal Settings&quot; and &quot;System Settings (Administrators Only)&quot;.</p>
+
+    <h3>7.1 Personal Settings</h3>
+    <table>
+      <thead>
+        <tr>
+          <th class="col-name">Item</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="col-name">Personal Account</td>
+          <td>Change password, interface language, date display format, and custom document book icon colors for light and dark themes.</td>
+        </tr>
+        <tr>
+          <td class="col-name">Two-Factor Auth (2FA)</td>
+          <td>Enable or disable TOTP dynamic verification codes to strengthen account login security.</td>
+        </tr>
+        <tr>
+          <td class="col-name">Active Sessions</td>
+          <td>View login sessions for the current account across devices and forcibly sign out abnormal or idle sessions.</td>
+        </tr>
+        <tr>
+          <td class="col-name">Shared Links</td>
+          <td>View, copy, open, toggle allow-download / preview-only, or revoke share links on documents where you have write permission; administrators can switch to view share links across all users.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>7.2 System Settings (Administrator)</h3>
+    <table>
+      <thead>
+        <tr>
+          <th class="col-name">Item</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="col-name">Workflows</td>
+          <td>Create and edit document approval routes and reviewers (users or groups) at each stage.</td>
+        </tr>
+        <tr>
+          <td class="col-name">User Management</td>
+          <td>Create, edit, and deactivate user accounts, set personal storage quotas, and transfer documents and permissions for departing accounts.</td>
+        </tr>
+        <tr>
+          <td class="col-name">Group Management</td>
+          <td>Create and maintain group hierarchies and member lists (such as <code>administrators</code>, <code>tag_editor</code>, and department groups).</td>
+        </tr>
+        <tr>
+          <td class="col-name">Vocabularies</td>
+          <td>Customize selectable option lists for document fields (type, format, source, etc.).</td>
+        </tr>
+        <tr>
+          <td class="col-name">System Configuration</td>
+          <td>
+            Centralized management of core site switches and parameters:<br/>
+            1. Guest access (enable or disable <code>guest</code> login)<br/>
+            2. File storage encryption (one-time lock on first startup for encrypted or unencrypted mode; immutable once locked)<br/>
+            3. Duplicate filename upload (allow or disallow the same account to upload files with identical names)<br/>
+            4. Global file download switch (controls whether standard users can download files)<br/>
+            5. Silent file replacement toggle and permission to view members of non-affiliated groups<br/>
+            6. Search engine visibility (controls <code>/robots.txt</code> and <code>X-Robots-Tag</code>)<br/>
+            7. OCR and AI Vision text recognition settings, SMTP mail, and basic site settings
+          </td>
+        </tr>
+        <tr>
+          <td class="col-name">Custom Metadata</td>
+          <td>Define additional custom document fields (text, number, date, boolean) to be filled in when creating documents.</td>
+        </tr>
+        <tr>
+          <td class="col-name">Inbox Import</td>
+          <td>Configure automatic IMAP mailbox polling to convert incoming emails and attachments into system documents.</td>
+        </tr>
+        <tr>
+          <td class="col-name">LDAP Authentication</td>
+          <td>Integrate with enterprise LDAP / Active Directory for account authentication.</td>
+        </tr>
+        <tr>
+          <td class="col-name">Monitoring</td>
+          <td>Inspect system status, rebuild the full-text index, rerun OCR, and use the &quot;Data Consistency Check &amp; Selective Cleanup&quot; tool (scans for orphan historical versions, records with missing physical files, and leftover files on disk).</td>
+        </tr>
+        <tr>
+          <td class="col-name">Backup &amp; Restore</td>
+          <td>Create and download full-site backup archives, or upload a backup archive to restore the system.</td>
+        </tr>
+        <tr>
+          <td class="col-name">Plugins</td>
+          <td>Upload, enable, disable, and remove plugin <code>.zip</code> packages, and inspect plugin status and version.</td>
+        </tr>
+        <tr>
+          <td class="col-name">SBOM</td>
+          <td>View the inventory and version details of third-party open-source packages used by the frontend and backend for security auditing.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="footer-meta">FormosaBearV 3.0 User Manual (en)</div>
+</body>
+</html>

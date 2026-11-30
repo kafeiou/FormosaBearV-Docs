@@ -98,6 +98,9 @@ public class UserDao {
         
         // Create audit log
         AuditLogUtil.create(user, AuditLogType.CREATE, userId);
+
+        // Automatically add new non-guest users to the built-in common group
+        com.sismics.docs.core.util.ManualSeedService.addUserToCommonGroupInTx(user.getId(), user.getUsername());
         
         return user.getId();
     }

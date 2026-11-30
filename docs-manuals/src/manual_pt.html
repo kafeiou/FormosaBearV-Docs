@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <title>Manual do Utilizador FormosaBearV 3.0</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 18mm 16mm 18mm 16mm;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 10.5pt;
+      line-height: 1.65;
+      color: #1f2328;
+      margin: 0;
+      padding: 0;
+      background: #ffffff;
+    }
+    .doc-header {
+      border-bottom: 2px solid #222222;
+      padding-bottom: 10px;
+      margin-bottom: 18px;
+    }
+    .doc-title {
+      font-size: 20pt;
+      font-weight: 700;
+      margin: 0 0 4px 0;
+      letter-spacing: 0.5px;
+      color: #111111;
+    }
+    .doc-subtitle {
+      font-size: 9.5pt;
+      color: #555555;
+      margin: 0;
+    }
+    h2 {
+      font-size: 13pt;
+      font-weight: 700;
+      color: #111111;
+      border-bottom: 1px solid #d0d7de;
+      padding-bottom: 4px;
+      margin: 20px 0 10px 0;
+      page-break-after: avoid;
+      break-after: avoid;
+    }
+    h3 {
+      font-size: 11pt;
+      font-weight: 700;
+      color: #222222;
+      margin: 13px 0 6px 0;
+      page-break-after: avoid;
+      break-after: avoid;
+    }
+    p {
+      margin: 0 0 8px 0;
+    }
+    ul, ol {
+      margin: 4px 0 10px 0;
+      padding-left: 20px;
+    }
+    li {
+      margin-bottom: 4px;
+    }
+    code {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 9.2pt;
+      background: #f3f4f6;
+      border: 1px solid #e5e7eb;
+      border-radius: 3px;
+      padding: 1px 4px;
+      color: #111827;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0 14px 0;
+      font-size: 9.5pt;
+    }
+    thead {
+      display: table-header-group;
+    }
+    tr {
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    th, td {
+      border: 1px solid #cfd8dc;
+      padding: 6px 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: #f5f7f9;
+      font-weight: 700;
+      color: #111111;
+      white-space: nowrap;
+    }
+    .col-name {
+      width: 22%;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .note-box {
+      border-left: 3px solid #444444;
+      background: #f8f9fa;
+      padding: 8px 12px;
+      margin: 8px 0 12px 0;
+      font-size: 9.8pt;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .section-block {
+      margin-bottom: 6px;
+    }
+    .footer-meta {
+      margin-top: 22px;
+      padding-top: 8px;
+      border-top: 1px solid #d0d7de;
+      font-size: 8.8pt;
+      color: #666666;
+      text-align: right;
+    }
+  </style>
+</head>
+<body>
+  <div class="doc-header">
+    <h1 class="doc-title">Manual do Utilizador FormosaBearV 3.0</h1>
+    <p class="doc-subtitle">Guia de gestão documental, permissões de etiquetas, operações diárias, cópia de segurança e restauro, desenvolvimento de plugins e definições do sistema (Português Europeu)</p>
+  </div>
+
+  <div class="section-block">
+    <h2>1. Conceitos de Documento e Ficheiro</h2>
+    <p>O sistema organiza os dados em dois níveis: Documento e Ficheiro:</p>
+    <ul>
+      <li><strong>Documento (Document)</strong>: Contentor que gere um conjunto de dados, incluindo título, descrição, data de criação, metadados personalizados, classificação por etiquetas, fluxo de aprovação e permissões de acesso (ACL).</li>
+      <li><strong>Ficheiro (File)</strong>: Ficheiro físico anexado a um documento (por exemplo, PDF, documentos Office, imagens, texto simples). Um documento pode conter vários ficheiros e suporta ordenação por arrastar e largar, pré-visualização em linha, controlo de histórico de versões e etiquetas de versão.</li>
+    </ul>
+  </div>
+
+  <div class="section-block">
+    <h2>2. Áreas de Trabalho Principais</h2>
+    <ul>
+      <li><strong>Gestão de Documentos por Etiquetas</strong>: Vista principal predefinida. O painel esquerdo apresenta uma árvore hierárquica unificada de etiquetas e documentos associados; o painel direito permite visualizar ficheiros diretamente, atribuir etiquetas rapidamente ou gerir definições de etiquetas.</li>
+      <li><strong>Pesquisa de Documentos</strong>: Localização rápida de documentos através de palavras-chave, pesquisa de texto integral (incluindo texto extraído por OCR) e filtros multicritério.</li>
+    </ul>
+  </div>
+
+  <div class="section-block">
+    <h2>3. Gestão de Etiquetas, Permissões, <code>tag_editor</code> e Visibilidade Oculta</h2>
+
+    <h3>3.1 Permissões de Etiquetas e Grupo <code>tag_editor</code></h3>
+    <ul>
+      <li><strong>Grupo <code>tag_editor</code></strong>: Função dedicada à manutenção da estrutura de etiquetas. Quando um administrador adiciona um utilizador ao grupo <code>tag_editor</code> em "Definições &gt; Gestão de Grupos", esse utilizador obtém permissão para editar etiquetas (criar etiquetas, ajustar a ordem de etiquetas e documentos e manter a hierarquia na vista "Gestão de Documentos por Etiquetas") sem necessitar de privilégios completos de administrador do sistema (<code>administrators</code>). Os utilizadores comuns leem documentos, criam documentos e atribuem etiquetas de acordo com as respetivas permissões de etiquetas e documentos.</li>
+      <li><strong>Permissões de Etiqueta (ACL)</strong>: Controlam o âmbito de leitura e escrita de utilizadores ou grupos individuais para uma etiqueta específica.</li>
+    </ul>
+
+    <h3>3.2 Criar e Modificar Etiquetas</h3>
+    <ol>
+      <li>Aceda a "Gestão de Documentos por Etiquetas", clique em "Nova Etiqueta" na parte superior esquerda, introduza o nome, a cor e a descrição e, opcionalmente, selecione uma etiqueta superior para criar uma estrutura de diretórios multinível.</li>
+      <li>Selecione uma etiqueta na árvore à esquerda para editar o nome, a cor, a descrição, a etiqueta superior e o valor de ordenação no painel direito, ou utilize as setas para cima e para baixo junto à árvore esquerda para ajustar a ordem ao mesmo nível.</li>
+      <li>Se uma etiqueta contiver subetiquetas, o sistema impede a sua eliminação até que todas as subetiquetas sejam removidas ou movidas.</li>
+    </ol>
+
+    <h3>3.3 Permissões de Etiqueta (ACL) e Herança</h3>
+    <ul>
+      <li>As permissões de acesso a etiquetas dividem-se em <strong>Leitura (<code>READ</code>)</strong> e <strong>Escrita (<code>WRITE</code>)</strong>:
+        <ul>
+          <li>Utilizadores com permissão de leitura: Podem ver a etiqueta na árvore e consultar os documentos subjacentes para os quais tenham acesso de leitura.</li>
+          <li>Utilizadores com permissão de escrita: Podem atribuir ou remover esta etiqueta em documentos e modificar as definições da etiqueta na página de gestão.</li>
+        </ul>
+      </li>
+      <li>Por predefinição, as subetiquetas têm a opção "Herdar permissões da etiqueta superior" selecionada e herdam automaticamente a lista de permissões do nível superior; desmarque esta opção para configurar permissões independentes.</li>
+    </ul>
+
+    <h3>3.4 Ocultação de Etiquetas</h3>
+    <ul>
+      <li>Ao criar ou editar uma etiqueta, a seleção de "Ocultar" torna essa etiqueta e todas as respetivas subetiquetas invisíveis para utilizadores comuns e convidados, excluindo-as também dos menus de atribuição de etiquetas dos documentos.</li>
+      <li>Apenas os administradores e os membros de <code>tag_editor</code> podem ver etiquetas ocultas em "Gestão de Documentos por Etiquetas" (assinaladas com um indicador de ocultação junto ao nome).</li>
+      <li>Casos de utilização: Arquivo temporário, categorias ainda não publicadas ou categorias reservadas do sistema (como a etiqueta integrada <code>plugins</code>).</li>
+    </ul>
+  </div>
+
+  <div class="section-block">
+    <h2>4. Modo de Foco e Transferência de Ficheiros por Etiqueta</h2>
+
+    <h3>4.1 Modo de Foco (Focus Mode)</h3>
+    <p>Quando a hierarquia de etiquetas é extensa e necessita de trabalhar continuamente num diretório de departamento ou projeto específico, utilize o Modo de Foco:</p>
+    <ol>
+      <li>Selecione a etiqueta pretendida na árvore à esquerda.</li>
+      <li>Clique em "Foco" na barra de ferramentas; a árvore à esquerda passa a apresentar apenas essa etiqueta, as suas subetiquetas e os respetivos documentos (ocultando automaticamente "Documentos sem etiquetas").</li>
+      <li>O URL inclui automaticamente o parâmetro de foco, permitindo guardá-lo nos marcadores do navegador ou partilhá-lo com colegas autorizados; clique no botão de novo separador ao lado para abrir o Modo de Foco dessa etiqueta diretamente num novo separador.</li>
+      <li>Enquanto o Modo de Foco estiver ativo, a navegação, edição e pré-visualização de ficheiros mantêm-se na vista focada; clique em "Mostrar Tudo" na barra de ferramentas em qualquer momento para restaurar a árvore completa.</li>
+    </ol>
+
+    <h3>4.2 Transferir Ficheiros de uma Etiqueta Específica (Exportação ZIP)</h3>
+    <ol>
+      <li>Selecione a etiqueta pretendida em "Gestão de Documentos por Etiquetas".</li>
+      <li>Clique em "Transferir ZIP" na barra de título à direita e escolha um dos dois modos:
+        <ul>
+          <li><strong>Apenas versão mais recente</strong>: Exporta apenas a versão mais recente de cada ficheiro.</li>
+          <li><strong>Incluir histórico de versões</strong>: Exporta também todas as versões anteriores de cada ficheiro. Os ficheiros com apenas uma versão mantêm o nome original; os ficheiros com várias versões são guardados na mesma pasta por ordem de versão com o formato <code>nome_#1_etiqueta_versao.ext</code> (ou <code>nome_#2.ext</code> quando não existe etiqueta de versão).</li>
+        </ul>
+      </li>
+      <li>O ficheiro ZIP exportado cria pastas seguindo a hierarquia <code>Etiqueta / Subetiqueta / Título do Documento / Nome do Ficheiro</code> e aplica rigorosamente as definições globais de transferência do sistema e as permissões individuais de transferência de cada documento.</li>
+      <li>A raiz do ficheiro ZIP inclui sempre o ficheiro <code>_manifest.txt</code>, que regista o resumo da exportação e o estado de cada ficheiro (<code>[O]</code> incluído, <code>[X]</code> ignorado por falta de permissão de transferência ou ficheiro físico em falta).</li>
+    </ol>
+  </div>
+
+  <div class="section-block">
+    <h2>5. Cópia de Segurança e Restauro</h2>
+    <p>Os administradores podem aceder a <strong>Definições &gt; Cópia de Segurança e Restauro</strong> para proteção integral dos dados do sistema:</p>
+    <ul>
+      <li><strong>Informação do Sistema</strong>: Apresenta o caminho e o tamanho da base de dados, o tamanho do diretório de armazenamento de ficheiros, o estado atual de bloqueio da encriptação de armazenamento e a data/hora da última cópia de segurança.</li>
+      <li><strong>Criar Cópia de Segurança</strong>: Empacota a base de dados e o diretório de armazenamento de ficheiros num único ficheiro comprimido para transferência e arquivo. Recomenda-se guardar cópias de segurança periodicamente num disco independente ou fora do local.</li>
+      <li><strong>Restaurar Cópia de Segurança</strong>: Carrega um ficheiro comprimido de cópia de segurança criado anteriormente para executar o restauro. O restauro substitui a base de dados e o diretório de armazenamento atuais e reconstitui o índice após a conclusão; certifique-se de que ninguém está a gravar dados críticos antes de prosseguir.</li>
+    </ul>
+  </div>
+
+  <div class="section-block">
+    <h2>6. Plugins Integrados e Guia de Desenvolvimento com IA</h2>
+
+    <h3>6.1 Instalação de Plugins Integrados</h3>
+    <ul>
+      <li>Após o primeiro arranque do sistema e a conclusão da configuração da encriptação de armazenamento, o sistema cria automaticamente a etiqueta oculta <code>plugins</code>, visível apenas para administradores, juntamente com documentos que contêm os ficheiros <code>.zip</code> dos plugins de demonstração incluídos.</li>
+      <li>Depois de transferir um ficheiro <code>.zip</code> de plugin, aceda a <strong>Definições &gt; Plugins</strong> para o carregar e ativar.</li>
+    </ul>
+
+    <h3>6.2 Desenvolver Plugins Personalizados com IA</h3>
+    <div class="note-box">
+      O diretório do código-fonte do projeto <code>docs-plugins/</code> inclui a especificação de desenvolvimento destinada a IA <code>docs-plugins/AGENTS.md</code> (acompanhada pelos guias para leitura humana <code>PLUGIN_GUIDE.md</code> e <code>PLUGIN_GUIDE.zh-TW.md</code>).
+    </div>
+    <ul>
+      <li><code>docs-plugins/AGENTS.md</code> define integralmente a estrutura de diretórios do plugin, a especificação de <code>manifest.json</code>, os padrões de chamadas API de frontend e backend, as verificações de permissões, os comandos de empacotamento e as regras de proteção.</li>
+      <li>Para desenvolver um novo plugin, forneça <code>docs-plugins/AGENTS.md</code> a um assistente de IA e descreva os requisitos; a IA pode escrever o código conforme as especificações do projeto e empacotá-lo num ficheiro <code>.zip</code> pronto a carregar e instalar.</li>
+    </ul>
+  </div>
+
+  <div class="section-block">
+    <h2>7. Visão Geral das Definições (Settings)</h2>
+    <p>A página de Definições divide-se em "Definições Pessoais" e "Definições do Sistema (apenas para administradores)", consoante a função da conta.</p>
+
+    <h3>7.1 Definições Pessoais</h3>
+    <table>
+      <thead>
+        <tr>
+          <th class="col-name">Item</th>
+          <th>Descrição</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="col-name">Conta Pessoal</td>
+          <td>Alterar palavra-passe, idioma da interface, formato de apresentação de datas e cor personalizada do ícone de livro do documento nos modos claro e escuro.</td>
+        </tr>
+        <tr>
+          <td class="col-name">Autenticação em Dois Passos (2FA)</td>
+          <td>Ativar ou desativar códigos de verificação dinâmica TOTP para reforçar a segurança de início de sessão.</td>
+        </tr>
+        <tr>
+          <td class="col-name">Sessões Abertas</td>
+          <td>Consultar o estado de início de sessão da conta atual nos vários dispositivos e terminar forçadamente outras sessões inativas ou anómalas.</td>
+        </tr>
+        <tr>
+          <td class="col-name">Ligações Partilhadas</td>
+          <td>Consultar, copiar, abrir, alternar entre permitir transferência e apenas pré-visualização ou revogar ligações partilhadas em documentos nos quais possui permissão de escrita; os administradores podem alternar a vista para consultar as ligações partilhadas de todos os utilizadores.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>7.2 Definições do Sistema (Administradores)</h3>
+    <table>
+      <thead>
+        <tr>
+          <th class="col-name">Item</th>
+          <th>Descrição</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="col-name">Fluxos de Trabalho</td>
+          <td>Criar e editar rotas de aprovação documental e os respetivos revisores em cada etapa (utilizadores ou grupos).</td>
+        </tr>
+        <tr>
+          <td class="col-name">Gestão de Utilizadores</td>
+          <td>Criar, editar e desativar contas de utilizador, definir quotas pessoais de armazenamento e transferir documentos e permissões de contas de colaboradores que saíram da organização.</td>
+        </tr>
+        <tr>
+          <td class="col-name">Gestão de Grupos</td>
+          <td>Criar e manter a hierarquia de grupos e listas de membros (tais como <code>administrators</code>, <code>tag_editor</code> e grupos departamentais).</td>
+        </tr>
+        <tr>
+          <td class="col-name">Vocabulário</td>
+          <td>Personalizar listas selecionáveis para campos de documentos (tipo, formato, origem, etc.).</td>
+        </tr>
+        <tr>
+          <td class="col-name">Configuração do Sistema</td>
+          <td>
+            Gestão centralizada de interruptores e parâmetros principais do sistema:<br/>
+            1. Acesso de convidado (ativar/desativar início de sessão <code>guest</code>)<br/>
+            2. Encriptação de armazenamento de ficheiros (bloqueio único no primeiro arranque para encriptado ou não encriptado; imutável após bloqueio)<br/>
+            3. Carregamento de ficheiros com nomes duplicados (permitir/bloquear que a mesma conta carregue ficheiros com o mesmo nome)<br/>
+            4. Interruptor global de transferência de ficheiros (controla se os utilizadores comuns podem transferir ficheiros)<br/>
+            5. Interruptor de substituição silenciosa de ficheiros e permissão para ver membros de grupos aos quais o utilizador não pertence<br/>
+            6. Visibilidade para motores de busca (controla <code>/robots.txt</code> e <code>X-Robots-Tag</code>)<br/>
+            7. Definições de reconhecimento de texto OCR e AI Vision, correio SMTP e parâmetros básicos do site
+          </td>
+        </tr>
+        <tr>
+          <td class="col-name">Metadados Personalizados</td>
+          <td>Definir campos personalizados adicionais para documentos (texto, número, data, booleano) preenchidos aquando da criação de documentos.</td>
+        </tr>
+        <tr>
+          <td class="col-name">Importação de Caixa de Entrada</td>
+          <td>Configurar a receção automática via IMAP para converter mensagens de correio eletrónico e anexos em documentos do sistema.</td>
+        </tr>
+        <tr>
+          <td class="col-name">Autenticação LDAP</td>
+          <td>Integrar servidores LDAP / Active Directory empresariais para autenticação de contas.</td>
+        </tr>
+        <tr>
+          <td class="col-name">Monitorização</td>
+          <td>Consultar o estado de funcionamento do sistema, reconstruir o índice de texto integral, reexecutar OCR em falta e utilizar a ferramenta "Verificação de Consistência de Dados e Limpeza Seletiva" (deteta versões históricas órfãs, registos sem ficheiro físico e ficheiros residuais em disco).</td>
+        </tr>
+        <tr>
+          <td class="col-name">Cópia de Segurança e Restauro</td>
+          <td>Criar e transferir ficheiros de cópia de segurança completa ou carregar um ficheiro de cópia de segurança para restaurar o sistema.</td>
+        </tr>
+        <tr>
+          <td class="col-name">Plugins</td>
+          <td>Carregar, ativar, desativar e remover ficheiros <code>.zip</code> de plugins, bem como consultar o estado e a versão de cada plugin.</td>
+        </tr>
+        <tr>
+          <td class="col-name">SBOM</td>
+          <td>Consultar a lista e as versões de pacotes de código aberto de terceiros utilizados no frontend e no backend para auditoria de segurança.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="footer-meta">FormosaBearV 3.0 User Manual (pt)</div>
+</body>
+</html>

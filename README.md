@@ -4,7 +4,7 @@ Demo https://formosabearv.kafeiou.pw/
 account : admin    
 password : superSecure     
 
-# FormosaBearV (3.01)
+# FormosaBearV (3.0.2)
 
 [![License: GPL v2](https://img.shields.io/badge/License-GPL%20v2-blue.svg)](https://www.gnu.org/licenses/old-licenses/gpl-2.0.en.html)
 
@@ -27,7 +27,7 @@ password : superSecure
 - **Automated Import & Integration**: EML email import, automated IMAP inbox scanning, customizable SMTP notifications, RESTful Web API, and outgoing Webhooks.
 - **Extensible Plugin Platform**: Supports `.zip` third-party plugin upload, bundled plugin auto-seeding, zero-restart enable/disable lifecycle, sandboxed UI containers, hidden/protected tag governance, 16-language plugin i18n standard, and Java `PluginHandler` SPI (including the built-in **Online Exam** showcase plugin; see [Plugin Development Guide](docs-plugins/PLUGIN_GUIDE.md) and [AI Plugin Rules](docs-plugins/AGENTS.md)).
 - **Runtime SBOM & System Monitoring**: Admin-only Software Bill of Materials (SBOM) inventory with CycloneDX 1.5 JSON and CSV export, real-time index rebuild progress tracking with optional OCR reprocessing, and server log monitoring.
-- **Multilingual User Interface**: Comprehensive internationalization covering 16 languages (English, French, German, Spanish, Italian, Portuguese, Brazilian Portuguese, Polish, Russian, Greek, Albanian, Serbian, Japanese, Vietnamese, Traditional Chinese, and Simplified Chinese).
+- **Multilingual User Interface & Built-in Manuals**: Comprehensive internationalization covering 16 languages (English, French, German, Spanish, Italian, Portuguese, Brazilian Portuguese, Polish, Russian, Greek, Albanian, Serbian, Japanese, Vietnamese, Traditional Chinese, and Simplified Chinese), with built-in multi-language PDF user manuals available in [`docs-manuals/dist/`](docs-manuals/dist/).
 
 ## Building and Running from Source
 
@@ -43,6 +43,7 @@ password : superSecure
 - `docs-web-common`: Shared JAX-RS filters, security providers, and REST utilities
 - `docs-web`: REST API resources and AngularJS 1.8.3 web application
 - `docs-plugins`: Plugin development guides, showcase plugins (`online-exam`), and distributable `.zip` packages
+- `docs-manuals`: Multi-language user manual sources (`src/`) and ready-to-read PDF manuals ([`dist/`](docs-manuals/dist/))
 
 ### Build All Modules & Generate Deployable WAR
 
@@ -53,10 +54,10 @@ mvn clean package -DskipTests
 ```
 *(or `mvn clean install -DskipTests`)*
 
-This build uses `frontend-maven-plugin` to automatically download a portable Node.js runtime into `target/`, bundle and minify the frontend assets into `dist/`, and generate the clean, deployable WAR archive (`docs-web-3.01.war`, without raw `src/` directories) — **requiring only JDK 21 and Maven on the host machine**:
+This build uses `frontend-maven-plugin` to automatically download a portable Node.js runtime into `target/`, bundle and minify the frontend assets into `dist/`, and generate the clean, deployable WAR archive (`docs-web-3.0.2.war`, without raw `src/` directories) — **requiring only JDK 21 and Maven on the host machine**:
 
 ```text
-docs-web/target/docs-web-3.01.war
+docs-web/target/docs-web-3.0.2.war
 ```
 
 ### Build Standalone Portable Edition (No Docker Required)
@@ -74,7 +75,7 @@ chmod +x package-portable.sh && ./package-portable.sh
 This automatically downloads the base Jetty 12 ZIP into `tools/jetty/` if absent, compiles the WAR, assembles all modules, and outputs:
 
 ```text
-target/FormosaBearV-docs-3.01-SNAPSHOT-portable.zip
+target/FormosaBearV-docs-3.0.2-portable.zip
 ```
 
 Simply unzip this package on any computer with Java 21 and run `start.bat` or `./start.sh`!

@@ -130,8 +130,14 @@ public class AppContext {
         // Initialize tag orders if needed
         new com.sismics.docs.core.dao.TagDao().initializeTagOrdersIfNeeded();
 
+        // Ensure default common group exists for all users
+        com.sismics.docs.core.util.ManualSeedService.ensureCommonGroup();
+
         // Seed bundled plugins into admin-only plugins document if needed
         com.sismics.docs.core.util.plugin.PluginSeedService.seedBundledPlugins();
+
+        // Seed bundled user manuals into common-readable manuals document if needed
+        com.sismics.docs.core.util.ManualSeedService.seedBundledManuals();
 
         // Change the admin email if needed
         String envAdminEmail = System.getenv(Constants.ADMIN_EMAIL_INIT_ENV);

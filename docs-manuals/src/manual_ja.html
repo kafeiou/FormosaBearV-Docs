@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <title>FormosaBearV 3.0 ユーザーマニュアル</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 18mm 16mm 18mm 16mm;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: "Yu Gothic", "Meiryo", "Noto Sans JP", "Segoe UI", Arial, sans-serif;
+      font-size: 10.5pt;
+      line-height: 1.65;
+      color: #1f2328;
+      margin: 0;
+      padding: 0;
+      background: #ffffff;
+    }
+    .doc-header {
+      border-bottom: 2px solid #222222;
+      padding-bottom: 10px;
+      margin-bottom: 18px;
+    }
+    .doc-title {
+      font-size: 20pt;
+      font-weight: 700;
+      margin: 0 0 4px 0;
+      letter-spacing: 0.5px;
+      color: #111111;
+    }
+    .doc-subtitle {
+      font-size: 9.5pt;
+      color: #555555;
+      margin: 0;
+    }
+    h2 {
+      font-size: 13pt;
+      font-weight: 700;
+      color: #111111;
+      border-bottom: 1px solid #d0d7de;
+      padding-bottom: 4px;
+      margin: 20px 0 10px 0;
+      page-break-after: avoid;
+      break-after: avoid;
+    }
+    h3 {
+      font-size: 11pt;
+      font-weight: 700;
+      color: #222222;
+      margin: 13px 0 6px 0;
+      page-break-after: avoid;
+      break-after: avoid;
+    }
+    p {
+      margin: 0 0 8px 0;
+    }
+    ul, ol {
+      margin: 4px 0 10px 0;
+      padding-left: 20px;
+    }
+    li {
+      margin-bottom: 4px;
+    }
+    code {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 9.2pt;
+      background: #f3f4f6;
+      border: 1px solid #e5e7eb;
+      border-radius: 3px;
+      padding: 1px 4px;
+      color: #111827;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0 14px 0;
+      font-size: 9.5pt;
+    }
+    thead {
+      display: table-header-group;
+    }
+    tr {
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    th, td {
+      border: 1px solid #cfd8dc;
+      padding: 6px 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: #f5f7f9;
+      font-weight: 700;
+      color: #111111;
+      white-space: nowrap;
+    }
+    .col-name {
+      width: 22%;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .note-box {
+      border-left: 3px solid #444444;
+      background: #f8f9fa;
+      padding: 8px 12px;
+      margin: 8px 0 12px 0;
+      font-size: 9.8pt;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .section-block {
+      margin-bottom: 6px;
+    }
+    .footer-meta {
+      margin-top: 22px;
+      padding-top: 8px;
+      border-top: 1px solid #d0d7de;
+      font-size: 8.8pt;
+      color: #666666;
+      text-align: right;
+    }
+  </style>
+</head>
+<body>
+  <div class="doc-header">
+    <h1 class="doc-title">FormosaBearV 3.0 ユーザーマニュアル</h1>
+    <p class="doc-subtitle">ドキュメント管理、タグ権限、日常操作、バックアップと復元、プラグイン開発およびシステム設定ガイド（日本語）</p>
+  </div>
+
+  <div class="section-block">
+    <h2>1. ドキュメントとファイルの概念</h2>
+    <p>システムはデータを「ドキュメント（Document）」と「ファイル（File）」の 2 階層で管理します。</p>
+    <ul>
+      <li><strong>ドキュメント（Document）</strong>：関連データをまとめるコンテナで、タイトル、説明、作成日、カスタムメタデータ、タグ分類、承認ワークフロー、アクセス権限（ACL）を保持します。</li>
+      <li><strong>ファイル（File）</strong>：ドキュメントに添付される実体ファイル（PDF、Office 文書、画像、プレーンテキストなど）です。1 つのドキュメントに複数ファイルを登録でき、ドラッグによる並び替え、オンラインプレビュー、履歴バージョン管理、バージョンタグに対応しています。</li>
+    </ul>
+  </div>
+
+  <div class="section-block">
+    <h2>2. 主なワークスペース</h2>
+    <ul>
+      <li><strong>タグ・ドキュメント管理</strong>：デフォルトのメイン画面です。左側の階層ツリーでタグと配下のドキュメントを一元閲覧し、右側でファイルの確認、クイックタグ付け、タグ設定の管理を行います。</li>
+      <li><strong>ドキュメント検索</strong>：キーワード、全文検索（OCR テキスト内容を含む）、および複数条件のフィルタによりドキュメントを迅速に検索します。</li>
+    </ul>
+  </div>
+
+  <div class="section-block">
+    <h2>3. タグ管理、権限、<code>tag_editor</code>、および非表示機能</h2>
+
+    <h3>3.1 タグ権限と <code>tag_editor</code> グループ</h3>
+    <ul>
+      <li><strong><code>tag_editor</code> グループ</strong>：タグ構造の維持を専任とするロールです。管理者が「設定 &gt; グループ管理」でユーザーを <code>tag_editor</code> グループに追加すると、システム管理者権限（<code>administrators</code>）を付与せずに、タグの編集権限（タグの新規作成、タグおよびドキュメントの並び替え、タグ階層の維持）を委任できます。一般ユーザーはタグおよびドキュメントの権限に従って閲覧、新規作成、タグ付けを行います。</li>
+      <li><strong>タグ権限（ACL）</strong>：個別のユーザーまたはグループに対して「特定のタグ」の読み取り・書き込み範囲を制御します。</li>
+    </ul>
+
+    <h3>3.2 タグの作成と変更</h3>
+    <ol>
+      <li>「タグ・ドキュメント管理」を開き、左側上部の「新規タグ」をクリックして名前、色、説明を入力し、必要に応じて親タグを指定して多層ディレクトリ構造を作成します。</li>
+      <li>左側のツリーでタグを選択すると、右側で名前、色、説明、親タグ、並び順の値を変更できます。左ツリー横の上下矢印で同階層の順序を直接調整することも可能です。</li>
+      <li>配下に子タグが残っている場合、削除はブロックされます。先に子タグを削除または移動してください。</li>
+    </ol>
+
+    <h3>3.3 タグ権限（ACL）と継承</h3>
+    <ul>
+      <li>タグのアクセス権限は <strong>読み取り（<code>READ</code>）</strong> と <strong>書き込み（<code>WRITE</code>）</strong> に分かれます：
+        <ul>
+          <li><code>READ</code> 権限を持つユーザー：ツリー上でそのタグを表示でき、配下のうち読み取り権限を持つドキュメントを閲覧できます。</li>
+          <li><code>WRITE</code> 権限を持つユーザー：ドキュメントへのタグ付与・解除および管理画面でのタグ設定変更が可能です。</li>
+        </ul>
+      </li>
+      <li>子タグはデフォルトで「親の権限を継承」が有効になっており、親タグの権限リストを自動継承します。チェックを外すと独立した権限を設定できます。</li>
+    </ul>
+
+    <h3>3.4 タグの非表示機能</h3>
+    <ul>
+      <li>タグの作成または編集時に「非表示」をチェックすると、そのタグとすべての子タグは一般ユーザーおよびゲストに表示されず、ドキュメントのタグ付けメニューにも表示されなくなります。</li>
+      <li>管理者および <code>tag_editor</code> のみが「タグ・ドキュメント管理」上で確認できます（名前の横に非表示マークが表示されます）。</li>
+      <li>想定用途：一時アーカイブ、公開前の分類、またはシステム予約分類（組み込みの <code>plugins</code> タグなど）。</li>
+    </ul>
+  </div>
+
+  <div class="section-block">
+    <h2>4. フォーカスモードと指定タグのファイル一括ダウンロード</h2>
+
+    <h3>4.1 フォーカスモード（Focus Mode）</h3>
+    <p>タグ階層が多く、特定の部署やプロジェクト配下で継続的に作業する場合はフォーカスモードを使用します。</p>
+    <ol>
+      <li>左側ツリーで対象タグを選択します。</li>
+      <li>ツールバーの「フォーカス」をクリックすると、左側ツリーにそのタグと子タグ・ドキュメントのみが表示されます（「未分類ドキュメント」は自動的に非表示になります）。</li>
+      <li>URL にフォーカス用パラメータが自動付与されるため、ブックマーク登録や権限を持つ同僚への共有が可能です。隣の新規タブボタンをクリックすると、そのタグのフォーカスモードで新しいタブを開けます。</li>
+      <li>フォーカス中もファイルの閲覧、編集、プレビューはフォーカス視点を維持します。ツールバーの「すべて表示」をクリックすると、いつでも完全なタグツリーに戻ります。</li>
+    </ol>
+
+    <h3>4.2 指定タグのファイル一括ダウンロード（ZIP ダウンロード）</h3>
+    <ol>
+      <li>「タグ・ドキュメント管理」で対象タグを選択します。</li>
+      <li>右側ヘッダーバーの「ZIP で一括ダウンロード」をクリックし、次の 2 モードから選択します：
+        <ul>
+          <li><strong>最新版のみ</strong>：各ファイルの最新バージョンのみをエクスポートします。</li>
+          <li><strong>履歴バージョンを含む</strong>：各ファイルの履歴バージョンも含めてエクスポートします。1 バージョンのみの場合は元のファイル名を維持し、複数バージョンがある場合は同一ディレクトリ内でバージョン順に <code>ファイル名_#1_バージョンタグ.拡張子</code>（バージョンタグ未設定時は <code>ファイル名_#2.拡張子</code>）として出力します。</li>
+        </ul>
+      </li>
+      <li>出力される ZIP は <code>タグ / サブタグ / ドキュメントタイトル / ファイル名</code> の階層でフォルダを作成し、システム全体のダウンロード設定および個別ドキュメントのダウンロード権限を厳密に遵守します。</li>
+      <li>ZIP のルートディレクトリには常に <code>_manifest.txt</code> が同梱され、エクスポート概要と各ファイルの状態（<code>[O]</code> 収録済み、<code>[X]</code> ダウンロード権限なしまたは実体ファイル欠損によりスキップ）が記録されます。</li>
+    </ol>
+  </div>
+
+  <div class="section-block">
+    <h2>5. バックアップと復元</h2>
+    <p>管理者は <strong>設定 &gt; バックアップと復元</strong> からサイト全体のデータ保護を実行できます。</p>
+    <ul>
+      <li><strong>システム情報の確認</strong>：データベースのパスとサイズ、ファイル保存ディレクトリのサイズ、現在のストレージ暗号化ロック状態、および前回のバックアップ日時を表示します。</li>
+      <li><strong>バックアップの作成</strong>：データベースとファイル保存ディレクトリを単一のアーカイブにまとめてダウンロード保存します。バックアップファイルは定期的に別拠点または独立ディスクへ保管することを推奨します。</li>
+      <li><strong>バックアップの復元</strong>：以前に作成したバックアップアーカイブをアップロードして復元します。復元を実行すると既存のデータベースと保存ディレクトリが上書きされ、完了後にインデックスが再構築されます。実行前に重要データを書き込んでいるユーザーがいないことを確認してください。</li>
+    </ul>
+  </div>
+
+  <div class="section-block">
+    <h2>6. 組み込みプラグインと AI 開発ガイド</h2>
+
+    <h3>6.1 組み込みプラグインのインストール</h3>
+    <ul>
+      <li>システム初回起動時にストレージ暗号化設定を完了すると、管理者専用の非表示タグ <code>plugins</code> と対応ドキュメントが自動作成され、同梱のサンプルプラグイン <code>.zip</code> ファイルが格納されます。</li>
+      <li>プラグイン <code>.zip</code> をダウンロードした後、<strong>設定 &gt; プラグイン</strong> からアップロードして有効化すると利用できます。</li>
+    </ul>
+
+    <h3>6.2 AI を用いたカスタムプラグイン開発</h3>
+    <div class="note-box">
+      本プロジェクトのソースディレクトリ <code>docs-plugins/</code> には、AI 向けに記述された開発仕様ファイル <code>docs-plugins/AGENTS.md</code> が同梱されています（人間が参照する <code>PLUGIN_GUIDE.md</code> および <code>PLUGIN_GUIDE.zh-TW.md</code> も併設）。
+    </div>
+    <ul>
+      <li><code>docs-plugins/AGENTS.md</code> には、プラグインのディレクトリ構成、<code>manifest.json</code> 仕様、フロントエンド／バックエンド API 呼び出し方法、権限チェック、パッケージングコマンド、およびガードレール規定が網羅されています。</li>
+      <li>新規プラグインを開発する際は、<code>docs-plugins/AGENTS.md</code> を AI アシスタントに提示して要件を伝えることで、プロジェクト規約に沿ったコード実装およびインストール可能なプラグイン <code>.zip</code> の生成を行えます。</li>
+    </ul>
+  </div>
+
+  <div class="section-block">
+    <h2>7. 設定（Settings）機能一覧</h2>
+    <p>設定ページはアカウントのロールに応じて「個人設定」と「システム設定（管理者のみ表示）」に分かれます。</p>
+
+    <h3>7.1 個人設定</h3>
+    <table>
+      <thead>
+        <tr>
+          <th class="col-name">機能項目</th>
+          <th>説明</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="col-name">個人アカウント</td>
+          <td>パスワード変更、UI 言語、日付表示形式、およびライト／ダークモードでのドキュメントブックアイコンのカスタムカラーを設定します。</td>
+        </tr>
+        <tr>
+          <td class="col-name">二段階認証（2FA）</td>
+          <td>TOTP 動的認証コードの有効化・無効化を行い、アカウントログインの安全性を高めます。</td>
+        </tr>
+        <tr>
+          <td class="col-name">アクティブセッション</td>
+          <td>現在のアカウントの各端末におけるログイン状態を確認し、不審または休止状態のセッションを強制ログアウトできます。</td>
+        </tr>
+        <tr>
+          <td class="col-name">共有リンク</td>
+          <td>自分が書き込み権限を持つドキュメントの共有リンクを一元確認、コピー、開く、ダウンロード許可／プレビュー専用の切り替え、または失効を行えます。管理者はサイト全ユーザーの共有リンク表示に切り替え可能です。</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>7.2 システム設定（管理者）</h3>
+    <table>
+      <thead>
+        <tr>
+          <th class="col-name">機能項目</th>
+          <th>説明</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="col-name">ワークフロー</td>
+          <td>ドキュメントの承認ルートおよび各段階の承認者（ユーザーまたはグループ）を作成・編集します。</td>
+        </tr>
+        <tr>
+          <td class="col-name">ユーザー管理</td>
+          <td>ユーザーアカウントの追加、編集、無効化、個人ストレージクォータの設定、および退職アカウントのドキュメントと権限の移管を行います。</td>
+        </tr>
+        <tr>
+          <td class="col-name">グループ管理</td>
+          <td>グループ階層とメンバー一覧（<code>administrators</code>、<code>tag_editor</code>、各部署グループなど）を作成・維持します。</td>
+        </tr>
+        <tr>
+          <td class="col-name">語彙集</td>
+          <td>ドキュメントフィールド（種別、形式、取得元など）の選択候補リストをカスタマイズします。</td>
+        </tr>
+        <tr>
+          <td class="col-name">システム構成</td>
+          <td>
+            サイト全体の中核スイッチとパラメータを一元管理します：<br/>
+            1. ゲストアクセス（<code>guest</code> ログインの有効／無効）<br/>
+            2. ファイル保存の暗号化（初回起動時に暗号化／非暗号化を一度だけロックし、ロック後は変更不可）<br/>
+            3. 重複ファイル名のアップロード（同一アカウントによる同名ファイルのアップロード許可／禁止）<br/>
+            4. グローバルファイルダウンロードスイッチ（一般ユーザーのファイルダウンロード可否を制御）<br/>
+            5. サイレントファイル置換スイッチ、非所属グループメンバーの閲覧権限<br/>
+            6. 検索エンジン公開設定（<code>/robots.txt</code> と <code>X-Robots-Tag</code> を制御）<br/>
+            7. OCR および AI Vision 文字認識設定、SMTP メール、サイト基本設定
+          </td>
+        </tr>
+        <tr>
+          <td class="col-name">カスタムメタデータ</td>
+          <td>ドキュメント作成時に入力する追加のカスタムフィールド（テキスト、数値、日付、真偽値）を定義します。</td>
+        </tr>
+        <tr>
+          <td class="col-name">受信箱インポート</td>
+          <td>IMAP メールボックスの自動受信を設定し、メールと添付ファイルをシステムドキュメントに変換します。</td>
+        </tr>
+        <tr>
+          <td class="col-name">LDAP 認証</td>
+          <td>企業 LDAP／Active Directory と連携してアカウント認証を行います。</td>
+        </tr>
+        <tr>
+          <td class="col-name">監視</td>
+          <td>システム稼働状態の確認、全文検索インデックスの再構築と OCR 再実行、および「データ整合性チェックと選択的クリーンアップ」ツール（孤立履歴バージョン、実体ファイル欠損レコード、ディスク残留ファイルの走査）を提供します。</td>
+        </tr>
+        <tr>
+          <td class="col-name">バックアップと復元</td>
+          <td>サイト全体のバックアップファイルの作成・ダウンロード、またはバックアップファイルのアップロードによるシステム復元を行います。</td>
+        </tr>
+        <tr>
+          <td class="col-name">プラグイン</td>
+          <td>プラグイン <code>.zip</code> のアップロード、有効化、無効化、削除、およびプラグインの状態とバージョンの確認を行います。</td>
+        </tr>
+        <tr>
+          <td class="col-name">SBOM</td>
+          <td>フロントエンドおよびバックエンドで使用しているサードパーティ製オープンソースパッケージの一覧とバージョン情報を確認し、セキュリティ棚卸しに利用します。</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="footer-meta">FormosaBearV 3.0 User Manual (ja)</div>
+</body>
+</html>

@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <title>FormosaBearV 3.0 Benutzerhandbuch</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 18mm 16mm 18mm 16mm;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 10.5pt;
+      line-height: 1.65;
+      color: #1f2328;
+      margin: 0;
+      padding: 0;
+      background: #ffffff;
+    }
+    .doc-header {
+      border-bottom: 2px solid #222222;
+      padding-bottom: 10px;
+      margin-bottom: 18px;
+    }
+    .doc-title {
+      font-size: 20pt;
+      font-weight: 700;
+      margin: 0 0 4px 0;
+      letter-spacing: 0.5px;
+      color: #111111;
+    }
+    .doc-subtitle {
+      font-size: 9.5pt;
+      color: #555555;
+      margin: 0;
+    }
+    h2 {
+      font-size: 13pt;
+      font-weight: 700;
+      color: #111111;
+      border-bottom: 1px solid #d0d7de;
+      padding-bottom: 4px;
+      margin: 20px 0 10px 0;
+      page-break-after: avoid;
+      break-after: avoid;
+    }
+    h3 {
+      font-size: 11pt;
+      font-weight: 700;
+      color: #222222;
+      margin: 13px 0 6px 0;
+      page-break-after: avoid;
+      break-after: avoid;
+    }
+    p {
+      margin: 0 0 8px 0;
+    }
+    ul, ol {
+      margin: 4px 0 10px 0;
+      padding-left: 20px;
+    }
+    li {
+      margin-bottom: 4px;
+    }
+    code {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 9.2pt;
+      background: #f3f4f6;
+      border: 1px solid #e5e7eb;
+      border-radius: 3px;
+      padding: 1px 4px;
+      color: #111827;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0 14px 0;
+      font-size: 9.5pt;
+    }
+    thead {
+      display: table-header-group;
+    }
+    tr {
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    th, td {
+      border: 1px solid #cfd8dc;
+      padding: 6px 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: #f5f7f9;
+      font-weight: 700;
+      color: #111111;
+      white-space: nowrap;
+    }
+    .col-name {
+      width: 22%;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .note-box {
+      border-left: 3px solid #444444;
+      background: #f8f9fa;
+      padding: 8px 12px;
+      margin: 8px 0 12px 0;
+      font-size: 9.8pt;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .section-block {
+      margin-bottom: 6px;
+    }
+    .footer-meta {
+      margin-top: 22px;
+      padding-top: 8px;
+      border-top: 1px solid #d0d7de;
+      font-size: 8.8pt;
+      color: #666666;
+      text-align: right;
+    }
+  </style>
+</head>
+<body>
+  <div class="doc-header">
+    <h1 class="doc-title">FormosaBearV 3.0 Benutzerhandbuch</h1>
+    <p class="doc-subtitle">Leitfaden für Dokumentenverwaltung, Tag-Berechtigungen, täglichen Betrieb, Sicherung und Wiederherstellung, Plugin-Entwicklung und Systemeinstellungen (Deutsch)</p>
+  </div>
+
+  <div class="section-block">
+    <h2>1. Konzept von Dokumenten und Dateien</h2>
+    <p>Das System unterteilt Daten in zwei Ebenen: „Dokument“ und „Datei“:</p>
+    <ul>
+      <li><strong>Dokument (Document)</strong>: Ein Container zur Verwaltung zusammengehöriger Daten, einschließlich Titel, Beschreibung, Erstellungsdatum, benutzerdefinierten Metadaten, Tag-Zuordnung, Freigabe-Workflows und Zugriffsrechten (ACL).</li>
+      <li><strong>Datei (File)</strong>: Physische Dateien, die an ein Dokument angehängt sind (z. B. PDF, Office-Dokumente, Bilder, reine Textdateien). Ein Dokument kann mehrere Dateien enthalten und unterstützt Neuanordnung per Drag-and-Drop, Online-Vorschau, Versionsverlauf und Versionsbezeichnungen.</li>
+    </ul>
+  </div>
+
+  <div class="section-block">
+    <h2>2. Hauptarbeitsbereiche</h2>
+    <ul>
+      <li><strong>Tag- und Dokumentenverwaltung</strong>: Standard-Hauptansicht. Links lassen sich Tags und zugehörige Dokumente einheitlich in einer Baumstruktur durchsuchen; rechts können Dateien direkt eingesehen, schnell mit Tags versehen oder Tag-Einstellungen verwaltet werden.</li>
+      <li><strong>Dokumentensuche</strong>: Schnelles Auffinden von Dokumenten über Stichwörter, Volltextsuche (einschließlich OCR-Textinhalten) und kombinierte Filterkriterien.</li>
+    </ul>
+  </div>
+
+  <div class="section-block">
+    <h2>3. Tag-Verwaltung, Berechtigungen, <code>tag_editor</code> und Ausblendefunktion</h2>
+
+    <h3>3.1 Tag-Berechtigungen und die Gruppe <code>tag_editor</code></h3>
+    <ul>
+      <li><strong>Gruppe <code>tag_editor</code></strong>: Eine dedizierte Rolle zur Pflege der Tag-Struktur. Sobald ein Administrator einen Benutzer unter „Einstellungen &gt; Gruppenverwaltung“ zur Gruppe <code>tag_editor</code> hinzufügt, erhält dieser Benutzer die Berechtigung zum Bearbeiten von Tags (Tags hinzufügen, Reihenfolge von Tags und Dokumenten anpassen, Tag-Hierarchie in der „Tag- und Dokumentenverwaltung“ pflegen), ohne dass vollständige Systemadministratorrechte (<code>administrators</code>) vergeben werden müssen. Reguläre Benutzer lesen, erstellen Dokumente und weisen Tags gemäß ihren Tag- und Dokumentberechtigungen zu.</li>
+      <li><strong>Tag-Berechtigungen (ACL)</strong>: Steuern den Lese- und Schreibumfang einzelner Benutzer oder Gruppen für einen bestimmten Tag.</li>
+    </ul>
+
+    <h3>3.2 Tags hinzufügen und bearbeiten</h3>
+    <ol>
+      <li>Öffnen Sie die „Tag- und Dokumentenverwaltung“, klicken Sie oben links auf „Tag hinzufügen“, geben Sie Name, Farbe und Beschreibung ein und legen Sie optional einen übergeordneten Tag fest, um eine mehrstufige Ordnerstruktur aufzubauen.</li>
+      <li>Wählen Sie einen Tag in der linken Baumliste aus, um rechts Name, Farbe, Beschreibung, übergeordneten Tag und Sortierwert zu ändern, oder passen Sie die Reihenfolge auf derselben Ebene direkt über die Auf-/Ab-Pfeile neben dem Baum an.</li>
+      <li>Enthält ein Tag noch untergeordnete Tags, blockiert das System das Löschen; Unter-Tags müssen zuvor entfernt oder verschoben werden.</li>
+    </ol>
+
+    <h3>3.3 Tag-Berechtigungen (ACL) und Vererbung</h3>
+    <ul>
+      <li>Tag-Zugriffsrechte gliedern sich in <strong>Lesen (<code>READ</code>)</strong> und <strong>Schreiben (<code>WRITE</code>)</strong>:
+        <ul>
+          <li>Mit Leserecht (<code>READ</code>): Der Tag wird in der Baumliste angezeigt und lesbare Dokumente darunter können durchsucht werden.</li>
+          <li>Mit Schreibrecht (<code>WRITE</code>): Dieser Tag kann Dokumenten zugewiesen oder von ihnen entfernt werden, und Tag-Einstellungen können auf der Verwaltungsseite geändert werden.</li>
+        </ul>
+      </li>
+      <li>Bei Unter-Tags ist standardmäßig „Berechtigungen vom übergeordneten Tag erben“ aktiviert, sodass die Berechtigungsliste des Eltern-Tags automatisch übernommen wird; durch Deaktivieren lassen sich eigenständige Berechtigungen festlegen.</li>
+    </ul>
+
+    <h3>3.4 Ausgeblendete Tags</h3>
+    <ul>
+      <li>Wird beim Erstellen oder Bearbeiten eines Tags „Ausblenden“ aktiviert, sind dieser Tag und alle seine Unter-Tags für reguläre Benutzer und Gäste unsichtbar und erscheinen nicht im Tag-Auswahlmenü für Dokumente.</li>
+      <li>Sie sind nur für Administratoren und <code>tag_editor</code> in der „Tag- und Dokumentenverwaltung“ sichtbar (neben dem Namen wird eine Ausblendungsmarkierung angezeigt).</li>
+      <li>Anwendungsfälle: Temporäre Ablagen, noch nicht veröffentlichte Kategorien oder systemreservierte Kategorien (z. B. der integrierte Tag <code>plugins</code>).</li>
+    </ul>
+  </div>
+
+  <div class="section-block">
+    <h2>4. Fokusmodus und ZIP-Download bestimmter Tags</h2>
+
+    <h3>4.1 Fokusmodus (Focus Mode)</h3>
+    <p>Bei umfangreichen Tag-Hierarchien und längerer Arbeit in einem bestimmten Abteilungs- oder Projektbereich empfiehlt sich der Fokusmodus:</p>
+    <ol>
+      <li>Wählen Sie den gewünschten Tag in der linken Baumliste aus.</li>
+      <li>Klicken Sie in der Symbolleiste auf „Fokus“. Die linke Baumliste zeigt daraufhin nur noch diesen Tag samt seinen Unter-Tags und Dokumenten an (und blendet „Dokumente ohne Tags“ automatisch aus).</li>
+      <li>Die URL übernimmt automatisch den Fokusparameter und kann direkt als Lesezeichen gespeichert oder mit berechtigten Kollegen geteilt werden; über die Schaltfläche „Neuer Tab“ daneben lässt sich der Tag direkt im Fokusmodus in einem neuen Tab öffnen.</li>
+      <li>Während des Fokusmodus bleiben das Durchsuchen, Bearbeiten und die Vorschau von Dateien auf diese Ansicht beschränkt; über „Alle anzeigen“ in der Symbolleiste stellen Sie jederzeit den vollständigen Tag-Baum wieder her.</li>
+    </ol>
+
+    <h3>4.2 Dateien eines bestimmten Tags herunterladen (ZIP-Paketdownload)</h3>
+    <ol>
+      <li>Wählen Sie in der „Tag- und Dokumentenverwaltung“ den Ziel-Tag aus.</li>
+      <li>Klicken Sie in der rechten Titelleiste auf „Als ZIP herunterladen“ und wählen Sie zwischen zwei Modi:
+        <ul>
+          <li><strong>Nur neueste Version</strong>: Exportiert ausschließlich die jeweils aktuellste Version jeder Datei.</li>
+          <li><strong>Mit Versionsverlauf</strong>: Exportiert zusätzlich alle historischen Versionen jeder Datei. Bei nur einer Version bleibt der Originaldateiname erhalten; bei mehreren Versionen werden die Dateien im selben Verzeichnis in Versionsreihenfolge als <code>Dateiname_#1_Versionsbezeichnung.Erweiterung</code> benannt (ohne Versionsbezeichnung als <code>Dateiname_#2.Erweiterung</code>).</li>
+        </ul>
+      </li>
+      <li>Das exportierte ZIP-Archiv legt Ordner entsprechend der Hierarchie <code>Tag / Unter-Tag / Dokumenttitel / Dateiname</code> an und hält die systemweiten Download-Einstellungen sowie die individuellen Dokument-Downloadrechte strikt ein.</li>
+      <li>Im Stammverzeichnis des ZIP-Archivs liegt stets eine Datei <code>_manifest.txt</code> bei, die eine Exportzusammenfassung sowie den Status jeder Datei protokolliert (<code>[O]</code> enthalten, <code>[X]</code> wegen fehlender Downloadberechtigung oder fehlender physischer Datei übersprungen).</li>
+    </ol>
+  </div>
+
+  <div class="section-block">
+    <h2>5. Sicherung und Wiederherstellung</h2>
+    <p>Administratoren können unter <strong>Einstellungen &gt; Sicherung &amp; Wiederherstellung</strong> eine vollständige Datensicherung der Instanz durchführen:</p>
+    <ul>
+      <li><strong>Systeminformationsansicht</strong>: Zeigt Datenbankpfad und -größe, Größe des Dateispeicherverzeichnisses, aktuellen Sperrstatus der Speicherverschlüsselung sowie den Zeitpunkt der letzten Sicherung an.</li>
+      <li><strong>Sicherung erstellen</strong>: Packt Datenbank und Dateispeicherverzeichnis in eine einzige Archivdatei zum Herunterladen. Es wird empfohlen, Sicherungen regelmäßig extern oder auf einem unabhängigen Datenträger aufzubewahren.</li>
+      <li><strong>Sicherung wiederherstellen</strong>: Laden Sie ein zuvor erstelltes Sicherungsarchiv zur Wiederherstellung hoch. Die Wiederherstellung überschreibt die bestehende Datenbank und das Speicherverzeichnis; anschließend aktualisiert das System den Suchindex. Stellen Sie vor der Ausführung sicher, dass aktuell keine wichtigen Daten geschrieben werden.</li>
+    </ul>
+  </div>
+
+  <div class="section-block">
+    <h2>6. Integrierte Plugins und Leitfaden für die KI-Entwicklung</h2>
+
+    <h3>6.1 Installation integrierter Plugins</h3>
+    <ul>
+      <li>Nach dem ersten Systemstart und dem Abschluss der Speicherverschlüsselung erstellt das System automatisch einen nur für Administratoren sichtbaren ausgeblendeten Tag <code>plugins</code> samt zugehörigen Dokumenten mit den mitgelieferten Beispiel-Plugin-<code>.zip</code>-Dateien.</li>
+      <li>Laden Sie das Plugin-<code>.zip</code> herunter und öffnen Sie <strong>Einstellungen &gt; Plugins</strong>, um es hochzuladen und zu aktivieren.</li>
+    </ul>
+
+    <h3>6.2 Benutzerdefinierte Plugins mit KI entwickeln</h3>
+    <div class="note-box">
+      Im Quellcodeverzeichnis <code>docs-plugins/</code> liegt die speziell für KI-Assistenten verfasste Entwicklungsspezifikation <code>docs-plugins/AGENTS.md</code> bei (sowie <code>PLUGIN_GUIDE.md</code> und <code>PLUGIN_GUIDE.zh-TW.md</code> für menschliche Leser).
+    </div>
+    <ul>
+      <li><code>docs-plugins/AGENTS.md</code> definiert vollständig die Verzeichnisstruktur von Plugins, die Spezifikation der <code>manifest.json</code>, Frontend-/Backend-API-Aufrufe, Berechtigungsprüfungen, Paketierungsbefehle und Schutzmechanismen.</li>
+      <li>Zur Entwicklung eines neuen Plugins genügt es, einem KI-Assistenten die Datei <code>docs-plugins/AGENTS.md</code> bereitzustellen und die Anforderungen zu beschreiben; die KI kann den Code direkt gemäß den Projektrichtlinien schreiben und als installierbares Plugin-<code>.zip</code> paketieren.</li>
+    </ul>
+  </div>
+
+  <div class="section-block">
+    <h2>7. Übersicht der Einstellungen (Settings)</h2>
+    <p>Die Einstellungsseite gliedert sich je nach Kontorolle in „Persönliche Einstellungen“ und „Systemeinstellungen (nur für Administratoren)“.</p>
+
+    <h3>7.1 Persönliche Einstellungen</h3>
+    <table>
+      <thead>
+        <tr>
+          <th class="col-name">Funktion</th>
+          <th>Beschreibung</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="col-name">Persönliches Konto</td>
+          <td>Ändern von Passwort, Oberflächensprache, Datumsformat sowie benutzerdefinierten Farben des Dokument-Buchsymbols im Hell-/Dunkelmodus.</td>
+        </tr>
+        <tr>
+          <td class="col-name">2-Faktor-Auth. (2FA)</td>
+          <td>Aktivieren oder Deaktivieren dynamischer TOTP-Bestätigungscodes zur Erhöhung der Anmeldesicherheit.</td>
+        </tr>
+        <tr>
+          <td class="col-name">Aktive Sitzungen</td>
+          <td>Anzeigen des Anmeldestatus des aktuellen Kontos auf allen Geräten sowie erzwungenes Abmelden ungewöhnlicher oder inaktiver Sitzungen.</td>
+        </tr>
+        <tr>
+          <td class="col-name">Geteilte Links</td>
+          <td>Zentrales Anzeigen, Kopieren, Öffnen, Umschalten zwischen Download erlaubt / nur Vorschau sowie Widerrufen von Freigabelinks auf Dokumenten mit Schreibrecht; Administratoren können auf die Freigabelinks aller Benutzer umschalten.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>7.2 Systemeinstellungen (Administratoren)</h3>
+    <table>
+      <thead>
+        <tr>
+          <th class="col-name">Funktion</th>
+          <th>Beschreibung</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="col-name">Workflows</td>
+          <td>Erstellen und Bearbeiten von Dokumentfreigabe-Abläufen und Prüfern (Benutzer oder Gruppen) pro Stufe.</td>
+        </tr>
+        <tr>
+          <td class="col-name">Benutzerverwaltung</td>
+          <td>Hinzufügen, Bearbeiten und Deaktivieren von Benutzerkonten, Festlegen persönlicher Speicherkontingente sowie Übertragen von Dokumenten und Rechten ausscheidender Konten.</td>
+        </tr>
+        <tr>
+          <td class="col-name">Gruppenverwaltung</td>
+          <td>Erstellen und Pflegen von Gruppenhierarchien und Mitgliederlisten (z. B. <code>administrators</code>, <code>tag_editor</code> und Abteilungsgruppen).</td>
+        </tr>
+        <tr>
+          <td class="col-name">Vokabular</td>
+          <td>Anpassen auswählbarer Listen für Dokumentfelder (Typ, Format, Quelle usw.).</td>
+        </tr>
+        <tr>
+          <td class="col-name">Systemkonfiguration</td>
+          <td>
+            Zentrale Verwaltung systemweiter Kernschalter und Parameter:<br/>
+            1. Gastzugriff (Aktivieren/Deaktivieren der <code>guest</code>-Anmeldung)<br/>
+            2. Dateispeicherverschlüsselung (einmalige Festlegung beim Erststart mit oder ohne Verschlüsselung; nach Sperrung unveränderlich)<br/>
+            3. Hochladen doppelter Dateinamen (Erlauben/Verbieten namensgleicher Uploads durch dasselbe Konto)<br/>
+            4. Globaler Datei-Download-Schalter (steuert, ob reguläre Benutzer Dateien herunterladen dürfen)<br/>
+            5. Schalter für stillen Dateiaustausch, Berechtigung zum Einsehen von Mitgliedern fremder Gruppen<br/>
+            6. Suchmaschinen-Sichtbarkeit (steuert <code>/robots.txt</code> und <code>X-Robots-Tag</code>)<br/>
+            7. Einstellungen für OCR- und KI-Vision-Texterkennung, SMTP-E-Mail und grundlegende Website-Konfiguration
+          </td>
+        </tr>
+        <tr>
+          <td class="col-name">Eigene Metadaten</td>
+          <td>Definieren zusätzlicher benutzerdefinierter Dokumentfelder (Text, Zahl, Datum, Wahrheitswert) zur Eingabe bei der Dokumenterstellung.</td>
+        </tr>
+        <tr>
+          <td class="col-name">Posteingang-Import</td>
+          <td>Konfigurieren von IMAP-Postfächern für den automatischen E-Mail-Abruf zur Umwandlung von Nachrichten und Anhängen in Systemdokumente.</td>
+        </tr>
+        <tr>
+          <td class="col-name">LDAP-Authentifizierung</td>
+          <td>Anbindung von Unternehmens-LDAP / Active Directory zur Kontenauthentifizierung.</td>
+        </tr>
+        <tr>
+          <td class="col-name">Überwachung</td>
+          <td>Anzeigen des Systemstatus, Ausführen von Volltextindex-Neuaufbau und OCR-Nachverarbeitung sowie Bereitstellung des Werkzeugs „Datenkonsistenzprüfung und selektive Bereinigung“ (Scan nach verwaisten Versionen, Datensätzen ohne physische Datei und Dateiresten auf dem Datenträger).</td>
+        </tr>
+        <tr>
+          <td class="col-name">Sicherung &amp; Wiederh.</td>
+          <td>Erstellen und Herunterladen vollständiger Systemsicherungen oder Hochladen von Sicherungsarchiven zur Systemwiederherstellung.</td>
+        </tr>
+        <tr>
+          <td class="col-name">Plugins</td>
+          <td>Hochladen, Aktivieren, Deaktivieren und Entfernen von Plugin-<code>.zip</code>-Paketen sowie Prüfen von Status und Versionen.</td>
+        </tr>
+        <tr>
+          <td class="col-name">SBOM</td>
+          <td>Anzeigen der Liste und Versionsinformationen verwendeter Open-Source-Drittanbieterpakete im Frontend und Backend für Sicherheitsaudits.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="footer-meta">FormosaBearV 3.0 User Manual (de)</div>
+</body>
+</html>

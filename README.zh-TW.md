@@ -4,7 +4,7 @@ Demo https://formosabearv.kafeiou.pw/
 account : admin    
 password : superSecure  
 
-# FormosaBearV (3.01)
+# FormosaBearV (3.0.2)
 
 [![License: GPL v2](https://img.shields.io/badge/License-GPL%20v2-blue.svg)](https://www.gnu.org/licenses/old-licenses/gpl-2.0.en.html)
 
@@ -27,7 +27,7 @@ password : superSecure
 - **自動化匯入與系統整合**：支援 EML 郵件匯入、IMAP 收件匣自動掃描、SMTP 郵件通知、RESTful Web API 與 Webhooks 事件推播。
 - **可擴充外掛平台**：支援 `.zip` 第三方外掛上傳安裝、內建外掛隨包自動植入、免重啟啟用/停用生命週期、沙箱化容器介面、隱藏與外掛保護標籤管控、16 國語系外掛標準規範及 Java `PluginHandler` SPI（內附 **線上考試系統** 示範外掛，詳見[外掛開發指南](docs-plugins/PLUGIN_GUIDE.zh-TW.md)與 [AI 外掛開發鐵律](docs-plugins/AGENTS.md)）。
 - **執行期軟體組成清單 (SBOM) 與系統監控**：提供限管理員存取的軟體組成清單（支援 CycloneDX 1.5 JSON 與 CSV 匯出）、跨頁即時索引重建進度與補跑 OCR 機制，以及伺服器日誌監控。
-- **多國語系介面**：支援 16 種國際語言完整在地化（英文、法文、德文、西班牙文、義大利文、葡萄牙文、巴西葡萄牙文、波蘭文、俄文、希臘文、阿爾巴尼亞文、塞爾維亞文、日文、越南文、繁體中文與簡體中文）。
+- **多國語系介面與內建使用手冊**：支援 16 種國際語言完整在地化（英文、法文、德文、西班牙文、義大利文、葡萄牙文、巴西葡萄牙文、波蘭文、俄文、希臘文、阿爾巴尼亞文、塞爾維亞文、日文、越南文、繁體中文與簡體中文），並提供 16 國語言 PDF 使用手冊（置於 [`docs-manuals/dist/`](docs-manuals/dist/)）。
 
 ## 從原始碼編譯與建置 (Building from Source)
 
@@ -43,6 +43,7 @@ password : superSecure
 - `docs-web-common`：共用 JAX-RS 篩選器、安全提供者與 REST 工具類別
 - `docs-web`：REST API 端點與 AngularJS 1.8.3 前端網頁應用程式
 - `docs-plugins`：外掛開發指南、示範外掛（`online-exam`）與可上傳安裝的 `.zip` 套件包
+- `docs-manuals`：多國語系使用手冊原始檔（`src/`）與 PDF 使用手冊（[`dist/`](docs-manuals/dist/)）
 
 ### 建置所有模組並產生可部署的 WAR 檔
 
@@ -53,10 +54,10 @@ mvn clean package -DskipTests
 ```
 *(或執行 `mvn clean install -DskipTests`)*
 
-本建置會利用 `frontend-maven-plugin` 自動下載輕量 Node.js 執行階段至 `target/`，打包並壓縮前端資源至 `dist/`，並封裝出乾淨、可直接部署的 WAR 檔（`docs-web-3.01.war`，不含原始 `src/` 目錄）—— **主機上只需安裝 JDK 21 與 Maven 即可獨立完成**：
+本建置會利用 `frontend-maven-plugin` 自動下載輕量 Node.js 執行階段至 `target/`，打包並壓縮前端資源至 `dist/`，並封裝出乾淨、可直接部署的 WAR 檔（`docs-web-3.0.2.war`，不含原始 `src/` 目錄）—— **主機上只需安裝 JDK 21 與 Maven 即可獨立完成**：
 
 ```text
-docs-web/target/docs-web-3.01.war
+docs-web/target/docs-web-3.0.2.war
 ```
 
 ### 打包免安裝可攜綠色版（無需 Docker）
@@ -74,7 +75,7 @@ chmod +x package-portable.sh && ./package-portable.sh
 此腳本會自動讀取 `tools/jetty/` 專案基底 Jetty 12 ZIP（缺少時自動從 Maven 中央倉庫下載），自動編譯 WAR 並組裝所有模組與腳本，最終產出：
 
 ```text
-target/FormosaBearV-docs-3.01-SNAPSHOT-portable.zip
+target/FormosaBearV-docs-3.0.2-portable.zip
 ```
 
 解壓後只要電腦有安裝 Java 21，雙擊 `start.bat`（或執行 `./start.sh`）即可直接秒速啟動！
