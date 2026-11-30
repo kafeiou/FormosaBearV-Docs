@@ -91,7 +91,12 @@ public class DirectoryUtil {
             if (Files.isDirectory(perFileDir)) {
                 return perFileDir;
             }
-            if (StringUtils.isNotBlank(file.getName()) && Files.exists(getBaseDataDirectory().resolve("storage").resolve(file.getName()))) {
+            String fileName = file.getName();
+            boolean isSafeFileName = StringUtils.isNotBlank(fileName)
+                    && !fileName.contains("/")
+                    && !fileName.contains("\\")
+                    && !fileName.contains("..");
+            if (isSafeFileName && Files.exists(getBaseDataDirectory().resolve("storage").resolve(fileName))) {
                 return getDataSubDirectory("storage");
             }
             return getDataSubDirectory("storage/" + file.getId());
