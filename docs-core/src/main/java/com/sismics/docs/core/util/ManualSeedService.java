@@ -51,7 +51,7 @@ import java.util.stream.Stream;
 
 /**
  * Ensures the built-in {@code common} group exists and seeds bundled multi-language
- * user manual PDFs from {@code classpath:manuals/} into a {@code User Manual / 使用手冊}
+ * user manual PDFs from {@code classpath:manuals/} into a {@code User Manual}
  * document tagged with {@code manuals} (readable by the {@code common} group).
  */
 public final class ManualSeedService {
@@ -59,7 +59,7 @@ public final class ManualSeedService {
 
     public static final String COMMON_GROUP_NAME = "common";
     public static final String MANUALS_TAG_NAME = "manuals";
-    public static final String MANUALS_DOC_TITLE = "User Manual / 使用手冊";
+    public static final String MANUALS_DOC_TITLE = "User Manual";
 
     private static final String MANUALS_RESOURCE_DIR = "manuals";
     private static final String MANUALS_TAG_COLOR = "#2e7d32";
