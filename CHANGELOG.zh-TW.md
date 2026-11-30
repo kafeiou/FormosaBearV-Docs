@@ -62,6 +62,8 @@
   - 移除文件管理左側清單（`document.html`）與標籤瀏覽區右側文件卡片（`tag.view.html`）中每筆文件下方的標籤徽章區塊，讓文件列表更簡潔易讀；文件詳細頁、資料夾導覽與進階搜尋的標籤篩選維持不變。
 
 ### 修復與安全性強化 (Fixed & Hardened)
+- **非同步事件匯流排修復 — 防止執行緒池殘留 `EntityManager` 引發 `TransactionRequiredException`（`ThreadLocalContext.java`、`TransactionUtil.java`）**：
+  - 於 `ThreadLocalContext.getEntityManager()` 僅在交易為 `isActive()` 時才執行 `flush()`，並於 `TransactionUtil.handle()` 補上殘留無交易 `EntityManager` 清理與 `finally` 強制關閉／`ThreadLocalContext.cleanup()`，避免大量併發非同步事件下污染背景執行緒池。
 - **加密模式修復 — 上傳同名檔案新版本撞檔失敗（`DirectoryUtil.java`、`FileUtil.java`、`StorageIntegrityService.java`、`TagZipExportService.java`、`FileResource.java`、`DocumentViewContent.js`）**：
   - 修正檔案加密模式（`file.encrypt = true`）下對既有檔案上傳同名新版本（如 `test.txt`）時，因平鋪寫入 `storage/test.txt` 觸發 `FileAlreadyExistsException` 導致「上傳失敗」的問題；新增 `DirectoryUtil.getCreateStorageDirectory()` 將加密模式新建檔案／新版本獨立存放於 `storage/{fileId}/`，同時完整向下相容既有的舊平鋪檔案，且完全不影響非加密模式邏輯。
   - 同步更新 `StorageIntegrityService` 與 `TagZipExportService` 唯讀路徑解析、於 `FileResource.add()` 正規化空字串 `previousFileId`、於 `DocumentViewContent.js` 補上 `uploadNewVersion` 失敗還原快照防呆，並新增 `TestFileResource#testEncryptedNewVersionSameFilename` 整合測試。

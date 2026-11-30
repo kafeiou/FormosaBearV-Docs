@@ -176,9 +176,20 @@ public final class ManualSeedService {
             EntityManager em = ThreadLocalContext.get().getEntityManager();
             String description = buildManualsDescription(bundledFiles);
             if (unseeded.isEmpty()) {
-                // Ensure description and ACLs stay up to date
-                String tagId = findOrCreateManualsTag(em, admin.getId(), commonGroup);
-                findOrCreateManualsDocument(em, admin.getId(), commonGroup, tagId, description);
+                List<Document> existingDocs = em.createQuery(
+                        "select d from Document d where d.title = :title and d.userId = :userId and d.deleteDate is null",
+                        Document.class)
+                        .setParameter("title", MANUALS_DOC_TITLE)
+                        .setParameter("userId", admin.getId())
+                        .setMaxResults(1)
+                        .getResultList();
+                if (!existingDocs.isEmpty()) {
+                    Document existingDoc = existingDocs.get(0);
+                    if (!Strings.isNullOrEmpty(description) && !description.equals(existingDoc.getDescription())) {
+                        existingDoc.setDescription(description);
+                        new DocumentDao().update(existingDoc, admin.getId());
+                    }
+                }
                 return;
             }
 

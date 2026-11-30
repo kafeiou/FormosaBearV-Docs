@@ -63,8 +63,10 @@ public class ThreadLocalContext {
      */
     public EntityManager getEntityManager() {
         if (entityManager != null && entityManager.isOpen()) {
-            // This disables the L1 cache
-            entityManager.flush();
+            // This disables the L1 cache; only flush when an active transaction exists
+            if (entityManager.getTransaction() != null && entityManager.getTransaction().isActive()) {
+                entityManager.flush();
+            }
             entityManager.clear();
         }
         return entityManager;
