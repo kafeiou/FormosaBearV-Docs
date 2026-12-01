@@ -9,10 +9,10 @@
 ## [v3.03-SNAPSHOT]（未發布）
 
 ### 新增與優化 (Added & Improved)
-- **線上考試外掛 v1.3.2 優化（`ExamPluginHandler.java`、`docs-plugins/online-exam/`）**：
+- **線上考試外掛 v1.3.3 優化（`ExamPluginHandler.java`、`docs-plugins/online-exam/`）**：
   - 調整「出題與考卷管理」表單順序，將 `.gift` / `.txt` 檔案上傳、語法檢查、GIFT 編輯區與即時預覽移至「綁定參考文件」上方。
   - 新增考卷三態狀態（`enabled` 啟用中 / `disabled` 已停用 / `voided` 已作廢，相容既有 `enabled` 欄位），「考卷管理列表」預設篩選改為**啟用中**並提供列內狀態下拉切換。
-  - 「我的考卷」新增**列表（預設）／卡片**檢視切換（以 `localStorage` 記憶偏好），並提供雙重預設篩選與優先排序（考卷狀態預設**啟用中**、作答狀態預設**尚未作答**）；同步補齊 16 國語系並重新封裝 `plugin-online-exam.zip`。
+  - 「我的考卷」新增**列表（預設）／卡片**檢視切換（以 `localStorage` 記憶偏好）、列表表頭點擊升降冪排序（代號／版號、考卷名稱、出題來源、題數／總分、狀態、分數），並提供雙重預設篩選與優先排序（考卷狀態預設**啟用中**、作答狀態預設**尚未作答**）；同步補齊 16 國語系並重新封裝 `plugin-online-exam.zip`。
 - **標籤報表匯出版面調整（`TagReportService.java`、`tag_report.ftl`）**：
   - PDF 與 HTML 報表的標籤標題移除 `[1]` / `[1.1]` 編號，改以階層路徑呈現（如 `資訊部`、`資訊部->確效`）。
   - PDF 與 HTML 報表的文件標題由 `[#1] 標題` 改為依語系顯示 `文件-標題` / `文档-標題` / `Document-Title`。

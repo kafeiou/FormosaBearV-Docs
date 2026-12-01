@@ -9,10 +9,10 @@ This document details the notable changes, security enhancements, architecture i
 ## [v3.03-SNAPSHOT] (Unreleased)
 
 ### Added & Improved
-- **Online Exam Plugin v1.3.2 (`ExamPluginHandler.java`, `docs-plugins/online-exam/`)**:
+- **Online Exam Plugin v1.3.3 (`ExamPluginHandler.java`, `docs-plugins/online-exam/`)**:
   - Reordered the Create Exam form so `.gift`/`.txt` upload, syntax check, GIFT editor, and live preview appear above the Reference Documents picker.
   - Added 3-state exam status (`enabled` / `disabled` / `voided`, backward-compatible with existing `enabled` flag), defaulted the Manage Exams list filter to **Enabled**, and added an inline status selector per exam row.
-  - Added a **List (default) / Card** view toggle (persisted in `localStorage`) and dual default filters & priority sorting (**Exam Status: Enabled** and **Attempt Status: Not Taken**) in **My Exams**, with all 16 plugin locales updated and `plugin-online-exam.zip` rebuilt.
+  - Added a **List (default) / Card** view toggle (persisted in `localStorage`), clickable column sorting on the My Exams list view (Code/Version, Title, Source, Questions/Score, Status, Score), and dual default filters & priority sorting (**Exam Status: Enabled** and **Attempt Status: Not Taken**) in **My Exams**, with all 16 plugin locales updated and `plugin-online-exam.zip` rebuilt.
 - **Tag Report Export — Hierarchy Path & Document Header Layout (`TagReportService.java`, `tag_report.ftl`)**:
   - Updated PDF and HTML tag section headers from `[1]` / `[1.1]` numeric prefixes to breadcrumb hierarchy paths (e.g., `IT Dept` / `IT Dept->Validation`).
   - Updated PDF and HTML document headers from `[#1] Title` to localized `Document-Title` / `文件-Title` / `文档-Title` format.

@@ -330,6 +330,6 @@ public class TestPluginResource extends BaseJerseyTest {
         }
         Assert.assertNotNull(upgradedExamFileId);
         Assert.assertNotEquals("Upgraded plugin ZIP should produce a new file version ID", examFileId, upgradedExamFileId);
-        Assert.assertEquals("1.3.2", upgradedVersionLabel);
+        Assert.assertEquals("1.3.3", upgradedVersionLabel);
     }
 }

@@ -36,7 +36,7 @@
   const savedMyExamsView = (function() {
     try { return localStorage.getItem('onlineExamMyExamsView') === 'card' ? 'card' : 'list'; } catch (e) { return 'list'; }
   })();
-  const myExamsState = { q: '', examStatus: 'enabled', status: 'not_taken', sort: 'updated_desc', view: savedMyExamsView, page: 1, limit: 10 };
+  const myExamsState = { q: '', examStatus: 'enabled', status: 'not_taken', sort: 'updated_desc', colSort: '', colAsc: true, view: savedMyExamsView, page: 1, limit: 10 };
   const scoresState = { q: '', sort: 'submitted_at', asc: false, page: 1, limit: 10 };
   const manageExamsState = { q: '', status: 'enabled', sort: 'updated_at', asc: false, page: 1, limit: 10 };
 
@@ -321,7 +321,38 @@
         `${exam.title || ''} ${exam.exam_code || ''} ${exam.exam_version || ''} ${exam.owner_label || ''}`.toLowerCase().includes(q)
       );
     }
+    updateTableSortIndicators('myexams', { sort: myExamsState.colSort, asc: myExamsState.colAsc });
     takeableExams = takeableExams.slice().sort((a, b) => {
+      if (myExamsState.colSort) {
+        let cmp = 0;
+        switch (myExamsState.colSort) {
+          case 'exam_code':
+            cmp = compareStr(`${a.exam_code || ''} ${a.exam_version || ''}`, `${b.exam_code || ''} ${b.exam_version || ''}`);
+            break;
+          case 'title':
+            cmp = compareStr(a.title, b.title);
+            break;
+          case 'owner_label':
+            cmp = compareStr(a.owner_label, b.owner_label);
+            break;
+          case 'question_count':
+            cmp = (Number(a.question_count) || 0) - (Number(b.question_count) || 0);
+            if (cmp === 0) cmp = (Number(a.total_score) || 0) - (Number(b.total_score) || 0);
+            break;
+          case 'status':
+            cmp = getExamStatusOrder(getExamStatus(a)) - getExamStatusOrder(getExamStatus(b));
+            break;
+          case 'score': {
+            const sa = a.my_attempt ? Number(a.my_attempt.score) : -1;
+            const sb = b.my_attempt ? Number(b.my_attempt.score) : -1;
+            cmp = sa - sb;
+            break;
+          }
+          default:
+            cmp = (a.updated_at || 0) - (b.updated_at || 0);
+        }
+        return myExamsState.colAsc ? cmp : -cmp;
+      }
       const statusDiff = getExamStatusOrder(getExamStatus(a)) - getExamStatusOrder(getExamStatus(b));
       if (statusDiff !== 0) return statusDiff;
       const attemptDiff = (a.my_attempt ? 1 : 0) - (b.my_attempt ? 1 : 0);
@@ -1182,6 +1213,15 @@
         }
         scoresState.page = 1;
         renderScores();
+      } else if (table === 'myexams') {
+        if (myExamsState.colSort === sortField) {
+          myExamsState.colAsc = !myExamsState.colAsc;
+        } else {
+          myExamsState.colSort = sortField;
+          myExamsState.colAsc = sortField !== 'score' && sortField !== 'question_count';
+        }
+        myExamsState.page = 1;
+        renderMyExams();
       } else if (table === 'manage') {
         if (manageExamsState.sort === sortField) {
           manageExamsState.asc = !manageExamsState.asc;
@@ -1242,6 +1282,7 @@
   if (myExamsSortEl) {
     myExamsSortEl.addEventListener('change', () => {
       myExamsState.sort = myExamsSortEl.value;
+      myExamsState.colSort = '';
       myExamsState.page = 1;
       renderMyExams();
     });
