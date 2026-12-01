@@ -8,7 +8,18 @@
 
 ## [v3.03-SNAPSHOT]（未發布）
 
+### 新增與優化 (Added & Improved)
+- **線上考試外掛 v1.3.2 優化（`ExamPluginHandler.java`、`docs-plugins/online-exam/`）**：
+  - 調整「出題與考卷管理」表單順序，將 `.gift` / `.txt` 檔案上傳、語法檢查、GIFT 編輯區與即時預覽移至「綁定參考文件」上方。
+  - 新增考卷三態狀態（`enabled` 啟用中 / `disabled` 已停用 / `voided` 已作廢，相容既有 `enabled` 欄位），「考卷管理列表」預設篩選改為**啟用中**並提供列內狀態下拉切換。
+  - 「我的考卷」新增**列表（預設）／卡片**檢視切換（以 `localStorage` 記憶偏好），並提供雙重預設篩選與優先排序（考卷狀態預設**啟用中**、作答狀態預設**尚未作答**）；同步補齊 16 國語系並重新封裝 `plugin-online-exam.zip`。
+- **標籤報表匯出版面調整（`TagReportService.java`、`tag_report.ftl`）**：
+  - PDF 與 HTML 報表的標籤標題移除 `[1]` / `[1.1]` 編號，改以階層路徑呈現（如 `資訊部`、`資訊部->確效`）。
+  - PDF 與 HTML 報表的文件標題由 `[#1] 標題` 改為依語系顯示 `文件-標題` / `文档-標題` / `Document-Title`。
+
 ### 修復與安全性強化 (Fixed & Hardened)
+- **標籤報表匯出 — 修正未設版本標籤時誤顯示 `v1.0`（`TagReportService.java`、`TestTagReportService.java`）**：
+  - 修正 `TagReportService` 在檔案未設定 `version_label` 時自動補上 `v1.0` 的問題，改為與文件／標籤檢視頁一致維持空白（PDF、HTML、Excel 同步生效）。
 - **全文搜尋補強 — 英數編號子字串比對（`LuceneIndexingHandler.java`）**：
   - 於 `LuceneIndexingHandler.buildFieldQuery()` 為一般英數搜尋詞（長度 ≥ 2）補上查詢階段的 `WildcardQuery("*詞彙*")` 比對（完整保留既有 `SimpleQueryParser` 查詢語法、中文單字搜尋與紅字高亮），無需重建索引即可讓輸入 `QP`、`0502`、`P05` 等片段詞彙命中含 `QP0502` 的文件標題、檔名、中繼資料與內文，並新增 `TestDocumentResource#testAlphanumericSubstringSearch` 回歸測試。
 

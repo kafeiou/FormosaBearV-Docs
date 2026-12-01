@@ -8,7 +8,18 @@ This document details the notable changes, security enhancements, architecture i
 
 ## [v3.03-SNAPSHOT] (Unreleased)
 
+### Added & Improved
+- **Online Exam Plugin v1.3.2 (`ExamPluginHandler.java`, `docs-plugins/online-exam/`)**:
+  - Reordered the Create Exam form so `.gift`/`.txt` upload, syntax check, GIFT editor, and live preview appear above the Reference Documents picker.
+  - Added 3-state exam status (`enabled` / `disabled` / `voided`, backward-compatible with existing `enabled` flag), defaulted the Manage Exams list filter to **Enabled**, and added an inline status selector per exam row.
+  - Added a **List (default) / Card** view toggle (persisted in `localStorage`) and dual default filters & priority sorting (**Exam Status: Enabled** and **Attempt Status: Not Taken**) in **My Exams**, with all 16 plugin locales updated and `plugin-online-exam.zip` rebuilt.
+- **Tag Report Export — Hierarchy Path & Document Header Layout (`TagReportService.java`, `tag_report.ftl`)**:
+  - Updated PDF and HTML tag section headers from `[1]` / `[1.1]` numeric prefixes to breadcrumb hierarchy paths (e.g., `IT Dept` / `IT Dept->Validation`).
+  - Updated PDF and HTML document headers from `[#1] Title` to localized `Document-Title` / `文件-Title` / `文档-Title` format.
+
 ### Fixed & Hardened
+- **Tag Report Export — Prevent Synthetic `v1.0` Version Label (`TagReportService.java`, `TestTagReportService.java`)**:
+  - Fixed `TagReportService` fabricating `v1.0` when a file has no custom `version_label`; unset version labels now render blank across PDF, HTML, and Excel exports, matching the document and tag UI.
 - **Full-Text Search — Partial Alphanumeric Code Substring Matching (`LuceneIndexingHandler.java`)**:
   - Added query-time `WildcardQuery("*term*")` fallback in `LuceneIndexingHandler.buildFieldQuery()` for plain ASCII alphanumeric tokens (length >= 2, preserving existing `SimpleQueryParser` operators, CJK single-character search, and red keyword highlighting) so partial codes such as `QP`, `0502`, or `P05` match indexed tokens like `QP0502` across metadata, filenames, and file content without requiring a Lucene index rebuild; added `TestDocumentResource#testAlphanumericSubstringSearch`.
 

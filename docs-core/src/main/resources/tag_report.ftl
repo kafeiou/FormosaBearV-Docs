@@ -241,9 +241,8 @@
       <div class="tag-block" style="border-left: 6px solid ${(tag.color!'#3a87ad')?html};">
         <div class="tag-header <#if tag.depth == 0>tag-header-root<#else>tag-header-child</#if>">
           <div class="tag-header-left">
-            <span class="hierarchy-badge">${tag.hierarchyCode?html}</span>
             <span class="tag-color-dot" style="background-color: ${(tag.color!'#3a87ad')?html};"></span>
-            <span class="tag-name">${tag.name?html}</span>
+            <span class="tag-name">${tag.hierarchyPath?html}</span>
           </div>
           <div class="tag-header-right">
             ${labels.tagDocCountPrefix}${tag.documentCount} ｜ ${labels.tagFileCountPrefix}${tag.fileCount}
@@ -256,8 +255,7 @@
           <#list tag.documents as doc>
             <div class="doc-card">
               <div class="doc-header">
-                <span class="doc-order">[#${doc_index + 1}]</span>
-                <span class="doc-title">${(doc.title!labels.untitledDocument)?html}</span>
+                <span class="doc-title">${labels.typeDocument?html}-${(doc.title!labels.untitledDocument)?html}</span>
                 <#if options.includeDate>
                   <span class="doc-meta">
                     <#if doc.formattedCreateDate?? && doc.formattedCreateDate != ""><span>${labels.createDatePrefix}${doc.formattedCreateDate?html}</span></#if>

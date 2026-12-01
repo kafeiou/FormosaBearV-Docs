@@ -183,10 +183,13 @@ public class TestTagReportService extends BaseTransactionalTest {
         Assert.assertEquals(3, data.getFlatTags().size());
         Assert.assertEquals("1", data.getFlatTags().get(0).getHierarchyCode());
         Assert.assertEquals("研發專案", data.getFlatTags().get(0).getName());
+        Assert.assertEquals("研發專案", data.getFlatTags().get(0).getHierarchyPath());
         Assert.assertEquals("1.1", data.getFlatTags().get(1).getHierarchyCode());
         Assert.assertEquals("2026前端重構", data.getFlatTags().get(1).getName());
+        Assert.assertEquals("研發專案->2026前端重構", data.getFlatTags().get(1).getHierarchyPath());
         Assert.assertEquals("2", data.getFlatTags().get(2).getHierarchyCode());
         Assert.assertEquals("財務報表", data.getFlatTags().get(2).getName());
+        Assert.assertEquals("財務報表", data.getFlatTags().get(2).getHierarchyPath());
 
         // Check document ordering under rootTag1: docB (order 0) before docA (order 1)
         List<TagReportService.ReportDocumentNode> root1Docs = data.getFlatTags().get(0).getDocuments();
@@ -195,10 +198,13 @@ public class TestTagReportService extends BaseTransactionalTest {
         Assert.assertEquals(docAId, root1Docs.get(1).getId());
 
         // Check file ordering under docB: fileB0 (order 0) before fileB1 (order 1), oldVer excluded
+        // Also verify versionDisplay: custom label "v2.0" shown for fileB0, blank "" for fileB1 (no synthetic v1.0)
         List<TagReportService.ReportFileNode> docBFiles = root1Docs.get(0).getFiles();
         Assert.assertEquals(2, docBFiles.size());
         Assert.assertEquals(fileB0Id, docBFiles.get(0).getId());
+        Assert.assertEquals("v2.0", docBFiles.get(0).getVersionDisplay());
         Assert.assertEquals(fileB1Id, docBFiles.get(1).getId());
+        Assert.assertEquals("", docBFiles.get(1).getVersionDisplay());
 
         // Check statistics: 3 total Tag-Document links (2 in rootTag1 + 1 in childTag1), 2 unique documents
         Assert.assertEquals(3, data.getStatistics().getTotalTagDocumentLinks());
@@ -283,13 +289,15 @@ public class TestTagReportService extends BaseTransactionalTest {
             Assert.assertEquals("http://localhost:8080/#/document/" + docBId + "/file/" + fileB0Id, linkCell.getHyperlink().getAddress());
         }
 
-        // 4. Test HTML Export: fixed-width 1040px, flush-left hierarchy code, respects includeDate=false, includeDescription=false, includeSize=false
+        // 4. Test HTML Export: fixed-width 1040px, breadcrumb hierarchy path, "文件-" document prefix, no synthetic v1.0
         ByteArrayOutputStream htmlOut = new ByteArrayOutputStream();
         service.exportHtml(data, htmlOut);
         String htmlStr = htmlOut.toString(StandardCharsets.UTF_8);
         Assert.assertTrue(htmlStr.contains("width: 1040px;"));
-        Assert.assertTrue(htmlStr.contains("1.1"));
-        Assert.assertTrue(htmlStr.contains("2026前端重構"));
+        Assert.assertTrue(htmlStr.contains("研發專案-&gt;2026前端重構"));
+        Assert.assertTrue(htmlStr.contains("文件-優先規範書B"));
+        Assert.assertFalse(htmlStr.contains("[#1]"));
+        Assert.assertFalse(htmlStr.contains("v1.0"));
         Assert.assertFalse(htmlStr.contains("標籤階層報表"));
         Assert.assertFalse(htmlStr.contains("匯出人員"));
         Assert.assertFalse(htmlStr.contains("檔案總容量"));
@@ -312,8 +320,12 @@ public class TestTagReportService extends BaseTransactionalTest {
             Assert.assertTrue(pdDoc.getNumberOfPages() >= 1);
             String pdfText = new PDFTextStripper().getText(pdDoc);
             Assert.assertTrue(pdfText.contains("研發專案"));
-            Assert.assertTrue(pdfText.contains("2026前端重構"));
-            Assert.assertTrue(pdfText.contains("優先規範書B"));
+            Assert.assertTrue(pdfText.contains("研發專案->2026前端重構"));
+            Assert.assertTrue(pdfText.contains("文件-優先規範書B"));
+            Assert.assertFalse(pdfText.contains("[1]"));
+            Assert.assertFalse(pdfText.contains("[1.1]"));
+            Assert.assertFalse(pdfText.contains("[#1]"));
+            Assert.assertFalse(pdfText.contains("v1.0"));
             Assert.assertTrue(pdfText.contains("檔案大小"));
             Assert.assertFalse(pdfText.contains("標籤階層報表"));
             Assert.assertFalse(pdfText.contains("匯出人員"));

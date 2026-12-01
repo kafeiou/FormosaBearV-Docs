@@ -307,6 +307,7 @@ public class TagReportService {
         private String id;
         private String parentId;
         private String hierarchyCode;
+        private String hierarchyPath;
         private int depth;
         private Integer order;
         private String name;
@@ -332,6 +333,10 @@ public class TagReportService {
 
         public String getHierarchyCode() {
             return hierarchyCode;
+        }
+
+        public String getHierarchyPath() {
+            return hierarchyPath;
         }
 
         public int getDepth() {
@@ -702,11 +707,13 @@ public class TagReportService {
                 rootCounter++;
                 node.depth = 0;
                 node.hierarchyCode = String.valueOf(rootCounter);
+                node.hierarchyPath = node.name;
                 reportData.rootTags.add(node);
             } else {
                 parentNode.childCounter++;
                 node.depth = parentNode.depth + 1;
                 node.hierarchyCode = parentNode.hierarchyCode + "." + parentNode.childCounter;
+                node.hierarchyPath = parentNode.hierarchyPath + "->" + node.name;
                 parentNode.children.add(node);
             }
 
@@ -821,8 +828,8 @@ public class TagReportService {
                     fileNode.version = f.getVersion();
                     fileNode.versionLabel = f.getVersionLabel();
                     fileNode.versionDisplay = !Strings.isNullOrEmpty(f.getVersionLabel())
-                            ? f.getVersionLabel()
-                            : "v" + ((f.getVersion() != null ? f.getVersion() : 0) + 1) + ".0";
+                            ? f.getVersionLabel().trim()
+                            : "";
                     fileNode.versionId = f.getVersionId();
                     fileNode.createTimestamp = f.getCreateDate() != null ? f.getCreateDate().getTime() : null;
                     fileNode.formattedCreateDate = f.getCreateDate() != null ? dateFormat.format(f.getCreateDate()) : "";
@@ -1485,8 +1492,8 @@ public class TagReportService {
             colorBarCell.setPadding(0f);
             tagBanner.addCell(colorBarCell);
 
-            // Tag hierarchy code + name cell (flush left)
-            PdfPCell tagTitleCell = new PdfPCell(new Phrase("[" + tag.getHierarchyCode() + "] " + tag.getName(), tagFont));
+            // Tag hierarchy path cell (flush left, e.g. "資訊部" / "資訊部->確效")
+            PdfPCell tagTitleCell = new PdfPCell(new Phrase(tag.getHierarchyPath(), tagFont));
             tagTitleCell.setBackgroundColor(bgColor);
             tagTitleCell.setBorderColor(new Color(203, 213, 225));
             tagTitleCell.setPadding(7f);
@@ -1512,11 +1519,9 @@ public class TagReportService {
                 continue;
             }
 
-            int docIdx = 0;
             for (ReportDocumentNode doc : tag.getDocuments()) {
-                docIdx++;
                 StringBuilder docHeaderSb = new StringBuilder();
-                docHeaderSb.append("[#").append(docIdx).append("] ")
+                docHeaderSb.append(labels.get("typeDocument")).append("-")
                         .append(doc.getTitle() != null ? doc.getTitle() : labels.get("untitledDocument"));
                 if (data.getOptions().isIncludeDate() && !Strings.isNullOrEmpty(doc.getFormattedCreateDate())) {
                     docHeaderSb.append("   ").append(labels.get("createDatePrefix")).append(doc.getFormattedCreateDate());
