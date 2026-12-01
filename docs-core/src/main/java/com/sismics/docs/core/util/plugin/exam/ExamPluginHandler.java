@@ -683,6 +683,7 @@ public class ExamPluginHandler implements PluginHandler {
                 .add("reference_document_ids", toJsonArray(refDocIds))
                 .add("retake_allowed", retakeAllowed)
                 .add("enabled", enabled)
+                .add("status", enabled ? "enabled" : "disabled")
                 .add("total_score", totalScore)
                 .add("question_count", questionsArr.size())
                 .add("updated_at", now)
@@ -701,6 +702,16 @@ public class ExamPluginHandler implements PluginHandler {
                 .build());
     }
 
+    private static String resolveExamStatus(JsonObject exam) {
+        if (exam != null && exam.containsKey("status")) {
+            String s = exam.getString("status", "").trim().toLowerCase();
+            if ("enabled".equals(s) || "disabled".equals(s) || "voided".equals(s)) {
+                return s;
+            }
+        }
+        return (exam == null || exam.getBoolean("enabled", true)) ? "enabled" : "disabled";
+    }
+
     private PluginResult handleToggleExam(PluginContext ctx) {
         JsonObject body = parseJson(ctx.getRequestBody());
         String examId = body.getString("id", "").trim();
@@ -711,20 +722,32 @@ public class ExamPluginHandler implements PluginHandler {
         if (!canManageExam(ctx, exam)) {
             return error(403, "ForbiddenError", "Permission denied");
         }
-        boolean nextEnabled = body.containsKey("enabled") ? body.getBoolean("enabled") : !exam.getBoolean("enabled", true);
+        String nextStatus;
+        if (body.containsKey("status")) {
+            nextStatus = body.getString("status", "").trim().toLowerCase();
+            if (!"enabled".equals(nextStatus) && !"disabled".equals(nextStatus) && !"voided".equals(nextStatus)) {
+                return error(400, "ValidationError", "Invalid exam status: " + nextStatus);
+            }
+        } else if (body.containsKey("enabled")) {
+            nextStatus = body.getBoolean("enabled") ? "enabled" : "disabled";
+        } else {
+            nextStatus = "enabled".equals(resolveExamStatus(exam)) ? "disabled" : "enabled";
+        }
+        boolean nextEnabled = "enabled".equals(nextStatus);
 
         JsonObjectBuilder updated = Json.createObjectBuilder();
         for (String k : exam.keySet()) {
-            if (!"enabled".equals(k) && !"updated_at".equals(k)) {
+            if (!"enabled".equals(k) && !"status".equals(k) && !"updated_at".equals(k)) {
                 updated.add(k, exam.get(k));
             }
         }
         updated.add("enabled", nextEnabled);
+        updated.add("status", nextStatus);
         updated.add("updated_at", System.currentTimeMillis());
         JsonObject savedObj = updated.build();
         new PluginDataDao().upsert(PLUGIN_ID, COLLECTION_EXAMS, examId, ctx.getUserId(), savedObj.toString());
         auditExamAction(ctx, AuditLogType.UPDATE,
-                "Exam " + (nextEnabled ? "enabled" : "disabled") + ": " + exam.getString("exam_code", examId));
+                "Exam " + nextStatus + ": " + exam.getString("exam_code", examId));
 
         return PluginResult.ok(Json.createObjectBuilder()
                 .add("exam", buildExamSummary(savedObj, null, countAttemptsForExam(examId), true, canTakeExam(ctx, savedObj), ctx.getTargetIdList()))
@@ -776,16 +799,18 @@ public class ExamPluginHandler implements PluginHandler {
         JsonArrayBuilder arr = Json.createArrayBuilder();
         for (PluginData row : examRows) {
             JsonObject exam = localizeExam(parseJson(row.getValue()), lang);
+            String examStatus = resolveExamStatus(exam);
             boolean manageable = canManageExam(ctx, exam);
-            boolean takeable = exam.getBoolean("enabled", true) && canTakeExam(ctx, exam);
+            boolean hasTakeAccess = canTakeExam(ctx, exam);
+            boolean takeable = "enabled".equals(examStatus) && hasTakeAccess;
             String examId = exam.getString("id");
             PluginData myAttemptRow = dataDao.getByKey(PLUGIN_ID, COLLECTION_ATTEMPTS, examId + ":" + ctx.getUserId());
             JsonObject myAttempt = myAttemptRow != null ? parseJson(myAttemptRow.getValue()) : null;
 
-            if (!manageable && !takeable && myAttempt == null) {
+            if (!manageable && !hasTakeAccess && myAttempt == null) {
                 continue;
             }
-            arr.add(buildExamSummary(exam, myAttempt, attemptCounts.getOrDefault(examId, 0), manageable, takeable, ctx.getTargetIdList()));
+            arr.add(buildExamSummary(exam, myAttempt, attemptCounts.getOrDefault(examId, 0), manageable, takeable, hasTakeAccess, ctx.getTargetIdList()));
         }
 
         return PluginResult.ok(Json.createObjectBuilder()
@@ -810,8 +835,9 @@ public class ExamPluginHandler implements PluginHandler {
         if (!manageable && !takeable && myAttemptRow == null) {
             return error(403, "ForbiddenError", "No permission for this exam");
         }
-        if (!exam.getBoolean("enabled", true) && !manageable && myAttemptRow == null) {
-            return error(403, "ExamDisabled", "This exam is currently disabled");
+        String examStatus = resolveExamStatus(exam);
+        if (!"enabled".equals(examStatus) && !manageable && myAttemptRow == null) {
+            return error(403, "ExamDisabled", "This exam is currently " + examStatus);
         }
         JsonObjectBuilder resp = Json.createObjectBuilder()
                 .add("exam", stripAnswersFromExam(exam, ctx.getTargetIdList()));
@@ -831,8 +857,9 @@ public class ExamPluginHandler implements PluginHandler {
         if (!canTakeExam(ctx, exam) && !canManageExam(ctx, exam)) {
             return error(403, "ForbiddenError", "No permission for this exam");
         }
-        if (!exam.getBoolean("enabled", true)) {
-            return error(400, "ExamDisabled", "This exam is currently disabled");
+        String examStatus = resolveExamStatus(exam);
+        if (!"enabled".equals(examStatus)) {
+            return error(400, "ExamDisabled", "This exam is currently " + examStatus);
         }
 
         PluginDataDao dataDao = new PluginDataDao();
@@ -1603,7 +1630,8 @@ public class ExamPluginHandler implements PluginHandler {
                 .add("exam_version", exam.getString("exam_version", ""))
                 .add("owner_label", exam.getString("owner_label", exam.getString("owner_username", "")))
                 .add("retake_allowed", exam.getBoolean("retake_allowed", false))
-                .add("enabled", exam.getBoolean("enabled", true))
+                .add("enabled", "enabled".equals(resolveExamStatus(exam)))
+                .add("status", resolveExamStatus(exam))
                 .add("total_score", exam.containsKey("total_score") ? exam.getJsonNumber("total_score").doubleValue() : DEFAULT_TOTAL_SCORE)
                 .add("question_count", questions.size())
                 .add("reference_documents", resolveReadableReferenceDocuments(exam, viewerTargetIds))
@@ -1612,6 +1640,11 @@ public class ExamPluginHandler implements PluginHandler {
     }
 
     private JsonObject buildExamSummary(JsonObject exam, JsonObject myAttempt, int attemptCount, boolean canManage, boolean canTake, List<String> viewerTargetIds) {
+        return buildExamSummary(exam, myAttempt, attemptCount, canManage, canTake, canTake, viewerTargetIds);
+    }
+
+    private JsonObject buildExamSummary(JsonObject exam, JsonObject myAttempt, int attemptCount, boolean canManage, boolean canTake, boolean hasTakeAccess, List<String> viewerTargetIds) {
+        String examStatus = resolveExamStatus(exam);
         JsonObjectBuilder b = Json.createObjectBuilder()
                 .add("id", exam.getString("id"))
                 .add("title", exam.getString("title", ""))
@@ -1621,8 +1654,10 @@ public class ExamPluginHandler implements PluginHandler {
                 .add("owner_group_name", exam.getString("owner_group_name", ""))
                 .add("can_manage", canManage)
                 .add("can_take", canTake)
+                .add("has_take_access", hasTakeAccess)
                 .add("retake_allowed", exam.getBoolean("retake_allowed", false))
-                .add("enabled", exam.getBoolean("enabled", true))
+                .add("enabled", "enabled".equals(examStatus))
+                .add("status", examStatus)
                 .add("total_score", exam.containsKey("total_score") ? exam.getJsonNumber("total_score").doubleValue() : DEFAULT_TOTAL_SCORE)
                 .add("question_count", exam.getInt("question_count", 0))
                 .add("reference_documents", resolveReadableReferenceDocuments(exam, viewerTargetIds))

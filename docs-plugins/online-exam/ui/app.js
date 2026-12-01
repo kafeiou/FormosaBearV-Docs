@@ -33,9 +33,37 @@
     currentAttempt: null
   };
 
-  const myExamsState = { q: '', status: 'all', sort: 'updated_desc', page: 1, limit: 10 };
+  const savedMyExamsView = (function() {
+    try { return localStorage.getItem('onlineExamMyExamsView') === 'card' ? 'card' : 'list'; } catch (e) { return 'list'; }
+  })();
+  const myExamsState = { q: '', examStatus: 'enabled', status: 'not_taken', sort: 'updated_desc', view: savedMyExamsView, page: 1, limit: 10 };
   const scoresState = { q: '', sort: 'submitted_at', asc: false, page: 1, limit: 10 };
-  const manageExamsState = { q: '', status: 'all', sort: 'updated_at', asc: false, page: 1, limit: 10 };
+  const manageExamsState = { q: '', status: 'enabled', sort: 'updated_at', asc: false, page: 1, limit: 10 };
+
+  function getExamStatus(exam) {
+    if (exam && (exam.status === 'enabled' || exam.status === 'disabled' || exam.status === 'voided')) {
+      return exam.status;
+    }
+    return (exam && exam.enabled === false) ? 'disabled' : 'enabled';
+  }
+
+  function getExamStatusBadgeClass(status) {
+    if (status === 'enabled') return 'success';
+    if (status === 'voided') return 'danger';
+    return 'warning';
+  }
+
+  function getExamStatusLabel(status) {
+    if (status === 'enabled') return t('manage.status_enabled');
+    if (status === 'voided') return t('manage.status_voided');
+    return t('manage.status_disabled');
+  }
+
+  function getExamStatusOrder(status) {
+    if (status === 'enabled') return 0;
+    if (status === 'disabled') return 1;
+    return 2;
+  }
 
   function compareStr(a, b) {
     return String(a || '').localeCompare(String(b || ''), undefined, { numeric: true, sensitivity: 'base' });
@@ -259,11 +287,30 @@
     if (prev) select.value = prev;
   }
 
-  function renderMyExams() {
+  function syncMyExamsViewButtons() {
     const grid = document.getElementById('examGrid');
-    grid.innerHTML = '';
+    const listWrap = document.getElementById('examListWrap');
+    const listBtn = document.getElementById('myExamsViewListBtn');
+    const cardBtn = document.getElementById('myExamsViewCardBtn');
+    const isCard = myExamsState.view === 'card';
+    if (grid) grid.classList.toggle('hidden', !isCard);
+    if (listWrap) listWrap.classList.toggle('hidden', isCard);
+    if (listBtn) listBtn.classList.toggle('active', !isCard);
+    if (cardBtn) cardBtn.classList.toggle('active', isCard);
+  }
+
+  function renderMyExams() {
+    syncMyExamsViewButtons();
+    const grid = document.getElementById('examGrid');
+    const tbody = document.getElementById('examListTableBody');
+    if (grid) grid.innerHTML = '';
+    if (tbody) tbody.innerHTML = '';
+
     const q = myExamsState.q.trim().toLowerCase();
-    let takeableExams = state.exams.filter(exam => (exam.can_take && exam.enabled) || exam.my_attempt);
+    let takeableExams = state.exams.filter(exam => exam.has_take_access || exam.can_take || exam.my_attempt);
+    if (myExamsState.examStatus !== 'all') {
+      takeableExams = takeableExams.filter(exam => getExamStatus(exam) === myExamsState.examStatus);
+    }
     if (myExamsState.status === 'taken') {
       takeableExams = takeableExams.filter(exam => !!exam.my_attempt);
     } else if (myExamsState.status === 'not_taken') {
@@ -275,6 +322,10 @@
       );
     }
     takeableExams = takeableExams.slice().sort((a, b) => {
+      const statusDiff = getExamStatusOrder(getExamStatus(a)) - getExamStatusOrder(getExamStatus(b));
+      if (statusDiff !== 0) return statusDiff;
+      const attemptDiff = (a.my_attempt ? 1 : 0) - (b.my_attempt ? 1 : 0);
+      if (attemptDiff !== 0) return attemptDiff;
       if (myExamsState.sort === 'title_asc') {
         return compareStr(a.title, b.title);
       }
@@ -287,43 +338,87 @@
     const total = takeableExams.length;
     updateListPagination('myExams', myExamsState, total);
     if (!total) {
-      grid.innerHTML = `<div class="panel-card">${escapeHtml(t('exams.empty'))}</div>`;
+      if (myExamsState.view === 'card') {
+        if (grid) grid.innerHTML = `<div class="panel-card">${escapeHtml(t('exams.empty'))}</div>`;
+      } else {
+        if (tbody) tbody.innerHTML = `<tr><td colspan="7">${escapeHtml(t('exams.empty'))}</td></tr>`;
+      }
       return;
     }
 
     const start = (myExamsState.page - 1) * myExamsState.limit;
     const pageItems = takeableExams.slice(start, start + myExamsState.limit);
 
-    pageItems.forEach(exam => {
-      const card = document.createElement('div');
-      card.className = 'exam-card';
-      const attempt = exam.my_attempt;
-      const canTake = exam.enabled && exam.can_take && (!attempt || exam.retake_allowed);
-      const totalScore = exam.total_score || 100;
-      const takeLabel = canTake ? (attempt ? t('exams.retake_exam') : t('exams.start_exam')) : t('exams.view_result');
-      const refDocsHtml = renderRefDocsLinksHtml(exam.reference_documents, 'exams.ref_docs_label');
-      card.innerHTML = `
-        <h3>${escapeHtml(exam.title)}</h3>
-        <div class="meta-row">
-          <span class="badge primary">${escapeHtml(exam.exam_code)} v${escapeHtml(exam.exam_version)}</span>
-          <span class="badge">${escapeHtml(exam.owner_label || '')}</span>
-          <span class="badge">${escapeHtml(t('exams.questions_total', { count: exam.question_count, score: totalScore }))}</span>
-          <span class="badge ${exam.retake_allowed ? 'success' : ''}">${escapeHtml(exam.retake_allowed ? t('exams.retake_allowed') : t('exams.single_attempt'))}</span>
-        </div>
-        ${refDocsHtml}
-        ${attempt ? `<p>${escapeHtml(t('exams.latest_score'))} <strong>${attempt.score} / ${attempt.max_score}</strong></p>` : `<p class="subtitle">${escapeHtml(t('exams.not_taken'))}</p>`}
-        <div class="card-actions">
-          ${(exam.enabled && exam.can_take) || attempt ? `<button class="btn btn-primary btn-take">${escapeHtml(takeLabel)}</button>` : ''}
-          <a class="btn btn-secondary" href="${ACTION_BASE}/export_blank_pdf?examId=${encodeURIComponent(exam.id)}&lang=${encodeURIComponent(currentLang)}" target="_blank">${escapeHtml(t('exams.blank_pdf'))}</a>
-          ${attempt ? `<a class="btn btn-secondary" href="${ACTION_BASE}/export_attempt_pdf?examId=${encodeURIComponent(exam.id)}&lang=${encodeURIComponent(currentLang)}" target="_blank">${escapeHtml(t('exams.attempt_pdf'))}</a>` : ''}
-        </div>
-      `;
-      const takeBtn = card.querySelector('.btn-take');
-      if (takeBtn) {
-        takeBtn.addEventListener('click', () => openExam(exam.id));
-      }
-      grid.appendChild(card);
-    });
+    if (myExamsState.view === 'card') {
+      pageItems.forEach(exam => {
+        const card = document.createElement('div');
+        card.className = 'exam-card';
+        const attempt = exam.my_attempt;
+        const examStatus = getExamStatus(exam);
+        const isEnabled = examStatus === 'enabled';
+        const canTake = isEnabled && exam.can_take && (!attempt || exam.retake_allowed);
+        const totalScore = exam.total_score || 100;
+        const takeLabel = canTake ? (attempt ? t('exams.retake_exam') : t('exams.start_exam')) : t('exams.view_result');
+        const refDocsHtml = renderRefDocsLinksHtml(exam.reference_documents, 'exams.ref_docs_label');
+        card.innerHTML = `
+          <h3>${escapeHtml(exam.title)}</h3>
+          <div class="meta-row">
+            <span class="badge primary">${escapeHtml(exam.exam_code)} v${escapeHtml(exam.exam_version)}</span>
+            <span class="badge ${getExamStatusBadgeClass(examStatus)}">${escapeHtml(getExamStatusLabel(examStatus))}</span>
+            <span class="badge">${escapeHtml(exam.owner_label || '')}</span>
+            <span class="badge">${escapeHtml(t('exams.questions_total', { count: exam.question_count, score: totalScore }))}</span>
+            <span class="badge ${exam.retake_allowed ? 'success' : ''}">${escapeHtml(exam.retake_allowed ? t('exams.retake_allowed') : t('exams.single_attempt'))}</span>
+          </div>
+          ${refDocsHtml}
+          ${attempt ? `<p>${escapeHtml(t('exams.latest_score'))} <strong>${attempt.score} / ${attempt.max_score}</strong></p>` : `<p class="subtitle">${escapeHtml(t('exams.not_taken'))}</p>`}
+          <div class="card-actions">
+            ${(isEnabled && exam.can_take) || attempt ? `<button class="btn btn-primary btn-take">${escapeHtml(takeLabel)}</button>` : ''}
+            <a class="btn btn-secondary" href="${ACTION_BASE}/export_blank_pdf?examId=${encodeURIComponent(exam.id)}&lang=${encodeURIComponent(currentLang)}" target="_blank">${escapeHtml(t('exams.blank_pdf'))}</a>
+            ${attempt ? `<a class="btn btn-secondary" href="${ACTION_BASE}/export_attempt_pdf?examId=${encodeURIComponent(exam.id)}&lang=${encodeURIComponent(currentLang)}" target="_blank">${escapeHtml(t('exams.attempt_pdf'))}</a>` : ''}
+          </div>
+        `;
+        const takeBtn = card.querySelector('.btn-take');
+        if (takeBtn) {
+          takeBtn.addEventListener('click', () => openExam(exam.id));
+        }
+        grid.appendChild(card);
+      });
+    } else if (tbody) {
+      pageItems.forEach(exam => {
+        const tr = document.createElement('tr');
+        const attempt = exam.my_attempt;
+        const examStatus = getExamStatus(exam);
+        const isEnabled = examStatus === 'enabled';
+        const canTake = isEnabled && exam.can_take && (!attempt || exam.retake_allowed);
+        const totalScore = exam.total_score || 100;
+        const takeLabel = canTake ? (attempt ? t('exams.retake_exam') : t('exams.start_exam')) : t('exams.view_result');
+        const refDocsBadges = Array.isArray(exam.reference_documents) && exam.reference_documents.length
+          ? `<div style="margin-top:4px; display:flex; flex-wrap:wrap; gap:4px;">` +
+            exam.reference_documents.map(d => `<a class="ref-doc-link" href="${buildDocumentViewUrl(d.id)}" target="_blank" rel="noopener">📄 ${escapeHtml(d.title || d.id)}</a>`).join('') +
+            `</div>`
+          : '';
+        tr.innerHTML = `
+          <td><span class="badge primary">${escapeHtml(exam.exam_code)} v${escapeHtml(exam.exam_version)}</span></td>
+          <td><strong>${escapeHtml(exam.title)}</strong>${refDocsBadges}</td>
+          <td><span class="badge">${escapeHtml(exam.owner_label || '')}</span></td>
+          <td>${escapeHtml(t('manage.q_score_val', { count: exam.question_count, score: totalScore }))}</td>
+          <td><span class="badge ${getExamStatusBadgeClass(examStatus)}">${escapeHtml(getExamStatusLabel(examStatus))}</span></td>
+          <td>${attempt ? `<strong>${attempt.score} / ${attempt.max_score}</strong>` : `<span class="subtitle">${escapeHtml(t('exams.not_taken'))}</span>`}</td>
+          <td>
+            <div style="display:flex; flex-wrap:wrap; gap:6px;">
+              ${(isEnabled && exam.can_take) || attempt ? `<button type="button" class="btn btn-primary btn-sm btn-take">${escapeHtml(takeLabel)}</button>` : ''}
+              <a class="btn btn-secondary btn-sm" href="${ACTION_BASE}/export_blank_pdf?examId=${encodeURIComponent(exam.id)}&lang=${encodeURIComponent(currentLang)}" target="_blank">${escapeHtml(t('manage.btn_blank_pdf'))}</a>
+              ${attempt ? `<a class="btn btn-secondary btn-sm" href="${ACTION_BASE}/export_attempt_pdf?examId=${encodeURIComponent(exam.id)}&lang=${encodeURIComponent(currentLang)}" target="_blank">${escapeHtml(t('exams.attempt_pdf'))}</a>` : ''}
+            </div>
+          </td>
+        `;
+        const takeBtn = tr.querySelector('.btn-take');
+        if (takeBtn) {
+          takeBtn.addEventListener('click', () => openExam(exam.id));
+        }
+        tbody.appendChild(tr);
+      });
+    }
   }
 
   function renderManageExams() {
@@ -333,10 +428,8 @@
     tbody.innerHTML = '';
     const q = manageExamsState.q.trim().toLowerCase();
     let managedExams = state.exams.filter(exam => exam.can_manage);
-    if (manageExamsState.status === 'enabled') {
-      managedExams = managedExams.filter(exam => !!exam.enabled);
-    } else if (manageExamsState.status === 'disabled') {
-      managedExams = managedExams.filter(exam => !exam.enabled);
+    if (manageExamsState.status !== 'all') {
+      managedExams = managedExams.filter(exam => getExamStatus(exam) === manageExamsState.status);
     }
     if (q) {
       managedExams = managedExams.filter(exam =>
@@ -356,7 +449,7 @@
         case 'question_count':
           return dir * ((a.question_count || 0) - (b.question_count || 0));
         case 'enabled':
-          return dir * ((a.enabled ? 1 : 0) - (b.enabled ? 1 : 0));
+          return dir * (getExamStatusOrder(getExamStatus(a)) - getExamStatusOrder(getExamStatus(b)));
         case 'attempt_count':
           return dir * ((a.attempt_count || 0) - (b.attempt_count || 0));
         case 'updated_at':
@@ -379,6 +472,7 @@
       const tr = document.createElement('tr');
       const totalScore = exam.total_score || 100;
       const attemptCount = exam.attempt_count || 0;
+      const examStatus = getExamStatus(exam);
       const refDocsBadges = Array.isArray(exam.reference_documents) && exam.reference_documents.length
         ? `<div style="margin-top:4px; display:flex; flex-wrap:wrap; gap:4px;">` +
           exam.reference_documents.map(d => `<a class="ref-doc-link" href="${buildDocumentViewUrl(d.id)}" target="_blank" rel="noopener">📄 ${escapeHtml(d.title || d.id)}</a>`).join('') +
@@ -389,25 +483,38 @@
         <td><strong>${escapeHtml(exam.title)}</strong>${refDocsBadges}</td>
         <td><span class="badge">${escapeHtml(exam.owner_label || '')}</span></td>
         <td>${escapeHtml(t('manage.q_score_val', { count: exam.question_count, score: totalScore }))}</td>
-        <td><span class="badge ${exam.enabled ? 'success' : 'danger'}">${escapeHtml(exam.enabled ? t('manage.status_enabled') : t('manage.status_disabled'))}</span></td>
+        <td><span class="badge ${getExamStatusBadgeClass(examStatus)}">${escapeHtml(getExamStatusLabel(examStatus))}</span></td>
         <td>${escapeHtml(t('manage.attempts_val', { count: attemptCount }))}</td>
         <td>${escapeHtml(formatDocDate(exam.updated_at))}</td>
         <td>
-          <div style="display:flex; flex-wrap:wrap; gap:6px;">
+          <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
             <a class="btn btn-secondary btn-sm" href="${ACTION_BASE}/export_blank_pdf?examId=${encodeURIComponent(exam.id)}&lang=${encodeURIComponent(currentLang)}" target="_blank">${escapeHtml(t('manage.btn_blank_pdf'))}</a>
             <button type="button" class="btn btn-secondary btn-sm btn-ref-docs">${escapeHtml(t('manage.btn_ref_docs'))}</button>
             <button type="button" class="btn btn-secondary btn-sm btn-acl">${escapeHtml(t('manage.btn_acl'))}</button>
-            <button type="button" class="btn btn-secondary btn-sm btn-toggle">${escapeHtml(exam.enabled ? t('manage.btn_disable') : t('manage.btn_enable'))}</button>
+            <select class="status-select btn-status-select" aria-label="${escapeHtml(t('manage.col_status'))}">
+              <option value="enabled" ${examStatus === 'enabled' ? 'selected' : ''}>${escapeHtml(t('manage.status_enabled'))}</option>
+              <option value="disabled" ${examStatus === 'disabled' ? 'selected' : ''}>${escapeHtml(t('manage.status_disabled'))}</option>
+              <option value="voided" ${examStatus === 'voided' ? 'selected' : ''}>${escapeHtml(t('manage.status_voided'))}</option>
+            </select>
             <button type="button" class="btn btn-danger btn-sm btn-del">${escapeHtml(t('manage.btn_delete'))}</button>
           </div>
         </td>
       `;
       tr.querySelector('.btn-ref-docs').addEventListener('click', () => openRefDocsModal(exam));
       tr.querySelector('.btn-acl').addEventListener('click', () => openAclModal(exam));
-      tr.querySelector('.btn-toggle').addEventListener('click', async () => {
-        await api('toggle_exam', { method: 'POST', body: JSON.stringify({ id: exam.id, enabled: !exam.enabled }) });
-        showAlert(exam.enabled ? t('manage.disabled_success') : t('manage.enabled_success'), 'success');
-        await loadExams();
+      const statusSel = tr.querySelector('.btn-status-select');
+      statusSel.addEventListener('change', async () => {
+        const nextStatus = statusSel.value;
+        try {
+          await api('toggle_exam', { method: 'POST', body: JSON.stringify({ id: exam.id, status: nextStatus }) });
+          const msgKey = nextStatus === 'enabled' ? 'manage.enabled_success'
+            : (nextStatus === 'voided' ? 'manage.voided_success' : 'manage.disabled_success');
+          showAlert(t(msgKey), 'success');
+          await loadExams();
+        } catch (err) {
+          statusSel.value = examStatus;
+          showAlert(err.message, 'error');
+        }
       });
       tr.querySelector('.btn-del').addEventListener('click', async () => {
         if (!confirm(t('manage.confirm_delete', { title: exam.title }))) return;
@@ -1097,11 +1204,37 @@
       renderMyExams();
     });
   }
+  const myExamsExamStatusEl = document.getElementById('myExamsExamStatusFilter');
+  if (myExamsExamStatusEl) {
+    myExamsExamStatusEl.value = myExamsState.examStatus;
+    myExamsExamStatusEl.addEventListener('change', () => {
+      myExamsState.examStatus = myExamsExamStatusEl.value;
+      myExamsState.page = 1;
+      renderMyExams();
+    });
+  }
   const myExamsStatusEl = document.getElementById('myExamsStatusFilter');
   if (myExamsStatusEl) {
+    myExamsStatusEl.value = myExamsState.status;
     myExamsStatusEl.addEventListener('change', () => {
       myExamsState.status = myExamsStatusEl.value;
       myExamsState.page = 1;
+      renderMyExams();
+    });
+  }
+  const myExamsViewListBtn = document.getElementById('myExamsViewListBtn');
+  const myExamsViewCardBtn = document.getElementById('myExamsViewCardBtn');
+  if (myExamsViewListBtn) {
+    myExamsViewListBtn.addEventListener('click', () => {
+      myExamsState.view = 'list';
+      try { localStorage.setItem('onlineExamMyExamsView', 'list'); } catch (e) {}
+      renderMyExams();
+    });
+  }
+  if (myExamsViewCardBtn) {
+    myExamsViewCardBtn.addEventListener('click', () => {
+      myExamsState.view = 'card';
+      try { localStorage.setItem('onlineExamMyExamsView', 'card'); } catch (e) {}
       renderMyExams();
     });
   }
@@ -1200,6 +1333,7 @@
   }
   const manageExamsStatusEl = document.getElementById('manageExamsStatusFilter');
   if (manageExamsStatusEl) {
+    manageExamsStatusEl.value = manageExamsState.status;
     manageExamsStatusEl.addEventListener('change', () => {
       manageExamsState.status = manageExamsStatusEl.value;
       manageExamsState.page = 1;

@@ -590,3 +590,43 @@ input[type="text"], input[type="number"], input[type="date"], select, textarea {
   padding: 5px 8px;
   font-size: 13px;
 }
+
+/* Status warning badge, inline status select, and view toggle */
+.badge.warning {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.status-select {
+  width: auto;
+  min-width: 90px;
+  padding: 4px 8px;
+  font-size: 12px;
+  border-radius: 6px;
+}
+
+.view-toggle-group {
+  display: inline-flex;
+  gap: 0;
+}
+
+.view-toggle-group .btn {
+  border-radius: 0;
+}
+
+.view-toggle-group .btn:first-child {
+  border-top-left-radius: 8px;
+  border-bottom-left-radius: 8px;
+}
+
+.view-toggle-group .btn:last-child {
+  border-top-right-radius: 8px;
+  border-bottom-right-radius: 8px;
+  margin-left: -1px;
+}
+
+.view-toggle-group .btn.active {
+  background: var(--primary, #2563eb);
+  color: #ffffff;
+  border-color: var(--primary, #2563eb);
+}
