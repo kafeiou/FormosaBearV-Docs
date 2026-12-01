@@ -18,6 +18,8 @@
   - PDF 與 HTML 報表的文件標題由 `[#1] 標題` 改為依語系顯示 `文件-標題` / `文档-標題` / `Document-Title`。
 
 ### 修復與安全性強化 (Fixed & Hardened)
+- **內建外掛套件自動升版（`PluginSeedService.java`、`TestPluginResource.java`）**：
+  - 修正 `PluginSeedService` 改以 `檔名@版本號`（例如 `plugin-online-exam.zip@1.3.2`）紀錄於 `PLUGINS_SEEDED`，當升級新版 image 包含更新版內建外掛時，自動將新版 `.zip` 上傳為既有 `plugins` 文件的新版本並寫入 `version_label`（若管理員已刪除 `plugins` 文件則不重生），並於 `TestPluginResource` 新增升版回歸測試。
 - **標籤報表匯出 — 修正未設版本標籤時誤顯示 `v1.0`（`TagReportService.java`、`TestTagReportService.java`）**：
   - 修正 `TagReportService` 在檔案未設定 `version_label` 時自動補上 `v1.0` 的問題，改為與文件／標籤檢視頁一致維持空白（PDF、HTML、Excel 同步生效）。
 - **全文搜尋補強 — 英數編號子字串比對（`LuceneIndexingHandler.java`）**：

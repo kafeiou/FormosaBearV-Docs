@@ -18,6 +18,8 @@ This document details the notable changes, security enhancements, architecture i
   - Updated PDF and HTML document headers from `[#1] Title` to localized `Document-Title` / `文件-Title` / `文档-Title` format.
 
 ### Fixed & Hardened
+- **Bundled Plugin Auto-Upgrade in `plugins` Document (`PluginSeedService.java`, `TestPluginResource.java`)**:
+  - Updated `PluginSeedService` to track bundled plugin versions in `PLUGINS_SEEDED` (`<file>@<version>`, e.g., `plugin-online-exam.zip@1.3.2`) instead of filename only; when a newer bundled plugin version is shipped in an upgraded image, `PluginSeedService` automatically uploads it as a new file version in the existing `plugins` document with `version_label` set to the plugin version (without respawning if the `plugins` document was deleted), and added a regression test in `TestPluginResource`.
 - **Tag Report Export — Prevent Synthetic `v1.0` Version Label (`TagReportService.java`, `TestTagReportService.java`)**:
   - Fixed `TagReportService` fabricating `v1.0` when a file has no custom `version_label`; unset version labels now render blank across PDF, HTML, and Excel exports, matching the document and tag UI.
 - **Full-Text Search — Partial Alphanumeric Code Substring Matching (`LuceneIndexingHandler.java`)**:

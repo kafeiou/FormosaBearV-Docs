@@ -304,5 +304,32 @@ public class TestPluginResource extends BaseJerseyTest {
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
                 .get(JsonObject.class);
         Assert.assertEquals(fileCountBefore, filesAfter.getJsonArray("files").size());
+
+        // 7. Simulate legacy PLUGINS_SEEDED (without version) -> re-seeding automatically uploads a new version with version_label
+        com.sismics.docs.core.util.TransactionUtil.handle(() -> {
+            new com.sismics.docs.core.dao.ConfigDao().update(
+                    com.sismics.docs.core.constant.ConfigType.PLUGINS_SEEDED,
+                    "plugin-online-exam.zip");
+        });
+        com.sismics.docs.core.util.plugin.PluginSeedService.seedBundledPlugins();
+
+        JsonObject filesUpgraded = target().path("/file/list")
+                .queryParam("id", pluginsDocId)
+                .request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .get(JsonObject.class);
+        Assert.assertEquals(fileCountBefore, filesUpgraded.getJsonArray("files").size());
+        String upgradedExamFileId = null;
+        String upgradedVersionLabel = null;
+        for (int i = 0; i < filesUpgraded.getJsonArray("files").size(); i++) {
+            JsonObject f = filesUpgraded.getJsonArray("files").getJsonObject(i);
+            if ("plugin-online-exam.zip".equals(f.getString("name"))) {
+                upgradedExamFileId = f.getString("id");
+                upgradedVersionLabel = f.isNull("version_label") ? null : f.getString("version_label");
+            }
+        }
+        Assert.assertNotNull(upgradedExamFileId);
+        Assert.assertNotEquals("Upgraded plugin ZIP should produce a new file version ID", examFileId, upgradedExamFileId);
+        Assert.assertEquals("1.3.2", upgradedVersionLabel);
     }
 }

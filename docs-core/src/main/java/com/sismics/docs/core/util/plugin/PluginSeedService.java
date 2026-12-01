@@ -46,8 +46,9 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.Enumeration;
 import java.util.HashSet;
-import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.jar.JarEntry;
@@ -96,24 +97,32 @@ public final class PluginSeedService {
 
             ConfigDao configDao = new ConfigDao();
             Config seededConfig = configDao.getById(ConfigType.PLUGINS_SEEDED);
-            Set<String> seeded = parseSeededSet(seededConfig == null ? null : seededConfig.getValue());
+            Map<String, String> seededMap = parseSeededMap(seededConfig == null ? null : seededConfig.getValue());
 
-            List<String> unseeded = new ArrayList<>();
+            Map<String, String> bundledVersions = new LinkedHashMap<>();
+            List<String> newlySeeded = new ArrayList<>();
+            List<String> upgraded = new ArrayList<>();
             for (String fileName : bundledFiles) {
-                if (!seeded.contains(fileName)) {
-                    unseeded.add(fileName);
+                String bundledVersion = readPluginVersionFromZip(fileName);
+                bundledVersions.put(fileName, bundledVersion);
+                if (!seededMap.containsKey(fileName)) {
+                    newlySeeded.add(fileName);
+                } else if (!bundledVersion.equals(seededMap.get(fileName))) {
+                    upgraded.add(fileName);
                 }
             }
+
             EntityManager em = ThreadLocalContext.get().getEntityManager();
             String description = buildPluginsDescription(bundledFiles);
-            if (unseeded.isEmpty()) {
-                List<Document> existingDocs = em.createQuery(
-                        "select d from Document d where d.title = :title and d.userId = :userId and d.deleteDate is null",
-                        Document.class)
-                        .setParameter("title", PLUGINS_TITLE)
-                        .setParameter("userId", admin.getId())
-                        .setMaxResults(1)
-                        .getResultList();
+            List<Document> existingDocs = em.createQuery(
+                    "select d from Document d where d.title = :title and d.userId = :userId and d.deleteDate is null",
+                    Document.class)
+                    .setParameter("title", PLUGINS_TITLE)
+                    .setParameter("userId", admin.getId())
+                    .setMaxResults(1)
+                    .getResultList();
+
+            if (newlySeeded.isEmpty() && upgraded.isEmpty()) {
                 if (!existingDocs.isEmpty()) {
                     Document existingDoc = existingDocs.get(0);
                     if (!Strings.isNullOrEmpty(description) && !description.equals(existingDoc.getDescription())) {
@@ -124,19 +133,45 @@ public final class PluginSeedService {
                 return;
             }
 
-            String tagId = findOrCreatePluginsTag(em, admin.getId());
-            Document document = findOrCreatePluginsDocument(em, admin.getId(), tagId, description);
+            boolean configUpdated = false;
+            Document document = existingDocs.isEmpty() ? null : existingDocs.get(0);
 
-            boolean updated = false;
-            for (String fileName : unseeded) {
-                if (seedSinglePluginZip(fileName, document, admin.getId())) {
-                    seeded.add(fileName);
-                    updated = true;
+            if (!newlySeeded.isEmpty()) {
+                String tagId = findOrCreatePluginsTag(em, admin.getId());
+                document = findOrCreatePluginsDocument(em, admin.getId(), tagId, description);
+                for (String fileName : newlySeeded) {
+                    String version = bundledVersions.getOrDefault(fileName, "");
+                    if (seedOrUpgradePluginZip(fileName, version, document, admin.getId(), false)) {
+                        seededMap.put(fileName, version);
+                        configUpdated = true;
+                    }
                 }
             }
 
-            if (updated) {
-                configDao.update(ConfigType.PLUGINS_SEEDED, String.join(",", seeded));
+            if (!upgraded.isEmpty()) {
+                if (document != null) {
+                    if (!Strings.isNullOrEmpty(description) && !description.equals(document.getDescription())) {
+                        document.setDescription(description);
+                        new DocumentDao().update(document, admin.getId());
+                    }
+                    for (String fileName : upgraded) {
+                        String version = bundledVersions.getOrDefault(fileName, "");
+                        if (seedOrUpgradePluginZip(fileName, version, document, admin.getId(), true)) {
+                            seededMap.put(fileName, version);
+                            configUpdated = true;
+                        }
+                    }
+                } else {
+                    // Admin intentionally deleted the plugins document; record new versions without respawning it
+                    for (String fileName : upgraded) {
+                        seededMap.put(fileName, bundledVersions.getOrDefault(fileName, ""));
+                        configUpdated = true;
+                    }
+                }
+            }
+
+            if (configUpdated) {
+                configDao.update(ConfigType.PLUGINS_SEEDED, formatSeededMap(seededMap));
             }
         });
     }
@@ -150,18 +185,60 @@ public final class PluginSeedService {
         return userDao.getActiveByUsername("admin");
     }
 
-    private static Set<String> parseSeededSet(String raw) {
-        Set<String> result = new LinkedHashSet<>();
+    private static Map<String, String> parseSeededMap(String raw) {
+        Map<String, String> result = new LinkedHashMap<>();
         if (Strings.isNullOrEmpty(raw)) {
             return result;
         }
         for (String token : raw.split(",")) {
             String trimmed = token.trim();
             if (!trimmed.isEmpty()) {
-                result.add(trimmed);
+                int atIdx = trimmed.indexOf('@');
+                if (atIdx > 0) {
+                    result.put(trimmed.substring(0, atIdx).trim(), trimmed.substring(atIdx + 1).trim());
+                } else {
+                    result.put(trimmed, "");
+                }
             }
         }
         return result;
+    }
+
+    private static String formatSeededMap(Map<String, String> seededMap) {
+        List<String> tokens = new ArrayList<>();
+        for (Map.Entry<String, String> entry : seededMap.entrySet()) {
+            String ver = entry.getValue();
+            if (Strings.isNullOrEmpty(ver)) {
+                tokens.add(entry.getKey());
+            } else {
+                tokens.add(entry.getKey() + "@" + ver);
+            }
+        }
+        return String.join(",", tokens);
+    }
+
+    private static String readPluginVersionFromZip(String fileName) {
+        String resourcePath = PLUGINS_RESOURCE_DIR + "/" + fileName;
+        ClassLoader cl = PluginSeedService.class.getClassLoader();
+        try (InputStream is = cl.getResourceAsStream(resourcePath)) {
+            if (is == null) {
+                return "";
+            }
+            try (ZipInputStream zis = new ZipInputStream(is, StandardCharsets.UTF_8)) {
+                ZipEntry entry;
+                while ((entry = zis.getNextEntry()) != null) {
+                    if (!entry.isDirectory() && "plugin.json".equals(entry.getName())) {
+                        try (JsonReader reader = Json.createReader(new InputStreamReader(zis, StandardCharsets.UTF_8))) {
+                            JsonObject obj = reader.readObject();
+                            return obj.getString("version", "").trim();
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+            log.debug("Could not read plugin.json version from {}", fileName, e);
+        }
+        return "";
     }
 
     private static String findOrCreatePluginsTag(EntityManager em, String adminId) {
@@ -335,12 +412,19 @@ public final class PluginSeedService {
         }
     }
 
-    private static boolean seedSinglePluginZip(String fileName, Document document, String adminId) {
-        for (File existingFile : new FileDao().getByDocumentId(adminId, document.getId())) {
+    private static boolean seedOrUpgradePluginZip(String fileName, String version, Document document, String adminId, boolean allowUpgrade) {
+        FileDao fileDao = new FileDao();
+        File existingMatch = null;
+        for (File existingFile : fileDao.getByDocumentId(adminId, document.getId())) {
             if (fileName.equals(existingFile.getName())) {
-                return true;
+                existingMatch = existingFile;
+                break;
             }
         }
+        if (existingMatch != null && !allowUpgrade) {
+            return true;
+        }
+        String previousFileId = existingMatch != null ? existingMatch.getId() : null;
         String resourcePath = PLUGINS_RESOURCE_DIR + "/" + fileName;
         ClassLoader cl = PluginSeedService.class.getClassLoader();
         try (InputStream is = cl.getResourceAsStream(resourcePath)) {
@@ -350,12 +434,23 @@ public final class PluginSeedService {
             }
             Path tempFile = AppContext.getInstance().getFileService().createTemporaryFile(fileName);
             Files.copy(is, tempFile, StandardCopyOption.REPLACE_EXISTING);
-            FileUtil.createFile(fileName, null, tempFile, Files.size(tempFile),
+            String createdFileId = FileUtil.createFile(fileName, previousFileId, tempFile, Files.size(tempFile),
                     document.getLanguage(), adminId, document.getId());
-            log.info("Seeded bundled plugin '{}' into document '{}'", fileName, document.getId());
+            if (!Strings.isNullOrEmpty(version) && createdFileId != null) {
+                File createdFile = fileDao.getActiveById(createdFileId);
+                if (createdFile != null) {
+                    createdFile.setVersionLabel(version);
+                    fileDao.update(createdFile);
+                }
+            }
+            if (previousFileId != null) {
+                log.info("Upgraded bundled plugin '{}' to version '{}' in document '{}'", fileName, version, document.getId());
+            } else {
+                log.info("Seeded bundled plugin '{}' (version '{}') into document '{}'", fileName, version, document.getId());
+            }
             return true;
         } catch (Exception e) {
-            log.error("Failed to seed bundled plugin '{}'", fileName, e);
+            log.error("Failed to seed/upgrade bundled plugin '{}'", fileName, e);
             return false;
         }
     }
