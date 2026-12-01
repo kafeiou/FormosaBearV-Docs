@@ -6,6 +6,14 @@
 
 ---
 
+## [v3.03-SNAPSHOT]（未發布）
+
+### 修復與安全性強化 (Fixed & Hardened)
+- **全文搜尋補強 — 英數編號子字串比對（`LuceneIndexingHandler.java`）**：
+  - 於 `LuceneIndexingHandler.buildFieldQuery()` 為一般英數搜尋詞（長度 ≥ 2）補上查詢階段的 `WildcardQuery("*詞彙*")` 比對（完整保留既有 `SimpleQueryParser` 查詢語法、中文單字搜尋與紅字高亮），無需重建索引即可讓輸入 `QP`、`0502`、`P05` 等片段詞彙命中含 `QP0502` 的文件標題、檔名、中繼資料與內文，並新增 `TestDocumentResource#testAlphanumericSubstringSearch` 回歸測試。
+
+---
+
 ## [v3.0.2] - 2026-11-30
 
 ### 新增功能 (Added)

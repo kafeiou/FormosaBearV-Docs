@@ -37,8 +37,10 @@ import org.apache.lucene.queryparser.simple.SimpleQueryParser;
 import org.apache.lucene.search.BooleanClause;
 import org.apache.lucene.search.BooleanQuery;
 import org.apache.lucene.search.IndexSearcher;
+import org.apache.lucene.search.Query;
 import org.apache.lucene.search.ScoreDoc;
 import org.apache.lucene.search.TopDocs;
+import org.apache.lucene.search.WildcardQuery;
 import org.apache.lucene.search.highlight.Highlighter;
 import org.apache.lucene.search.highlight.QueryScorer;
 import org.apache.lucene.search.highlight.SimpleHTMLEncoder;
@@ -61,9 +63,11 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 /**
  * Lucene indexing handler.
@@ -439,6 +443,9 @@ public class LuceneIndexingHandler implements IndexingHandler {
         }
     }
 
+    private static final Pattern LUCENE_OPERATOR_PATTERN = Pattern.compile("[\"*?~|+\\-()]");
+    private static final Pattern ALNUM_SUBSTRING_TOKEN_PATTERN = Pattern.compile("^[a-zA-Z0-9_]{2,}$");
+
     /**
      * Fulltext search in files and documents.
      *
@@ -449,26 +456,28 @@ public class LuceneIndexingHandler implements IndexingHandler {
      */
     private Map<String, String> search(String simpleSearchQuery, String fullSearchQuery) throws Exception {
         // The fulltext query searches in all fields
-        String searchQuery = simpleSearchQuery + " " + fullSearchQuery;
+        String simplePart = Strings.nullToEmpty(simpleSearchQuery).trim();
+        String fullPart = Strings.nullToEmpty(fullSearchQuery).trim();
+        String searchQuery = (simplePart + " " + fullPart).trim();
 
         // Build search query
         Analyzer analyzer = new StandardAnalyzer();
 
         // Search on documents and files
-        BooleanQuery query = new BooleanQuery.Builder()
-                .add(buildQueryParser(analyzer, "title").parse(searchQuery), BooleanClause.Occur.SHOULD)
-                .add(buildQueryParser(analyzer, "description").parse(searchQuery), BooleanClause.Occur.SHOULD)
-                .add(buildQueryParser(analyzer, "subject").parse(searchQuery), BooleanClause.Occur.SHOULD)
-                .add(buildQueryParser(analyzer, "identifier").parse(searchQuery), BooleanClause.Occur.SHOULD)
-                .add(buildQueryParser(analyzer, "publisher").parse(searchQuery), BooleanClause.Occur.SHOULD)
-                .add(buildQueryParser(analyzer, "format").parse(searchQuery), BooleanClause.Occur.SHOULD)
-                .add(buildQueryParser(analyzer, "source").parse(searchQuery), BooleanClause.Occur.SHOULD)
-                .add(buildQueryParser(analyzer, "type").parse(searchQuery), BooleanClause.Occur.SHOULD)
-                .add(buildQueryParser(analyzer, "coverage").parse(searchQuery), BooleanClause.Occur.SHOULD)
-                .add(buildQueryParser(analyzer, "rights").parse(searchQuery), BooleanClause.Occur.SHOULD)
-                .add(buildQueryParser(analyzer, "filename").parse(searchQuery), BooleanClause.Occur.SHOULD)
-                .add(buildQueryParser(analyzer, "content").parse(fullSearchQuery), BooleanClause.Occur.SHOULD)
-                .build();
+        BooleanQuery.Builder queryBuilder = new BooleanQuery.Builder();
+        if (!searchQuery.isEmpty()) {
+            String[] metaFields = new String[] {
+                    "title", "description", "subject", "identifier", "publisher",
+                    "format", "source", "type", "coverage", "rights", "filename"
+            };
+            for (String field : metaFields) {
+                queryBuilder.add(buildFieldQuery(analyzer, field, searchQuery), BooleanClause.Occur.SHOULD);
+            }
+        }
+        if (!fullPart.isEmpty()) {
+            queryBuilder.add(buildFieldQuery(analyzer, "content", fullPart), BooleanClause.Occur.SHOULD);
+        }
+        BooleanQuery query = queryBuilder.build();
 
         // Search
         DirectoryReader directoryReader = getDirectoryReader();
@@ -507,6 +516,44 @@ public class LuceneIndexingHandler implements IndexingHandler {
         }
 
         return documentMap;
+    }
+
+    /**
+     * Build a query for a single field, combining standard exact-token parsing with
+     * substring wildcard matching for plain ASCII alphanumeric tokens (length >= 2)
+     * so partial codes like "QP" or "0502" match indexed tokens such as "QP0502".
+     */
+    private Query buildFieldQuery(Analyzer analyzer, String field, String queryText) {
+        Query baseQuery = buildQueryParser(analyzer, field).parse(queryText);
+        if (Strings.isNullOrEmpty(queryText) || LUCENE_OPERATOR_PATTERN.matcher(queryText).find()) {
+            return baseQuery;
+        }
+        String[] tokens = queryText.trim().split("\\s+");
+        boolean hasAlnumToken = false;
+        for (String token : tokens) {
+            if (ALNUM_SUBSTRING_TOKEN_PATTERN.matcher(token).matches()) {
+                hasAlnumToken = true;
+                break;
+            }
+        }
+        if (!hasAlnumToken) {
+            return baseQuery;
+        }
+
+        BooleanQuery.Builder substringBuilder = new BooleanQuery.Builder();
+        for (String token : tokens) {
+            if (ALNUM_SUBSTRING_TOKEN_PATTERN.matcher(token).matches()) {
+                substringBuilder.add(
+                        new WildcardQuery(new Term(field, "*" + token.toLowerCase(Locale.ROOT) + "*")),
+                        BooleanClause.Occur.MUST);
+            } else {
+                substringBuilder.add(buildQueryParser(analyzer, field).parse(token), BooleanClause.Occur.MUST);
+            }
+        }
+        return new BooleanQuery.Builder()
+                .add(baseQuery, BooleanClause.Occur.SHOULD)
+                .add(substringBuilder.build(), BooleanClause.Occur.SHOULD)
+                .build();
     }
 
     /**

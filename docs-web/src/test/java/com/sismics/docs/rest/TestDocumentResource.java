@@ -1288,4 +1288,41 @@ public class TestDocumentResource extends BaseJerseyTest {
                 .get(JsonObject.class);
         Assert.assertEquals(0, atUtc.getJsonArray("documents").size());
     }
+
+    /**
+     * Regression test: searching partial alphanumeric codes (e.g. "QP", "0502", "P05")
+     * must match documents containing "QP0502" in title or file content, as well as single CJK chars.
+     */
+    @Test
+    public void testAlphanumericSubstringSearch() {
+        clientUtil.createUser("subsearch_user");
+        String token = clientUtil.login("subsearch_user");
+
+        JsonObject docJson = target().path("/document").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, token)
+                .put(Entity.form(new Form()
+                        .param("title", "QP0502 品質管理程序書")
+                        .param("language", "eng")), JsonObject.class);
+        String docId = docJson.getString("id");
+
+        String[] queries = new String[] { "QP0502", "QP", "0502", "P05", "品", "QP 品" };
+        for (String q : queries) {
+            JsonObject res = target().path("/document/list")
+                    .queryParam("search", q)
+                    .request()
+                    .cookie(TokenBasedSecurityFilter.COOKIE_NAME, token)
+                    .get(JsonObject.class);
+            JsonArray docs = res.getJsonArray("documents");
+            Assert.assertEquals("Query '" + q + "' must match QP0502 document", 1, docs.size());
+            Assert.assertEquals(docId, docs.getJsonObject(0).getString("id"));
+        }
+
+        // Unrelated substring must not match
+        JsonObject miss = target().path("/document/list")
+                .queryParam("search", "ZZ99")
+                .request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, token)
+                .get(JsonObject.class);
+        Assert.assertEquals(0, miss.getJsonArray("documents").size());
+    }
 }

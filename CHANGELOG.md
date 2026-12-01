@@ -6,6 +6,14 @@ This document details the notable changes, security enhancements, architecture i
 
 ---
 
+## [v3.03-SNAPSHOT] (Unreleased)
+
+### Fixed & Hardened
+- **Full-Text Search — Partial Alphanumeric Code Substring Matching (`LuceneIndexingHandler.java`)**:
+  - Added query-time `WildcardQuery("*term*")` fallback in `LuceneIndexingHandler.buildFieldQuery()` for plain ASCII alphanumeric tokens (length >= 2, preserving existing `SimpleQueryParser` operators, CJK single-character search, and red keyword highlighting) so partial codes such as `QP`, `0502`, or `P05` match indexed tokens like `QP0502` across metadata, filenames, and file content without requiring a Lucene index rebuild; added `TestDocumentResource#testAlphanumericSubstringSearch`.
+
+---
+
 ## [v3.0.2] - 2026-11-30
 
 ### Added
