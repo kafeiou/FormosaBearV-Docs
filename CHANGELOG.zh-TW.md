@@ -9,6 +9,10 @@
 ## [v3.03-SNAPSHOT]（未發布）
 
 ### 新增與優化 (Added & Improved)
+- **左側標籤樹滑鼠拖曳調整階層與排序（標籤與文件，`Tag.js`、`tag.admin.html`、`main.less`、16 國語系）**：
+  - 於 `#/tagadmin` 左側樹狀目錄新增原生 HTML5 拖放功能（同步移除標籤列與樹狀文件列原有的 `▲` / `▼` 按鈕精簡介面），前端依 `canManageTags`、`!tag.is_container`、`tag.writable` 與 `doc.writable` 嚴格防呆（無權限或唯讀項目完全禁止拖曳，後端亦獨立驗證 `WRITE` ACL）。
+  - 標籤拖曳支援上／中／下三段式落點指示、頂部根標籤落點區、懸停收合父節點 600ms 自動展開與防循環階層檢查；同層排序即時生效，跨父層移動跳出確認視窗提醒權限繼承變動；文件拖曳支援同標籤內排序，跨標籤拖放強制彈窗詢問「搬移至此標籤」或「同時加掛此標籤」。
+  - 保留滑鼠懸停顯示標籤／文件「建立者與說明」提示框功能，但於按下、點擊或開始拖曳時零延遲立即隱藏（且拖曳途中滑過其他節點亦不誤觸顯示），避免遮擋操作。
 - **標籤樹、標籤檔案卡片與文件頁彩色檔案類型圖示（`TagResource.java`、`app.js`、`tag.admin.html`、`tag.view.html`、`document.view.content.html`、`main.less`）**：
   - 採用內建 Font Awesome Free（CC BY 4.0 / SIL OFL 1.1 / MIT 授權）於標籤瀏覽區與文件檢視頁（卡片與列表）顯示彩色檔案類型 Icon（PDF 紅、Word 藍、Excel 綠、PPT 橘、壓縮檔紫、圖片青、影音／程式碼／純文字等），無原生縮圖的檔案改以大型彩色類型 Icon 呈現。
   - `GET /api/tag/{id}/documents` 與 `GET /api/tag/untagged/documents` 以單次批次查詢補充回傳 `primary_file_name` 與 `primary_file_mimetype`，使左側標籤樹中的單檔文件直接顯示對應的彩色副檔名圖示（0 檔與多檔文件維持書本圖示）。

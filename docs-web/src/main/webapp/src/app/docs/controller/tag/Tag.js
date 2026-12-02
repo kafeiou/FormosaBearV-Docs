@@ -3,7 +3,7 @@
 /**
  * Tag controller.
  */
-angular.module('docs').controller('Tag', function($scope, $rootScope, $state, $stateParams, $location, $timeout, Restangular, User, $uibModal) {
+angular.module('docs').controller('Tag', function($scope, $rootScope, $state, $stateParams, $location, $timeout, Restangular, User, $uibModal, $dialog, $translate) {
   $scope.tag = { name: '', color: '#3a87ad', description: '', parent: '', hidden: false };
   $scope.expandedTags = {};
   $scope.showTreeDocuments = true;
@@ -816,5 +816,542 @@ angular.module('docs').controller('Tag', function($scope, $rootScope, $state, $s
     if (!$scope.parentSelector.search) return true;
     var q = $scope.parentSelector.search.toLowerCase();
     return $scope.nodeOrDescendantsMatch(node.id, q, null);
+  };
+
+  // =========================================================================
+  // Drag & Drop for Tag Hierarchy/Order and Document Reorder/Tag Transfer
+  // =========================================================================
+  $scope.dndState = {
+    draggingType: null,      // 'tag' | 'doc' | null
+    draggedTag: null,
+    draggedDoc: null,
+    draggedDocSourceTagId: null,
+    overType: null,          // 'root' | 'tag' | 'doc' | null
+    overId: null,
+    overPosition: null       // 'before' | 'inside' | 'after' | null
+  };
+
+  var hoverExpandTimer = null;
+  var hoverExpandTagId = null;
+
+  var cancelHoverExpand = function() {
+    if (hoverExpandTimer) {
+      $timeout.cancel(hoverExpandTimer);
+      hoverExpandTimer = null;
+    }
+    hoverExpandTagId = null;
+  };
+
+  var scheduleHoverExpand = function(tagId) {
+    if (!tagId || $scope.isTagExpanded(tagId)) {
+      cancelHoverExpand();
+      return;
+    }
+    if (hoverExpandTagId === tagId) {
+      return;
+    }
+    cancelHoverExpand();
+    hoverExpandTagId = tagId;
+    hoverExpandTimer = $timeout(function() {
+      var target = _.findWhere($scope.tags, { id: tagId });
+      if (target && $scope.hasExpandableContent(target)) {
+        $scope.expandedTags[tagId] = true;
+        if ($state.includes('tagadmin') && $scope.showTreeDocuments && target.direct_document_count > 0) {
+          var bucket = $scope.tagDocs[tagId];
+          if (!bucket || (!bucket.loaded && !bucket.loading)) {
+            $scope.loadTagDocuments(tagId, false);
+          }
+        }
+      }
+      hoverExpandTimer = null;
+      hoverExpandTagId = null;
+    }, 600);
+  };
+
+  $scope.clearDndState = function() {
+    cancelHoverExpand();
+    $scope.dndState.draggingType = null;
+    $scope.dndState.draggedTag = null;
+    $scope.dndState.draggedDoc = null;
+    $scope.dndState.draggedDocSourceTagId = null;
+    $scope.dndState.overType = null;
+    $scope.dndState.overId = null;
+    $scope.dndState.overPosition = null;
+  };
+
+  $scope.clearDndOver = function() {
+    cancelHoverExpand();
+    $scope.dndState.overType = null;
+    $scope.dndState.overId = null;
+    $scope.dndState.overPosition = null;
+  };
+
+  $scope.startTagDrag = function(tag) {
+    if (!$scope.canManageTags || !tag || tag.is_container || tag.writable === false) {
+      return false;
+    }
+    $scope.clearDndState();
+    $scope.dndState.draggingType = 'tag';
+    $scope.dndState.draggedTag = tag;
+    return true;
+  };
+
+  $scope.startDocDrag = function(doc, sourceTagId) {
+    if (!$scope.canManageTags || !doc || !doc.writable) {
+      return false;
+    }
+    $scope.clearDndState();
+    $scope.dndState.draggingType = 'doc';
+    $scope.dndState.draggedDoc = doc;
+    $scope.dndState.draggedDocSourceTagId = sourceTagId || null;
+    return true;
+  };
+
+  $scope.canDropOnTag = function(targetTag, position) {
+    if (!targetTag || targetTag.is_container) {
+      return false;
+    }
+    if ($scope.dndState.draggingType === 'tag') {
+      var dragged = $scope.dndState.draggedTag;
+      if (!dragged || dragged.id === targetTag.id) {
+        return false;
+      }
+      if ($scope.isDescendantOf(targetTag.id, dragged.id)) {
+        return false;
+      }
+      return true;
+    }
+    if ($scope.dndState.draggingType === 'doc') {
+      if (position !== 'inside') {
+        return false;
+      }
+      return targetTag.id !== $scope.dndState.draggedDocSourceTagId;
+    }
+    return false;
+  };
+
+  $scope.canDropOnDoc = function(targetDoc, targetTagId) {
+    if ($scope.dndState.draggingType !== 'doc' || !targetDoc || !targetTagId) {
+      return false;
+    }
+    var dragged = $scope.dndState.draggedDoc;
+    if (!dragged || dragged.id === targetDoc.id) {
+      return false;
+    }
+    var parentTag = _.findWhere($scope.tags, { id: targetTagId });
+    if (parentTag && parentTag.writable === false) {
+      return false;
+    }
+    return $scope.dndState.draggedDocSourceTagId === targetTagId;
+  };
+
+  $scope.handleDndOverRoot = function() {
+    if ($scope.dndState.draggingType !== 'tag') {
+      return false;
+    }
+    cancelHoverExpand();
+    $scope.dndState.overType = 'root';
+    $scope.dndState.overId = '__ROOT__';
+    $scope.dndState.overPosition = 'inside';
+    return true;
+  };
+
+  $scope.handleDndOverTag = function(targetTag, ratio) {
+    if (!targetTag || targetTag.is_container) {
+      return false;
+    }
+    if ($scope.dndState.draggingType === 'tag') {
+      var pos = ratio < 0.25 ? 'before' : (ratio > 0.75 ? 'after' : 'inside');
+      if (!$scope.canDropOnTag(targetTag, pos)) {
+        return false;
+      }
+      $scope.dndState.overType = 'tag';
+      $scope.dndState.overId = targetTag.id;
+      $scope.dndState.overPosition = pos;
+      if (pos === 'inside') {
+        scheduleHoverExpand(targetTag.id);
+      } else {
+        cancelHoverExpand();
+      }
+      return true;
+    }
+    if ($scope.dndState.draggingType === 'doc') {
+      scheduleHoverExpand(targetTag.id);
+      if (!$scope.canDropOnTag(targetTag, 'inside')) {
+        return false;
+      }
+      $scope.dndState.overType = 'tag';
+      $scope.dndState.overId = targetTag.id;
+      $scope.dndState.overPosition = 'inside';
+      return true;
+    }
+    return false;
+  };
+
+  $scope.handleDndOverDoc = function(targetDoc, targetTagId, ratio) {
+    if (!$scope.canDropOnDoc(targetDoc, targetTagId)) {
+      return false;
+    }
+    cancelHoverExpand();
+    $scope.dndState.overType = 'doc';
+    $scope.dndState.overId = targetTagId + ':' + targetDoc.id;
+    $scope.dndState.overPosition = ratio < 0.5 ? 'before' : 'after';
+    return true;
+  };
+
+  var persistTagMove = function(draggedTag, newParentId, orderedSiblings) {
+    var payload = {
+      name: draggedTag.name,
+      color: draggedTag.color || '#3a87ad',
+      description: draggedTag.description || '',
+      parent: newParentId || '',
+      hidden: !!draggedTag.hidden,
+      inherit_acl: draggedTag.inherit_acl !== false
+    };
+    Restangular.one('tag', draggedTag.id).post('', payload).then(function() {
+      draggedTag.parent = newParentId || undefined;
+      if (newParentId) {
+        $scope.expandedTags[newParentId] = true;
+      }
+      if (orderedSiblings && orderedSiblings.length > 0) {
+        var orderedIds = _.pluck(orderedSiblings, 'id');
+        Restangular.all('tag/reorder').post({ tag_ids_csv: orderedIds.join(',') }).finally(function() {
+          $scope.loadTags();
+        });
+      } else {
+        $scope.loadTags();
+      }
+    }, function(e) {
+      var errMsg = (e && e.data && e.data.message) ? e.data.message : $translate.instant('error');
+      $dialog.messageBox($translate.instant('error'), errMsg, [{ result: 'ok', label: $translate.instant('ok'), cssClass: 'btn-primary' }]);
+      $scope.loadTags();
+    });
+  };
+
+  $scope.handleDropOnRoot = function() {
+    var dragged = $scope.dndState.draggedTag;
+    $scope.clearDndState();
+    if (!dragged || !dragged.parent) {
+      return;
+    }
+    var oldParentLabel = $scope.getTagBreadcrumb(dragged.parent) || $translate.instant('tag.root_tag_option');
+    var newParentLabel = $translate.instant('tag.root_tag_option');
+    var title = $translate.instant('tag.dnd.confirm_move_tag_title');
+    var msg = $translate.instant('tag.dnd.confirm_move_tag_message', {
+      tag: dragged.name,
+      from: oldParentLabel,
+      to: newParentLabel
+    });
+    var btns = [
+      { result: 'cancel', label: $translate.instant('cancel') },
+      { result: 'ok', label: $translate.instant('ok'), cssClass: 'btn-primary' }
+    ];
+    $dialog.messageBox(title, msg, btns, function(result) {
+      if (result === 'ok') {
+        var rootSiblings = $scope.getChildrenTags(null).slice();
+        rootSiblings.push(dragged);
+        persistTagMove(dragged, null, rootSiblings);
+      }
+    });
+  };
+
+  $scope.handleDropOnTag = function(targetTag, position) {
+    var draggingType = $scope.dndState.draggingType;
+    var draggedTag = $scope.dndState.draggedTag;
+    var draggedDoc = $scope.dndState.draggedDoc;
+    var sourceTagId = $scope.dndState.draggedDocSourceTagId;
+    $scope.clearDndState();
+
+    if (!targetTag || targetTag.is_container) {
+      return;
+    }
+
+    if (draggingType === 'tag' && draggedTag) {
+      if (draggedTag.id === targetTag.id || $scope.isDescendantOf(targetTag.id, draggedTag.id)) {
+        return;
+      }
+      var newParentId = (position === 'inside') ? targetTag.id : (targetTag.parent || null);
+      var oldParentId = draggedTag.parent || null;
+
+      var siblings = _.filter($scope.getChildrenTags(newParentId), function(t) { return t.id !== draggedTag.id; });
+      if (position === 'inside') {
+        siblings.push(draggedTag);
+      } else {
+        var targetIdx = _.findIndex(siblings, { id: targetTag.id });
+        var insertIdx = (targetIdx < 0) ? siblings.length : (position === 'before' ? targetIdx : targetIdx + 1);
+        siblings.splice(insertIdx, 0, draggedTag);
+      }
+
+      if (oldParentId === newParentId) {
+        $scope.applyAndSaveTagOrder(siblings);
+      } else {
+        var fromLabel = oldParentId ? $scope.getTagBreadcrumb(oldParentId) : $translate.instant('tag.root_tag_option');
+        var toLabel = newParentId ? $scope.getTagBreadcrumb(newParentId) : $translate.instant('tag.root_tag_option');
+        var title = $translate.instant('tag.dnd.confirm_move_tag_title');
+        var msg = $translate.instant('tag.dnd.confirm_move_tag_message', {
+          tag: draggedTag.name,
+          from: fromLabel,
+          to: toLabel
+        });
+        var btns = [
+          { result: 'cancel', label: $translate.instant('cancel') },
+          { result: 'ok', label: $translate.instant('ok'), cssClass: 'btn-primary' }
+        ];
+        $dialog.messageBox(title, msg, btns, function(result) {
+          if (result === 'ok') {
+            persistTagMove(draggedTag, newParentId, siblings);
+          }
+        });
+      }
+      return;
+    }
+
+    if (draggingType === 'doc' && draggedDoc) {
+      if (targetTag.id === sourceTagId) {
+        return;
+      }
+      var targetTagName = $scope.getTagBreadcrumb(targetTag.id) || targetTag.name;
+      var docTitle = draggedDoc.title || draggedDoc.id;
+      var modalTitle = $translate.instant('tag.dnd.confirm_doc_title');
+      var modalMsg;
+      var modalBtns;
+      if (sourceTagId) {
+        var sourceTagName = $scope.getTagBreadcrumb(sourceTagId) || sourceTagId;
+        modalMsg = $translate.instant('tag.dnd.confirm_doc_move_or_add', {
+          doc: docTitle,
+          from: sourceTagName,
+          to: targetTagName
+        });
+        modalBtns = [
+          { result: 'cancel', label: $translate.instant('cancel') },
+          { result: 'copy', label: $translate.instant('tag.dnd.btn_add_tag'), cssClass: 'btn-info' },
+          { result: 'move', label: $translate.instant('tag.dnd.btn_move_tag'), cssClass: 'btn-primary' }
+        ];
+      } else {
+        modalMsg = $translate.instant('tag.dnd.confirm_doc_add_only', {
+          doc: docTitle,
+          to: targetTagName
+        });
+        modalBtns = [
+          { result: 'cancel', label: $translate.instant('cancel') },
+          { result: 'copy', label: $translate.instant('tag.dnd.btn_add_tag'), cssClass: 'btn-primary' }
+        ];
+      }
+
+      $dialog.messageBox(modalTitle, modalMsg, modalBtns, function(result) {
+        if (result !== 'move' && result !== 'copy') {
+          return;
+        }
+        Restangular.one('document', draggedDoc.id).get().then(function(docData) {
+          var tagIds = _.pluck(docData.tags || [], 'id');
+          if (result === 'move' && sourceTagId) {
+            tagIds = _.without(tagIds, sourceTagId);
+          }
+          if (tagIds.indexOf(targetTag.id) === -1) {
+            tagIds.push(targetTag.id);
+          }
+          var updatePayload = {
+            title: docData.title,
+            language: docData.language,
+            tags: tagIds,
+            relations: _.pluck(docData.relations || [], 'id')
+          };
+          var optionalFields = ['description', 'subject', 'identifier', 'publisher', 'format', 'source', 'type', 'coverage', 'rights'];
+          _.each(optionalFields, function(f) {
+            if (docData[f] !== undefined && docData[f] !== null) {
+              updatePayload[f] = docData[f];
+            }
+          });
+          if (docData.create_date) {
+            updatePayload.create_date = docData.create_date;
+          }
+          if (typeof docData.allow_download === 'boolean') {
+            updatePayload.allow_download = docData.allow_download;
+          }
+          var metaIds = [];
+          var metaVals = [];
+          _.each(docData.metadata || [], function(m) {
+            if (m.id && m.value !== undefined && m.value !== null) {
+              metaIds.push(m.id);
+              metaVals.push(m.value);
+            }
+          });
+          if (metaIds.length > 0) {
+            updatePayload.metadata_id = metaIds;
+            updatePayload.metadata_value = metaVals;
+          }
+
+          Restangular.one('document', draggedDoc.id).post('', updatePayload).then(function() {
+            $scope.expandedTags[targetTag.id] = true;
+            $scope.loadTags();
+            $scope.loadTagDocuments(targetTag.id, false);
+            if (sourceTagId) {
+              $scope.loadTagDocuments(sourceTagId, false);
+            } else {
+              $scope.loadUntaggedDocuments(false);
+            }
+          }, function(e) {
+            var errMsg = (e && e.data && e.data.message) ? e.data.message : $translate.instant('error');
+            $dialog.messageBox($translate.instant('error'), errMsg, [{ result: 'ok', label: $translate.instant('ok'), cssClass: 'btn-primary' }]);
+          });
+        });
+      });
+    }
+  };
+
+  $scope.handleDropOnDoc = function(targetDoc, targetTagId, position) {
+    var draggedDoc = $scope.dndState.draggedDoc;
+    var sourceTagId = $scope.dndState.draggedDocSourceTagId;
+    $scope.clearDndState();
+    if (!draggedDoc || !targetDoc || !targetTagId || sourceTagId !== targetTagId || draggedDoc.id === targetDoc.id) {
+      return;
+    }
+    var bucket = $scope.tagDocs[targetTagId];
+    if (!bucket || !bucket.documents || bucket.savingOrder) {
+      return;
+    }
+    var fromIdx = _.findIndex(bucket.documents, { id: draggedDoc.id });
+    if (fromIdx < 0) {
+      return;
+    }
+    var moved = bucket.documents.splice(fromIdx, 1)[0];
+    var targetIdx = _.findIndex(bucket.documents, { id: targetDoc.id });
+    var insertIdx = (targetIdx < 0) ? bucket.documents.length : (position === 'before' ? targetIdx : targetIdx + 1);
+    bucket.documents.splice(insertIdx, 0, moved);
+    $scope.saveTreeDocOrder(targetTagId);
+  };
+})
+.directive('tagTreeDrag', function() {
+  return {
+    restrict: 'A',
+    link: function(scope, element, attrs) {
+      var mode = attrs.tagTreeDrag;
+      var el = element[0];
+
+      var updateDraggable = function() {
+        if (mode === 'tag') {
+          var t = scope.$eval(attrs.dragTag);
+          el.draggable = !!(scope.canManageTags && t && !t.is_container && t.writable !== false);
+        } else if (mode === 'doc') {
+          var d = scope.$eval(attrs.dragDoc);
+          el.draggable = !!(scope.canManageTags && d && d.writable);
+        } else {
+          el.draggable = false;
+        }
+      };
+
+      scope.$watch(function() {
+        if (mode === 'tag') {
+          var t = scope.$eval(attrs.dragTag);
+          return !!(scope.canManageTags && t && !t.is_container && t.writable !== false);
+        }
+        if (mode === 'doc') {
+          var d = scope.$eval(attrs.dragDoc);
+          return !!(scope.canManageTags && d && d.writable);
+        }
+        return false;
+      }, updateDraggable);
+
+      var hideRowTooltips = function() {
+        var nodes = el.querySelectorAll('[uib-tooltip]');
+        if (nodes && nodes.length) {
+          angular.element(nodes).triggerHandler('mouseleave');
+        }
+      };
+
+      el.addEventListener('mousedown', hideRowTooltips);
+
+      el.addEventListener('dragstart', function(e) {
+        hideRowTooltips();
+        if (!el.draggable) {
+          e.preventDefault();
+          return;
+        }
+        e.stopPropagation();
+        var ok = false;
+        scope.$apply(function() {
+          if (mode === 'tag') {
+            ok = scope.startTagDrag(scope.$eval(attrs.dragTag));
+          } else if (mode === 'doc') {
+            ok = scope.startDocDrag(scope.$eval(attrs.dragDoc), scope.$eval(attrs.dragSourceTag));
+          }
+        });
+        if (!ok) {
+          e.preventDefault();
+          return;
+        }
+        if (e.dataTransfer) {
+          e.dataTransfer.effectAllowed = 'move';
+          try {
+            e.dataTransfer.setData('text/plain', mode);
+          } catch (ex) {}
+        }
+      });
+
+      el.addEventListener('dragover', function(e) {
+        var allowed = false;
+        var rect = el.getBoundingClientRect();
+        var ratio = rect.height > 0 ? (e.clientY - rect.top) / rect.height : 0.5;
+        scope.$apply(function() {
+          if (mode === 'root') {
+            allowed = scope.handleDndOverRoot();
+          } else if (mode === 'tag') {
+            allowed = scope.handleDndOverTag(scope.$eval(attrs.dragTag), ratio);
+          } else if (mode === 'doc') {
+            allowed = scope.handleDndOverDoc(scope.$eval(attrs.dragDoc), scope.$eval(attrs.dragSourceTag), ratio);
+          }
+        });
+        if (allowed) {
+          e.preventDefault();
+          e.stopPropagation();
+          if (e.dataTransfer) {
+            e.dataTransfer.dropEffect = 'move';
+          }
+        }
+      });
+
+      el.addEventListener('dragleave', function(e) {
+        if (el.contains(e.relatedTarget)) {
+          return;
+        }
+        scope.$applyAsync(function() {
+          if (mode === 'root' && scope.dndState.overType === 'root') {
+            scope.clearDndOver();
+          } else if (mode === 'tag') {
+            var t = scope.$eval(attrs.dragTag);
+            if (t && scope.dndState.overType === 'tag' && scope.dndState.overId === t.id) {
+              scope.clearDndOver();
+            }
+          } else if (mode === 'doc') {
+            var d = scope.$eval(attrs.dragDoc);
+            var st = scope.$eval(attrs.dragSourceTag);
+            if (d && scope.dndState.overType === 'doc' && scope.dndState.overId === (st + ':' + d.id)) {
+              scope.clearDndOver();
+            }
+          }
+        });
+      });
+
+      el.addEventListener('drop', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var pos = scope.dndState.overPosition || 'inside';
+        scope.$apply(function() {
+          if (mode === 'root') {
+            scope.handleDropOnRoot();
+          } else if (mode === 'tag') {
+            scope.handleDropOnTag(scope.$eval(attrs.dragTag), pos);
+          } else if (mode === 'doc') {
+            scope.handleDropOnDoc(scope.$eval(attrs.dragDoc), scope.$eval(attrs.dragSourceTag), pos);
+          }
+        });
+      });
+
+      el.addEventListener('dragend', function() {
+        scope.$applyAsync(function() {
+          scope.clearDndState();
+        });
+      });
+    }
   };
 });

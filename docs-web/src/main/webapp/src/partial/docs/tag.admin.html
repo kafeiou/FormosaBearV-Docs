@@ -1,5 +1,15 @@
 <script type="text/ng-template" id="tag-admin-tree-item">
-  <div class="tag-tree-row" ng-class="{ 'tag-tree-active': !$state.includes('tagadmin.document') && $stateParams.id == tag.id }">
+  <div class="tag-tree-row"
+       tag-tree-drag="tag"
+       drag-tag="tag"
+       ng-class="{
+         'tag-tree-active': !$state.includes('tagadmin.document') && $stateParams.id == tag.id,
+         'tag-dnd-draggable': canManageTags && !tag.is_container && tag.writable !== false,
+         'tag-dnd-dragging': dndState.draggingType === 'tag' && dndState.draggedTag && dndState.draggedTag.id === tag.id,
+         'tag-dnd-over-before': dndState.overType === 'tag' && dndState.overId === tag.id && dndState.overPosition === 'before',
+         'tag-dnd-over-inside': dndState.overType === 'tag' && dndState.overId === tag.id && dndState.overPosition === 'inside',
+         'tag-dnd-over-after': dndState.overType === 'tag' && dndState.overId === tag.id && dndState.overPosition === 'after'
+       }">
     <span class="tag-tree-toggle pointer"
           ng-if="hasExpandableContent(tag)"
           ng-click="toggleTagExpand(tag.id, $event)">
@@ -14,25 +24,13 @@
       {{ tag.name }}
     </span>
     <a ng-if="!tag.is_container" ng-href="{{ getTagAdminHref(tag) }}" ng-click="onTagClick(tag)" ng-class="{ 'active': $state.current.name === 'tagadmin.edit' && $stateParams.id == tag.id }"
-       uib-tooltip="{{ getTagTooltip(tag) }}" tooltip-append-to-body="true">
+       uib-tooltip="{{ getTagTooltip(tag) }}"
+       tooltip-append-to-body="true"
+       tooltip-trigger="{ 'mouseenter': 'mouseleave mousedown click' }"
+       tooltip-enable="!dndState.draggingType"
+       tooltip-animation="false">
       {{ tag.name }}
     </a>
-    <span class="tag-order-actions ml-10" ng-if="canManageTags">
-      <button type="button" class="btn btn-xs btn-link p-0 text-muted"
-              ng-disabled="isFirstSibling(tag)"
-              ng-click="moveTagUp(tag, $event)"
-              uib-tooltip="{{ 'tag.move_up' | translate }}"
-              style="padding: 0 3px; font-size: 11px;">
-        <span class="fas fa-chevron-up"></span>
-      </button>
-      <button type="button" class="btn btn-xs btn-link p-0 text-muted"
-              ng-disabled="isLastSibling(tag)"
-              ng-click="moveTagDown(tag, $event)"
-              uib-tooltip="{{ 'tag.move_down' | translate }}"
-              style="padding: 0 3px; font-size: 11px;">
-        <span class="fas fa-chevron-down"></span>
-      </button>
-    </span>
     <span class="text-muted small ml-10" ng-if="hasChildren(tag.id)">
       <span uib-tooltip="{{ 'tag.browse.subtag_count' | translate: { count: getChildrenTags(tag.id).length } }}">
         <span class="far fa-folder"></span> {{ getChildrenTags(tag.id).length }}
@@ -50,33 +48,32 @@
       <span class="fas fa-circle-notch fa-spin"></span>
     </li>
     <li ng-repeat="doc in (showTreeDocuments && tagDocs[tag.id] ? tagDocs[tag.id].documents : [])">
-      <div class="tag-tree-row" ng-class="{ 'tag-tree-active': $state.includes('tagadmin.document') && $stateParams.id == doc.id }" style="display: flex; align-items: center;">
+      <div class="tag-tree-row"
+           tag-tree-drag="doc"
+           drag-doc="doc"
+           drag-source-tag="tag.id"
+           ng-class="{
+             'tag-tree-active': $state.includes('tagadmin.document') && $stateParams.id == doc.id,
+             'tag-dnd-draggable': canManageTags && doc.writable,
+             'tag-dnd-dragging': dndState.draggingType === 'doc' && dndState.draggedDoc && dndState.draggedDoc.id === doc.id && dndState.draggedDocSourceTagId === tag.id,
+             'tag-dnd-over-before': dndState.overType === 'doc' && dndState.overId === (tag.id + ':' + doc.id) && dndState.overPosition === 'before',
+             'tag-dnd-over-after': dndState.overType === 'doc' && dndState.overId === (tag.id + ':' + doc.id) && dndState.overPosition === 'after'
+           }"
+           style="display: flex; align-items: center;">
         <span class="tag-tree-toggle-placeholder" style="flex-shrink: 0;"></span>
         <span ng-class="getTreeDocIconClass(doc)"
               ng-style="isSingleFileTreeDoc(doc) ? { color: getTreeDocIconColor(doc) } : {}"
               style="margin-right: 5px; flex-shrink: 0;"></span>
         <a ng-href="{{ getTagAdminDocHref(doc.id) }}"
            ng-class="{ 'active': $state.includes('tagadmin.document') && $stateParams.id == doc.id }"
-           uib-tooltip="{{ getDocumentTooltip(doc) }}" tooltip-append-to-body="true"
+           uib-tooltip="{{ getDocumentTooltip(doc) }}"
+           tooltip-append-to-body="true"
+           tooltip-trigger="{ 'mouseenter': 'mouseleave mousedown click' }"
+           tooltip-enable="!dndState.draggingType"
+           tooltip-animation="false"
            style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0;">
           {{ doc.title }} ({{ doc.file_count || 0 }})
         </a>
-        <span class="tag-order-actions ml-10" ng-if="canManageTags && tagDocs[tag.id].documents.length > 1" style="flex-shrink: 0;">
-          <button type="button" class="btn btn-xs btn-link p-0 text-muted"
-                  ng-disabled="$first || tagDocs[tag.id].savingOrder"
-                  ng-click="moveTreeDocUp(tag.id, $index, $event)"
-                  uib-tooltip="{{ 'tag.move_up' | translate }}"
-                  style="padding: 0 3px; font-size: 11px;">
-            <span class="fas fa-chevron-up"></span>
-          </button>
-          <button type="button" class="btn btn-xs btn-link p-0 text-muted"
-                  ng-disabled="$last || tagDocs[tag.id].savingOrder"
-                  ng-click="moveTreeDocDown(tag.id, $index, $event)"
-                  uib-tooltip="{{ 'tag.move_down' | translate }}"
-                  style="padding: 0 3px; font-size: 11px;">
-            <span class="fas fa-chevron-down"></span>
-          </button>
-        </span>
       </div>
     </li>
     <li ng-if="showTreeDocuments && tagDocs[tag.id] && tagDocs[tag.id].documents.length < tagDocs[tag.id].total" style="padding: 2px 6px;">
@@ -228,6 +225,13 @@
         </div>
       </div>
 
+      <div class="tag-dnd-root-dropzone"
+           ng-show="canManageTags && dndState.draggingType === 'tag'"
+           tag-tree-drag="root"
+           ng-class="{ 'tag-dnd-root-over': dndState.overType === 'root' }">
+        <span class="fas fa-level-up-alt"></span> {{ 'tag.dnd.drop_to_root' | translate }}
+      </div>
+
       <ul class="tag-tree">
         <li ng-repeat="tag in getAdminRootTags()" ng-include="'tag-admin-tree-item'"></li>
         <!-- Virtual folder for untagged documents -->
@@ -252,7 +256,16 @@
               <span class="tag-tree-toggle-placeholder"></span><em>{{ 'tag.admin_doc.no_untagged' | translate }}</em>
             </li>
             <li ng-repeat="doc in untaggedDocs.documents">
-              <div class="tag-tree-row" ng-class="{ 'tag-tree-active': $state.includes('tagadmin.document') && $stateParams.id == doc.id }" style="overflow: hidden; text-overflow: ellipsis;">
+              <div class="tag-tree-row"
+                   tag-tree-drag="doc"
+                   drag-doc="doc"
+                   drag-source-tag="''"
+                   ng-class="{
+                     'tag-tree-active': $state.includes('tagadmin.document') && $stateParams.id == doc.id,
+                     'tag-dnd-draggable': canManageTags && doc.writable,
+                     'tag-dnd-dragging': dndState.draggingType === 'doc' && dndState.draggedDoc && dndState.draggedDoc.id === doc.id && !dndState.draggedDocSourceTagId
+                   }"
+                   style="overflow: hidden; text-overflow: ellipsis;">
                 <span class="tag-tree-toggle-placeholder"></span>
                 <span ng-class="getTreeDocIconClass(doc)"
                       ng-style="isSingleFileTreeDoc(doc) ? { color: getTreeDocIconColor(doc) } : {}"
