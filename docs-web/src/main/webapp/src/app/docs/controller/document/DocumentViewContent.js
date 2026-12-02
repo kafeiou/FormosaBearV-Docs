@@ -390,6 +390,9 @@ angular.module('docs').controller('DocumentViewContent', function ($scope, $root
         }else {
           file.name = fileUpdated.name;
           file.version_label = fileUpdated.version_label || null;
+          if ($state.includes('tagadmin.document')) {
+            $scope.$emit('tagAdminDocumentFilesUpdated', { documentId: file.document_id || $stateParams.id });
+          }
         }
       },function(error){
         file.name = $translate.instant('document.edit.rename_error');

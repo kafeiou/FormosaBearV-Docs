@@ -524,10 +524,14 @@ angular.module('docs').controller('Tag', function($scope, $rootScope, $state, $s
     _.each($scope.tags || [], function(t) {
       if ($scope.expandedTags[t.id]) {
         $scope.loadTagDocuments(t.id, false);
+      } else if ($scope.tagDocs[t.id]) {
+        $scope.tagDocs[t.id].loaded = false;
       }
     });
     if ($scope.untaggedExpanded) {
       $scope.loadUntaggedDocuments(false);
+    } else if ($scope.untaggedDocs) {
+      $scope.untaggedDocs.loaded = false;
     }
   };
 
