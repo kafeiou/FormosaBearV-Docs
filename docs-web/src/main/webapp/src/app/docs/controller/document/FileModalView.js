@@ -422,7 +422,11 @@ angular.module('docs').controller('FileModalView', function ($uibModalInstance, 
       var ctx = canvas.getContext('2d');
       var viewport = page.getViewport({ scale: $scope.pdfScale, rotation: $scope.pdfRotation });
 
-      var outputScale = window.devicePixelRatio || 1;
+      var outputScale = Math.max(window.devicePixelRatio || 1, 2);
+      var maxDim = Math.max(viewport.width, viewport.height);
+      if (maxDim * outputScale > 4096) {
+        outputScale = Math.max(1, 4096 / maxDim);
+      }
       canvas.width = Math.floor(viewport.width * outputScale);
       canvas.height = Math.floor(viewport.height * outputScale);
       canvas.style.width = Math.floor(viewport.width) + 'px';
@@ -507,7 +511,7 @@ angular.module('docs').controller('FileModalView', function ($uibModalInstance, 
       var container = document.querySelector('.pdf-container');
       var containerWidth = container ? container.clientWidth - 50 : 800;
       var unscaledViewport = page.getViewport({ scale: 1.0, rotation: $scope.pdfRotation });
-      var targetScale = Math.round((containerWidth / unscaledViewport.width) * 10) / 10;
+      var targetScale = Math.floor((containerWidth / unscaledViewport.width) * 100) / 100;
       if (targetScale < 0.5) {
         targetScale = 0.5;
       }

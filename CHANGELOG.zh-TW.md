@@ -9,6 +9,10 @@
 ## [v3.03-SNAPSHOT]（未發布）
 
 ### 新增與優化 (Added & Improved)
+- **資料夾批次匯入 CLI 工具（`tools/importer/`、`docs-web/pom.xml`、`Dockerfile`、`package-portable.*`、`build-deploy.yml`）**：
+  - 新增零外部相依 Java 21 資料夾批次匯入工具（`tools/importer/FolderImporter.java` 與 16 國語系檔 `tools/importer/i18n/`），直接呼叫既有 REST API（不改後端），並驗證登入帳號須具備 `tag_editor`、`administrators` 或 `ADMIN` 權限。
+  - 支援指定目錄與多層子目錄建立父子標籤階層（沿用同父層既有標籤、支援 `--parent-tag`、保留空目錄與 `--sanitize-tags` 將空白／冒號等特殊字元自動轉為 `_`）、文件名稱自動去除副檔名、預設壓縮／文件／圖片副檔名白名單（可透過 `--ext` 覆寫）、重複檔名沿用最早文件補掛標籤、全目錄預檢（Pre-flight）與中途錯誤自動還原（Rollback）；全程輸出帶時間戳記與明確結論（可匯入／不可匯入／匯入成功／匯入失敗）之 UTF-8 Log，並依執行環境語系自動切換（16 國語系，不支援回退英文）。
+  - Maven 建置 WAR 時同步編譯封裝內含 16 國語系的單一可執行檔 `docs-web-*-folder-importer.jar`，並自動隨附於 Docker 映像檔（`/app/tools/folder-importer.jar`）、Jetty 可攜版（`tools/folder-importer.jar`）與 GitHub Actions 建置產物中。
 - **線上考試外掛 v1.3.3 優化（`ExamPluginHandler.java`、`docs-plugins/online-exam/`）**：
   - 調整「出題與考卷管理」表單順序，將 `.gift` / `.txt` 檔案上傳、語法檢查、GIFT 編輯區與即時預覽移至「綁定參考文件」上方。
   - 新增考卷三態狀態（`enabled` 啟用中 / `disabled` 已停用 / `voided` 已作廢，相容既有 `enabled` 欄位），「考卷管理列表」預設篩選改為**啟用中**並提供列內狀態下拉切換。
@@ -18,6 +22,10 @@
   - PDF 與 HTML 報表的文件標題由 `[#1] 標題` 改為依語系顯示 `文件-標題` / `文档-標題` / `Document-Title`。
 
 ### 修復與安全性強化 (Fixed & Hardened)
+- **DOCX 轉 PDF 中文字型回退、行距重疊與 PDF.js 清晰度修正（`PdfUtil.java`、`DocxFormatHandler.java`、`Dockerfile`、`FileModalView.js`、`file.view.html`、`TestDocxFormatHandler.java`）**：
+  - 修正 `.docx` 內文混用純英文字型（如 `Arial`、`Calibri`）導致轉 PDF 預覽時中文字消失的問題：`DocxFormatHandler` 自動偵測文件是否含 CJK 字元，`PdfUtil.getFontProvider(boolean)` 強制驗證字型包含 CJK 字形後才採用，否則回退內建 `Noto Sans CJK TC`；非 CJK 文件依序回退 `DejaVu Sans` / `Liberation Sans` / `Arial` / `Noto Sans CJK TC`，並於 `Dockerfile` 加入 `fonts-dejavu-core` 涵蓋全 16 國語系。
+  - 修正 `xdocreport` 遇到未顯式指定 `w:line` 的中文 Word 段落時行高塌陷、文字上下重疊擠成一團的問題（`DocxFormatHandler.normalizeParagraphLineSpacing()` 自動補上 1.2 倍自動行距，保留原檔自訂行距）。
+  - 優化 PDF.js 預覽清晰度：移除 `#pdf-canvas` 的 `max-width: 100%` 強制壓扁樣式、於一般 100% 縮放螢幕啟用 2 倍超取樣渲染（上限 4096px），並修正 `fitPdfWidth()` 寬度捨入避免模糊重採樣。
 - **內建外掛套件自動升版（`PluginSeedService.java`、`TestPluginResource.java`）**：
   - 修正 `PluginSeedService` 改以 `檔名@版本號`（例如 `plugin-online-exam.zip@1.3.2`）紀錄於 `PLUGINS_SEEDED`，當升級新版 image 包含更新版內建外掛時，自動將新版 `.zip` 上傳為既有 `plugins` 文件的新版本並寫入 `version_label`（若管理員已刪除 `plugins` 文件則不重生），並於 `TestPluginResource` 新增升版回歸測試。
 - **標籤報表匯出 — 修正未設版本標籤時誤顯示 `v1.0`（`TagReportService.java`、`TestTagReportService.java`）**：

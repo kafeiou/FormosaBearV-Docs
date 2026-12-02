@@ -198,6 +198,79 @@
           <packagingExcludes>WEB-INF/classes/hibernate.properties</packagingExcludes>
         </configuration>
       </plugin>
+
+      <!-- Compile standalone FolderImporter CLI alongside WAR -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>compile-folder-importer</id>
+            <phase>prepare-package</phase>
+            <goals>
+              <goal>compile</goal>
+            </goals>
+            <configuration>
+              <release>21</release>
+              <encoding>UTF-8</encoding>
+              <compileSourceRoots>
+                <compileSourceRoot>${project.basedir}/../tools/importer</compileSourceRoot>
+              </compileSourceRoots>
+              <outputDirectory>${project.build.directory}/folder-importer-classes</outputDirectory>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+
+      <!-- Copy 16-language i18n bundles into FolderImporter staging directory -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-resources-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>copy-folder-importer-i18n</id>
+            <phase>prepare-package</phase>
+            <goals>
+              <goal>copy-resources</goal>
+            </goals>
+            <configuration>
+              <outputDirectory>${project.build.directory}/folder-importer-classes/i18n</outputDirectory>
+              <resources>
+                <resource>
+                  <directory>${project.basedir}/../tools/importer/i18n</directory>
+                  <filtering>false</filtering>
+                </resource>
+              </resources>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+
+      <!-- Package executable target/docs-web-*-folder-importer.jar alongside docs-web-*.war -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <version>3.3.0</version>
+        <executions>
+          <execution>
+            <id>package-folder-importer</id>
+            <phase>package</phase>
+            <goals>
+              <goal>jar</goal>
+            </goals>
+            <configuration>
+              <classifier>folder-importer</classifier>
+              <classesDirectory>${project.build.directory}/folder-importer-classes</classesDirectory>
+              <outputDirectory>${project.build.directory}</outputDirectory>
+              <archive>
+                <manifest>
+                  <mainClass>FolderImporter</mainClass>
+                </manifest>
+              </archive>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
     </plugins>
   </build>
 

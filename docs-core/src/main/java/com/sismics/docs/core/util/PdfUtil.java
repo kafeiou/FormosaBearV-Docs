@@ -167,23 +167,54 @@ public class PdfUtil {
     }
 
     /**
-     * Returns an iText font provider that falls back to the bundled Pan-CJK font.
+     * Returns an iText font provider that falls back to the bundled Pan-CJK font
+     * whenever the requested font is unavailable or lacks CJK glyphs.
      *
      * @return IFontProvider
      */
     public static IFontProvider getFontProvider() {
+        return getFontProvider(true);
+    }
+
+    /**
+     * Returns an iText font provider aware of whether the document requires CJK glyphs.
+     *
+     * @param requireCjk true if the document contains CJK characters (zh/ja/ko)
+     * @return IFontProvider
+     */
+    public static IFontProvider getFontProvider(boolean requireCjk) {
         registerFonts();
+        final String[] nonCjkFallbacks = {"DejaVu Sans", "Liberation Sans", "Arial", BUNDLED_CJK_FONT_FAMILY};
         return (String familyName, String encoding, float size, int style, Color color) -> {
-            try {
-                com.lowagie.text.Font font = FontFactory.getFont(familyName, BaseFont.IDENTITY_H, BaseFont.EMBEDDED, size, style, color);
-                if (font != null && font.getBaseFont() != null) {
-                    return font;
+            float effectiveSize = size > 0 ? size : 11f;
+            if (familyName != null && !familyName.isBlank()) {
+                try {
+                    com.lowagie.text.Font font = FontFactory.getFont(familyName, BaseFont.IDENTITY_H, BaseFont.EMBEDDED, effectiveSize, style, color);
+                    if (font != null && font.getBaseFont() != null
+                            && (!requireCjk || supportsCjk(font.getBaseFont()))) {
+                        return font;
+                    }
+                } catch (Exception e) {
+                    // Ignore and fall back below
                 }
-            } catch (Exception e) {
-                // Ignore and fall back to bundled CJK font
             }
-            return FontFactory.getFont(BUNDLED_CJK_FONT_FAMILY, BaseFont.IDENTITY_H, BaseFont.EMBEDDED, size, style, color);
+            if (!requireCjk) {
+                for (String fallback : nonCjkFallbacks) {
+                    try {
+                        com.lowagie.text.Font font = FontFactory.getFont(fallback, BaseFont.IDENTITY_H, BaseFont.EMBEDDED, effectiveSize, style, color);
+                        if (font != null && font.getBaseFont() != null) {
+                            return font;
+                        }
+                    } catch (Exception ignored) {
+                    }
+                }
+            }
+            return FontFactory.getFont(BUNDLED_CJK_FONT_FAMILY, BaseFont.IDENTITY_H, BaseFont.EMBEDDED, effectiveSize, style, color);
         };
+    }
+
+    private static boolean supportsCjk(BaseFont baseFont) {
+        return baseFont.charExists('\u4e2d') && baseFont.charExists('\u6587');
     }
 
     /**

@@ -9,6 +9,10 @@ This document details the notable changes, security enhancements, architecture i
 ## [v3.03-SNAPSHOT] (Unreleased)
 
 ### Added & Improved
+- **Folder Batch Importer CLI Tool (`tools/importer/`, `docs-web/pom.xml`, `Dockerfile`, `package-portable.*`, `build-deploy.yml`)**:
+  - Added a zero-dependency Java 21 folder batch importer (`tools/importer/FolderImporter.java` + 16-language `tools/importer/i18n/` bundles) using existing REST APIs without backend changes, restricted to `tag_editor` / `administrators` / `ADMIN` accounts.
+  - Maps the target directory and subdirectories to hierarchical tags (reusing existing same-parent tags, supporting `--parent-tag`, empty folders, and `--sanitize-tags` to convert spaces/colons/special chars to `_`), creates documents titled without file extensions, filters by a default archive/office/PDF/image extension allowlist (overridable via `--ext`), deduplicates filenames by tagging the earliest existing document, runs full pre-flight validation with automatic rollback on mid-import errors, and writes timestamped UTF-8 logs with clear `IMPORTABLE` / `NOT IMPORTABLE` / `IMPORT SUCCEEDED` / `IMPORT FAILED` conclusions in the detected OS/JVM locale (16 locales, English fallback).
+  - Packaged automatically alongside the WAR as an executable `docs-web-*-folder-importer.jar` (embedded 16-language resources) and bundled at `tools/folder-importer.jar` (plus `tools/README.md`) in Docker images, Jetty portable distributions, and GitHub Actions artifacts.
 - **Online Exam Plugin v1.3.3 (`ExamPluginHandler.java`, `docs-plugins/online-exam/`)**:
   - Reordered the Create Exam form so `.gift`/`.txt` upload, syntax check, GIFT editor, and live preview appear above the Reference Documents picker.
   - Added 3-state exam status (`enabled` / `disabled` / `voided`, backward-compatible with existing `enabled` flag), defaulted the Manage Exams list filter to **Enabled**, and added an inline status selector per exam row.
@@ -18,6 +22,10 @@ This document details the notable changes, security enhancements, architecture i
   - Updated PDF and HTML document headers from `[#1] Title` to localized `Document-Title` / `文件-Title` / `文档-Title` format.
 
 ### Fixed & Hardened
+- **DOCX-to-PDF CJK Font Fallback, Line Spacing Overlap & PDF.js Sharpness (`PdfUtil.java`, `DocxFormatHandler.java`, `Dockerfile`, `FileModalView.js`, `file.view.html`, `TestDocxFormatHandler.java`)**:
+  - Fixed Chinese characters disappearing during `.docx` preview conversion when Word runs specify Latin-only fonts (e.g., `Arial` / `Calibri`): `DocxFormatHandler` now detects whether a document contains CJK characters and `PdfUtil.getFontProvider(boolean)` validates CJK glyph support (`charExists('中') && charExists('文')`) before accepting a font, falling back to bundled `Noto Sans CJK TC` for CJK docs and `DejaVu Sans` / `Liberation Sans` / `Arial` / `Noto Sans CJK TC` for non-CJK docs (with `fonts-dejavu-core` added to `Dockerfile` for full 16-language coverage).
+  - Fixed vertically overlapping/crushed lines in `.docx` PDF previews caused by `xdocreport` collapsing line height on paragraphs lacking an explicit `w:line` attribute (`DocxFormatHandler.normalizeParagraphLineSpacing()` applies a clean 1.2x auto line height while preserving explicit spacing).
+  - Improved PDF.js modal sharpness by removing distorting `max-width: 100%` on `#pdf-canvas`, applying >= 2x supersampling (capped at 4096px) for 100% DPI screens, and flooring `fitPdfWidth()` to 2 decimals.
 - **Bundled Plugin Auto-Upgrade in `plugins` Document (`PluginSeedService.java`, `TestPluginResource.java`)**:
   - Updated `PluginSeedService` to track bundled plugin versions in `PLUGINS_SEEDED` (`<file>@<version>`, e.g., `plugin-online-exam.zip@1.3.2`) instead of filename only; when a newer bundled plugin version is shipped in an upgraded image, `PluginSeedService` automatically uploads it as a new file version in the existing `plugins` document with `version_label` set to the plugin version (without respawning if the `plugins` document was deleted), and added a regression test in `TestPluginResource`.
 - **Tag Report Export — Prevent Synthetic `v1.0` Version Label (`TagReportService.java`, `TestTagReportService.java`)**:

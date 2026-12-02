@@ -14,7 +14,7 @@ ENV JETTY_HOME=/opt/jetty
 # Install packages
 RUN apt-get update && apt-get upgrade libgnutls30 -y -q && \
     apt-get -y -q --no-install-recommends install \
-    vim less procps unzip wget tzdata openjdk-21-jdk \
+    vim less procps unzip wget tzdata openjdk-21-jdk fonts-dejavu-core \
     ffmpeg \
     mediainfo \
     tesseract-ocr \
@@ -80,6 +80,8 @@ RUN mkdir /app && \
 
 ADD docs.xml /app/webapps/docs.xml
 ADD docs-web/target/docs-web-*.war /app/webapps/docs.war
+ADD docs-web/target/docs-web-*-folder-importer.jar /app/tools/folder-importer.jar
+ADD tools/importer/README.md /app/tools/README.md
 
 WORKDIR /app
 
