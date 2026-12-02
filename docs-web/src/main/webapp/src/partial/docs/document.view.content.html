@@ -80,12 +80,25 @@
 
         <a class="file-thumbnail" ng-click="openFile(file, $event)"
            uib-tooltip="{{ file.mimetype }} | {{ file.size | filesize }}" tooltip-placement="top">
-          <img ng-src="../api/file/{{ file.id }}/data?size=thumb&_t={{ file.thumbTimestamp || 0 }}" />
+          <img ng-if="hasNativeThumbnail(file)" ng-src="../api/file/{{ file.id }}/data?size=thumb&_t={{ file.thumbTimestamp || 0 }}" />
+          <span ng-if="!hasNativeThumbnail(file)"
+                class="file-type-thumb-icon"
+                ng-class="getFileTypeIconClass(file)"
+                ng-style="{ color: getFileTypeIconColor(file) }"></span>
+          <span ng-if="hasNativeThumbnail(file)"
+                class="file-type-corner-badge"
+                ng-class="getFileTypeIconClass(file)"
+                ng-style="{ color: getFileTypeIconColor(file) }"></span>
         </a>
 
         <div class="file-info">
           <div></div>
-          <div class="v-align file-name" ng-if="file.name" title="{{ file.name }}{{ file.version_label ? ' (' + file.version_label + ')' : '' }}">{{ file.name }}<span ng-if="file.version_label"> ({{ file.version_label }})</span></div>
+          <div class="v-align file-name" ng-if="file.name" title="{{ file.name }}{{ file.version_label ? ' (' + file.version_label + ')' : '' }}">
+            <span class="file-type-inline-icon"
+                  ng-class="getFileTypeIconClass(file)"
+                  ng-style="{ color: getFileTypeIconColor(file) }"></span>
+            {{ file.name }}<span ng-if="file.version_label"> ({{ file.version_label }})</span>
+          </div>
           <div class="v-align" ng-show="document.writable || isPrivileged">
             <div uib-dropdown>
               <button class="btn btn-default" uib-dropdown-toggle>
@@ -166,10 +179,17 @@
     <tr ng-repeat="file in files" ng-class="{ 'active': openedFile.id == file.id }">
       <td class="pointer" ng-click="openFile(file, $event)">
         <div class="thumbnail-list">
-          <img ng-src="../api/file/{{ file.id }}/data?size=thumb&_t={{ file.thumbTimestamp || 0 }}" />
+          <img ng-if="hasNativeThumbnail(file)" ng-src="../api/file/{{ file.id }}/data?size=thumb&_t={{ file.thumbTimestamp || 0 }}" />
+          <span ng-if="!hasNativeThumbnail(file)"
+                class="file-type-list-icon"
+                ng-class="getFileTypeIconClass(file)"
+                ng-style="{ color: getFileTypeIconColor(file) }"></span>
         </div>
       </td>
       <td class="pointer" ng-click="openFile(file, $event)">
+        <span class="file-type-inline-icon"
+              ng-class="getFileTypeIconClass(file)"
+              ng-style="{ color: getFileTypeIconColor(file) }"></span>
         {{ file.name }}
         <span class="fas fa-spin fa-circle-notch"
               ng-show="file.processing"

@@ -9,9 +9,12 @@
 ## [v3.03-SNAPSHOT]（未發布）
 
 ### 新增與優化 (Added & Improved)
+- **標籤樹、標籤檔案卡片與文件頁彩色檔案類型圖示（`TagResource.java`、`app.js`、`tag.admin.html`、`tag.view.html`、`document.view.content.html`、`main.less`）**：
+  - 採用內建 Font Awesome Free（CC BY 4.0 / SIL OFL 1.1 / MIT 授權）於標籤瀏覽區與文件檢視頁（卡片與列表）顯示彩色檔案類型 Icon（PDF 紅、Word 藍、Excel 綠、PPT 橘、壓縮檔紫、圖片青、影音／程式碼／純文字等），無原生縮圖的檔案改以大型彩色類型 Icon 呈現。
+  - `GET /api/tag/{id}/documents` 與 `GET /api/tag/untagged/documents` 以單次批次查詢補充回傳 `primary_file_name` 與 `primary_file_mimetype`，使左側標籤樹中的單檔文件直接顯示對應的彩色副檔名圖示（0 檔與多檔文件維持書本圖示）。
 - **資料夾批次匯入 CLI 工具（`tools/importer/`、`docs-web/pom.xml`、`Dockerfile`、`package-portable.*`、`build-deploy.yml`）**：
   - 新增零外部相依 Java 21 資料夾批次匯入工具（`tools/importer/FolderImporter.java` 與 16 國語系檔 `tools/importer/i18n/`），直接呼叫既有 REST API（不改後端），並驗證登入帳號須具備 `tag_editor`、`administrators` 或 `ADMIN` 權限。
-  - 支援指定目錄與多層子目錄建立父子標籤階層（沿用同父層既有標籤、支援 `--parent-tag`、保留空目錄與 `--sanitize-tags` 將空白／冒號等特殊字元自動轉為 `_`）、文件名稱自動去除副檔名、預設壓縮／文件／圖片副檔名白名單（可透過 `--ext` 覆寫）、重複檔名沿用最早文件補掛標籤、全目錄預檢（Pre-flight）與中途錯誤自動還原（Rollback）；全程輸出帶時間戳記與明確結論（可匯入／不可匯入／匯入成功／匯入失敗）之 UTF-8 Log，並依執行環境語系自動切換（16 國語系，不支援回退英文）。
+  - 支援指定目錄與多層子目錄建立父子標籤階層（沿用同父層既有標籤、支援 `--parent-tag`、保留空目錄與 `--sanitize-tags` 將空白／冒號等特殊字元自動轉為 `_`）、文件名稱自動去除副檔名、預設壓縮／文件／圖片副檔名白名單（可透過 `--ext` 覆寫）、自動略過 0 KB 空檔案（`[SKIP_EMPTY]`）、重複檔名沿用最早文件補掛標籤、全目錄預檢（Pre-flight）與中途錯誤自動還原（Rollback）；全程輸出帶時間戳記與明確結論（可匯入／不可匯入／匯入成功／匯入失敗）之 UTF-8 Log，並依執行環境語系自動切換（16 國語系，不支援回退英文）。
   - Maven 建置 WAR 時同步編譯封裝內含 16 國語系的單一可執行檔 `docs-web-*-folder-importer.jar`，並自動隨附於 Docker 映像檔（`/app/tools/folder-importer.jar`）、Jetty 可攜版（`tools/folder-importer.jar`）與 GitHub Actions 建置產物中。
 - **線上考試外掛 v1.3.3 優化（`ExamPluginHandler.java`、`docs-plugins/online-exam/`）**：
   - 調整「出題與考卷管理」表單順序，將 `.gift` / `.txt` 檔案上傳、語法檢查、GIFT 編輯區與即時預覽移至「綁定參考文件」上方。

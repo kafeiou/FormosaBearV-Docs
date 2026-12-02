@@ -131,6 +131,7 @@ public class FolderImporter implements AutoCloseable {
     private int dupSkippedReadOnly = 0;
     private int dupAlreadyTagged = 0;
     private int filesSkippedExt = 0;
+    private int filesSkippedEmpty = 0;
     private int itemsSkippedHidden = 0;
     private int itemsSkippedSymlink = 0;
 
@@ -302,13 +303,16 @@ public class FolderImporter implements AutoCloseable {
         }
         logInfo(i18n.tr("summary.tags_sanitized", tagsSanitized));
         logInfo(i18n.tr("summary.files_skipped_ext", filesSkippedExt));
+        if (filesSkippedEmpty > 0) {
+            logInfo(i18n.tr("summary.files_skipped_empty", filesSkippedEmpty));
+        }
         logInfo(i18n.tr("summary.items_skipped_hid", itemsSkippedHidden));
         if (itemsSkippedSymlink > 0) {
             logInfo(i18n.tr("summary.items_skipped_sym", itemsSkippedSymlink));
         }
         logInfo(i18n.tr("summary.log_path", logFilePath));
         logInfo("-----------------------------------------------------------------");
-        int totalSkipped = filesSkippedExt + itemsSkippedHidden + itemsSkippedSymlink;
+        int totalSkipped = filesSkippedExt + filesSkippedEmpty + itemsSkippedHidden + itemsSkippedSymlink;
         if (dryRun) {
             if (totalFiles > 0) {
                 logInfo(i18n.tr("summary.conclusion_importable", totalDirs, totalFiles, totalSkipped));
@@ -364,6 +368,11 @@ public class FolderImporter implements AutoCloseable {
                 }
                 if (!Files.isReadable(child)) {
                     errors.add(i18n.tr("preflight.err_unreadable", child));
+                    continue;
+                }
+                if (Files.size(child) == 0L) {
+                    filesSkippedEmpty++;
+                    logInfo(i18n.tr("scan.skip_empty", child));
                     continue;
                 }
                 String docTitle = stripExtension(name);
@@ -1271,6 +1280,7 @@ public class FolderImporter implements AutoCloseable {
             m.put("scan.skip_hidden", "  [SKIP_HIDDEN] Skipped hidden/temp item: {0}");
             m.put("scan.skip_symlink", "  [SKIP_SYMLINK] Skipped symbolic link: {0}");
             m.put("scan.skip_ext", "  [SKIP_EXT] Skipped unsupported extension (.{0}): {1}");
+            m.put("scan.skip_empty", "  [SKIP_EMPTY] Skipped empty 0 KB file: {0}");
             m.put("scan.no_ext", "none");
             m.put("dryrun.header_offline", "=== Dry-Run Preview (Offline) ===");
             m.put("dryrun.header_online", "=== Dry-Run Preview (Matched Against Server Tags, No Writes) ===");
@@ -1329,6 +1339,7 @@ public class FolderImporter implements AutoCloseable {
             m.put("summary.dup_skipped_ro", "  Duplicates Skipped (RO)   : {0}");
             m.put("summary.tags_sanitized", "  Folder Names Sanitized    : {0}");
             m.put("summary.files_skipped_ext", "  Skipped (Unsupported Ext) : {0}");
+            m.put("summary.files_skipped_empty", "  Skipped (Empty 0 KB File) : {0}");
             m.put("summary.items_skipped_hid", "  Skipped (Hidden/Temp)     : {0}");
             m.put("summary.items_skipped_sym", "  Skipped (Symlinks)        : {0}");
             m.put("summary.log_path", "  Full Log Path             : {0}");

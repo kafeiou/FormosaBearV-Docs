@@ -947,6 +947,21 @@ public class TagResource extends BaseResource {
     }
 
     private Response buildTreeDocumentPageResponse(TagDao.TreeDocumentPage page, AclDao aclDao, List<String> targetIdList) {
+        Map<String, com.sismics.docs.core.model.jpa.File> primaryFileByDocId = new java.util.HashMap<>();
+        if (!page.getDocuments().isEmpty()) {
+            List<String> docIds = new java.util.ArrayList<>();
+            for (TagDao.TreeDocumentItem doc : page.getDocuments()) {
+                if (doc.getFileCount() > 0) {
+                    docIds.add(doc.getId());
+                }
+            }
+            if (!docIds.isEmpty()) {
+                for (com.sismics.docs.core.model.jpa.File f : new com.sismics.docs.core.dao.FileDao().getByDocumentsIds(docIds)) {
+                    primaryFileByDocId.putIfAbsent(f.getDocumentId(), f);
+                }
+            }
+        }
+
         JsonArrayBuilder docsArray = Json.createArrayBuilder();
         for (TagDao.TreeDocumentItem doc : page.getDocuments()) {
             boolean writable = !principal.isGuest() && aclDao.checkPermission(doc.getId(), PermType.WRITE, targetIdList);
@@ -958,6 +973,15 @@ public class TagResource extends BaseResource {
                     .add("writable", writable);
             if (doc.getCreator() != null) {
                 docObj.add("creator", doc.getCreator());
+            }
+            com.sismics.docs.core.model.jpa.File primaryFile = primaryFileByDocId.get(doc.getId());
+            if (primaryFile != null) {
+                if (primaryFile.getName() != null) {
+                    docObj.add("primary_file_name", primaryFile.getName());
+                }
+                if (primaryFile.getMimeType() != null) {
+                    docObj.add("primary_file_mimetype", primaryFile.getMimeType());
+                }
             }
             docsArray.add(docObj);
         }

@@ -1174,6 +1174,103 @@ angular.module('docs',
     var creatorLabel = $rootScope.formatUserFull(doc.creator);
     return $translate.instant('tag.created_by', { creator: creatorLabel });
   };
+
+  /**
+   * Resolves a Font Awesome Free (CC BY 4.0 / SIL OFL 1.1 / MIT) icon key for a file.
+   */
+  var resolveFileTypeKey = function(file) {
+    if (!file) {
+      return 'other';
+    }
+    var mime = (file.mimetype || '').toLowerCase();
+    var name = (file.name || '').toLowerCase();
+    var dot = name.lastIndexOf('.');
+    var ext = dot >= 0 ? name.substring(dot + 1) : '';
+
+    if (mime === 'application/pdf' || ext === 'pdf') return 'pdf';
+    if (mime.indexOf('wordprocessingml') >= 0 || mime === 'application/msword' || mime === 'application/vnd.oasis.opendocument.text'
+        || ext === 'doc' || ext === 'docx' || ext === 'odt' || ext === 'rtf') return 'word';
+    if (mime.indexOf('spreadsheetml') >= 0 || mime === 'application/vnd.ms-excel' || mime === 'application/vnd.oasis.opendocument.spreadsheet'
+        || ext === 'xls' || ext === 'xlsx' || ext === 'ods' || ext === 'csv') return 'excel';
+    if (mime.indexOf('presentationml') >= 0 || mime === 'application/vnd.ms-powerpoint' || mime === 'application/vnd.oasis.opendocument.presentation'
+        || ext === 'ppt' || ext === 'pptx' || ext === 'odp') return 'ppt';
+    if (mime.indexOf('zip') >= 0 || mime.indexOf('compressed') >= 0 || mime.indexOf('archive') >= 0 || mime.indexOf('tar') >= 0 || mime.indexOf('gzip') >= 0
+        || ext === 'zip' || ext === 'rar' || ext === '7z' || ext === 'tar' || ext === 'gz' || ext === 'bz2') return 'archive';
+    if (mime.indexOf('image/') === 0
+        || ext === 'png' || ext === 'jpg' || ext === 'jpeg' || ext === 'gif' || ext === 'webp' || ext === 'heic' || ext === 'svg' || ext === 'bmp' || ext === 'tif' || ext === 'tiff') return 'image';
+    if (mime.indexOf('video/') === 0 || ext === 'mp4' || ext === 'mov' || ext === 'avi' || ext === 'mkv' || ext === 'webm') return 'video';
+    if (mime.indexOf('audio/') === 0 || ext === 'mp3' || ext === 'wav' || ext === 'ogg' || ext === 'flac' || ext === 'm4a') return 'audio';
+    if (ext === 'html' || ext === 'htm' || ext === 'json' || ext === 'xml' || ext === 'js' || ext === 'css' || ext === 'java' || ext === 'py' || ext === 'sh' || ext === 'sql' || ext === 'yml' || ext === 'yaml') return 'code';
+    if (mime.indexOf('text/') === 0 || ext === 'txt' || ext === 'md' || ext === 'log') return 'text';
+    return 'other';
+  };
+
+  var FILE_TYPE_ICON_CLASS = {
+    pdf: 'fas fa-file-pdf',
+    word: 'fas fa-file-word',
+    excel: 'fas fa-file-excel',
+    ppt: 'fas fa-file-powerpoint',
+    archive: 'fas fa-file-archive',
+    image: 'fas fa-file-image',
+    video: 'fas fa-file-video',
+    audio: 'fas fa-file-audio',
+    code: 'fas fa-file-code',
+    text: 'fas fa-file-alt',
+    other: 'far fa-file'
+  };
+
+  var FILE_TYPE_ICON_COLOR = {
+    pdf: '#dc2626',
+    word: '#2563eb',
+    excel: '#16a34a',
+    ppt: '#ea580c',
+    archive: '#7c3aed',
+    image: '#0891b2',
+    video: '#4f46e5',
+    audio: '#db2777',
+    code: '#d97706',
+    text: '#475569',
+    other: '#64748b'
+  };
+
+  $rootScope.getFileTypeIconClass = function(file) {
+    return FILE_TYPE_ICON_CLASS[resolveFileTypeKey(file)] || 'far fa-file';
+  };
+
+  $rootScope.getFileTypeIconColor = function(file) {
+    return FILE_TYPE_ICON_COLOR[resolveFileTypeKey(file)] || '#64748b';
+  };
+
+  $rootScope.isSingleFileTreeDoc = function(doc) {
+    return !!(doc && doc.file_count === 1 && (doc.primary_file_name || doc.primary_file_mimetype));
+  };
+
+  $rootScope.getTreeDocIconClass = function(doc) {
+    if ($rootScope.isSingleFileTreeDoc(doc)) {
+      return $rootScope.getFileTypeIconClass({ name: doc.primary_file_name, mimetype: doc.primary_file_mimetype });
+    }
+    return 'fas fa-book tag-tree-doc-icon';
+  };
+
+  $rootScope.getTreeDocIconColor = function(doc) {
+    if ($rootScope.isSingleFileTreeDoc(doc)) {
+      return $rootScope.getFileTypeIconColor({ name: doc.primary_file_name, mimetype: doc.primary_file_mimetype });
+    }
+    return null;
+  };
+
+  $rootScope.hasNativeThumbnail = function(file) {
+    if (!file) {
+      return false;
+    }
+    var mime = (file.mimetype || '').toLowerCase();
+    return mime === 'application/pdf'
+        || mime.indexOf('image/') === 0
+        || mime.indexOf('video/') === 0
+        || mime === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        || mime === 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+        || mime === 'application/vnd.oasis.opendocument.text';
+  };
 })
 ;
 

@@ -52,7 +52,9 @@
     <li ng-repeat="doc in (showTreeDocuments && tagDocs[tag.id] ? tagDocs[tag.id].documents : [])">
       <div class="tag-tree-row" ng-class="{ 'tag-tree-active': $state.includes('tagadmin.document') && $stateParams.id == doc.id }" style="display: flex; align-items: center;">
         <span class="tag-tree-toggle-placeholder" style="flex-shrink: 0;"></span>
-        <span class="fas fa-book tag-tree-doc-icon" style="margin-right: 5px; flex-shrink: 0;"></span>
+        <span ng-class="getTreeDocIconClass(doc)"
+              ng-style="isSingleFileTreeDoc(doc) ? { color: getTreeDocIconColor(doc) } : {}"
+              style="margin-right: 5px; flex-shrink: 0;"></span>
         <a ng-href="{{ getTagAdminDocHref(doc.id) }}"
            ng-class="{ 'active': $state.includes('tagadmin.document') && $stateParams.id == doc.id }"
            uib-tooltip="{{ getDocumentTooltip(doc) }}" tooltip-append-to-body="true"
@@ -252,7 +254,9 @@
             <li ng-repeat="doc in untaggedDocs.documents">
               <div class="tag-tree-row" ng-class="{ 'tag-tree-active': $state.includes('tagadmin.document') && $stateParams.id == doc.id }" style="overflow: hidden; text-overflow: ellipsis;">
                 <span class="tag-tree-toggle-placeholder"></span>
-                <span class="fas fa-book tag-tree-doc-icon" style="margin-right: 5px;"></span>
+                <span ng-class="getTreeDocIconClass(doc)"
+                      ng-style="isSingleFileTreeDoc(doc) ? { color: getTreeDocIconColor(doc) } : {}"
+                      style="margin-right: 5px;"></span>
                 <a ng-href="{{ getTagAdminDocHref(doc.id) }}"
                    ng-class="{ 'active': $state.includes('tagadmin.document') && $stateParams.id == doc.id }"
                    uib-tooltip="{{ getDocumentTooltip(doc) }}" tooltip-append-to-body="true">
