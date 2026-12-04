@@ -57,7 +57,7 @@ java -jar moodle-exporter.jar \
   --out ./moodle-export
 ```
 
-若想在匯入時順便將考卷指派給特定 FormosaBearV 群組（例如 `ExamStudents`），可加上 `--allowed-group` / Optionally assign take-exam access to a FormosaBearV group:
+若想在匯入時順便將考卷指派給特定 FormosaBearV 群組（支援多群組，逗號分隔或重複指定，例如 `common,ExamStudents`），可加上 `--allowed-group` / Optionally assign take-exam access to one or more FormosaBearV groups (comma-separated or repeated):
 
 ```bash
 java -jar moodle-exporter.jar \
@@ -67,7 +67,7 @@ java -jar moodle-exporter.jar \
   --db bitnami_moodle \
   --user moodle_readonly \
   --password your_password \
-  --allowed-group ExamStudents \
+  --allowed-group common,ExamStudents \
   --out ./moodle-export
 ```
 
@@ -104,8 +104,8 @@ java -jar moodle-exporter.jar \
   --password ""
 ```
 
-> 若 H2 無密碼，Windows PowerShell 可直接省略 `--password`；`--h2-path` 填寫不含 `.mv.db` 的路徑（例如 `C:\FormosaBearV\data\db\docs` 或 `/data/db/docs`）。  
-> Omit `--password` if H2 has an empty password. Pass `--h2-path` without `.mv.db`.
+> 若 H2 無密碼，Windows PowerShell 可直接省略 `--password`；`--h2-path` 填寫不含 `.mv.db` 的路徑（例如 `C:\FormosaBearV\data\db\docs` 或 `/data/db/docs`，若傳入 `data` 目錄也會自動偵測 `data/db/docs.mv.db`）。匯入時亦可加上 `--allowed-group common,ExamStudents` 直接覆蓋所有匯入考卷的應考群組權限。  
+> Omit `--password` if H2 has an empty password. Pass `--h2-path` without `.mv.db` (passing the `data` directory also auto-detects `data/db/docs.mv.db`). You can also pass `--allowed-group common,ExamStudents` during `--import-sql` to override the allowed groups of all imported exams.
 
 ### 情況 B：PostgreSQL 資料庫 / Case B: PostgreSQL Database
 
@@ -149,7 +149,7 @@ java -jar moodle-exporter.jar \
 | `--jdbc-url <url>` | *(選填 / optional)* | 自訂完整 JDBC URL（覆寫 `--db-type`/`--host`/`--port`/`--db`）/ Full JDBC URL override |
 | `--prefix <prefix>` | 自動偵測（通常 `mdl_`） | Moodle 資料表前綴 / Moodle table prefix (auto-detected) |
 | `--out <dir>` | `./moodle-export` | 匯出目錄 / Output directory |
-| `--allowed-group <name>` | *(留空 / empty)* | 指定自動授予應考權限之 FormosaBearV 群組名稱 / Optional FormosaBearV group name for exam access |
+| `--allowed-group <names>` | *(留空 / empty)* | 指定自動授予應考權限之 FormosaBearV 群組（支援逗號分隔多群組或重複參數；於 `--import-sql` 指定時將覆蓋原設定）/ Group name(s) for exam access (comma-separated or repeated; overrides existing groups when passed with `--import-sql`) |
 | `--import-sql <file>` | *(留空 / empty)* | 匯入模式：執行指定 SQL 腳本至目標資料庫 / Import mode: execute SQL script against target DB |
 | `--dry-run` | `false` | 僅連線盤點統計，不寫檔 / Connect and report counts without writing files |
 | `-h`, `--help` | — | 顯示說明 / Show usage help |

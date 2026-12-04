@@ -41,7 +41,7 @@ public class MoodleExamExporter {
         String jdbcUrl = "";
         String prefix = "";
         String outDir = "./moodle-export";
-        String allowedGroup = "";
+        List<String> allowedGroups = new ArrayList<>();
         String importSql = "";
         boolean dryRun = false;
         boolean showHelp = false;
@@ -527,8 +527,8 @@ public class MoodleExamExporter {
             }
         }
 
-        writeSqlScript(outDir.resolve("import_postgres.sql"), validQuizzes, validAttempts, validQuizMap, moodleRelease, cfg.allowedGroup, true);
-        writeSqlScript(outDir.resolve("import_h2.sql"), validQuizzes, validAttempts, validQuizMap, moodleRelease, cfg.allowedGroup, false);
+        writeSqlScript(outDir.resolve("import_postgres.sql"), validQuizzes, validAttempts, validQuizMap, moodleRelease, cfg.allowedGroups, true);
+        writeSqlScript(outDir.resolve("import_h2.sql"), validQuizzes, validAttempts, validQuizMap, moodleRelease, cfg.allowedGroups, false);
         writeSyncUsersPostgres(outDir.resolve("sync_users_postgres.sql"));
         writeSyncUsersH2(outDir.resolve("sync_users_h2.sql"));
 
@@ -542,8 +542,8 @@ public class MoodleExamExporter {
             pw.println("  - enabled            : " + enabledCount);
             pw.println("  - disabled           : " + disabledCount);
             pw.println("Last attempts exported : " + validAttempts.size());
-            if (!cfg.allowedGroup.isEmpty()) {
-                pw.println("Assigned allowed group : " + cfg.allowedGroup);
+            if (!cfg.allowedGroups.isEmpty()) {
+                pw.println("Assigned allowed groups: " + String.join(", ", cfg.allowedGroups));
             }
             pw.println("Warnings / Notes (" + warnings.size() + "):");
             for (String w : warnings) {
@@ -596,9 +596,25 @@ public class MoodleExamExporter {
                 case "--out":
                     cfg.outDir = nextArg(args, ++i, "--out");
                     break;
-                case "--allowed-group":
-                    cfg.allowedGroup = nextArg(args, ++i, "--allowed-group").trim();
+                case "--allowed-group": {
+                    String rawGroups = nextArg(args, ++i, "--allowed-group");
+                    for (String part : rawGroups.split(",")) {
+                        String g = part.trim();
+                        if (!g.isEmpty()) {
+                            boolean exists = false;
+                            for (String existing : cfg.allowedGroups) {
+                                if (existing.equalsIgnoreCase(g)) {
+                                    exists = true;
+                                    break;
+                                }
+                            }
+                            if (!exists) {
+                                cfg.allowedGroups.add(g);
+                            }
+                        }
+                    }
                     break;
+                }
                 case "--import-sql":
                     cfg.importSql = nextArg(args, ++i, "--import-sql").trim();
                     break;
@@ -711,6 +727,9 @@ public class MoodleExamExporter {
                     }
                 }
                 System.out.println("IMPORT SUCCEEDED (H2 RunScript).");
+                if (!cfg.allowedGroups.isEmpty()) {
+                    applyAllowedGroupsOnImport(conn, cfg.allowedGroups);
+                }
                 return 0;
             }
 
@@ -748,8 +767,102 @@ public class MoodleExamExporter {
             }
             System.out.println("Statements run  : " + executed);
             System.out.println("IMPORT SUCCEEDED.");
+            if (!cfg.allowedGroups.isEmpty()) {
+                applyAllowedGroupsOnImport(conn, cfg.allowedGroups);
+            }
             return 0;
         }
+    }
+
+    private static void applyAllowedGroupsOnImport(Connection conn, List<String> requestedGroups) throws SQLException {
+        Map<String, String> nameToId = new HashMap<>();
+        Map<String, String> nameToCanonical = new HashMap<>();
+        try (Statement st = conn.createStatement();
+             ResultSet rs = st.executeQuery("SELECT GRP_ID_C, GRP_NAME_C FROM T_GROUP WHERE GRP_DELETEDATE_D IS NULL")) {
+            while (rs.next()) {
+                String id = rs.getString(1);
+                String name = rs.getString(2);
+                if (id != null && name != null) {
+                    String key = name.trim().toLowerCase(Locale.ROOT);
+                    nameToId.put(key, id.trim());
+                    nameToCanonical.put(key, name.trim());
+                }
+            }
+        }
+
+        List<String> resolvedIds = new ArrayList<>();
+        List<String> resolvedLabels = new ArrayList<>();
+        for (String req : requestedGroups) {
+            String key = req.trim().toLowerCase(Locale.ROOT);
+            String id = nameToId.get(key);
+            if (id != null) {
+                if (!resolvedIds.contains(id)) {
+                    resolvedIds.add(id);
+                    resolvedLabels.add(nameToCanonical.get(key) + " (" + id + ")");
+                }
+            } else {
+                System.err.println("[WARN] Group not found in T_GROUP: " + req);
+            }
+        }
+
+        if (resolvedIds.isEmpty()) {
+            System.err.println("[WARN] None of the specified --allowed-group names were found in T_GROUP; keeping existing allowed_groups unchanged.");
+            return;
+        }
+
+        StringBuilder replacementJson = new StringBuilder("\"allowed_groups\":[");
+        for (int i = 0; i < resolvedIds.size(); i++) {
+            if (i > 0) replacementJson.append(",");
+            replacementJson.append("\"").append(jsonEsc(resolvedIds.get(i))).append("\"");
+        }
+        replacementJson.append("]");
+        String replacement = replacementJson.toString();
+        Pattern allowedGroupsPattern = Pattern.compile("\"allowed_groups\"\\s*:\\s*\\[[^\\]]*\\]");
+
+        boolean prevAutoCommit = conn.getAutoCommit();
+        conn.setAutoCommit(false);
+        int updatedCount = 0;
+        try {
+            List<String[]> updates = new ArrayList<>();
+            try (Statement st = conn.createStatement();
+                 ResultSet rs = st.executeQuery(
+                         "SELECT PLD_ID_C, PLD_VALUE_C FROM T_PLUGIN_DATA "
+                                 + "WHERE PLD_IDPLUGIN_C = 'online-exam' AND PLD_COLLECTION_C = 'exams' AND PLD_KEY_C LIKE 'moodle-quiz-%'")) {
+                while (rs.next()) {
+                    String pldId = rs.getString(1);
+                    String val = rs.getString(2);
+                    if (pldId == null || val == null) continue;
+                    Matcher m = allowedGroupsPattern.matcher(val);
+                    if (m.find()) {
+                        String newVal = m.replaceFirst(Matcher.quoteReplacement(replacement));
+                        updates.add(new String[]{pldId, newVal});
+                    }
+                }
+            }
+            try (PreparedStatement ps = conn.prepareStatement(
+                    "UPDATE T_PLUGIN_DATA SET PLD_VALUE_C = ?, PLD_UPDATEDATE_D = CURRENT_TIMESTAMP WHERE PLD_ID_C = ?")) {
+                for (String[] u : updates) {
+                    ps.setString(1, u[1]);
+                    ps.setString(2, u[0]);
+                    ps.addBatch();
+                    updatedCount++;
+                }
+                ps.executeBatch();
+            }
+            conn.commit();
+        } catch (Exception e) {
+            try {
+                conn.rollback();
+            } catch (SQLException ignored) {
+            }
+            throw e;
+        } finally {
+            try {
+                conn.setAutoCommit(prevAutoCommit);
+            } catch (SQLException ignored) {
+            }
+        }
+        System.out.println("Allowed groups  : " + String.join(", ", resolvedLabels) + " -> updated " + updatedCount + " imported exams.");
     }
 
     private static List<String> splitSqlStatements(String sql) {
@@ -815,7 +928,7 @@ public class MoodleExamExporter {
         System.out.println("  --jdbc-url <url>         Optional full JDBC URL override");
         System.out.println("  --prefix <prefix>        Moodle table prefix (default: auto-detect, typically mdl_)");
         System.out.println("  --out <dir>              Export output directory (default: ./moodle-export)");
-        System.out.println("  --allowed-group <name>   Optional FormosaBearV group name to grant take-exam access");
+        System.out.println("  --allowed-group <names>  Optional FormosaBearV group name(s), comma-separated or repeated (overrides on --import-sql)");
         System.out.println("  --import-sql <file>      Execute a SQL script against the target database instead of exporting");
         System.out.println("  --dry-run                Connect and report counts without writing output files");
         System.out.println("  -h, --help               Show this help message");
@@ -1042,9 +1155,21 @@ public class MoodleExamExporter {
 
     private static void writeSqlScript(Path path, List<QuizRow> quizzes, List<AttemptRow> attempts,
                                        Map<Integer, QuizRow> quizMap, String moodleRelease,
-                                       String allowedGroup, boolean isPostgres) throws IOException {
+                                       List<String> allowedGroups, boolean isPostgres) throws IOException {
         long now = System.currentTimeMillis();
-        boolean hasAllowedGroup = allowedGroup != null && !allowedGroup.isEmpty();
+        boolean hasAllowedGroup = allowedGroups != null && !allowedGroups.isEmpty();
+        String grpLookup = "";
+        if (hasAllowedGroup) {
+            StringBuilder inList = new StringBuilder();
+            for (int i = 0; i < allowedGroups.size(); i++) {
+                if (i > 0) inList.append(", ");
+                inList.append("LOWER('").append(sqlEsc(allowedGroups.get(i))).append("')");
+            }
+            String aggExpr = isPostgres
+                    ? "STRING_AGG('\"' || GRP_ID_C || '\"', ',')"
+                    : "LISTAGG('\"' || GRP_ID_C || '\"', ',')";
+            grpLookup = "COALESCE((SELECT " + aggExpr + " FROM T_GROUP WHERE LOWER(GRP_NAME_C) IN (" + inList + ") AND GRP_DELETEDATE_D IS NULL), '')";
+        }
 
         try (PrintWriter pw = new PrintWriter(Files.newBufferedWriter(path, StandardCharsets.UTF_8))) {
             pw.println("-- =============================================================================");
@@ -1067,7 +1192,6 @@ public class MoodleExamExporter {
 
                 String valExpr;
                 if (hasAllowedGroup) {
-                    String grpLookup = "COALESCE((SELECT '\"' || GRP_ID_C || '\"' FROM T_GROUP WHERE LOWER(GRP_NAME_C) = LOWER('" + sqlEsc(allowedGroup) + "') AND GRP_DELETEDATE_D IS NULL LIMIT 1), '')";
                     valExpr = "REPLACE('" + sqlEsc(examJson) + "', '__ALLOWED_GROUP_JSON__', " + grpLookup + ")";
                 } else {
                     valExpr = "'" + sqlEsc(examJson) + "'";
