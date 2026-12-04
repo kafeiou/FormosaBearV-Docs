@@ -180,7 +180,7 @@
     <ul>
       <li>在新增或编辑标签时勾选“隐藏”，该标签及其所有子标签将对普通用户与访客不可见，也不会出现在文档打标菜单中。</li>
       <li>仅管理员与 <code>tag_editor</code> 在“标签文档管理”中可见（名称旁会显示隐藏标记）。</li>
-      <li>适用场景：暂存归档、尚未公开的分类，或系统保留分类（例如内置的 <code>plugins</code> 标签）。</li>
+      <li>适用场景：暂存归档、尚未公开的分类，或已启用官方插件创建的保护管理标签。</li>
     </ul>
   </div>
 
@@ -223,19 +223,19 @@
   <div class="section-block">
     <h2>6. 内置插件与 AI 开发指南</h2>
 
-    <h3>6.1 内置插件安装</h3>
+    <h3>6.1 启用与管理官方内置插件</h3>
     <ul>
-      <li>系统首次启动并完成存储加密设置后，会自动创建管理员专用的 <code>plugins</code> 隐藏标签与对应文档，内含系统附带的示例插件 <code>.zip</code> 文件。</li>
-      <li>下载插件 <code>.zip</code> 后，前往 <strong>设置 &gt; 插件管理</strong> 上传并启用即可使用。</li>
+      <li>本系统一律仅提供经官方审查整合的内置插件（不开放第三方 <code>.zip</code> 上传），无需手动下载或上传文件。</li>
+      <li>管理员直接前往 <strong>设置 &gt; 插件</strong> 即可查看所有官方内置插件，点击“启用”才会首次注册并自动创建保护标签；“停用”时会删除保护标签（保留历史数据）；系统附带新版插件时可手动点击“升级”。</li>
     </ul>
 
-    <h3>6.2 使用 AI 开发自定义插件</h3>
+    <h3>6.2 通过 AI 协作提交官方插件</h3>
     <div class="note-box">
       本项目源码目录 <code>docs-plugins/</code> 内附有专为 AI 编写的开发规范文件 <code>docs-plugins/AGENTS.md</code>（另附人工阅读用的 <code>PLUGIN_GUIDE.md</code> 与 <code>PLUGIN_GUIDE.zh-TW.md</code>）。
     </div>
-    <ul>
-      <li><code>docs-plugins/AGENTS.md</code> 完整定义了插件目录结构、<code>manifest.json</code> 规范、前后端 API 调用方式、权限检查、打包命令与防呆规范。</li>
-      <li>需要开发新插件时，只需将 <code>docs-plugins/AGENTS.md</code> 提供给 AI 助手阅读并描述需求，AI 即可依照项目规范直接编写代码并打包成可上传安装的插件 <code>.zip</code>。</li>
+        <ul>
+      <li><code>docs-plugins/AGENTS.md</code> 完整定义了官方插件目录结构、<code>plugin.json</code> 版本号与升级规范、前后端 API 调用方式、保护标签与防呆规范。</li>
+      <li>需要开发新插件时，可将 <code>docs-plugins/AGENTS.md</code> 提供给 AI 助手按规范编写，完成后通过 Pull Request (<code>https://github.com/kafeiou/FormosaBearV-Docs</code>) 提交由官方审查合并为内置插件。</li>
     </ul>
   </div>
 
@@ -331,7 +331,7 @@
         </tr>
         <tr>
           <td class="col-name">插件管理</td>
-          <td>上传、启用、停用与移除插件 <code>.zip</code>，查看插件状态与版本。</td>
+          <td>查看官方内置插件列表、版本与保护标签，并执行启用、停用与手动升级。</td>
         </tr>
         <tr>
           <td class="col-name">SBOM</td>

@@ -548,7 +548,7 @@ public class ExamPdfExporter {
             for (JsonObject att : attempts) {
                 Color rowBg = zebra ? new Color(248, 250, 252) : Color.WHITE;
                 zebra = !zebra;
-                String codeVer = att.getString("exam_code", "-") + " v" + att.getString("exam_version", "-");
+                String codeVer = att.getString("exam_code", "-") + " " + formatVersionTag(att.getString("exam_version", "-"));
                 String eTitle = att.getString("exam_title", "-");
                 String ownerLabel = att.getString("owner_label", att.getString("owner_username", "-"));
                 String examinee = att.getString("display_name", att.getString("username", "")) + " (" + att.getString("username", "") + ")";
@@ -595,7 +595,7 @@ public class ExamPdfExporter {
 
         String title = exam.getString("title", "Online Exam");
         String examCode = exam.getString("exam_code", "-");
-        String examVersion = exam.getString("exam_version", "-");
+        String examVersion = formatVersionTag(exam.getString("exam_version", "-"));
         boolean isBlank = (attempt == null);
 
         if (isBlank) {
@@ -893,6 +893,21 @@ public class ExamPdfExporter {
             } catch (Exception ignored) {
             }
         }
+    }
+
+    static String formatVersionTag(String ver) {
+        if (ver == null) {
+            return "-";
+        }
+        String trimmed = ver.trim();
+        if (trimmed.isEmpty() || "-".equals(trimmed)) {
+            return "-";
+        }
+        String lower = trimmed.toLowerCase(Locale.ROOT);
+        if (lower.startsWith("v") || lower.startsWith("rev")) {
+            return trimmed;
+        }
+        return "v" + trimmed;
     }
 
     private static void addMetaCell(PdfPTable table, String text, Font font) {

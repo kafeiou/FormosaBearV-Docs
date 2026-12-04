@@ -180,7 +180,7 @@
     <ul>
       <li>Kur shtoni ose redaktoni një etiketë, zgjedhja e «E fshehur» e bën etiketën dhe të gjitha nën-etiketat e saj të padukshme për përdoruesit e zakonshëm dhe vizitorët, dhe nuk shfaqet në menunë e etiketimit të dokumenteve.</li>
       <li>E dukshme vetëm për administratorët dhe <code>tag_editor</code> te «Menaxhimi i Dokumenteve me Etiketa» (një shenjë e fshehjes shfaqet pranë emrit).</li>
-      <li>Rastet e përdorimit: Arkivim i përkohshëm, kategori të papublikuara ose kategori të rezervuara nga sistemi (si etiketa e integruar <code>plugins</code>).</li>
+      <li>Përdorime të zakonshme: arkivim i përkohshëm, kategori të papublikuara ose etiketa të mbrojtura menaxhimi të krijuara nga shtojcat zyrtare të aktivizuara.</li>
     </ul>
   </div>
 
@@ -223,19 +223,19 @@
   <div class="section-block">
     <h2>6. Shtojcat e Integruara dhe Udhëzuesi i Zhvillimit me AI</h2>
 
-    <h3>6.1 Instalimi i Shtojcave të Integruara</h3>
+    <h3>6.1 Aktivizimi dhe menaxhimi i shtojcave zyrtare të integruara</h3>
     <ul>
-      <li>Pas nisjes së parë të sistemit dhe përfundimit të konfigurimit të kriptimit të ruajtjes, krijohen automatikisht etiketa e fshehur <code>plugins</code> vetëm për administratorët dhe dokumentet përkatëse, të cilat përmbajnë skedarët shembull të shtojcave <code>.zip</code> të përfshira me sistemin.</li>
-      <li>Pasi të shkarkoni një shtojcë <code>.zip</code>, shkoni te <strong>Cilësimet &gt; Shtojcat</strong> për ta ngarkuar dhe aktivizuar për përdorim.</li>
+      <li>FormosaBearV ofron vetëm shtojca zyrtare të integruara dhe të verifikuara (ngarkimi i <code>.zip</code> nga palë të treta është çaktivizuar); nuk nevojitet shkarkim apo ngarkim manual.</li>
+      <li>Shkoni te <strong>Cilësimet &gt; Shtojcat</strong> për katalogun zyrtar. <strong>Aktivizo</strong> regjistron shtojcën dhe krijon etiketat e mbrojtura; <strong>Çaktivizo</strong> fshin etiketat e mbrojtura (duke ruajtur të dhënat historike); klikoni <strong>Përditëso</strong> kur ofrohet version i ri.</li>
     </ul>
 
-    <h3>6.2 Zhvillimi i Shtojcave të Personalizuara me AI</h3>
+    <h3>6.2 Kontribuimi i shtojcave zyrtare me AI</h3>
     <div class="note-box">
       Direktoria e kodit burimor të projektit <code>docs-plugins/</code> përfshin një skedar specifikimesh zhvillimi të shkruar posaçërisht për AI: <code>docs-plugins/AGENTS.md</code> (së bashku me <code>PLUGIN_GUIDE.md</code> dhe <code>PLUGIN_GUIDE.zh-TW.md</code> për lexim nga njerëzit).
     </div>
-    <ul>
-      <li><code>docs-plugins/AGENTS.md</code> përcakton plotësisht strukturën e direktoriumit të shtojcave, specifikimin e <code>manifest.json</code>, konvencionet e thirrjeve API frontend/backend, kontrollet e lejeve, komandat e paketimit dhe rregullat mbrojtëse.</li>
-      <li>Kur zhvilloni një shtojcë të re, thjesht jepni <code>docs-plugins/AGENTS.md</code> një asistenti AI dhe përshkruani kërkesat tuaja; AI mund ta shkruajë kodin direkt sipas specifikimeve të projektit dhe ta paketojë në një shtojcë <code>.zip</code> të ngarkueshme dhe të instalueshme.</li>
+        <ul>
+      <li><code>docs-plugins/AGENTS.md</code> përcakton strukturën zyrtare, rregullat e versionimit dhe përditësimit të <code>plugin.json</code>, API-të, etiketat e mbrojtura dhe masat mbrojtëse.</li>
+      <li>Jepjani <code>docs-plugins/AGENTS.md</code> një asistenti AI për zbatim dhe dërgoni një Pull Request (<code>https://github.com/kafeiou/FormosaBearV-Docs</code>) për integrim zyrtar.</li>
     </ul>
   </div>
 
@@ -331,7 +331,7 @@
         </tr>
         <tr>
           <td class="col-name">Shtojcat</td>
-          <td>Ngarkoni, aktivizoni, çaktivizoni dhe hiqni paketa shtojcash <code>.zip</code>, dhe shikoni statusin dhe versionin e shtojcës.</td>
+          <td>Shikoni shtojcat zyrtare të integruara, versionet dhe etiketat e mbrojtura, dhe aktivizoni, çaktivizoni ose përditësoni manualisht.</td>
         </tr>
         <tr>
           <td class="col-name">SBOM</td>

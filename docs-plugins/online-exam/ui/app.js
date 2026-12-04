@@ -273,6 +273,18 @@
     }
   }
 
+  function formatVersionTag(ver) {
+    const v = String(ver || '').trim();
+    if (!v || v === '-') return '';
+    return /^(v|rev)/i.test(v) ? v : `v${v}`;
+  }
+
+  function formatCodeVersion(code, ver) {
+    const c = String(code || '').trim();
+    const v = formatVersionTag(ver);
+    return v ? `${c} ${v}`.trim() : c;
+  }
+
   function renderSummaryExamFilter() {
     const select = document.getElementById('summaryExamId');
     if (!select) return;
@@ -281,7 +293,7 @@
     state.exams.forEach(exam => {
       const opt = document.createElement('option');
       opt.value = exam.id;
-      opt.textContent = `${exam.exam_code} v${exam.exam_version} - ${exam.title}`;
+      opt.textContent = `${formatCodeVersion(exam.exam_code, exam.exam_version)} - ${exam.title}`;
       select.appendChild(opt);
     });
     if (prev) select.value = prev;
@@ -372,7 +384,7 @@
       if (myExamsState.view === 'card') {
         if (grid) grid.innerHTML = `<div class="panel-card">${escapeHtml(t('exams.empty'))}</div>`;
       } else {
-        if (tbody) tbody.innerHTML = `<tr><td colspan="7">${escapeHtml(t('exams.empty'))}</td></tr>`;
+        if (tbody) tbody.innerHTML = `<tr><td colspan="6">${escapeHtml(t('exams.empty'))}</td></tr>`;
       }
       return;
     }
@@ -394,8 +406,7 @@
         card.innerHTML = `
           <h3>${escapeHtml(exam.title)}</h3>
           <div class="meta-row">
-            <span class="badge primary">${escapeHtml(exam.exam_code)} v${escapeHtml(exam.exam_version)}</span>
-            <span class="badge ${getExamStatusBadgeClass(examStatus)}">${escapeHtml(getExamStatusLabel(examStatus))}</span>
+            <span class="badge ${getExamStatusBadgeClass(examStatus)}" title="${escapeHtml(getExamStatusLabel(examStatus))}">${escapeHtml(formatCodeVersion(exam.exam_code, exam.exam_version))}</span>
             <span class="badge">${escapeHtml(exam.owner_label || '')}</span>
             <span class="badge">${escapeHtml(t('exams.questions_total', { count: exam.question_count, score: totalScore }))}</span>
             <span class="badge ${exam.retake_allowed ? 'success' : ''}">${escapeHtml(exam.retake_allowed ? t('exams.retake_allowed') : t('exams.single_attempt'))}</span>
@@ -404,7 +415,6 @@
           ${attempt ? `<p>${escapeHtml(t('exams.latest_score'))} <strong>${attempt.score} / ${attempt.max_score}</strong></p>` : `<p class="subtitle">${escapeHtml(t('exams.not_taken'))}</p>`}
           <div class="card-actions">
             ${(isEnabled && exam.can_take) || attempt ? `<button class="btn btn-primary btn-take">${escapeHtml(takeLabel)}</button>` : ''}
-            <a class="btn btn-secondary" href="${ACTION_BASE}/export_blank_pdf?examId=${encodeURIComponent(exam.id)}&lang=${encodeURIComponent(currentLang)}" target="_blank">${escapeHtml(t('exams.blank_pdf'))}</a>
             ${attempt ? `<a class="btn btn-secondary" href="${ACTION_BASE}/export_attempt_pdf?examId=${encodeURIComponent(exam.id)}&lang=${encodeURIComponent(currentLang)}" target="_blank">${escapeHtml(t('exams.attempt_pdf'))}</a>` : ''}
           </div>
         `;
@@ -429,16 +439,14 @@
             `</div>`
           : '';
         tr.innerHTML = `
-          <td><span class="badge primary">${escapeHtml(exam.exam_code)} v${escapeHtml(exam.exam_version)}</span></td>
-          <td><strong>${escapeHtml(exam.title)}</strong>${refDocsBadges}</td>
-          <td><span class="badge">${escapeHtml(exam.owner_label || '')}</span></td>
-          <td>${escapeHtml(t('manage.q_score_val', { count: exam.question_count, score: totalScore }))}</td>
-          <td><span class="badge ${getExamStatusBadgeClass(examStatus)}">${escapeHtml(getExamStatusLabel(examStatus))}</span></td>
-          <td>${attempt ? `<strong>${attempt.score} / ${attempt.max_score}</strong>` : `<span class="subtitle">${escapeHtml(t('exams.not_taken'))}</span>`}</td>
-          <td>
-            <div style="display:flex; flex-wrap:wrap; gap:6px;">
+          <td class="col-code"><span class="badge ${getExamStatusBadgeClass(examStatus)}" title="${escapeHtml(getExamStatusLabel(examStatus))}">${escapeHtml(formatCodeVersion(exam.exam_code, exam.exam_version))}</span></td>
+          <td class="col-title"><strong>${escapeHtml(exam.title)}</strong>${refDocsBadges}</td>
+          <td class="col-compact"><span class="badge">${escapeHtml(exam.owner_label || '')}</span></td>
+          <td class="col-compact">${escapeHtml(t('manage.q_score_val', { count: exam.question_count, score: totalScore }))}</td>
+          <td class="col-compact">${attempt ? `<strong>${attempt.score} / ${attempt.max_score}</strong>` : `<span class="subtitle">${escapeHtml(t('exams.not_taken'))}</span>`}</td>
+          <td class="col-compact">
+            <div class="row-actions">
               ${(isEnabled && exam.can_take) || attempt ? `<button type="button" class="btn btn-primary btn-sm btn-take">${escapeHtml(takeLabel)}</button>` : ''}
-              <a class="btn btn-secondary btn-sm" href="${ACTION_BASE}/export_blank_pdf?examId=${encodeURIComponent(exam.id)}&lang=${encodeURIComponent(currentLang)}" target="_blank">${escapeHtml(t('manage.btn_blank_pdf'))}</a>
               ${attempt ? `<a class="btn btn-secondary btn-sm" href="${ACTION_BASE}/export_attempt_pdf?examId=${encodeURIComponent(exam.id)}&lang=${encodeURIComponent(currentLang)}" target="_blank">${escapeHtml(t('exams.attempt_pdf'))}</a>` : ''}
             </div>
           </td>
@@ -492,7 +500,7 @@
     const total = managedExams.length;
     updateListPagination('manageExams', manageExamsState, total);
     if (!total) {
-      tbody.innerHTML = `<tr><td colspan="8">${escapeHtml(t('manage.empty'))}</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7">${escapeHtml(t('manage.empty'))}</td></tr>`;
       return;
     }
 
@@ -510,15 +518,14 @@
           `</div>`
         : '';
       tr.innerHTML = `
-        <td><span class="badge primary">${escapeHtml(exam.exam_code)} v${escapeHtml(exam.exam_version)}</span></td>
-        <td><strong>${escapeHtml(exam.title)}</strong>${refDocsBadges}</td>
-        <td><span class="badge">${escapeHtml(exam.owner_label || '')}</span></td>
-        <td>${escapeHtml(t('manage.q_score_val', { count: exam.question_count, score: totalScore }))}</td>
-        <td><span class="badge ${getExamStatusBadgeClass(examStatus)}">${escapeHtml(getExamStatusLabel(examStatus))}</span></td>
-        <td>${escapeHtml(t('manage.attempts_val', { count: attemptCount }))}</td>
-        <td>${escapeHtml(formatDocDate(exam.updated_at))}</td>
-        <td>
-          <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+        <td class="col-code"><span class="badge ${getExamStatusBadgeClass(examStatus)}" title="${escapeHtml(getExamStatusLabel(examStatus))}">${escapeHtml(formatCodeVersion(exam.exam_code, exam.exam_version))}</span></td>
+        <td class="col-title"><strong>${escapeHtml(exam.title)}</strong>${refDocsBadges}</td>
+        <td class="col-compact"><span class="badge">${escapeHtml(exam.owner_label || '')}</span></td>
+        <td class="col-compact">${escapeHtml(t('manage.q_score_val', { count: exam.question_count, score: totalScore }))}</td>
+        <td class="col-compact">${escapeHtml(t('manage.attempts_val', { count: attemptCount }))}</td>
+        <td class="col-compact">${escapeHtml(formatDocDate(exam.updated_at))}</td>
+        <td class="col-compact">
+          <div class="row-actions">
             <a class="btn btn-secondary btn-sm" href="${ACTION_BASE}/export_blank_pdf?examId=${encodeURIComponent(exam.id)}&lang=${encodeURIComponent(currentLang)}" target="_blank">${escapeHtml(t('manage.btn_blank_pdf'))}</a>
             <button type="button" class="btn btn-secondary btn-sm btn-ref-docs">${escapeHtml(t('manage.btn_ref_docs'))}</button>
             <button type="button" class="btn btn-secondary btn-sm btn-acl">${escapeHtml(t('manage.btn_acl'))}</button>
@@ -581,7 +588,7 @@
     document.getElementById('runnerTitle').textContent = state.currentExam.title;
     document.getElementById('runnerCodeVersion').textContent = t('runner.meta', {
       code: state.currentExam.exam_code,
-      version: state.currentExam.exam_version,
+      version: String(state.currentExam.exam_version || '').replace(/^v/i, ''),
       total: totalScore,
       perQ
     });
@@ -753,7 +760,7 @@
     }
     if (q) {
       list = list.filter(att =>
-        `${att.exam_code || ''} ${att.exam_version || ''} ${att.exam_title || ''} ${att.owner_label || ''} ${att.display_name || ''} ${att.username || ''}`.toLowerCase().includes(q)
+        `${att.exam_code || ''} ${att.exam_version || ''} ${att.exam_title || ''} ${att.owner_label || ''} ${att.display_name || ''} ${att.username || ''} ${att.email || ''}`.toLowerCase().includes(q)
       );
     }
 
@@ -761,9 +768,7 @@
     list.sort((a, b) => {
       switch (scoresState.sort) {
         case 'exam_code':
-          return dir * compareStr(a.exam_code, b.exam_code);
-        case 'exam_version':
-          return dir * compareStr(a.exam_version, b.exam_version);
+          return dir * compareStr(`${a.exam_code || ''} ${a.exam_version || ''}`, `${b.exam_code || ''} ${b.exam_version || ''}`);
         case 'exam_title':
           return dir * compareStr(a.exam_title, b.exam_title);
         case 'owner_label':
@@ -781,24 +786,27 @@
     const total = list.length;
     updateListPagination('scores', scoresState, total);
     if (!total) {
-      tbody.innerHTML = `<tr><td colspan="8" class="subtitle">${escapeHtml(t('scores.empty'))}</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7" class="subtitle">${escapeHtml(t('scores.empty'))}</td></tr>`;
       return;
     }
 
+    const examById = new Map(state.exams.map(e => [e.id, e]));
     const start = (scoresState.page - 1) * scoresState.limit;
     const pageItems = list.slice(start, start + scoresState.limit);
     pageItems.forEach(att => {
       const tr = document.createElement('tr');
       const dateStr = att.submitted_at ? formatDocDate(att.submitted_at) : '-';
+      const linkedExam = examById.get(att.exam_id);
+      const badgeCls = linkedExam ? getExamStatusBadgeClass(getExamStatus(linkedExam)) : '';
+      const badgeTitle = linkedExam ? getExamStatusLabel(getExamStatus(linkedExam)) : '';
       tr.innerHTML = `
-        <td>${escapeHtml(att.exam_code)}</td>
-        <td>${escapeHtml(att.exam_version)}</td>
-        <td>${escapeHtml(att.exam_title)}</td>
-        <td>${escapeHtml(att.owner_label || '')}</td>
-        <td>${escapeHtml(att.display_name || att.username)} (${escapeHtml(att.username)})</td>
-        <td><strong>${att.score} / ${att.max_score}</strong></td>
-        <td>${escapeHtml(dateStr)}</td>
-        <td><a class="btn btn-secondary btn-sm" href="${ACTION_BASE}/export_attempt_pdf?examId=${encodeURIComponent(att.exam_id)}&userId=${encodeURIComponent(att.user_id)}&lang=${encodeURIComponent(currentLang)}" target="_blank">${escapeHtml(t('scores.download_pdf'))}</a></td>
+        <td class="col-code"><span class="badge ${badgeCls}"${badgeTitle ? ` title="${escapeHtml(badgeTitle)}"` : ''}>${escapeHtml(formatCodeVersion(att.exam_code, att.exam_version))}</span></td>
+        <td class="col-title">${escapeHtml(att.exam_title)}</td>
+        <td class="col-compact">${escapeHtml(att.owner_label || '')}</td>
+        <td class="col-compact">${escapeHtml(att.display_name || att.username)} (${escapeHtml(att.username)})</td>
+        <td class="col-compact"><strong>${att.score} / ${att.max_score}</strong></td>
+        <td class="col-compact">${escapeHtml(dateStr)}</td>
+        <td class="col-compact"><a class="btn btn-secondary btn-sm" href="${ACTION_BASE}/export_attempt_pdf?examId=${encodeURIComponent(att.exam_id)}&userId=${encodeURIComponent(att.user_id)}&lang=${encodeURIComponent(currentLang)}" target="_blank">${escapeHtml(t('scores.download_pdf'))}</a></td>
       `;
       tbody.appendChild(tr);
     });

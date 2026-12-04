@@ -354,7 +354,7 @@ public class UserResource extends BaseResource {
         // Get the user
         UserDao userDao = new UserDao();
         User user = null;
-        if (Constants.GUEST_USER_ID.equals(username)) {
+        if (Constants.GUEST_USER_ID.equalsIgnoreCase(username)) {
             if (com.sismics.docs.core.util.indexing.ReindexProgress.isRunning()) {
                 return Response.status(Response.Status.SERVICE_UNAVAILABLE)
                         .entity(Json.createObjectBuilder()
@@ -567,7 +567,7 @@ public class UserResource extends BaseResource {
         checkBaseFunction(BaseFunction.ADMIN);
 
         // Cannot delete the guest user
-        if (Constants.GUEST_USER_ID.equals(username)) {
+        if (Constants.GUEST_USER_ID.equalsIgnoreCase(username)) {
             throw new ClientException("ForbiddenError", "The guest user cannot be deleted");
         }
 

@@ -38,14 +38,12 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.MultivaluedMap;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriInfo;
-import org.glassfish.jersey.media.multipart.FormDataBodyPart;
-import org.glassfish.jersey.media.multipart.FormDataParam;
 
-import java.io.InputStream;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -106,11 +104,96 @@ public class PluginResource extends BaseResource {
         }
         checkBaseFunction(BaseFunction.ADMIN);
 
-        JsonArrayBuilder arr = Json.createArrayBuilder();
+        Map<String, Plugin> installedMap = new LinkedHashMap<>();
         for (Plugin p : new PluginDao().findAll()) {
-            arr.add(toPluginJson(p, true));
+            installedMap.put(p.getId(), p);
         }
+
+        JsonArrayBuilder arr = Json.createArrayBuilder();
+        Map<String, Boolean> seen = new HashMap<>();
+
+        // 1. Official built-in plugins catalog (merged with DB installed/enabled state)
+        for (PluginService.BundledPluginEntry bundled : PluginService.listBundledPlugins()) {
+            PluginManifest mf = bundled.getManifest();
+            String id = mf.getId();
+            seen.put(id, Boolean.TRUE);
+            Plugin installed = installedMap.get(id);
+            if (installed != null) {
+                JsonObjectBuilder b = toPluginJson(installed, true);
+                boolean upgradeAvailable = PluginService.isUpgradeAvailable(installed.getVersion(), mf.getVersion());
+                b.add("installed", true)
+                        .add("official", true)
+                        .add("bundled_version", mf.getVersion())
+                        .add("upgrade_available", upgradeAvailable);
+                if (!installed.isEnabled()) {
+                    // Show declared protected tags preview when disabled (tags are deleted on disable)
+                    addDeclaredProtectedTagsPreview(b, mf);
+                }
+                arr.add(b);
+            } else {
+                JsonObjectBuilder b = toBundledCatalogJson(mf);
+                arr.add(b);
+            }
+        }
+
+        // 2. Any legacy DB-registered plugin not in bundled catalog (read-only visibility)
+        for (Plugin p : installedMap.values()) {
+            if (!seen.containsKey(p.getId())) {
+                JsonObjectBuilder b = toPluginJson(p, true);
+                b.add("installed", true)
+                        .add("official", false)
+                        .add("bundled_version", p.getVersion())
+                        .add("upgrade_available", false);
+                arr.add(b);
+            }
+        }
+
         return Response.ok().entity(Json.createObjectBuilder().add("plugins", arr).build()).build();
+    }
+
+    private static JsonObjectBuilder toBundledCatalogJson(PluginManifest mf) {
+        JsonObjectBuilder b = Json.createObjectBuilder()
+                .add("id", mf.getId())
+                .add("name", mf.getName())
+                .add("version", mf.getVersion())
+                .add("bundled_version", mf.getVersion())
+                .add("description", JsonUtil.nullable(mf.getDescription()))
+                .add("entry", mf.getEntry())
+                .add("nav_label", JsonUtil.nullable(mf.getNavLabel()))
+                .add("nav_icon", JsonUtil.nullable(mf.getNavIcon()))
+                .add("handler", JsonUtil.nullable(mf.getHandler()))
+                .add("installed", false)
+                .add("official", true)
+                .add("enabled", false)
+                .add("upgrade_available", false);
+
+        if (!Strings.isNullOrEmpty(mf.getRawJson())) {
+            try (jakarta.json.JsonReader reader = Json.createReader(new java.io.StringReader(mf.getRawJson()))) {
+                jakarta.json.JsonObject raw = reader.readObject();
+                if (raw.containsKey("nav_label_i18n") && raw.get("nav_label_i18n") instanceof jakarta.json.JsonObject) {
+                    b.add("nav_label_i18n", raw.getJsonObject("nav_label_i18n"));
+                }
+                if (raw.containsKey("default_locale")) {
+                    b.add("default_locale", raw.getString("default_locale", "en"));
+                }
+            } catch (Exception ignored) {
+            }
+        }
+
+        addDeclaredProtectedTagsPreview(b, mf);
+        return b;
+    }
+
+    private static void addDeclaredProtectedTagsPreview(JsonObjectBuilder b, PluginManifest mf) {
+        JsonArrayBuilder tagsArr = Json.createArrayBuilder();
+        for (PluginManifest.ProtectedTagSpec spec : mf.getProtectedTags()) {
+            tagsArr.add(Json.createObjectBuilder()
+                    .add("role", spec.getRole())
+                    .add("name", spec.getName())
+                    .add("color", spec.getColor())
+                    .add("created", false));
+        }
+        b.add("protected_tags", tagsArr);
     }
 
     @GET
@@ -128,72 +211,68 @@ public class PluginResource extends BaseResource {
     }
 
     @POST
-    @Path("upload")
-    @Consumes(MediaType.MULTIPART_FORM_DATA)
-    public Response upload(@FormDataParam("file") FormDataBodyPart fileBodyPart) {
+    @Path("{id: [a-z0-9\\-]+}/enable")
+    public Response enable(@PathParam("id") String id) {
         if (!authenticate()) {
             throw new ForbiddenClientException();
         }
         checkBaseFunction(BaseFunction.ADMIN);
-        if (fileBodyPart == null) {
-            throw new ClientException("ValidationError", "Missing plugin .zip file");
-        }
 
-        try (InputStream is = fileBodyPart.getValueAs(InputStream.class)) {
-            PluginManifest manifest = PluginPackageUtil.installPackage(is);
-            Plugin saved = PluginService.registerOrUpgrade(manifest, principal.getId());
-            return Response.ok().entity(toPluginJson(saved, true).build()).build();
+        try {
+            Plugin saved = PluginService.enableOfficialPlugin(id, principal.getId());
+            return Response.ok().entity(Json.createObjectBuilder()
+                    .add("status", "ok")
+                    .add("enabled", true)
+                    .add("version", saved.getVersion())
+                    .build()).build();
         } catch (IllegalArgumentException e) {
-            throw new ClientException("InvalidPluginPackage", e.getMessage(), e);
+            throw new NotFoundException();
         } catch (Exception e) {
-            throw new ServerException("PluginInstallError", "Error installing plugin package", e);
+            throw new ServerException("PluginEnableError", "Error enabling official plugin", e);
         }
-    }
-
-    @POST
-    @Path("{id: [a-z0-9\\-]+}/enable")
-    public Response enable(@PathParam("id") String id) {
-        return setPluginEnabled(id, true);
     }
 
     @POST
     @Path("{id: [a-z0-9\\-]+}/disable")
     public Response disable(@PathParam("id") String id) {
-        return setPluginEnabled(id, false);
-    }
-
-    private Response setPluginEnabled(String id, boolean enabled) {
         if (!authenticate()) {
             throw new ForbiddenClientException();
         }
         checkBaseFunction(BaseFunction.ADMIN);
 
-        PluginDao pluginDao = new PluginDao();
-        Plugin plugin = pluginDao.getById(id);
-        if (plugin == null) {
+        try {
+            PluginService.disableOfficialPlugin(id, principal.getId());
+            return Response.ok().entity(Json.createObjectBuilder()
+                    .add("status", "ok")
+                    .add("enabled", false)
+                    .build()).build();
+        } catch (IllegalArgumentException e) {
             throw new NotFoundException();
+        } catch (Exception e) {
+            throw new ServerException("PluginDisableError", "Error disabling official plugin", e);
         }
-        pluginDao.setEnabled(id, enabled);
-        if (enabled) {
-            PluginService.onEnabled(plugin, principal.getId());
-        }
-        return Response.ok().entity(Json.createObjectBuilder().add("status", "ok").add("enabled", enabled).build()).build();
     }
 
-    @DELETE
-    @Path("{id: [a-z0-9\\-]+}")
-    public Response uninstall(@PathParam("id") String id) {
+    @POST
+    @Path("{id: [a-z0-9\\-]+}/upgrade")
+    public Response upgrade(@PathParam("id") String id) {
         if (!authenticate()) {
             throw new ForbiddenClientException();
         }
         checkBaseFunction(BaseFunction.ADMIN);
 
-        Plugin plugin = new PluginDao().getById(id);
-        if (plugin == null) {
+        try {
+            Plugin saved = PluginService.upgradeOfficialPlugin(id, principal.getId());
+            return Response.ok().entity(Json.createObjectBuilder()
+                    .add("status", "ok")
+                    .add("version", saved.getVersion())
+                    .add("enabled", saved.isEnabled())
+                    .build()).build();
+        } catch (IllegalArgumentException e) {
             throw new NotFoundException();
+        } catch (Exception e) {
+            throw new ServerException("PluginUpgradeError", "Error upgrading official plugin", e);
         }
-        PluginService.uninstall(id);
-        return Response.ok().entity(Json.createObjectBuilder().add("status", "ok").build()).build();
     }
 
     @GET

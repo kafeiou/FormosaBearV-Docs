@@ -1,6 +1,7 @@
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
+import java.security.MessageDigest;
 import java.sql.*;
 import java.text.SimpleDateFormat;
 import java.util.*;
@@ -26,18 +27,22 @@ import java.util.regex.*;
  */
 public class MoodleExamExporter {
 
-    private static final String VERSION = "1.0.0";
+    private static final String VERSION = "1.2.0";
 
     static class Config {
+        String dbType = "mariadb"; // mariadb | mysql | postgres | h2
         String host = "127.0.0.1";
         int port = 3306;
+        boolean portSpecified = false;
         String db = "";
+        String h2Path = "";
         String user = "";
         String password = "";
         String jdbcUrl = "";
         String prefix = "";
         String outDir = "./moodle-export";
         String allowedGroup = "";
+        String importSql = "";
         boolean dryRun = false;
         boolean showHelp = false;
     }
@@ -64,6 +69,7 @@ public class MoodleExamExporter {
         String id;
         String text;
         double weight;
+        int moodleAnswerId;
     }
 
     static class ExportQuestion {
@@ -72,6 +78,8 @@ public class MoodleExamExporter {
         String type; // SINGLE_CHOICE | MULTIPLE_CHOICE | TRUE_FALSE
         String prompt;
         Boolean correctBoolean;
+        int slot;
+        int moodleQuestionId;
         List<ExportChoice> choices = new ArrayList<>();
     }
 
@@ -95,8 +103,23 @@ public class MoodleExamExporter {
         List<ExportQuestion> exportQuestions = new ArrayList<>();
     }
 
+    static class QuestionAttemptDetail {
+        long qattId;
+        long usageId;
+        int slot;
+        int questionId;
+        double maxmark;
+        String responseSummary = "";
+        Double fraction;
+        String state = "";
+        List<Integer> orderAnswerIds = new ArrayList<>();
+        String answerValue;
+        Map<Integer, Boolean> multiChoiceSelected = new LinkedHashMap<>();
+    }
+
     static class AttemptRow {
         int quizId;
+        long uniqueId;
         String username;
         String fullName;
         String email;
@@ -107,6 +130,8 @@ public class MoodleExamExporter {
         double finalScore;
         long startedAtMs;
         long finishedAtMs;
+        Map<Integer, QuestionAttemptDetail> detailsBySlot = new HashMap<>();
+        Map<Integer, QuestionAttemptDetail> detailsByQuestionId = new HashMap<>();
     }
 
     private static final Pattern REV_PATTERN = Pattern.compile("^(.*?)[\\s_]+Rev\\.?\\s*(\\d+(?:\\.\\d+)?).*$", Pattern.CASE_INSENSITIVE);
@@ -121,7 +146,12 @@ public class MoodleExamExporter {
                 System.exit(code);
             }
         } catch (Exception e) {
-            System.err.println("[ERROR] " + e.getMessage());
+            Throwable root = e;
+            while (root instanceof java.lang.reflect.InvocationTargetException && root.getCause() != null) {
+                root = root.getCause();
+            }
+            String msg = root.getMessage();
+            System.err.println("[ERROR] " + (msg != null && !msg.isEmpty() ? msg : root.toString()));
             System.exit(1);
         }
     }
@@ -134,11 +164,20 @@ public class MoodleExamExporter {
         }
         if (cfg.password.isEmpty()) {
             String envPwd = System.getenv("MOODLE_DB_PASSWORD");
+            if (envPwd == null || envPwd.isEmpty()) {
+                envPwd = System.getenv("DB_PASSWORD");
+            }
             if (envPwd != null) {
                 cfg.password = envPwd;
             }
         }
-        if (cfg.jdbcUrl.isEmpty() && cfg.db.isEmpty()) {
+        registerBundledDrivers();
+
+        if (!cfg.importSql.isEmpty()) {
+            return runImportSql(cfg);
+        }
+
+        if (cfg.jdbcUrl.isEmpty() && cfg.db.isEmpty() && cfg.h2Path.isEmpty()) {
             System.err.println("[ERROR] Missing required --db (or --jdbc-url). Run with --help for usage.");
             return 2;
         }
@@ -151,10 +190,7 @@ public class MoodleExamExporter {
             return 2;
         }
 
-        String jdbcUrl = cfg.jdbcUrl.isEmpty()
-                ? String.format("jdbc:mariadb://%s:%d/%s?useUnicode=true&characterEncoding=utf8mb4&connectTimeout=10000&socketTimeout=30000",
-                        cfg.host, cfg.port, cfg.db)
-                : cfg.jdbcUrl;
+        String jdbcUrl = resolveJdbcUrl(cfg);
 
         Map<Integer, QuizRow> quizzes = new LinkedHashMap<>();
         List<AttemptRow> attempts = new ArrayList<>();
@@ -273,7 +309,7 @@ public class MoodleExamExporter {
             // 3. Load last finished non-preview attempts per (quiz, user)
             String aSql = "SELECT qa.quiz, u.username, COALESCE(u.lastname, ''), COALESCE(u.firstname, ''), "
                     + "COALESCE(u.email, ''), qa.attempt, COALESCE(qa.sumgrades, 0), COALESCE(q.sumgrades, 0), COALESCE(q.grade, 100), "
-                    + "COALESCE(qa.timestart, 0), COALESCE(qa.timefinish, qa.timemodified, 0) "
+                    + "COALESCE(qa.timestart, 0), COALESCE(qa.timefinish, qa.timemodified, 0), COALESCE(qa.uniqueid, 0) "
                     + "FROM " + detectedPrefix + "quiz_attempts qa "
                     + "JOIN (SELECT quiz, userid, MAX(attempt) AS max_attempt FROM " + detectedPrefix + "quiz_attempts WHERE state='finished' AND preview=0 GROUP BY quiz, userid) latest "
                     + "  ON latest.quiz = qa.quiz AND latest.userid = qa.userid AND latest.max_attempt = qa.attempt "
@@ -281,11 +317,12 @@ public class MoodleExamExporter {
                     + "JOIN " + detectedPrefix + "user u ON u.id = qa.userid "
                     + "WHERE qa.state='finished' AND qa.preview=0 AND u.deleted=0 "
                     + "ORDER BY qa.quiz, u.username";
+            Map<Long, AttemptRow> attemptByUsageId = new HashMap<>();
             try (Statement st = conn.createStatement(); ResultSet rs = st.executeQuery(aSql)) {
                 while (rs.next()) {
                     AttemptRow a = new AttemptRow();
                     a.quizId = rs.getInt(1);
-                    a.username = rs.getString(2).trim();
+                    a.username = rs.getString(2).trim().toLowerCase(Locale.ROOT);
                     String full = cleanText(rs.getString(3) + rs.getString(4));
                     a.fullName = full.isEmpty() ? a.username : full;
                     a.email = rs.getString(5).trim();
@@ -298,7 +335,95 @@ public class MoodleExamExporter {
                             : 0.0;
                     a.startedAtMs = rs.getLong(10) * 1000L;
                     a.finishedAtMs = rs.getLong(11) * 1000L;
+                    a.uniqueId = rs.getLong(12);
                     attempts.add(a);
+                    if (a.uniqueId > 0) {
+                        attemptByUsageId.put(a.uniqueId, a);
+                    }
+                }
+            }
+
+            // 3b. Load per-question attempt details & responses (Moodle Question Engine)
+            if (!attemptByUsageId.isEmpty()
+                    && tableExists(conn, detectedPrefix + "question_attempts")
+                    && tableExists(conn, detectedPrefix + "question_attempt_steps")
+                    && tableExists(conn, detectedPrefix + "question_attempt_step_data")) {
+                Map<Long, QuestionAttemptDetail> detailByQattId = new HashMap<>();
+                String qaDetailSql = "SELECT qatt.id, qatt.questionusageid, qatt.slot, qatt.questionid, "
+                        + "COALESCE(qatt.maxmark, 0), COALESCE(qatt.responsesummary, ''), "
+                        + "(SELECT qas.fraction FROM " + detectedPrefix + "question_attempt_steps qas "
+                        + " WHERE qas.questionattemptid = qatt.id AND qas.fraction IS NOT NULL "
+                        + " ORDER BY qas.sequencenumber DESC LIMIT 1) AS final_fraction, "
+                        + "(SELECT qas.state FROM " + detectedPrefix + "question_attempt_steps qas "
+                        + " WHERE qas.questionattemptid = qatt.id "
+                        + " ORDER BY qas.sequencenumber DESC LIMIT 1) AS final_state "
+                        + "FROM " + detectedPrefix + "question_attempts qatt "
+                        + "JOIN " + detectedPrefix + "quiz_attempts qa ON qa.uniqueid = qatt.questionusageid "
+                        + "JOIN (SELECT quiz, userid, MAX(attempt) AS max_attempt FROM " + detectedPrefix + "quiz_attempts WHERE state='finished' AND preview=0 GROUP BY quiz, userid) latest "
+                        + "  ON latest.quiz = qa.quiz AND latest.userid = qa.userid AND latest.max_attempt = qa.attempt "
+                        + "WHERE qa.state='finished' AND qa.preview=0 "
+                        + "ORDER BY qatt.questionusageid, qatt.slot";
+                try (Statement st = conn.createStatement(); ResultSet rs = st.executeQuery(qaDetailSql)) {
+                    while (rs.next()) {
+                        long usageId = rs.getLong(2);
+                        AttemptRow att = attemptByUsageId.get(usageId);
+                        if (att == null) continue;
+                        QuestionAttemptDetail d = new QuestionAttemptDetail();
+                        d.qattId = rs.getLong(1);
+                        d.usageId = usageId;
+                        d.slot = rs.getInt(3);
+                        d.questionId = rs.getInt(4);
+                        d.maxmark = rs.getDouble(5);
+                        d.responseSummary = cleanText(rs.getString(6));
+                        double fracVal = rs.getDouble(7);
+                        d.fraction = rs.wasNull() ? null : fracVal;
+                        d.state = rs.getString(8) == null ? "" : rs.getString(8).trim();
+                        att.detailsBySlot.put(d.slot, d);
+                        att.detailsByQuestionId.put(d.questionId, d);
+                        detailByQattId.put(d.qattId, d);
+                    }
+                }
+
+                if (!detailByQattId.isEmpty()) {
+                    String stepDataSql = "SELECT qas.questionattemptid, qas.sequencenumber, qasd.name, qasd.value "
+                            + "FROM " + detectedPrefix + "question_attempt_step_data qasd "
+                            + "JOIN " + detectedPrefix + "question_attempt_steps qas ON qas.id = qasd.attemptstepid "
+                            + "JOIN " + detectedPrefix + "question_attempts qatt ON qatt.id = qas.questionattemptid "
+                            + "JOIN " + detectedPrefix + "quiz_attempts qa ON qa.uniqueid = qatt.questionusageid "
+                            + "JOIN (SELECT quiz, userid, MAX(attempt) AS max_attempt FROM " + detectedPrefix + "quiz_attempts WHERE state='finished' AND preview=0 GROUP BY quiz, userid) latest "
+                            + "  ON latest.quiz = qa.quiz AND latest.userid = qa.userid AND latest.max_attempt = qa.attempt "
+                            + "WHERE qa.state='finished' AND qa.preview=0 "
+                            + "  AND (qasd.name = '_order' OR qasd.name = 'answer' OR qasd.name LIKE 'choice%') "
+                            + "ORDER BY qas.questionattemptid, qas.sequencenumber";
+                    try (Statement st = conn.createStatement(); ResultSet rs = st.executeQuery(stepDataSql)) {
+                        while (rs.next()) {
+                            QuestionAttemptDetail d = detailByQattId.get(rs.getLong(1));
+                            if (d == null) continue;
+                            String name = rs.getString(3);
+                            String val = rs.getString(4);
+                            if (name == null || val == null) continue;
+                            if ("_order".equals(name)) {
+                                d.orderAnswerIds.clear();
+                                for (String part : val.split(",")) {
+                                    String p = part.trim();
+                                    if (!p.isEmpty()) {
+                                        try {
+                                            d.orderAnswerIds.add(Integer.parseInt(p));
+                                        } catch (NumberFormatException ignored) {
+                                        }
+                                    }
+                                }
+                            } else if ("answer".equals(name)) {
+                                d.answerValue = val.trim();
+                            } else if (name.startsWith("choice")) {
+                                try {
+                                    int cIdx = Integer.parseInt(name.substring("choice".length()));
+                                    d.multiChoiceSelected.put(cIdx, "1".equals(val.trim()));
+                                } catch (NumberFormatException ignored) {
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -440,14 +565,21 @@ public class MoodleExamExporter {
                 case "--help":
                     cfg.showHelp = true;
                     break;
+                case "--db-type":
+                    cfg.dbType = nextArg(args, ++i, "--db-type").trim().toLowerCase(Locale.ROOT);
+                    break;
                 case "--host":
                     cfg.host = nextArg(args, ++i, "--host");
                     break;
                 case "--port":
                     cfg.port = Integer.parseInt(nextArg(args, ++i, "--port"));
+                    cfg.portSpecified = true;
                     break;
                 case "--db":
                     cfg.db = nextArg(args, ++i, "--db");
+                    break;
+                case "--h2-path":
+                    cfg.h2Path = nextArg(args, ++i, "--h2-path").trim();
                     break;
                 case "--user":
                     cfg.user = nextArg(args, ++i, "--user");
@@ -467,6 +599,9 @@ public class MoodleExamExporter {
                 case "--allowed-group":
                     cfg.allowedGroup = nextArg(args, ++i, "--allowed-group").trim();
                     break;
+                case "--import-sql":
+                    cfg.importSql = nextArg(args, ++i, "--import-sql").trim();
+                    break;
                 case "--dry-run":
                     cfg.dryRun = true;
                     break;
@@ -484,22 +619,204 @@ public class MoodleExamExporter {
         return args[idx];
     }
 
+    private static void registerBundledDrivers() {
+        for (String driver : new String[]{"org.mariadb.jdbc.Driver", "org.postgresql.Driver", "org.h2.Driver"}) {
+            try {
+                Class.forName(driver);
+            } catch (ClassNotFoundException ignored) {
+            }
+        }
+    }
+
+    private static String resolveJdbcUrl(Config cfg) {
+        if (!cfg.jdbcUrl.isEmpty()) {
+            return cfg.jdbcUrl;
+        }
+        String type = cfg.dbType == null ? "mariadb" : cfg.dbType.trim().toLowerCase(Locale.ROOT);
+        switch (type) {
+            case "h2": {
+                String path = !cfg.h2Path.isEmpty() ? cfg.h2Path : cfg.db;
+                if (path.isEmpty()) {
+                    throw new IllegalArgumentException("Missing --h2-path (or --db) for --db-type h2");
+                }
+                if (path.endsWith(".mv.db")) {
+                    path = path.substring(0, path.length() - ".mv.db".length());
+                }
+                if (!cfg.importSql.isEmpty()) {
+                    Path p = Paths.get(path);
+                    if (Files.isDirectory(p)) {
+                        if (Files.isRegularFile(p.resolve("db").resolve("docs.mv.db"))) {
+                            path = p.resolve("db").resolve("docs").toString();
+                        } else if (Files.isRegularFile(p.resolve("docs.mv.db"))) {
+                            path = p.resolve("docs").toString();
+                        }
+                    }
+                    Path mvDb = Paths.get(path + ".mv.db");
+                    if (!Files.isRegularFile(mvDb)) {
+                        throw new IllegalArgumentException("H2 database file not found: " + mvDb.toAbsolutePath()
+                                + " (pass the path ending with data/db/docs without .mv.db)");
+                    }
+                    return "jdbc:h2:" + path + ";IFEXISTS=TRUE";
+                }
+                return "jdbc:h2:" + path;
+            }
+            case "postgres":
+            case "postgresql":
+            case "pgsql": {
+                int port = cfg.portSpecified ? cfg.port : 5432;
+                return String.format("jdbc:postgresql://%s:%d/%s?connectTimeout=10&socketTimeout=30",
+                        cfg.host, port, cfg.db);
+            }
+            case "mariadb":
+            case "mysql": {
+                int port = cfg.portSpecified ? cfg.port : 3306;
+                return String.format("jdbc:mariadb://%s:%d/%s?useUnicode=true&characterEncoding=utf8mb4&connectTimeout=10000&socketTimeout=30000",
+                        cfg.host, port, cfg.db);
+            }
+            default:
+                throw new IllegalArgumentException("Unsupported --db-type: " + cfg.dbType + " (supported: mariadb, mysql, postgres, h2)");
+        }
+    }
+
+    private static int runImportSql(Config cfg) throws Exception {
+        Path sqlPath = Paths.get(cfg.importSql);
+        if (!Files.isRegularFile(sqlPath)) {
+            System.err.println("[ERROR] SQL file not found: " + sqlPath.toAbsolutePath());
+            return 2;
+        }
+        String jdbcUrl = resolveJdbcUrl(cfg);
+        String user = cfg.user;
+        if (user.isEmpty() && jdbcUrl.toLowerCase(Locale.ROOT).startsWith("jdbc:h2:")) {
+            user = "sa";
+        }
+
+        System.out.println("FormosaBearV Moodle Exam Exporter / Importer v" + VERSION);
+        System.out.println("Import SQL file : " + sqlPath.toAbsolutePath());
+        System.out.println("Target JDBC URL : " + jdbcUrl);
+
+        try (Connection conn = DriverManager.getConnection(jdbcUrl, user, cfg.password)) {
+            System.out.println("Connected       : " + conn.getMetaData().getDatabaseProductName() + " " + conn.getMetaData().getDatabaseProductVersion());
+            if (jdbcUrl.toLowerCase(Locale.ROOT).startsWith("jdbc:h2:")) {
+                // Use bundled H2 native RunScript for maximum compatibility
+                Class<?> runScriptClass = Class.forName("org.h2.tools.RunScript");
+                java.lang.reflect.Method executeMethod = runScriptClass.getMethod("execute", Connection.class, Reader.class);
+                try (Reader reader = Files.newBufferedReader(sqlPath, StandardCharsets.UTF_8)) {
+                    try {
+                        executeMethod.invoke(null, conn, reader);
+                    } catch (java.lang.reflect.InvocationTargetException ite) {
+                        if (ite.getCause() instanceof Exception) {
+                            throw (Exception) ite.getCause();
+                        }
+                        throw ite;
+                    }
+                }
+                System.out.println("IMPORT SUCCEEDED (H2 RunScript).");
+                return 0;
+            }
+
+            // Atomic transactional execution for PostgreSQL / MariaDB / MySQL
+            String sqlContent = Files.readString(sqlPath, StandardCharsets.UTF_8);
+            if (sqlContent.startsWith("\uFEFF")) {
+                sqlContent = sqlContent.substring(1);
+            }
+            List<String> statements = splitSqlStatements(sqlContent);
+            boolean prevAutoCommit = conn.getAutoCommit();
+            conn.setAutoCommit(false);
+            int executed = 0;
+            try (Statement st = conn.createStatement()) {
+                for (String stmt : statements) {
+                    String upper = stmt.trim().toUpperCase(Locale.ROOT);
+                    if (upper.isEmpty() || "BEGIN".equals(upper) || "COMMIT".equals(upper)
+                            || "SET AUTOCOMMIT FALSE".equals(upper) || "START TRANSACTION".equals(upper)) {
+                        continue;
+                    }
+                    st.execute(stmt);
+                    executed++;
+                }
+                conn.commit();
+            } catch (Exception e) {
+                try {
+                    conn.rollback();
+                } catch (SQLException ignored) {
+                }
+                throw e;
+            } finally {
+                try {
+                    conn.setAutoCommit(prevAutoCommit);
+                } catch (SQLException ignored) {
+                }
+            }
+            System.out.println("Statements run  : " + executed);
+            System.out.println("IMPORT SUCCEEDED.");
+            return 0;
+        }
+    }
+
+    private static List<String> splitSqlStatements(String sql) {
+        List<String> out = new ArrayList<>();
+        StringBuilder cur = new StringBuilder();
+        boolean inSingleQuote = false;
+        int len = sql.length();
+        for (int i = 0; i < len; i++) {
+            char c = sql.charAt(i);
+            if (!inSingleQuote && c == '-' && i + 1 < len && sql.charAt(i + 1) == '-') {
+                // Skip -- single-line comment
+                while (i < len && sql.charAt(i) != '\n') {
+                    i++;
+                }
+                continue;
+            }
+            if (c == '\'') {
+                cur.append(c);
+                if (inSingleQuote && i + 1 < len && sql.charAt(i + 1) == '\'') {
+                    cur.append('\'');
+                    i++;
+                } else {
+                    inSingleQuote = !inSingleQuote;
+                }
+                continue;
+            }
+            if (!inSingleQuote && c == ';') {
+                String s = cur.toString().trim();
+                if (!s.isEmpty()) {
+                    out.add(s);
+                }
+                cur.setLength(0);
+                continue;
+            }
+            cur.append(c);
+        }
+        String tail = cur.toString().trim();
+        if (!tail.isEmpty()) {
+            out.add(tail);
+        }
+        return out;
+    }
+
     private static void printUsage() {
-        System.out.println("FormosaBearV Moodle 4.x / 5.x Exam Exporter v" + VERSION);
+        System.out.println("FormosaBearV Moodle 4.x / 5.x Exam Exporter & SQL Importer v" + VERSION);
+        System.out.println("Bundled JDBC drivers: MariaDB/MySQL, PostgreSQL, H2");
         System.out.println();
-        System.out.println("Usage:");
-        System.out.println("  java -jar moodle-exporter.jar --host <host> --port <port> --db <database> --user <user> --password <pass> [options]");
+        System.out.println("Export from Moodle:");
+        System.out.println("  java -jar moodle-exporter.jar --db-type <mariadb|mysql|postgres> --host <host> --port <port> --db <database> --user <user> --password <pass> [options]");
+        System.out.println();
+        System.out.println("Import SQL into FormosaBearV (H2 / PostgreSQL / MariaDB):");
+        System.out.println("  java -jar moodle-exporter.jar --import-sql <file.sql> --db-type h2 --h2-path <path/to/docs> --user sa");
+        System.out.println("  java -jar moodle-exporter.jar --import-sql <file.sql> --db-type postgres --host <host> --port 5432 --db <db> --user <user> --password <pass>");
         System.out.println();
         System.out.println("Options:");
+        System.out.println("  --db-type <type>         Database type: mariadb (default), mysql, postgres, h2");
         System.out.println("  --host <host>            Database host (default: 127.0.0.1)");
-        System.out.println("  --port <port>            Database port (default: 3306)");
-        System.out.println("  --db <name>              Moodle database name (e.g. bitnami_moodle)");
-        System.out.println("  --user <user>            Database username (read-only user is sufficient)");
-        System.out.println("  --password <pass>        Database password (or set env MOODLE_DB_PASSWORD)");
-        System.out.println("  --jdbc-url <url>         Optional full JDBC URL override (e.g. H2 or PostgreSQL)");
-        System.out.println("  --prefix <prefix>        Table prefix (default: auto-detect, typically mdl_)");
-        System.out.println("  --out <dir>              Output directory (default: ./moodle-export)");
+        System.out.println("  --port <port>            Database port (default: 3306 for MariaDB/MySQL, 5432 for PostgreSQL)");
+        System.out.println("  --db <name>              Database name (e.g. bitnami_moodle, docs)");
+        System.out.println("  --h2-path <path>         H2 database file path without .mv.db (e.g. ./data/db/docs)");
+        System.out.println("  --user <user>            Database username (default: sa for H2 import)");
+        System.out.println("  --password <pass>        Database password (or set env MOODLE_DB_PASSWORD / DB_PASSWORD)");
+        System.out.println("  --jdbc-url <url>         Optional full JDBC URL override");
+        System.out.println("  --prefix <prefix>        Moodle table prefix (default: auto-detect, typically mdl_)");
+        System.out.println("  --out <dir>              Export output directory (default: ./moodle-export)");
         System.out.println("  --allowed-group <name>   Optional FormosaBearV group name to grant take-exam access");
+        System.out.println("  --import-sql <file>      Execute a SQL script against the target database instead of exporting");
         System.out.println("  --dry-run                Connect and report counts without writing output files");
         System.out.println("  -h, --help               Show this help message");
     }
@@ -618,6 +935,8 @@ public class MoodleExamExporter {
             eq.id = qId;
             eq.title = qTitle;
             eq.prompt = prompt;
+            eq.slot = qr.slot;
+            eq.moodleQuestionId = qr.questionId;
 
             sb.append("::").append(qTitle).append(":: ").append(escapeGift(prompt)).append(" ");
 
@@ -652,8 +971,8 @@ public class MoodleExamExporter {
                         warnings.add("Converted shortanswer->TRUE_FALSE(TRUE): quiz=" + quiz.id + " qid=" + qr.questionId);
                     } else {
                         eq.type = "SINGLE_CHOICE";
-                        addChoice(eq, "c1", a.isEmpty() ? "(blank)" : a, 100.0);
-                        addChoice(eq, "c2", "以上皆非", 0.0);
+                        addChoice(eq, "c1", a.isEmpty() ? "(blank)" : a, 100.0, qr.answers.get(0).id);
+                        addChoice(eq, "c2", "以上皆非", 0.0, 0);
                         sb.append("{\n  =").append(escapeGift(eq.choices.get(0).text)).append("\n  ~以上皆非\n}\n\n");
                         warnings.add("Converted 1-answer shortanswer->SINGLE_CHOICE: quiz=" + quiz.id + " qid=" + qr.questionId);
                     }
@@ -666,11 +985,11 @@ public class MoodleExamExporter {
                     for (AnswerRow ar : qr.answers) {
                         cIdx++;
                         String text = ar.text.isEmpty() ? "(blank)" : ar.text;
-                        addChoice(eq, "c" + cIdx, text, pct);
+                        addChoice(eq, "c" + cIdx, text, pct, ar.id);
                         sb.append("  ~%").append(formatPct(pct)).append("%").append(escapeGift(text)).append("\n");
                     }
                     cIdx++;
-                    addChoice(eq, "c" + cIdx, "以上皆非", -100.0);
+                    addChoice(eq, "c" + cIdx, "以上皆非", -100.0, 0);
                     sb.append("  ~%-100%以上皆非\n}\n\n");
                     warnings.add("Converted multi-answer shortanswer->MULTIPLE_CHOICE: quiz=" + quiz.id + " qid=" + qr.questionId);
                 }
@@ -691,7 +1010,7 @@ public class MoodleExamExporter {
                         cIdx++;
                         String text = ar.text.isEmpty() ? "(blank)" : ar.text;
                         boolean isBest = (ar == best);
-                        addChoice(eq, "c" + cIdx, text, isBest ? 100.0 : 0.0);
+                        addChoice(eq, "c" + cIdx, text, isBest ? 100.0 : 0.0, ar.id);
                         sb.append(isBest ? "  =" : "  ~").append(escapeGift(text)).append("\n");
                     }
                 } else {
@@ -701,7 +1020,7 @@ public class MoodleExamExporter {
                         String text = ar.text.isEmpty() ? "(blank)" : ar.text;
                         double pct = Math.round(ar.fraction * 10000.0) / 100.0;
                         double effectivePct = pct != 0.0 ? pct : -50.0;
-                        addChoice(eq, "c" + cIdx, text, effectivePct);
+                        addChoice(eq, "c" + cIdx, text, effectivePct, ar.id);
                         sb.append("  ~%").append(formatPct(effectivePct)).append("%").append(escapeGift(text)).append("\n");
                     }
                 }
@@ -712,11 +1031,12 @@ public class MoodleExamExporter {
         return sb.toString();
     }
 
-    private static void addChoice(ExportQuestion eq, String id, String text, double weight) {
+    private static void addChoice(ExportQuestion eq, String id, String text, double weight, int moodleAnswerId) {
         ExportChoice c = new ExportChoice();
         c.id = id;
         c.text = text;
         c.weight = weight;
+        c.moodleAnswerId = moodleAnswerId;
         eq.choices.add(c);
     }
 
@@ -768,7 +1088,7 @@ public class MoodleExamExporter {
                 long submittedAt = a.finishedAtMs > 0 ? a.finishedAtMs : now;
                 String attemptJson = buildAttemptJson(q, a, submittedAt);
 
-                String fallbackUid = "moodle-user:" + a.username;
+                String fallbackUid = buildPendingUserId(a.username);
                 String userLookup = "COALESCE((SELECT USE_ID_C FROM T_USER WHERE LOWER(USE_USERNAME_C) = LOWER('" + sqlEsc(a.username) + "') AND USE_DELETEDATE_D IS NULL LIMIT 1), '" + sqlEsc(fallbackUid) + "')";
                 String valExpr = "REPLACE('" + sqlEsc(attemptJson) + "', '__USER_ID__', " + userLookup + ")";
                 String keyExpr = "'" + sqlEsc(q.examId) + ":' || " + userLookup;
@@ -847,15 +1167,200 @@ public class MoodleExamExporter {
         appendJsonStr(sb, "user_id", "__USER_ID__"); sb.append(",");
         appendJsonStr(sb, "username", a.username); sb.append(",");
         appendJsonStr(sb, "display_name", a.fullName); sb.append(",");
+        appendJsonStr(sb, "email", a.email); sb.append(",");
         sb.append("\"score\":").append(a.finalScore).append(",");
         sb.append("\"max_score\":").append(Math.round(a.quizMaxGrade * 100.0) / 100.0).append(",");
         sb.append("\"submitted_at\":").append(submittedAt).append(",");
         sb.append("\"moodle_attempt_no\":").append(a.lastAttemptNo).append(",");
-        sb.append("\"answers\":{},");
-        sb.append("\"results\":{},");
-        sb.append("\"questions_snapshot\":[]");
+
+        // Per-question answers & results
+        StringBuilder answersSb = new StringBuilder("{");
+        StringBuilder resultsSb = new StringBuilder("{");
+        boolean firstAns = true;
+        boolean firstRes = true;
+        double perQPoints = q.exportQuestions.isEmpty() ? 0.0 : (a.quizMaxGrade / q.exportQuestions.size());
+
+        for (ExportQuestion eq : q.exportQuestions) {
+            QuestionAttemptDetail d = a.detailsBySlot.get(eq.slot);
+            if (d == null) {
+                d = a.detailsByQuestionId.get(eq.moodleQuestionId);
+            }
+            if (d == null) continue;
+
+            // Resolve selected answer(s)
+            if ("TRUE_FALSE".equals(eq.type)) {
+                Boolean tf = resolveTrueFalseAnswer(d);
+                if (tf != null) {
+                    if (!firstAns) answersSb.append(",");
+                    firstAns = false;
+                    appendJsonStr(answersSb, eq.id, tf.toString());
+                }
+            } else if ("SINGLE_CHOICE".equals(eq.type)) {
+                String choiceId = resolveSingleChoiceAnswer(eq, d);
+                if (choiceId != null && !choiceId.isEmpty()) {
+                    if (!firstAns) answersSb.append(",");
+                    firstAns = false;
+                    appendJsonStr(answersSb, eq.id, choiceId);
+                }
+            } else if ("MULTIPLE_CHOICE".equals(eq.type)) {
+                List<String> choiceIds = resolveMultipleChoiceAnswers(eq, d);
+                if (!choiceIds.isEmpty()) {
+                    if (!firstAns) answersSb.append(",");
+                    firstAns = false;
+                    answersSb.append("\"").append(jsonEsc(eq.id)).append("\":[");
+                    for (int k = 0; k < choiceIds.size(); k++) {
+                        if (k > 0) answersSb.append(",");
+                        answersSb.append("\"").append(jsonEsc(choiceIds.get(k))).append("\"");
+                    }
+                    answersSb.append("]");
+                }
+            }
+
+            // Resolve correctness & earned points
+            double frac = d.fraction != null ? d.fraction : ("gradedright".equalsIgnoreCase(d.state) ? 1.0 : 0.0);
+            boolean isCorrect = "gradedright".equalsIgnoreCase(d.state) || frac >= 0.999;
+            double earned = Math.round(Math.max(0.0, frac) * perQPoints * 100.0) / 100.0;
+            if (!firstRes) resultsSb.append(",");
+            firstRes = false;
+            resultsSb.append("\"").append(jsonEsc(eq.id)).append("\":{\"correct\":").append(isCorrect)
+                    .append(",\"earned\":").append(earned).append("}");
+        }
+        answersSb.append("}");
+        resultsSb.append("}");
+
+        sb.append("\"answers\":").append(answersSb).append(",");
+        sb.append("\"results\":").append(resultsSb).append(",");
+        sb.append("\"questions_snapshot\":[");
+        for (int i = 0; i < q.exportQuestions.size(); i++) {
+            if (i > 0) sb.append(",");
+            ExportQuestion eq = q.exportQuestions.get(i);
+            sb.append("{");
+            appendJsonStr(sb, "id", eq.id); sb.append(",");
+            appendJsonStr(sb, "title", eq.title); sb.append(",");
+            appendJsonStr(sb, "type", eq.type); sb.append(",");
+            appendJsonStr(sb, "prompt", eq.prompt);
+            if (!"TRUE_FALSE".equals(eq.type)) {
+                sb.append(",\"choices\":[");
+                for (int c = 0; c < eq.choices.size(); c++) {
+                    if (c > 0) sb.append(",");
+                    ExportChoice ch = eq.choices.get(c);
+                    sb.append("{");
+                    appendJsonStr(sb, "id", ch.id); sb.append(",");
+                    appendJsonStr(sb, "text", ch.text);
+                    sb.append("}");
+                }
+                sb.append("]");
+            }
+            sb.append("}");
+        }
+        sb.append("]");
         sb.append("}");
         return sb.toString();
+    }
+
+    private static Boolean resolveTrueFalseAnswer(QuestionAttemptDetail d) {
+        if (d.answerValue != null && !d.answerValue.isEmpty()) {
+            String v = d.answerValue.trim().toLowerCase(Locale.ROOT);
+            if ("1".equals(v) || "true".equals(v) || "o".equals(v) || "是".equals(v) || "對".equals(v) || "正確".equals(v)) {
+                return Boolean.TRUE;
+            }
+            if ("0".equals(v) || "false".equals(v) || "x".equals(v) || "否".equals(v) || "錯".equals(v) || "錯誤".equals(v)) {
+                return Boolean.FALSE;
+            }
+        }
+        if (d.responseSummary != null && !d.responseSummary.isEmpty()) {
+            String s = d.responseSummary.trim().toLowerCase(Locale.ROOT);
+            if ("true".equals(s) || "o".equals(s) || "是".equals(s) || "對".equals(s) || "正確".equals(s)) {
+                return Boolean.TRUE;
+            }
+            if ("false".equals(s) || "x".equals(s) || "否".equals(s) || "錯".equals(s) || "錯誤".equals(s)) {
+                return Boolean.FALSE;
+            }
+        }
+        return null;
+    }
+
+    private static String resolveSingleChoiceAnswer(ExportQuestion eq, QuestionAttemptDetail d) {
+        if (d.answerValue != null && !d.answerValue.isEmpty() && !d.orderAnswerIds.isEmpty()) {
+            try {
+                int idx = Integer.parseInt(d.answerValue.trim());
+                if (idx >= 0 && idx < d.orderAnswerIds.size()) {
+                    int moodleAnsId = d.orderAnswerIds.get(idx);
+                    for (ExportChoice ch : eq.choices) {
+                        if (ch.moodleAnswerId == moodleAnsId) {
+                            return ch.id;
+                        }
+                    }
+                }
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        String summary = cleanText(d.responseSummary);
+        if (!summary.isEmpty()) {
+            for (ExportChoice ch : eq.choices) {
+                if (summary.equalsIgnoreCase(cleanText(ch.text))) {
+                    return ch.id;
+                }
+            }
+        }
+        return "";
+    }
+
+    private static List<String> resolveMultipleChoiceAnswers(ExportQuestion eq, QuestionAttemptDetail d) {
+        List<String> selected = new ArrayList<>();
+        if (!d.multiChoiceSelected.isEmpty() && !d.orderAnswerIds.isEmpty()) {
+            for (Map.Entry<Integer, Boolean> e : d.multiChoiceSelected.entrySet()) {
+                if (!Boolean.TRUE.equals(e.getValue())) continue;
+                int idx = e.getKey();
+                if (idx >= 0 && idx < d.orderAnswerIds.size()) {
+                    int moodleAnsId = d.orderAnswerIds.get(idx);
+                    for (ExportChoice ch : eq.choices) {
+                        if (ch.moodleAnswerId == moodleAnsId && !selected.contains(ch.id)) {
+                            selected.add(ch.id);
+                            break;
+                        }
+                    }
+                }
+            }
+            if (!selected.isEmpty()) return selected;
+        }
+        String summary = cleanText(d.responseSummary);
+        if (!summary.isEmpty()) {
+            for (String part : summary.split(";")) {
+                String norm = cleanText(part);
+                if (norm.isEmpty()) continue;
+                for (ExportChoice ch : eq.choices) {
+                    if (norm.equalsIgnoreCase(cleanText(ch.text)) && !selected.contains(ch.id)) {
+                        selected.add(ch.id);
+                        break;
+                    }
+                }
+            }
+        }
+        return selected;
+    }
+
+    private static String buildPendingUserId(String username) {
+        String normalized = username == null ? "" : username.trim().toLowerCase(Locale.ROOT);
+        String direct = "moodle-user:" + normalized;
+        if (direct.length() <= 36) {
+            return direct;
+        }
+        return "mu:" + md5Hex(normalized);
+    }
+
+    private static String md5Hex(String value) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("MD5");
+            byte[] digest = md.digest(value.getBytes(StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder(32);
+            for (byte b : digest) {
+                sb.append(String.format("%02x", b));
+            }
+            return sb.toString();
+        } catch (Exception e) {
+            throw new IllegalStateException("MD5 unavailable", e);
+        }
     }
 
     private static void appendJsonStr(StringBuilder sb, String key, String val) {

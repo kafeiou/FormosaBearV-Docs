@@ -217,14 +217,14 @@ Copy-Item -Path $WarFile -Destination "$BundleDir\webapps\ROOT.war" -Force
 # Create data directory
 New-Item -ItemType Directory -Path "$BundleDir\data" -Force | Out-Null
 
-# Copy FolderImporter CLI tool (tools/folder-importer.jar + README.md)
-$ImporterJar = "$ProjectRoot\docs-web\target\docs-web-$AppVersion-folder-importer.jar"
+# Copy FileImporter CLI tool (tools/file-importer/file-importer.jar + README.md)
+$ImporterJar = "$ProjectRoot\docs-web\target\docs-web-$AppVersion-file-importer.jar"
 if (Test-Path $ImporterJar) {
-    New-Item -ItemType Directory -Path "$BundleDir\tools" -Force | Out-Null
-    Copy-Item -Path $ImporterJar -Destination "$BundleDir\tools\folder-importer.jar" -Force
-    $ImporterReadme = "$ProjectRoot\tools\importer\README.md"
+    New-Item -ItemType Directory -Path "$BundleDir\tools\file-importer" -Force | Out-Null
+    Copy-Item -Path $ImporterJar -Destination "$BundleDir\tools\file-importer\file-importer.jar" -Force
+    $ImporterReadme = "$ProjectRoot\tools\file-importer\README.md"
     if (Test-Path $ImporterReadme) {
-        Copy-Item -Path $ImporterReadme -Destination "$BundleDir\tools\README.md" -Force
+        Copy-Item -Path $ImporterReadme -Destination "$BundleDir\tools\file-importer\README.md" -Force
     }
 }
 

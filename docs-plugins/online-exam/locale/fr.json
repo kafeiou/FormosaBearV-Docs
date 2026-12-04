@@ -23,7 +23,7 @@
     "retake_exam": "Repasser l'examen",
     "view_result": "Voir le résultat",
     "blank_pdf": "PDF de l'examen vierge",
-    "attempt_pdf": "PDF complété (avec filigrane)",
+    "attempt_pdf": "Télécharger",
     "ref_docs_label": "Documents de référence :",
     "search_ph": "Rechercher titre, code ou auteur...",
     "filter_all": "Tous les statuts",
@@ -67,7 +67,7 @@
     "col_export": "Exporter",
     "download_pdf": "Télécharger le PDF",
     "search_label": "Recherche",
-    "search_ph": "Rechercher candidat, examen ou code...",
+    "search_ph": "Rechercher examen, code, identifiant, nom ou e-mail...",
     "empty": "Aucun résultat correspondant."
   },
   "manage": {

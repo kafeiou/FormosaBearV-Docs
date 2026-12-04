@@ -892,4 +892,64 @@ public class TestUserResource extends BaseJerseyTest {
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
                 .delete();
     }
+
+    /**
+     * Test that usernames are stored in lowercase and matched case-insensitively on login,
+     * while passwords remain strictly case-sensitive.
+     */
+    @Test
+    public void testCaseInsensitiveUsernameLoginAndLowercaseCreation() {
+        String adminToken = adminToken();
+
+        // 1. Create user with uppercase employee ID "EMP001" -> stored as "emp001"
+        Response registerResp = target().path("/user").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form()
+                        .param("username", "EMP001")
+                        .param("password", "PassWord123")
+                        .param("email", "emp001@docs.com")
+                        .param("storage_quota", "100000")));
+        Assert.assertEquals(Status.OK, Status.fromStatusCode(registerResp.getStatus()));
+
+        JsonObject userView = target().path("/user/EMP001").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .get(JsonObject.class);
+        Assert.assertEquals("emp001", userView.getString("username"));
+
+        // 2. Duplicate creation with different casing must fail
+        Response dupResp = target().path("/user").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form()
+                        .param("username", "Emp001")
+                        .param("password", "PassWord123")
+                        .param("email", "emp001b@docs.com")
+                        .param("storage_quota", "100000")));
+        Assert.assertEquals(Status.BAD_REQUEST, Status.fromStatusCode(dupResp.getStatus()));
+        Assert.assertEquals("AlreadyExistingUsername", dupResp.readEntity(JsonObject.class).getString("type"));
+
+        // 3. Login with uppercase/mixed-case username + exact password succeeds
+        Response loginUpper = target().path("/user/login").request()
+                .post(Entity.form(new Form()
+                        .param("username", "EMP001")
+                        .param("password", "PassWord123")));
+        Assert.assertEquals(Status.OK, Status.fromStatusCode(loginUpper.getStatus()));
+
+        Response loginMixed = target().path("/user/login").request()
+                .post(Entity.form(new Form()
+                        .param("username", "Emp001")
+                        .param("password", "PassWord123")));
+        Assert.assertEquals(Status.OK, Status.fromStatusCode(loginMixed.getStatus()));
+
+        // 4. Login with wrong-case password must fail (403 Forbidden)
+        Response loginWrongPwdCase = target().path("/user/login").request()
+                .post(Entity.form(new Form()
+                        .param("username", "emp001")
+                        .param("password", "password123")));
+        Assert.assertEquals(Status.FORBIDDEN, Status.fromStatusCode(loginWrongPwdCase.getStatus()));
+
+        // Cleanup
+        target().path("/user/emp001").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .delete();
+    }
 }

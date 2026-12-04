@@ -18,11 +18,11 @@
 | **外掛前端 UI** | `docs-plugins/<plugin-id>/ui/{index.html,app.js,style.css}` | 執行於宿主 `#/plugin/<id>` `iframe` 容器內的零外部 CDN 依賴前端程式。 |
 | **外掛內建種子檔** | `docs-plugins/<plugin-id>/seed/*` | 隨 `.zip` 解壓至 `/data/plugins/<id>/seed/` 的題庫、多語系字典或初始資源檔。 |
 | **外掛發布成品** | `docs-plugins/dist/plugin-<plugin-id>.zip` | 編譯時由 `docs-core/pom.xml` (`maven-resources-plugin`) 自動複製進 `classpath:plugins/`，隨 WAR / Docker / Portable 出貨。 |
-| **SPI 介面定義** | `docs-core/src/main/java/com/sismics/docs/core/util/plugin/PluginHandler.java` | 定義 `getId()`、`handleAction(...)`、`findTagReferenceReason(tagId)`、`onEnabled(installerUserId)` 四大方法。 |
-| **SPI 註冊與生命週期** | `docs-core/src/main/java/com/sismics/docs/core/util/plugin/PluginService.java` | **新增 `PluginHandler` 實作類別時，必須在 `PluginService` 的 `static {}` 區塊呼叫 `registerHandler(new MyPluginHandler())`！** |
-| **套件解壓與安全驗證** | `docs-core/src/main/java/com/sismics/docs/core/util/plugin/PluginPackageUtil.java` | 負責上傳 `.zip` 的 Zip Slip 路徑檢查、解壓至 `/data/plugins/<id>/`，以及提供 `resolvePluginAsset(pluginId, relativePath)` 安全讀取內部檔案。 |
-| **內建外掛自動植入** | `docs-core/src/main/java/com/sismics/docs/core/util/plugin/PluginSeedService.java` | 將 `classpath:plugins/plugin-*.zip` 植入管理員專屬 `plugins` 文件（受 `ConfigType.PLUGINS_SEEDED` 與 `ConfigUtil.isFileEncryptLocked()` 管控）。 |
-| **REST 端點控制器** | `docs-web/src/main/java/com/sismics/docs/rest/resource/PluginResource.java` | 提供 `/api/plugin/*`（上傳、啟用/停用、靜態資源讀取、通用 `data` CRUD、以及轉發 `/api/plugin/{id}/action/{action}`）。 |
+| **SPI 介面定義** | `docs-core/src/main/java/com/sismics/docs/core/util/plugin/PluginHandler.java` | 定義 `getId()`、`handleAction(...)`、`findTagReferenceReason(tagId)`、`onEnabled(installerUserId)`、`onUpgraded(fromVersion, toVersion, actorUserId)` 五大方法。 |
+| **SPI 註冊與生命週期** | `docs-core/src/main/java/com/sismics/docs/core/util/plugin/PluginService.java` | **新增 `PluginHandler` 實作類別時，必須在 `PluginService` 的 `static {}` 區塊呼叫 `registerHandler(new MyPluginHandler())`！** 並管理官方目錄掃描、首次啟用註冊、停用刪除保護標籤（方式 B）與手動升版。 |
+| **套件解壓與安全驗證** | `docs-core/src/main/java/com/sismics/docs/core/util/plugin/PluginPackageUtil.java` | 負責將內建 `.zip` 進行 Zip Slip 路徑檢查並原子解壓至 `/data/plugins/<id>/`，以及提供 `resolvePluginAsset(pluginId, relativePath)` 安全讀取內部檔案。 |
+| **舊版遺留清理** | `docs-core/src/main/java/com/sismics/docs/core/util/plugin/PluginSeedService.java` | 不再建立 `plugins` 標籤與 `plugins` 文件；啟動時安全清理舊環境中僅含 `plugin-*.zip` 的遺留文件與空標籤。 |
+| **REST 端點控制器** | `docs-web/src/main/java/com/sismics/docs/rest/resource/PluginResource.java` | 提供 `/api/plugin/*`（官方目錄列表、一鍵啟用／停用／手動升版、靜態資源讀取、通用 `data` CRUD、以及轉發 `/api/plugin/{id}/action/{action}`；已停用第三方上傳）。 |
 
 ---
 
@@ -30,28 +30,26 @@
 
 ```mermaid
 flowchart TD
-    subgraph BuildTime["1. Maven 建置階段 (docs-core/pom.xml)"]
-        A["docs-plugins/dist/plugin-*.zip"] -->|maven-resources-plugin| B["docs-core.jar (classpath:plugins/)"]
+    subgraph BuildTime["1. 官方審查合併與建置階段 (docs-core/pom.xml)"]
+        A["PR 提交並合併至 docs-plugins/<id>/<br/>遞增 plugin.json version 並重包 dist/plugin-*.zip"] -->|maven-resources-plugin| B["docs-core.jar (classpath:plugins/)"]
     end
 
-    subgraph FirstRun["2. 系統啟動與首次設定加密模式"]
-        B --> C{"AppContext.startUp()<br/>isFileEncryptLocked()?"}
-        C -- "false (全新系統尚未選加密)" --> D["跳過匯入，避免提前鎖死 FILE_ENCRYPT"]
-        D --> E["管理員首次登入跳出詢問視窗<br/>POST /api/app/file_encrypt"]
-        E --> F["ConfigUtil.lockFileEncrypt(enabled)<br/>+ 顯示處理中 Modal"]
-        C -- "true (已鎖定加密之重啟/升級)" --> G["PluginSeedService.seedBundledPlugins()"]
-        F --> G
-        G --> H["比對 ConfigType.PLUGINS_SEEDED<br/>建立 admin 專屬 plugins 標籤與文件<br/>寫入 16 語系說明與 plugin-*.zip 附件"]
+    subgraph Catalog["2. 唯讀官方外掛目錄 (零資料庫污染)"]
+        B --> C["GET /api/plugin/list (#/settings/plugins)"]
+        C --> D["PluginService.listBundledPlugins()<br/>直接掃描內建 plugin.json 顯示清單<br/>未啟用前資料庫 0 筆紀錄、無保護標籤"]
     end
 
-    subgraph EnableHook["3. 外掛上傳與首次啟用 (onEnabled)"]
-        H --> I["管理員從 plugins 文件下載 .zip<br/>至 #/settings/plugins 上傳"]
-        I --> J["PluginPackageUtil.installPackage()<br/>防 Zip Slip 解壓至 /data/plugins/id"]
-        J --> K["PluginService.registerOrUpgrade()<br/>建立並鎖定 protected_tags"]
-        K --> L["POST /api/plugin/id/enable<br/>觸發 PluginHandler.onEnabled(adminId)"]
-        L --> M["檢查 demo_seeded 冪等旗標<br/>自動建立群組、階層標籤、16 語系 PDF 教材文件與多語系考卷"]
+    subgraph Lifecycle["3. 首次啟用註冊 / 停用刪標籤 / 手動升版"]
+        D --> E["POST /api/plugin/id/enable (首次啟用)"]
+        E --> F["解包內建 ZIP -> 寫入 T_PLUGIN<br/>建立並鎖定 protected_tags<br/>觸發 PluginHandler.onEnabled(adminId)"]
+        F --> G{"後續操作"}
+        G -- "停用 (含警告彈窗)" --> H["POST /api/plugin/id/disable<br/>enabled=false + 刪除固定保護標籤 (方式 B)<br/>保留 T_PLUGIN_DATA 歷史資料"]
+        H -- "重新啟用" --> E
+        G -- "發現新版 bundled_version" --> I["POST /api/plugin/id/upgrade (管理員手動點擊)<br/>覆蓋解包新版前端 + 同步保護標籤<br/>觸發 PluginHandler.onUpgraded(from, to, adminId)"]
     end
 ```
+
+> **官方外掛升版必守鐵律**：凡修改任何官方內建外掛（前端 UI、16 國語系、靜態檔案、`plugin.json` 或對應後端 `PluginHandler`），**必須遞增 `plugin.json` 的 `version` 並重新封裝 `docs-plugins/dist/plugin-<id>.zip`**，同時確認保護標籤同步、舊解包檔案清理、`T_PLUGIN_DATA` 向下相容與必要之 `onUpgraded()` 遷移步驟，且不得破壞使用者已建立的正式資料。
 
 ---
 

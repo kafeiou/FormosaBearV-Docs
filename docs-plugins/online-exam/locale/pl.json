@@ -23,7 +23,7 @@
     "retake_exam": "Powtórz egzamin",
     "view_result": "Zobacz wynik",
     "blank_pdf": "Pusty arkusz PDF",
-    "attempt_pdf": "Wypełniony PDF (ze znakiem wodnym)",
+    "attempt_pdf": "Pobierz",
     "ref_docs_label": "Dokumenty referencyjne:",
     "search_ph": "Szukaj nazwy, kodu lub autora...",
     "filter_all": "Wszystkie statusy",
@@ -67,7 +67,7 @@
     "col_export": "Eksport",
     "download_pdf": "Pobierz PDF",
     "search_label": "Szukaj",
-    "search_ph": "Szukaj zdającego, egzaminu lub kodu...",
+    "search_ph": "Szukaj egzaminu, kodu, nazwy użytkownika, imienia lub e-maila...",
     "empty": "Brak pasujących wyników."
   },
   "manage": {

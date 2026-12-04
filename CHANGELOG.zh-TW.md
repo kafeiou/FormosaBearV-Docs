@@ -9,6 +9,19 @@
 ## [v3.03-SNAPSHOT]（未發布）
 
 ### 新增與優化 (Added & Improved)
+- **系統帳號統一小寫建立與登入不分大小寫（`UserDao.java`、`UserResource.java`、`TestUserResource.java`）**：
+  - 本機建帳與 LDAP 首次登入自動建帳一律將帳號正規化為小寫儲存，登入與查詢皆改為不分大小寫比對（`LOWER(username)`），密碼仍維持嚴格區分大小寫，徹底避免工號大小寫不同（如 `A12345` 與 `a12345`）造成無法登入或產生重複帳號。
+- **線上考試外掛 v1.3.5 與 Moodle 匯出／匯入工具 v1.2.0（`docs-plugins/online-exam/`、`ExamPluginHandler.java`、`MoodleExamExporter.java`、`tools/moodle-exporter/moodle-exporter.jar`）**：
+  - 放寬線上考試主容器（`.exam-shell`）為全螢幕滿版寬度（與垃圾桶頁面一致）。
+  - 精簡「**我的考卷**」介面：移除獨立「狀態」欄位／標籤，改以「**代號 / 版號**」徽章顏色直接標示考卷狀態（啟用綠／停用灰／作廢紅，並附滑鼠提示文字）；移除「空白 PDF」按鈕（保留於考卷管理）；並將「作答 PDF（浮水印）」更名為「**下載**」（同步更新 16 國語系）。
+  - 強化「**成績紀錄**」單一關鍵字搜尋框：同步比對考卷代號／版號／名稱、出題來源、帳號、**姓名**與 **Email**，後端即時從 `T_USER` 補齊 `email`（未認領之 Moodle 歷史成績則保留匯入的 `email`）。
+  - 升級 `MoodleExamExporter` 至 **v1.2.0** 並隨附預編譯之三合一 `tools/moodle-exporter/moodle-exporter.jar`（內建 MariaDB/MySQL、PostgreSQL 與 H2 三大 JDBC Driver）供 GitHub 直接下載：同時支援從 MySQL/MariaDB/PostgreSQL 匯出（`--db-type`）與直接匯入 SQL 至 H2/PostgreSQL/MariaDB（`--import-sql` + `--h2-path`，具 Transaction 原子保護，免另找 `h2-*.jar` 或 `psql`）；匯出帳號統一轉小寫、完整匯出 Moodle 逐題作答明細（`answers`、`results` 與去答案之 `questions_snapshot`）、匯出 `email` 並內建超過 24 字元帳號之 `mu:<md5>`（35 字元）防呆（`ExamPluginHandler` 登入時自動認領）。
+- **官方內建外掛平台重構（`PluginService.java`、`PluginHandler.java`、`PluginSeedService.java`、`PluginResource.java`、`SettingsPlugins.js`、`settings.plugins.html`、16 國語系、規格與手冊）**：
+  - 移除第三方 ZIP 外掛上傳（`POST /api/plugin/upload`）與解除安裝按鈕，改於 `#/settings/plugins` 直接提供**官方內建外掛目錄**（新增外掛一律透過 PR 提交由官方審查合併發佈）。
+  - 實作**首次啟用才註冊**（未啟用前資料庫與標籤零污染）、**停用刪除保護標籤（方式 B）**（停用前彈窗明確警告並同步透過 `PluginHandler.onDisabled` 清理範例教材文件與空標籤，保留既有業務資料與歷史紀錄；重新啟用自動重建），以及**管理員手動升版**（`POST /api/plugin/{id}/upgrade` 與 `PluginHandler.onUpgraded` 生命週期掛鉤）。
+  - 官方 **線上考試外掛** 升版至 **v1.3.4**：簡化範例教材標籤為單層 `OnlineExamMaterials` 直接掛載教材文件（移除多餘的 `SecurityFundamentals` 子標籤），並實作 `onDisabled()` 於停用時自動移除範例教材文件與空的 `OnlineExamMaterials`／遺留 `SecurityFundamentals` 標籤。
+  - 停止系統啟動自動建立 `plugins` 標籤與 `plugins` 文件，並於啟動時安全清理舊環境中僅含 `plugin-*.zip` 的遺留 `plugins` 文件與空標籤（若含其他非外掛檔案則自動保留）。
+  - 同步更新 `.agents/AGENTS.md` 與 `docs-plugins/AGENTS.md` 官方外掛必升版與遷移鐵律、OpenSpec 規格、README 與 16 國使用手冊 PDF。
 - **Moodle 4.x / 5.x 考題與歷史成績匯出工具暨自動認領機制（`tools/moodle-exporter/`、`ExamPluginHandler.java`、`TestOnlineExamPlugin.java`、`docs-web/pom.xml`、`Dockerfile`、`package-portable.*`、`build-deploy.yml`）**：
   - 新增獨立 Java 21 匯出 CLI 工具（`tools/moodle-exporter/MoodleExamExporter.java` 與使用說明 `README.md`），由 Maven 自動打包為內含 MariaDB Connector/J（LGPL-2.1，同時相容 MySQL 與 MariaDB）的單一可執行 fat JAR `docs-web-*-moodle-exporter.jar`，並同步隨附於 Docker 映像檔、Jetty 可攜版與 CI 建置產物的 `tools/moodle-exporter/` 目錄。
   - 支援 Moodle 4.0 ～ 4.5 / 5.x 版本化題庫結構、`--dry-run` 預檢、自動偵測資料表前綴、`ready`/`hidden` 題庫版本回退、跨語系是非題判定（`question_truefalse.trueanswer`）、含 `(停用)` / `(舊)` 或較舊版號考卷自動標記為 `disabled`、選用 `--allowed-group` 權限指派，一鍵產出 `gift/*.gift` 題庫、UTF-8 BOM 核對表與可重複執行的 PostgreSQL / H2 匯入腳本（`import_postgres.sql`、`import_h2.sql`）。
@@ -21,10 +34,10 @@
 - **標籤樹、標籤檔案卡片與文件頁彩色檔案類型圖示（`TagResource.java`、`app.js`、`tag.admin.html`、`tag.view.html`、`document.view.content.html`、`main.less`）**：
   - 採用內建 Font Awesome Free（CC BY 4.0 / SIL OFL 1.1 / MIT 授權）於標籤瀏覽區與文件檢視頁（卡片與列表）顯示彩色檔案類型 Icon（PDF 紅、Word 藍、Excel 綠、PPT 橘、壓縮檔紫、圖片青、影音／程式碼／純文字等），無原生縮圖的檔案改以大型彩色類型 Icon 呈現。
   - `GET /api/tag/{id}/documents` 與 `GET /api/tag/untagged/documents` 以單次批次查詢補充回傳 `primary_file_name` 與 `primary_file_mimetype`，使左側標籤樹中的單檔文件直接顯示對應的彩色副檔名圖示（0 檔與多檔文件維持書本圖示）。
-- **資料夾批次匯入 CLI 工具（`tools/importer/`、`docs-web/pom.xml`、`Dockerfile`、`package-portable.*`、`build-deploy.yml`）**：
-  - 新增零外部相依 Java 21 資料夾批次匯入工具（`tools/importer/FolderImporter.java` 與 16 國語系檔 `tools/importer/i18n/`），直接呼叫既有 REST API（不改後端），並驗證登入帳號須具備 `tag_editor`、`administrators` 或 `ADMIN` 權限。
+- **檔案／目錄批次匯入 CLI 工具（`tools/file-importer/`、`docs-web/pom.xml`、`Dockerfile`、`package-portable.*`、`build-deploy.yml`）**：
+  - 新增零外部相依 Java 21 檔案／目錄批次匯入工具（`tools/file-importer/FileImporter.java`、16 國語系檔 `tools/file-importer/i18n/` 與隨附預編譯 `tools/file-importer/file-importer.jar`），直接呼叫既有 REST API（不改後端），並驗證登入帳號須具備 `tag_editor`、`administrators` 或 `ADMIN` 權限。
   - 支援指定目錄與多層子目錄建立父子標籤階層（沿用同父層既有標籤、支援 `--parent-tag`、保留空目錄與 `--sanitize-tags` 將空白／冒號等特殊字元自動轉為 `_`）、文件名稱自動去除副檔名、預設壓縮／文件／圖片副檔名白名單（可透過 `--ext` 覆寫）、自動略過 0 KB 空檔案（`[SKIP_EMPTY]`）、重複檔名沿用最早文件補掛標籤、全目錄預檢（Pre-flight）與中途錯誤自動還原（Rollback）；全程輸出帶時間戳記與明確結論（可匯入／不可匯入／匯入成功／匯入失敗）之 UTF-8 Log，並依執行環境語系自動切換（16 國語系，不支援回退英文）。
-  - Maven 建置 WAR 時同步編譯封裝內含 16 國語系的單一可執行檔 `docs-web-*-folder-importer.jar`，並自動隨附於 Docker 映像檔（`/app/tools/folder-importer.jar`）、Jetty 可攜版（`tools/folder-importer.jar`）與 GitHub Actions 建置產物中。
+  - Maven 建置 WAR 時同步編譯封裝內含 16 國語系的單一可執行檔 `docs-web-*-file-importer.jar`，並自動隨附於 Docker 映像檔（`/app/tools/file-importer/file-importer.jar`）、Jetty 可攜版（`tools/file-importer/file-importer.jar`）與 GitHub Actions 建置產物中。
 - **線上考試外掛 v1.3.3 優化（`ExamPluginHandler.java`、`docs-plugins/online-exam/`）**：
   - 調整「出題與考卷管理」表單順序，將 `.gift` / `.txt` 檔案上傳、語法檢查、GIFT 編輯區與即時預覽移至「綁定參考文件」上方。
   - 新增考卷三態狀態（`enabled` 啟用中 / `disabled` 已停用 / `voided` 已作廢，相容既有 `enabled` 欄位），「考卷管理列表」預設篩選改為**啟用中**並提供列內狀態下拉切換。

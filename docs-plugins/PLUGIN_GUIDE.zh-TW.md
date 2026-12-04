@@ -1,30 +1,33 @@
-# FormosaBearV Docs 外掛開發指南 (`3.01-SNAPSHOT`)
+# FormosaBearV Docs 官方內建外掛開發指南 (`3.03-SNAPSHOT`)
 
-> **AI 代理必讀提示**：若您是負責開發或維護外掛的 AI Agent，請務必同時閱讀 [docs-plugins/AGENTS.md](AGENTS.md)（收錄 10 大避坑鐵律與對照程式碼）以及 [online-exam/README.zh-TW.md](online-exam/README.zh-TW.md)（官方全端外掛完整拆解）。
+> **官方外掛政策**：FormosaBearV Docs **一律僅提供經官方審查合併的內建外掛**（已停用第三方 `.zip` 上傳）。若要開發新外掛或改進既有外掛，請透過 Pull Request 提交至官方 GitHub 專案：**https://github.com/kafeiou/FormosaBearV-Docs**，經官方審查後合併發佈。
+>
+> **AI 代理必讀提示**：若您是負責開發或維護外掛的 AI Agent，請務必同時閱讀 [docs-plugins/AGENTS.md](AGENTS.md)（收錄必守鐵律、升版規範與對照程式碼）以及 [online-exam/README.zh-TW.md](online-exam/README.zh-TW.md)（官方全端外掛完整拆解）。
 
-本指南說明如何為 **FormosaBearV Docs**（`3.01-SNAPSHOT` 以上）開發、多語系化、打包、自動植入與安全部署第三方外掛套件。
+本指南說明如何為 **FormosaBearV Docs** 開發、多語系化、升版封裝與向官方 GitHub 提交官方內建外掛套件。
 
 ---
 
 ## 1. 架構總覽與整合模式
 
-FormosaBearV Docs 提供兩種外掛整合模式：
+FormosaBearV Docs 提供兩種官方內建外掛整合模式（皆隨 WAR 封裝於 `docs-plugins/dist/plugin-<id>.zip`，並由管理員於 **設定 > 外掛程式** 直接啟用／停用／手動升版）：
 
-1. **純前端外掛 + 通用 JSON 資料儲存 (`T_PLUGIN_DATA`)**：
-   - 上傳包含 `plugin.json`、靜態 HTML/CSS/JS 與 `locale/*.json` 的 `.zip` 壓縮檔。
+1. **純前端官方外掛 + 通用 JSON 資料儲存 (`T_PLUGIN_DATA`)**：
+   - 隨系統內建 `plugin-<id>.zip`（含 `plugin.json`、靜態 HTML/CSS/JS 與 16 國語系 `locale/*.json`）。
    - 宿主透過獨立路由 `#/plugin/<id>` 的 `iframe` 容器載入畫面。
    - 直接呼叫 `/api/plugin/{id}/data/{collection}/{key}` 讀寫資料，並內建非管理員機密欄位自動遮罩。
-2. **全端擴充外掛 (`PluginHandler` SPI)**：
-   - 前端 `.zip` 套件搭配註冊於 `PluginService` 的 Java `PluginHandler`。
-   - 支援四大生命週期與擴充掛鉤：
+2. **全端官方外掛 (`PluginHandler` SPI)**：
+   - 前端內建套件搭配註冊於 `PluginService` 的 Java `PluginHandler`。
+   - 支援五大生命週期與擴充掛鉤：
      - `getId()`：對應 `plugin.json` 的 `"handler"`。
      - `handleAction(method, action, context)`：處理 `/api/plugin/{id}/action/{action}` 自訂商業邏輯（如後端批改、權限隔離、PDF 二進位串流匯出）。
      - `findTagReferenceReason(tagId)`：防止外掛正在使用的標籤被誤刪。
      - `onEnabled(installerUserId)`：首次啟用外掛時自動建置展示／預設群組、階層標籤、多語系教材文件與初始資料。
+     - `onUpgraded(fromVersion, toVersion, actorUserId)`：管理員手動點擊「升級」時執行冪等資料遷移。
 
 ---
 
-## 2. 外掛安裝、首次啟用與執行期序列圖 (Mermaid Sequence Diagram)
+## 2. 官方外掛首次啟用、停用刪標籤與手動升版序列圖 (Mermaid Sequence Diagram)
 
 ```mermaid
 sequenceDiagram
@@ -34,21 +37,26 @@ sequenceDiagram
     participant PPU as PluginPackageUtil
     participant PS as PluginService
     participant PH as PluginHandler (ExamPluginHandler)
-    participant FS as FileService & FileProcessingAsyncListener
 
-    Admin->>PR: 1. POST /api/plugin/upload (plugin-xxx.zip)
-    PR->>PPU: installPackage(zipStream)
-    Note over PPU: 檢查 50MB 上限、2000 條目上限、<br/>防範 Zip Slip 路徑穿越，解壓至 /data/plugins/{id}
-    PPU-->>PR: PluginManifest (解析 plugin.json)
-    PR->>PS: registerOrUpgrade(manifest, adminId)
-    Note over PS: 寫入 T_PLUGIN (預設 enabled=false)<br/>自動建立並鎖定 protected_tags 於 T_PLUGIN_TAG
+    Admin->>PR: 1. GET /api/plugin/list
+    PR->>PS: listBundledPlugins() + PluginDao.findAll()
+    Note over PS: 未啟用前資料庫 0 筆紀錄、零保護標籤
+    PR-->>UI: 回傳官方內建外掛清單 (installed / enabled / upgrade_available)
 
-    Admin->>PR: 2. POST /api/plugin/{id}/enable
-    PR->>PS: onEnabled(plugin, adminId)
+    Admin->>PR: 2. POST /api/plugin/{id}/enable (首次啟用)
+    PR->>PS: enableOfficialPlugin(id, adminId)
+    PS->>PPU: installPackage(classpath:plugins/plugin-{id}.zip)
+    PS->>PS: registerOrUpgrade() + 建立並鎖定 protected_tags
     PS->>PH: onEnabled(adminId)
-    Note over PH: 檢查 T_PLUGIN_DATA (demo_seeded)<br/>1. 建立無特權群組 (roleId=null)<br/>2. 建立英文階層標籤與最小權限 ACL<br/>3. 建立教材文件並透過 FileService 產生 16 語系 PDF<br/>4. 建立內建 16 語系題庫之考卷並綁定教材文件 ID
-    PH->>FS: FileUtil.createFile(...) 觸發 FileCreatedAsyncEvent
-    Note over FS: 背景非同步產生縮圖、PDFBox 抽取純文字<br/>(供「眼睛」按鈕檢視) 並寫入 Lucene 搜尋索引
+
+    Admin->>PR: 3. POST /api/plugin/{id}/upgrade (管理員手動升版)
+    PR->>PS: upgradeOfficialPlugin(id, adminId)
+    PS->>PPU: 覆蓋重解壓新版內建套件
+    PS->>PH: onUpgraded(fromVersion, toVersion, adminId)
+
+    Admin->>PR: 4. POST /api/plugin/{id}/disable (確認警告彈窗後)
+    PR->>PS: disableOfficialPlugin(id, adminId)
+    Note over PS: 設 enabled=false 並刪除保護標籤 (方式 B)<br/>完整保留 T_PLUGIN_DATA 歷史資料
 ```
 
 ---

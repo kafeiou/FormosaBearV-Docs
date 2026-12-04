@@ -180,7 +180,7 @@
     <ul>
       <li>Khi tạo hoặc sửa thẻ, tích chọn &quot;Ẩn&quot; thì thẻ đó cùng toàn bộ thẻ con sẽ không hiển thị với người dùng thông thường và khách, đồng thời không xuất hiện trong danh sách gắn thẻ của tài liệu.</li>
       <li>Chỉ quản trị viên và thành viên <code>tag_editor</code> mới nhìn thấy trong &quot;Quản lý Thẻ &amp; Tài liệu&quot; (có dấu hiệu ẩn bên cạnh tên).</li>
-      <li>Trường hợp sử dụng: lưu trữ tạm thời, danh mục chưa công khai, hoặc danh mục dành riêng cho hệ thống (ví dụ thẻ tích hợp sẵn <code>plugins</code>).</li>
+      <li>Trường hợp phổ biến: lưu trữ tạm thời, danh mục chưa công khai, hoặc thẻ quản lý được bảo vệ tạo bởi plugin chính thức đã bật.</li>
     </ul>
   </div>
 
@@ -223,19 +223,19 @@
   <div class="section-block">
     <h2>6. Plugin Tích hợp và Hướng dẫn Phát triển với AI</h2>
 
-    <h3>6.1 Cài đặt Plugin Tích hợp</h3>
+    <h3>6.1 Bật và quản lý plugin tích hợp chính thức</h3>
     <ul>
-      <li>Sau khi hệ thống khởi động lần đầu và hoàn tất thiết lập mã hóa lưu trữ, hệ thống tự động tạo thẻ ẩn <code>plugins</code> dành riêng cho quản trị viên cùng các tài liệu tương ứng chứa tệp <code>.zip</code> plugin mẫu đi kèm.</li>
-      <li>Sau khi tải tệp <code>.zip</code> của plugin, vào <strong>Cài đặt &gt; Plugin</strong> để tải lên và kích hoạt sử dụng.</li>
+      <li>Hệ thống chỉ cung cấp các plugin tích hợp chính thức đã được kiểm duyệt (không hỗ trợ tải lên <code>.zip</code> bên thứ ba), không cần tải xuống hay tải lên thủ công.</li>
+      <li>Quản trị viên vào <strong>Cài đặt &gt; Plugin</strong> để xem danh sách plugin chính thức. Nhấn <strong>Bật</strong> để đăng ký lần đầu và tự động tạo thẻ bảo vệ; nhấn <strong>Tắt</strong> sẽ xóa thẻ bảo vệ (giữ nguyên dữ liệu lịch sử); khi có phiên bản mới tích hợp sẵn, có thể nhấn <strong>Nâng cấp</strong> thủ công.</li>
     </ul>
 
-    <h3>6.2 Phát triển Plugin Tùy chỉnh bằng AI</h3>
+    <h3>6.2 Đóng góp plugin chính thức với AI</h3>
     <div class="note-box">
       Thư mục mã nguồn <code>docs-plugins/</code> có sẵn tài liệu đặc tả phát triển viết riêng cho AI là <code>docs-plugins/AGENTS.md</code> (kèm theo <code>PLUGIN_GUIDE.md</code> và <code>PLUGIN_GUIDE.zh-TW.md</code> cho người đọc).
     </div>
-    <ul>
-      <li><code>docs-plugins/AGENTS.md</code> định nghĩa đầy đủ cấu trúc thư mục plugin, quy cách <code>manifest.json</code>, cách gọi API frontend/backend, kiểm tra quyền hạn, lệnh đóng gói và quy tắc phòng ngừa lỗi.</li>
-      <li>Khi cần phát triển plugin mới, chỉ cần cung cấp <code>docs-plugins/AGENTS.md</code> cho trợ lý AI đọc và mô tả yêu cầu; AI có thể viết mã nguồn theo đúng quy chuẩn dự án và đóng gói thành tệp <code>.zip</code> plugin sẵn sàng cài đặt.</li>
+        <ul>
+      <li><code>docs-plugins/AGENTS.md</code> quy định cấu trúc plugin chính thức, quy tắc nâng phiên bản <code>plugin.json</code>, API giao diện/máy chủ, thẻ bảo vệ và các cơ chế an toàn.</li>
+      <li>Khi cần phát triển plugin mới, hãy cung cấp <code>docs-plugins/AGENTS.md</code> cho trợ lý AI để triển khai theo chuẩn rồi gửi Pull Request (<code>https://github.com/kafeiou/FormosaBearV-Docs</code>) để tích hợp chính thức.</li>
     </ul>
   </div>
 
@@ -331,7 +331,7 @@
         </tr>
         <tr>
           <td class="col-name">Plugin</td>
-          <td>Tải lên, bật, tắt và gỡ bỏ gói plugin <code>.zip</code>, xem trạng thái và phiên bản plugin.</td>
+          <td>Xem danh sách plugin tích hợp chính thức, phiên bản, thẻ bảo vệ và thực hiện bật, tắt hoặc nâng cấp thủ công.</td>
         </tr>
         <tr>
           <td class="col-name">SBOM</td>

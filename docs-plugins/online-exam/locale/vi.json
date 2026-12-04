@@ -23,7 +23,7 @@
     "retake_exam": "Thi lại",
     "view_result": "Xem kết quả",
     "blank_pdf": "PDF đề trắng",
-    "attempt_pdf": "PDF bài làm (Có hình mờ)",
+    "attempt_pdf": "Tải xuống",
     "ref_docs_label": "Tài liệu tham khảo:",
     "search_ph": "Tìm tên bài thi, mã hoặc người tạo...",
     "filter_all": "Tất cả trạng thái",
@@ -67,7 +67,7 @@
     "col_export": "Xuất",
     "download_pdf": "Tải PDF",
     "search_label": "Tìm kiếm",
-    "search_ph": "Tìm thí sinh, bài thi hoặc mã...",
+    "search_ph": "Tìm bài thi, mã, tài khoản, họ tên hoặc email...",
     "empty": "Không có bản ghi điểm phù hợp."
   },
   "manage": {

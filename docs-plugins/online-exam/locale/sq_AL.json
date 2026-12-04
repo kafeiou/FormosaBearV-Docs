@@ -23,7 +23,7 @@
     "retake_exam": "Ribëj provimin",
     "view_result": "Shiko rezultatin",
     "blank_pdf": "PDF bosh i provimit",
-    "attempt_pdf": "PDF i plotësuar (me watermark)",
+    "attempt_pdf": "Shkarko",
     "ref_docs_label": "Dokumentet referuese:",
     "search_ph": "Kërko titullin, kodin ose autorin...",
     "filter_all": "Të gjitha statuset",
@@ -67,7 +67,7 @@
     "col_export": "Eksporti",
     "download_pdf": "Shkarko PDF",
     "search_label": "Kërko",
-    "search_ph": "Kërko kandidatin, provimin ose kodin...",
+    "search_ph": "Kërko provimin, kodin, përdoruesin, emrin ose email-in...",
     "empty": "Nuk ka rezultate përputhëse."
   },
   "manage": {

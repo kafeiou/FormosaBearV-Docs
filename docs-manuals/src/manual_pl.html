@@ -180,7 +180,7 @@
     <ul>
       <li>Zaznaczenie opcji „Ukryj” podczas tworzenia lub edycji tagu sprawia, że dany tag oraz wszystkie jego podtagi stają się niewidoczne dla zwykłych użytkowników i gości, a także nie pojawiają się w menu wyboru tagów dokumentu.</li>
       <li>Ukryte tagi są widoczne wyłącznie dla administratorów oraz członków grupy <code>tag_editor</code> w widoku „Zarządzanie dokumentami według tagów” (oznaczone symbolem ukrycia obok nazwy).</li>
-      <li>Zastosowanie: Tymczasowa archiwizacja, kategorie jeszcze nieopublikowane lub kategorie zastrzeżone przez system (np. wbudowany tag <code>plugins</code>).</li>
+      <li>Typowe zastosowania: tymczasowa archiwizacja, niepublikowane kategorie lub chronione tagi zarządzania tworzone przez włączone oficjalne wtyczki.</li>
     </ul>
   </div>
 
@@ -223,19 +223,19 @@
   <div class="section-block">
     <h2>6. Wbudowane wtyczki i przewodnik tworzenia za pomocą AI</h2>
 
-    <h3>6.1 Instalacja wbudowanych wtyczek</h3>
+    <h3>6.1 Włączanie i zarządzanie oficjalnymi wtyczkami wbudowanymi</h3>
     <ul>
-      <li>Po pierwszym uruchomieniu systemu i zakończeniu konfiguracji szyfrowania pamięci masowej automatycznie tworzony jest ukryty tag <code>plugins</code> przeznaczony wyłącznie dla administratorów oraz powiązane dokumenty zawierające przykładowe pakiety wtyczek <code>.zip</code>.</li>
-      <li>Po pobraniu pakietu <code>.zip</code> wtyczki przejdź do menu <strong>Ustawienia &gt; Wtyczki</strong>, aby go przesłać i włączyć.</li>
+      <li>FormosaBearV udostępnia wyłącznie oficjalnie zweryfikowane wtyczki wbudowane (przesyłanie <code>.zip</code> firm trzecich jest wyłączone); ręczne pobieranie ani przesyłanie nie jest potrzebne.</li>
+      <li>Przejdź do <strong>Ustawienia &gt; Wtyczki</strong>, aby wyświetlić katalog oficjalny. <strong>Włącz</strong> rejestruje wtyczkę i tworzy chronione tagi; <strong>Wyłącz</strong> usuwa chronione tagi (z zachowaniem danych historycznych); gdy dostępna jest nowa wersja, kliknij <strong>Zaktualizuj</strong>.</li>
     </ul>
 
-    <h3>6.2 Tworzenie własnych wtyczek z pomocą AI</h3>
+    <h3>6.2 Współtworzenie oficjalnych wtyczek z AI</h3>
     <div class="note-box">
       Katalog kodu źródłowego projektu <code>docs-plugins/</code> zawiera specyfikację programistyczną przeznaczoną dla AI: <code>docs-plugins/AGENTS.md</code> (oraz przewodniki dla ludzi: <code>PLUGIN_GUIDE.md</code> i <code>PLUGIN_GUIDE.zh-TW.md</code>).
     </div>
-    <ul>
-      <li>Plik <code>docs-plugins/AGENTS.md</code> kompleksowo definiuje strukturę katalogów wtyczki, specyfikację pliku <code>manifest.json</code>, wzorce wywołań API frontendu i backendu, weryfikację uprawnień, polecenia pakowania oraz reguły zabezpieczeń.</li>
-      <li>Aby utworzyć nową wtyczkę, wystarczy przekazać plik <code>docs-plugins/AGENTS.md</code> asystentowi AI i opisać wymagania; AI przygotuje kod zgodnie ze specyfikacją projektu i spakuje go do pliku <code>.zip</code> gotowego do przesłania i instalacji.</li>
+        <ul>
+      <li><code>docs-plugins/AGENTS.md</code> określa oficjalną strukturę wtyczek, zasady wersjonowania i aktualizacji <code>plugin.json</code>, API, chronione tagi i zabezpieczenia.</li>
+      <li>Przekaż <code>docs-plugins/AGENTS.md</code> asystentowi AI, aby zaimplementować wtyczkę, a następnie prześlij Pull Request (<code>https://github.com/kafeiou/FormosaBearV-Docs</code>) do oficjalnej integracji.</li>
     </ul>
   </div>
 
@@ -331,7 +331,7 @@
         </tr>
         <tr>
           <td class="col-name">Wtyczki</td>
-          <td>Przesyłanie, włączanie, wyłączanie i usuwanie pakietów <code>.zip</code> wtyczek oraz podgląd ich stanu i wersji.</td>
+          <td>Przeglądaj oficjalne wtyczki wbudowane, wersje i chronione tagi oraz włączaj, wyłączaj lub ręcznie je aktualizuj.</td>
         </tr>
         <tr>
           <td class="col-name">SBOM</td>

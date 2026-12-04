@@ -24,9 +24,10 @@ body {
 }
 
 .exam-shell {
-  max-width: 1120px;
+  width: 100%;
+  max-width: none;
   margin: 0 auto;
-  padding: 24px 20px 48px;
+  padding: 20px 24px 48px;
 }
 
 .exam-header {
@@ -376,6 +377,47 @@ input[type="text"], input[type="number"], input[type="date"], select, textarea {
   text-align: left;
   padding: 10px 8px;
   border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.data-table th {
+  white-space: nowrap;
+}
+
+.data-table th.col-compact,
+.data-table td.col-compact {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.data-table th.col-code,
+.data-table td.col-code {
+  min-width: 150px;
+  max-width: 280px;
+  white-space: normal;
+  word-break: break-word;
+}
+
+.data-table td.col-code .badge {
+  white-space: normal;
+  word-break: break-word;
+  line-height: 1.35;
+}
+
+.data-table th.col-title,
+.data-table td.col-title {
+  width: auto;
+  min-width: 240px;
+  white-space: normal;
+  word-break: break-word;
+}
+
+.data-table .row-actions {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  align-items: center;
+  white-space: nowrap;
 }
 
 .modal-backdrop {

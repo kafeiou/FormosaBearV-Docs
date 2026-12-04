@@ -73,29 +73,24 @@ public class TestOnlineExamPlugin extends BaseJerseyTest {
         String aliceToken = clientUtil.login("exam_alice");
         String bobToken = clientUtil.login("exam_bob");
 
-        // 1. Upload & enable plugin-online-exam.zip
-        Path zipPath = Paths.get("../docs-plugins/dist/plugin-online-exam.zip");
-        if (!Files.exists(zipPath)) {
-            zipPath = Paths.get("docs-plugins/dist/plugin-online-exam.zip");
-        }
-        byte[] zipBytes = Files.readAllBytes(zipPath);
-
-        StreamDataBodyPart filePart = new StreamDataBodyPart(
-                "file", new ByteArrayInputStream(zipBytes), "plugin-online-exam.zip", MediaType.APPLICATION_OCTET_STREAM_TYPE);
-        FormDataMultiPart multiPart = new FormDataMultiPart();
-        multiPart.bodyPart(filePart);
-        Response upResp = target().path("/plugin/upload").request()
-                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
-                .post(Entity.entity(multiPart, multiPart.getMediaType()));
-        Assert.assertEquals(Response.Status.OK.getStatusCode(), upResp.getStatus());
-        JsonObject installed = upResp.readEntity(JsonObject.class);
-        JsonArray protectedTags = installed.getJsonArray("protected_tags");
-        Assert.assertEquals(1, protectedTags.size());
-        String mgmtTagId = protectedTags.getJsonObject(0).getString("tag_id");
-
+        // 1. Enable official built-in online-exam plugin directly (no ZIP upload)
         target().path("/plugin/online-exam/enable").request()
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
                 .post(Entity.entity(new Form(), MediaType.APPLICATION_FORM_URLENCODED_TYPE), JsonObject.class);
+
+        JsonObject pluginListResp = target().path("/plugin/list").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .get(JsonObject.class);
+        String mgmtTagId = null;
+        for (int i = 0; i < pluginListResp.getJsonArray("plugins").size(); i++) {
+            JsonObject p = pluginListResp.getJsonArray("plugins").getJsonObject(i);
+            if ("online-exam".equals(p.getString("id"))) {
+                JsonArray protectedTags = p.getJsonArray("protected_tags");
+                Assert.assertEquals(1, protectedTags.size());
+                mgmtTagId = protectedTags.getJsonObject(0).getString("tag_id");
+            }
+        }
+        Assert.assertNotNull(mgmtTagId);
 
         // 1b. Verify first-enable provisioning (English hierarchical tags, groups, textbook doc + 16 localized PDFs, plain-text extraction, and bound exam)
         JsonObject adminExamsAfterEnable = target().path("/plugin/online-exam/action/exams").request()
@@ -178,22 +173,22 @@ public class TestOnlineExamPlugin extends BaseJerseyTest {
                 .get(String.class);
         Assert.assertTrue("Expected extracted Traditional Chinese plain text for eye button", zhTwPlainText.contains("3-2-1"));
 
-        // Verify hierarchical English tags "OnlineExamMaterials" -> "SecurityFundamentals"
+        // Verify flat English tag "OnlineExamMaterials" (no extra "SecurityFundamentals" child tag)
         JsonObject allTagsAfterEnable = target().path("/tag/list").request()
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
                 .get(JsonObject.class);
         String demoRootTagId = null;
-        String demoChildTagParentId = null;
+        boolean foundLegacyChild = false;
         for (int i = 0; i < allTagsAfterEnable.getJsonArray("tags").size(); i++) {
             JsonObject t = allTagsAfterEnable.getJsonArray("tags").getJsonObject(i);
             if ("OnlineExamMaterials".equals(t.getString("name"))) {
                 demoRootTagId = t.getString("id");
             } else if ("SecurityFundamentals".equals(t.getString("name"))) {
-                demoChildTagParentId = t.getString("parent", "");
+                foundLegacyChild = true;
             }
         }
         Assert.assertNotNull(demoRootTagId);
-        Assert.assertEquals(demoRootTagId, demoChildTagParentId);
+        Assert.assertFalse("SecurityFundamentals child tag should no longer be created", foundLegacyChild);
 
         // Re-enabling is idempotent (does not duplicate demo exam)
         target().path("/plugin/online-exam/enable").request()

@@ -3,34 +3,20 @@
 </h1>
 
 <div class="alert alert-info">
-  <span class="fas fa-info-circle"></span>
-  <span translate="settings.plugins.security_notice"></span>
+  <span class="fas fa-shield-alt"></span>
+  <span translate="settings.plugins.official_notice"></span>
+</div>
+
+<div class="alert alert-success" ng-if="actionSuccess">
+  <span class="fas fa-check-circle"></span> {{ actionSuccess }}
+</div>
+<div class="alert alert-danger" ng-if="actionError">
+  <span class="fas fa-exclamation-triangle"></span> {{ actionError }}
 </div>
 
 <div class="panel panel-default">
   <div class="panel-heading">
-    <strong><span class="fas fa-upload"></span> {{ 'settings.plugins.upload_title' | translate }}</strong>
-  </div>
-  <div class="panel-body">
-    <form class="form-inline" ng-submit="uploadPlugin()">
-      <div class="form-group">
-        <input type="file" id="inputPluginZip" class="form-control" accept=".zip"
-               onchange="angular.element(this).scope().onPluginFileSelected(this.files)" />
-      </div>
-      <button type="submit" class="btn btn-primary" ng-disabled="uploading || !selectedFile">
-        <span class="fas fa-upload" ng-if="!uploading"></span>
-        <span class="fas fa-spinner fa-spin" ng-if="uploading"></span>
-        {{ 'settings.plugins.upload_button' | translate }}
-      </button>
-    </form>
-    <p class="text-danger mt-10" ng-if="uploadError" style="margin-top: 8px;">{{ uploadError }}</p>
-    <p class="text-success mt-10" ng-if="uploadSuccess" style="margin-top: 8px;">{{ uploadSuccess }}</p>
-  </div>
-</div>
-
-<div class="panel panel-default">
-  <div class="panel-heading">
-    <strong><span class="fas fa-puzzle-piece"></span> {{ 'settings.plugins.installed_title' | translate }}</strong>
+    <strong><span class="fas fa-puzzle-piece"></span> {{ 'settings.plugins.catalog_title' | translate }}</strong>
   </div>
   <div class="panel-body">
     <p class="text-muted text-center" ng-if="!loading && plugins.length === 0">
@@ -53,12 +39,19 @@
             <strong>{{ p.name }}</strong>
             <div class="text-muted small"><code>{{ p.id }}</code> — {{ p.description }}</div>
           </td>
-          <td><span class="label label-default">v{{ p.version }}</span></td>
+          <td style="white-space: nowrap;">
+            <span class="label label-default">v{{ p.version }}</span>
+            <span class="label label-info" ng-if="p.upgrade_available" style="margin-left: 4px;">
+              <span class="fas fa-arrow-up"></span> v{{ p.bundled_version }}
+            </span>
+          </td>
           <td>
             <span ng-repeat="t in p.protected_tags" class="label"
-                  ng-style="{ 'background-color': t.color }"
+                  ng-style="{ 'background-color': p.enabled ? t.color : '#94a3b8' }"
+                  uib-tooltip="{{ p.enabled ? '' : ('settings.plugins.tag_created_on_enable' | translate) }}"
+                  tooltip-append-to-body="true"
                   style="display: inline-block; margin-right: 4px; margin-bottom: 2px;">
-              <span class="fas fa-lock"></span> {{ t.name }}
+              <span class="fas" ng-class="p.enabled ? 'fa-lock' : 'fa-tag'"></span> {{ t.name }}
             </span>
             <span class="text-muted small" ng-if="!p.protected_tags || p.protected_tags.length === 0">-</span>
           </td>
@@ -71,14 +64,23 @@
             <a class="btn btn-xs btn-default" ng-if="p.enabled" ng-href="#/plugin/{{ p.id }}">
               <span class="fas fa-external-link-alt"></span> {{ 'settings.plugins.open' | translate }}
             </a>
-            <button type="button" class="btn btn-xs btn-success" ng-if="!p.enabled" ng-click="toggleEnable(p, true)">
-              {{ 'settings.plugins.enable' | translate }}
+            <button type="button" class="btn btn-xs btn-info"
+                    ng-if="p.upgrade_available"
+                    ng-disabled="busyId === p.id"
+                    ng-click="upgradePlugin(p)">
+              <span class="fas fa-arrow-circle-up"></span> {{ 'settings.plugins.upgrade' | translate: { version: p.bundled_version } }}
             </button>
-            <button type="button" class="btn btn-xs btn-warning" ng-if="p.enabled" ng-click="toggleEnable(p, false)">
-              {{ 'settings.plugins.disable' | translate }}
+            <button type="button" class="btn btn-xs btn-success"
+                    ng-if="!p.enabled"
+                    ng-disabled="busyId === p.id"
+                    ng-click="toggleEnable(p, true)">
+              <span class="fas fa-power-off"></span> {{ 'settings.plugins.enable' | translate }}
             </button>
-            <button type="button" class="btn btn-xs btn-danger" ng-click="uninstallPlugin(p)">
-              <span class="fas fa-trash"></span> {{ 'settings.plugins.uninstall' | translate }}
+            <button type="button" class="btn btn-xs btn-warning"
+                    ng-if="p.enabled"
+                    ng-disabled="busyId === p.id"
+                    ng-click="toggleEnable(p, false)">
+              <span class="fas fa-ban"></span> {{ 'settings.plugins.disable' | translate }}
             </button>
           </td>
         </tr>

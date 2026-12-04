@@ -1,15 +1,14 @@
 'use strict';
 
 /**
- * Settings plugins management controller.
+ * Settings official built-in plugins management controller.
  */
-angular.module('docs').controller('SettingsPlugins', function($scope, $rootScope, $http, Restangular, $dialog, $translate) {
+angular.module('docs').controller('SettingsPlugins', function($scope, $rootScope, Restangular, $dialog, $translate) {
   $scope.plugins = [];
   $scope.loading = true;
-  $scope.selectedFile = null;
-  $scope.uploading = false;
-  $scope.uploadError = null;
-  $scope.uploadSuccess = null;
+  $scope.busyId = null;
+  $scope.actionSuccess = null;
+  $scope.actionError = null;
 
   $scope.loadPlugins = function() {
     $scope.loading = true;
@@ -22,63 +21,58 @@ angular.module('docs').controller('SettingsPlugins', function($scope, $rootScope
   };
   $scope.loadPlugins();
 
-  $scope.onPluginFileSelected = function(files) {
-    $scope.$applyAsync(function() {
-      $scope.selectedFile = files && files.length > 0 ? files[0] : null;
-      $scope.uploadError = null;
-      $scope.uploadSuccess = null;
-    });
-  };
-
-  $scope.uploadPlugin = function() {
-    if (!$scope.selectedFile) return;
-    $scope.uploading = true;
-    $scope.uploadError = null;
-    $scope.uploadSuccess = null;
-
-    var fd = new FormData();
-    fd.append('file', $scope.selectedFile);
-    $http.post('../api/plugin/upload', fd, {
-      transformRequest: angular.identity,
-      headers: { 'Content-Type': undefined }
-    }).then(function(resp) {
-      $scope.uploading = false;
-      $scope.selectedFile = null;
-      var inputEl = document.getElementById('inputPluginZip');
-      if (inputEl) inputEl.value = '';
-      var p = resp.data;
-      $scope.uploadSuccess = $translate.instant('settings.plugins.upload_success', {
-        name: p.name,
-        version: p.version
-      });
+  var runAction = function(plugin, action, successKey, successParams) {
+    $scope.busyId = plugin.id;
+    $scope.actionSuccess = null;
+    $scope.actionError = null;
+    Restangular.one('plugin', plugin.id).post(action, {}).then(function() {
+      $scope.busyId = null;
+      if (successKey) {
+        $scope.actionSuccess = $translate.instant(successKey, successParams || {});
+      }
       $scope.loadPlugins();
       $rootScope.$broadcast('pluginsUpdated');
     }, function(err) {
-      $scope.uploading = false;
-      $scope.uploadError = (err && err.data && err.data.message) || $translate.instant('settings.plugins.upload_failed');
+      $scope.busyId = null;
+      $scope.actionError = (err && err.data && err.data.message) || $translate.instant('settings.plugins.action_failed');
     });
   };
 
   $scope.toggleEnable = function(plugin, enabled) {
-    var action = enabled ? 'enable' : 'disable';
-    Restangular.one('plugin', plugin.id).post(action, {}).then(function() {
-      plugin.enabled = enabled;
-      $rootScope.$broadcast('pluginsUpdated');
-    });
-  };
+    if (enabled) {
+      runAction(plugin, 'enable', 'settings.plugins.enable_success', { name: plugin.name, version: plugin.bundled_version || plugin.version });
+      return;
+    }
 
-  $scope.uninstallPlugin = function(plugin) {
-    var title = $translate.instant('settings.plugins.uninstall_title');
-    var msg = $translate.instant('settings.plugins.uninstall_message', { name: plugin.name, version: plugin.version });
+    var title = $translate.instant('settings.plugins.disable_title');
+    var msg = $translate.instant('settings.plugins.disable_message', { name: plugin.name });
     var btns = [
       { result: 'cancel', label: $translate.instant('cancel') },
-      { result: 'ok', label: $translate.instant('ok'), cssClass: 'btn-danger' }
+      { result: 'ok', label: $translate.instant('settings.plugins.disable'), cssClass: 'btn-warning' }
     ];
     $dialog.messageBox(title, msg, btns, function(result) {
       if (result === 'ok') {
-        Restangular.one('plugin', plugin.id).remove().then(function() {
-          $scope.loadPlugins();
-          $rootScope.$broadcast('pluginsUpdated');
+        runAction(plugin, 'disable', 'settings.plugins.disable_success', { name: plugin.name });
+      }
+    });
+  };
+
+  $scope.upgradePlugin = function(plugin) {
+    var title = $translate.instant('settings.plugins.upgrade_title');
+    var msg = $translate.instant('settings.plugins.upgrade_message', {
+      name: plugin.name,
+      from: plugin.version,
+      to: plugin.bundled_version
+    });
+    var btns = [
+      { result: 'cancel', label: $translate.instant('cancel') },
+      { result: 'ok', label: $translate.instant('settings.plugins.upgrade', { version: plugin.bundled_version }), cssClass: 'btn-info' }
+    ];
+    $dialog.messageBox(title, msg, btns, function(result) {
+      if (result === 'ok') {
+        runAction(plugin, 'upgrade', 'settings.plugins.upgrade_success', {
+          name: plugin.name,
+          version: plugin.bundled_version
         });
       }
     });

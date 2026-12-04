@@ -52,10 +52,10 @@ import java.util.stream.Stream;
  *
  * <p>Run directly without compilation (JDK 11+):
  * <pre>
- * java tools/importer/FolderImporter.java --url http://localhost:8080 --user editor --dir D:\Import\IT
+ * java tools/file-importer/FileImporter.java --url http://localhost:8080 --user editor --dir D:\Import\IT
  * </pre>
  */
-public class FolderImporter implements AutoCloseable {
+public class FileImporter implements AutoCloseable {
     private static final int MAX_TAG_NAME_LENGTH = 36;
     private static final int MAX_DOC_TITLE_LENGTH = 100;
     private static final String DEFAULT_TAG_COLOR = "#3a87ad";
@@ -85,7 +85,7 @@ public class FolderImporter implements AutoCloseable {
             if (cfg.lang == null || cfg.lang.isBlank()) {
                 cfg.lang = mapLocaleToDocLang(i18n.localeCode);
             }
-            try (FolderImporter importer = new FolderImporter(cfg, i18n)) {
+            try (FileImporter importer = new FileImporter(cfg, i18n)) {
                 importer.run();
             }
         } catch (UsageException e) {
@@ -135,7 +135,7 @@ public class FolderImporter implements AutoCloseable {
     private int itemsSkippedHidden = 0;
     private int itemsSkippedSymlink = 0;
 
-    private FolderImporter(Config cfg, I18n i18n) throws IOException {
+    private FileImporter(Config cfg, I18n i18n) throws IOException {
         this.cfg = cfg;
         this.i18n = i18n;
         CookieManager cookieManager = new CookieManager(null, CookiePolicy.ACCEPT_ALL);
@@ -1118,15 +1118,15 @@ public class FolderImporter implements AutoCloseable {
             Map<String, String> merged = new LinkedHashMap<>(builtInEnglish());
             String resolved = resolveSupportedLocale(overrideLocale);
             String fileName = "messages_" + resolved + ".properties";
-            // 1. Try bundled classpath resource (when packaged inside folder-importer.jar)
-            try (InputStream is = FolderImporter.class.getResourceAsStream("/i18n/" + fileName)) {
+            // 1. Try bundled classpath resource (when packaged inside file-importer.jar)
+            try (InputStream is = FileImporter.class.getResourceAsStream("/i18n/" + fileName)) {
                 if (is != null) {
                     merged.putAll(readSimpleProperties(is));
                     return new I18n(resolved, merged);
                 }
             } catch (IOException ignored) {
             }
-            // 2. Try external i18n/ directory next to FolderImporter.java or working dir
+            // 2. Try external i18n/ directory next to FileImporter.java or working dir
             Path propFile = locatePropertiesFile(resolved);
             if (propFile != null && Files.isRegularFile(propFile)) {
                 merged.putAll(readSimpleProperties(propFile));
@@ -1189,7 +1189,7 @@ public class FolderImporter implements AutoCloseable {
             String fileName = "messages_" + localeCode + ".properties";
             List<Path> candidates = new ArrayList<>();
             try {
-                CodeSource cs = FolderImporter.class.getProtectionDomain().getCodeSource();
+                CodeSource cs = FileImporter.class.getProtectionDomain().getCodeSource();
                 if (cs != null && cs.getLocation() != null) {
                     URL loc = cs.getLocation();
                     Path p = Paths.get(loc.toURI());
@@ -1237,7 +1237,7 @@ public class FolderImporter implements AutoCloseable {
 
         private static Map<String, String> builtInEnglish() {
             Map<String, String> m = new LinkedHashMap<>();
-            m.put("banner.title", "FormosaBearV-Docs Folder Batch Importer (FolderImporter)");
+            m.put("banner.title", "FormosaBearV-Docs Folder Batch Importer (FileImporter)");
             m.put("banner.log_file", "Log File       : {0}");
             m.put("banner.source_dir", "Source Dir     : {0}");
             m.put("banner.mode", "Mode           : {0}");
@@ -1348,9 +1348,9 @@ public class FolderImporter implements AutoCloseable {
             m.put("summary.conclusion_not_importable", "Conclusion: NOT IMPORTABLE (found {0} violation(s); fix the listed paths or add --sanitize-tags)");
             m.put("summary.conclusion_success", "Conclusion: IMPORT SUCCEEDED ({0} tags created, {1} documents & files created, {2} duplicate tags added)");
             m.put("summary.conclusion_failed", "Conclusion: IMPORT FAILED (automatic rollback completed; see error details above)");
-            m.put("usage.header", "FormosaBearV-Docs Folder Batch Importer (FolderImporter)");
+            m.put("usage.header", "FormosaBearV-Docs Folder Batch Importer (FileImporter)");
             m.put("usage.synopsis_title", "Usage:");
-            m.put("usage.synopsis", "  java FolderImporter.java --url <URL> --user <username> --dir <local-dir> [options]");
+            m.put("usage.synopsis", "  java FileImporter.java --url <URL> --user <username> --dir <local-dir> [options]");
             m.put("usage.required_title", "Required arguments:");
             m.put("usage.opt_url", "  --url <URL>             FormosaBearV-Docs server URL (e.g. http://localhost:8080)");
             m.put("usage.opt_user", "  --user, -u <username>   Account with tag_editor or administrators permission");

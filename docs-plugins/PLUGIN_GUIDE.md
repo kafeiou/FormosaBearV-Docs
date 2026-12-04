@@ -1,30 +1,33 @@
-# FormosaBearV Docs Plugin Development Guide (`3.01-SNAPSHOT`)
+# FormosaBearV Docs Official Built-in Plugin Development Guide (`3.03-SNAPSHOT`)
 
-> **Important Note for AI Agents**: If you are an AI Agent tasked with creating, modifying, or debugging a plugin, you **MUST** first read [docs-plugins/AGENTS.md](AGENTS.md) (which contains the 10 mandatory rules and `❌ FORBIDDEN vs ✅ REQUIRED` code patterns) as well as [online-exam/README.md](online-exam/README.md) (the full-stack reference implementation walkthrough).
+> **Official Plugin Policy**: FormosaBearV Docs **only provides officially reviewed built-in plugins** (third-party `.zip` uploads are disabled). To propose a new plugin or enhance an existing one, please submit a Pull Request to the official GitHub repository: **https://github.com/kafeiou/FormosaBearV-Docs**.
+>
+> **Important Note for AI Agents**: If you are an AI Agent tasked with creating, modifying, or debugging a plugin, you **MUST** first read [docs-plugins/AGENTS.md](AGENTS.md) (which contains the mandatory rules, versioning/upgrade policy, and `❌ FORBIDDEN vs ✅ REQUIRED` code patterns) as well as [online-exam/README.md](online-exam/README.md) (the full-stack reference implementation walkthrough).
 
-This guide explains how to build, localize, package, auto-seed, secure, and deploy third-party plugins for **FormosaBearV Docs** (`3.01-SNAPSHOT`+).
+This guide explains how to build, localize, package, upgrade, and contribute official built-in plugins for **FormosaBearV Docs**.
 
 ---
 
 ## 1. Architecture Overview & Integration Modes
 
-FormosaBearV Docs supports two plugin integration modes:
+FormosaBearV Docs supports two official built-in plugin integration modes (both bundled under `docs-plugins/dist/plugin-<id>.zip` inside the WAR and managed directly under **Settings > Plugins**):
 
-1. **Frontend-Only Plugin + Generic JSON Data Store (`T_PLUGIN_DATA`)**:
-   - Upload a `.zip` package containing `plugin.json`, static HTML/CSS/JS assets, and `locale/*.json` dictionaries.
+1. **Frontend-Only Official Plugin + Generic JSON Data Store (`T_PLUGIN_DATA`)**:
+   - Bundled as `plugin-<id>.zip` containing `plugin.json`, static HTML/CSS/JS assets, and 16-language `locale/*.json` dictionaries.
    - Rendered inside an isolated `iframe` container at `#/plugin/<id>`.
    - Uses the built-in `/api/plugin/{id}/data/{collection}/{key}` CRUD API with automatic secret-field masking for non-admin users.
-2. **Full-Stack Plugin (`PluginHandler` SPI)**:
-   - Combines a `.zip` frontend package with a backend `PluginHandler` registered in `PluginService`.
-   - Exposes four lifecycle and extension hooks:
+2. **Full-Stack Official Plugin (`PluginHandler` SPI)**:
+   - Combines a bundled frontend package with a backend `PluginHandler` registered in `PluginService`.
+   - Exposes five lifecycle and extension hooks:
      - `getId()`: Matches `"handler"` in `plugin.json`.
      - `handleAction(method, action, context)`: Handles custom business logic under `/api/plugin/{id}/action/{action}` (e.g., server-side grading, role-based access isolation, binary PDF export).
      - `findTagReferenceReason(tagId)`: Blocks accidental deletion of tags referenced by plugin data.
      - `onEnabled(installerUserId)`: Provisions initial groups, hierarchical tags, multilingual reference documents, and seed data on first enable.
+     - `onUpgraded(fromVersion, toVersion, actorUserId)`: Runs idempotent upgrade migrations when an administrator clicks **Upgrade** to a newer bundled version.
 
 ---
 
-## 2. Plugin Installation, First-Enable Provisioning & Runtime Sequence (Mermaid)
+## 2. Official Plugin Lazy Enable, Mode B Disable & Manual Upgrade Sequence (Mermaid)
 
 ```mermaid
 sequenceDiagram
@@ -34,21 +37,26 @@ sequenceDiagram
     participant PPU as PluginPackageUtil
     participant PS as PluginService
     participant PH as PluginHandler (ExamPluginHandler)
-    participant FS as FileService & FileProcessingAsyncListener
 
-    Admin->>PR: 1. POST /api/plugin/upload (plugin-xxx.zip)
-    PR->>PPU: installPackage(zipStream)
-    Note over PPU: Enforce 50MB limit, 2000-entry limit,<br/>and Zip Slip checks; extract to /data/plugins/{id}
-    PPU-->>PR: PluginManifest (parsed plugin.json)
-    PR->>PS: registerOrUpgrade(manifest, adminId)
-    Note over PS: Save T_PLUGIN (default enabled=false)<br/>Create & lock protected_tags in T_PLUGIN_TAG
+    Admin->>PR: 1. GET /api/plugin/list
+    PR->>PS: listBundledPlugins() + PluginDao.findAll()
+    Note over PS: Zero DB/tag footprint before first enable
+    PR-->>UI: Official built-in catalog (installed / enabled / upgrade_available)
 
-    Admin->>PR: 2. POST /api/plugin/{id}/enable
-    PR->>PS: onEnabled(plugin, adminId)
+    Admin->>PR: 2. POST /api/plugin/{id}/enable (First Enable)
+    PR->>PS: enableOfficialPlugin(id, adminId)
+    PS->>PPU: installPackage(classpath:plugins/plugin-{id}.zip)
+    PS->>PS: registerOrUpgrade() + create & lock protected_tags
     PS->>PH: onEnabled(adminId)
-    Note over PH: Check T_PLUGIN_DATA (demo_seeded)<br/>1. Create non-privileged groups (roleId=null)<br/>2. Create English hierarchical tags & least-privilege ACLs<br/>3. Create textbook document & 16 localized PDFs via FileService<br/>4. Create 16-language exam bound to textbook document ID
-    PH->>FS: FileUtil.createFile(...) fires FileCreatedAsyncEvent
-    Note over FS: Asynchronously generate thumbnails, extract PDF plain text<br/>(for the "eye" icon view), and index in Lucene
+
+    Admin->>PR: 3. POST /api/plugin/{id}/upgrade (Manual Upgrade)
+    PR->>PS: upgradeOfficialPlugin(id, adminId)
+    PS->>PPU: re-extract newer bundled ZIP cleanly
+    PS->>PH: onUpgraded(fromVersion, toVersion, adminId)
+
+    Admin->>PR: 4. POST /api/plugin/{id}/disable (After Warning Dialog)
+    PR->>PS: disableOfficialPlugin(id, adminId)
+    Note over PS: Set enabled=false & delete protected_tags (Mode B)<br/>Preserve T_PLUGIN_DATA historical records
 ```
 
 ---

@@ -55,25 +55,22 @@
           <table class="data-table">
             <thead>
               <tr>
-                <th class="sortable-th" data-table="myexams" data-sort="exam_code">
+                <th class="sortable-th col-code" data-table="myexams" data-sort="exam_code">
                   <span data-i18n="manage.col_code_ver">代號 / 版號</span><span class="sort-indicator" data-sort-ind="myexams:exam_code"></span>
                 </th>
-                <th class="sortable-th" data-table="myexams" data-sort="title">
+                <th class="sortable-th col-title" data-table="myexams" data-sort="title">
                   <span data-i18n="manage.col_title">考卷名稱</span><span class="sort-indicator" data-sort-ind="myexams:title"></span>
                 </th>
-                <th class="sortable-th" data-table="myexams" data-sort="owner_label">
+                <th class="sortable-th col-compact" data-table="myexams" data-sort="owner_label">
                   <span data-i18n="manage.col_owner">出題來源</span><span class="sort-indicator" data-sort-ind="myexams:owner_label"></span>
                 </th>
-                <th class="sortable-th" data-table="myexams" data-sort="question_count">
+                <th class="sortable-th col-compact" data-table="myexams" data-sort="question_count">
                   <span data-i18n="manage.col_q_score">題數 / 總分</span><span class="sort-indicator" data-sort-ind="myexams:question_count"></span>
                 </th>
-                <th class="sortable-th" data-table="myexams" data-sort="status">
-                  <span data-i18n="manage.col_status">狀態</span><span class="sort-indicator" data-sort-ind="myexams:status"></span>
-                </th>
-                <th class="sortable-th" data-table="myexams" data-sort="score">
+                <th class="sortable-th col-compact" data-table="myexams" data-sort="score">
                   <span data-i18n="scores.col_score">分數</span><span class="sort-indicator" data-sort-ind="myexams:score"></span>
                 </th>
-                <th data-i18n="manage.col_actions">操作</th>
+                <th class="col-compact" data-i18n="manage.col_actions">操作</th>
               </tr>
             </thead>
             <tbody id="examListTableBody"></tbody>
@@ -112,7 +109,7 @@
       <form id="examForm" class="question-list"></form>
       <div class="runner-actions">
         <button type="button" class="btn btn-primary" id="submitExamBtn" data-i18n="runner.submit">送出考卷</button>
-        <a class="btn btn-secondary hidden" id="downloadAttemptPdfBtn" target="_blank" data-i18n="exams.attempt_pdf">作答 PDF（浮水印）</a>
+        <a class="btn btn-secondary hidden" id="downloadAttemptPdfBtn" target="_blank" data-i18n="exams.attempt_pdf">下載</a>
       </div>
     </section>
 
@@ -144,28 +141,25 @@
           <table class="data-table">
             <thead>
               <tr>
-                <th class="sortable-th" data-table="scores" data-sort="exam_code">
-                  <span data-i18n="scores.col_code">考卷代號</span><span class="sort-indicator" data-sort-ind="scores:exam_code"></span>
+                <th class="sortable-th col-code" data-table="scores" data-sort="exam_code">
+                  <span data-i18n="manage.col_code_ver">代號 / 版號</span><span class="sort-indicator" data-sort-ind="scores:exam_code"></span>
                 </th>
-                <th class="sortable-th" data-table="scores" data-sort="exam_version">
-                  <span data-i18n="scores.col_version">版號</span><span class="sort-indicator" data-sort-ind="scores:exam_version"></span>
-                </th>
-                <th class="sortable-th" data-table="scores" data-sort="exam_title">
+                <th class="sortable-th col-title" data-table="scores" data-sort="exam_title">
                   <span data-i18n="scores.col_title">考卷名稱</span><span class="sort-indicator" data-sort-ind="scores:exam_title"></span>
                 </th>
-                <th class="sortable-th" data-table="scores" data-sort="owner_label">
+                <th class="sortable-th col-compact" data-table="scores" data-sort="owner_label">
                   <span data-i18n="scores.col_owner">出題來源</span><span class="sort-indicator" data-sort-ind="scores:owner_label"></span>
                 </th>
-                <th class="sortable-th" data-table="scores" data-sort="examinee">
+                <th class="sortable-th col-compact" data-table="scores" data-sort="examinee">
                   <span data-i18n="scores.col_examinee">應試人員</span><span class="sort-indicator" data-sort-ind="scores:examinee"></span>
                 </th>
-                <th class="sortable-th" data-table="scores" data-sort="score">
+                <th class="sortable-th col-compact" data-table="scores" data-sort="score">
                   <span data-i18n="scores.col_score">分數</span><span class="sort-indicator" data-sort-ind="scores:score"></span>
                 </th>
-                <th class="sortable-th" data-table="scores" data-sort="submitted_at">
+                <th class="sortable-th col-compact" data-table="scores" data-sort="submitted_at">
                   <span data-i18n="scores.col_time">應試時間</span><span class="sort-indicator" data-sort-ind="scores:submitted_at">▼</span>
                 </th>
-                <th data-i18n="scores.col_export">匯出</th>
+                <th class="col-compact" data-i18n="scores.col_export">匯出</th>
               </tr>
             </thead>
             <tbody id="scoresTableBody"></tbody>
@@ -214,28 +208,25 @@
           <table class="data-table">
             <thead>
               <tr>
-                <th class="sortable-th" data-table="manage" data-sort="exam_code">
+                <th class="sortable-th col-code" data-table="manage" data-sort="exam_code">
                   <span data-i18n="manage.col_code_ver">代號 / 版號</span><span class="sort-indicator" data-sort-ind="manage:exam_code"></span>
                 </th>
-                <th class="sortable-th" data-table="manage" data-sort="title">
+                <th class="sortable-th col-title" data-table="manage" data-sort="title">
                   <span data-i18n="manage.col_title">考卷名稱</span><span class="sort-indicator" data-sort-ind="manage:title"></span>
                 </th>
-                <th class="sortable-th" data-table="manage" data-sort="owner_label">
+                <th class="sortable-th col-compact" data-table="manage" data-sort="owner_label">
                   <span data-i18n="manage.col_owner">出題來源</span><span class="sort-indicator" data-sort-ind="manage:owner_label"></span>
                 </th>
-                <th class="sortable-th" data-table="manage" data-sort="question_count">
+                <th class="sortable-th col-compact" data-table="manage" data-sort="question_count">
                   <span data-i18n="manage.col_q_score">題數 / 總分</span><span class="sort-indicator" data-sort-ind="manage:question_count"></span>
                 </th>
-                <th class="sortable-th" data-table="manage" data-sort="enabled">
-                  <span data-i18n="manage.col_status">狀態</span><span class="sort-indicator" data-sort-ind="manage:enabled"></span>
-                </th>
-                <th class="sortable-th" data-table="manage" data-sort="attempt_count">
+                <th class="sortable-th col-compact" data-table="manage" data-sort="attempt_count">
                   <span data-i18n="manage.col_attempts">已應試人數</span><span class="sort-indicator" data-sort-ind="manage:attempt_count"></span>
                 </th>
-                <th class="sortable-th" data-table="manage" data-sort="updated_at">
+                <th class="sortable-th col-compact" data-table="manage" data-sort="updated_at">
                   <span data-i18n="manage.col_updated">更新時間</span><span class="sort-indicator" data-sort-ind="manage:updated_at">▼</span>
                 </th>
-                <th data-i18n="manage.col_actions">管理操作</th>
+                <th class="col-compact" data-i18n="manage.col_actions">管理操作</th>
               </tr>
             </thead>
             <tbody id="manageExamsTableBody"></tbody>

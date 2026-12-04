@@ -180,7 +180,7 @@
     <ul>
       <li>Ao criar ou editar uma etiqueta, a seleção de "Ocultar" torna essa etiqueta e todas as respetivas subetiquetas invisíveis para utilizadores comuns e convidados, excluindo-as também dos menus de atribuição de etiquetas dos documentos.</li>
       <li>Apenas os administradores e os membros de <code>tag_editor</code> podem ver etiquetas ocultas em "Gestão de Documentos por Etiquetas" (assinaladas com um indicador de ocultação junto ao nome).</li>
-      <li>Casos de utilização: Arquivo temporário, categorias ainda não publicadas ou categorias reservadas do sistema (como a etiqueta integrada <code>plugins</code>).</li>
+      <li>Casos comuns: arquivo temporário, categorias não publicadas ou etiquetas de gestão protegidas criadas por plugins oficiais ativados.</li>
     </ul>
   </div>
 
@@ -223,19 +223,19 @@
   <div class="section-block">
     <h2>6. Plugins Integrados e Guia de Desenvolvimento com IA</h2>
 
-    <h3>6.1 Instalação de Plugins Integrados</h3>
+    <h3>6.1 Ativar e gerir plugins oficiais integrados</h3>
     <ul>
-      <li>Após o primeiro arranque do sistema e a conclusão da configuração da encriptação de armazenamento, o sistema cria automaticamente a etiqueta oculta <code>plugins</code>, visível apenas para administradores, juntamente com documentos que contêm os ficheiros <code>.zip</code> dos plugins de demonstração incluídos.</li>
-      <li>Depois de transferir um ficheiro <code>.zip</code> de plugin, aceda a <strong>Definições &gt; Plugins</strong> para o carregar e ativar.</li>
+      <li>O FormosaBearV disponibiliza apenas plugins oficiais integrados revistos (o carregamento de <code>.zip</code> de terceiros está desativado), sem necessidade de transferência ou carregamento manual.</li>
+      <li>Aceda a <strong>Definições &gt; Plugins</strong> para ver os plugins oficiais. <strong>Ativar</strong> regista o plugin e cria as suas etiquetas protegidas; <strong>Desativar</strong> remove as etiquetas protegidas (preservando dados históricos); clique em <strong>Atualizar</strong> quando existir uma nova versão integrada.</li>
     </ul>
 
-    <h3>6.2 Desenvolver Plugins Personalizados com IA</h3>
+    <h3>6.2 Contribuir com plugins oficiais usando IA</h3>
     <div class="note-box">
       O diretório do código-fonte do projeto <code>docs-plugins/</code> inclui a especificação de desenvolvimento destinada a IA <code>docs-plugins/AGENTS.md</code> (acompanhada pelos guias para leitura humana <code>PLUGIN_GUIDE.md</code> e <code>PLUGIN_GUIDE.zh-TW.md</code>).
     </div>
-    <ul>
-      <li><code>docs-plugins/AGENTS.md</code> define integralmente a estrutura de diretórios do plugin, a especificação de <code>manifest.json</code>, os padrões de chamadas API de frontend e backend, as verificações de permissões, os comandos de empacotamento e as regras de proteção.</li>
-      <li>Para desenvolver um novo plugin, forneça <code>docs-plugins/AGENTS.md</code> a um assistente de IA e descreva os requisitos; a IA pode escrever o código conforme as especificações do projeto e empacotá-lo num ficheiro <code>.zip</code> pronto a carregar e instalar.</li>
+        <ul>
+      <li><code>docs-plugins/AGENTS.md</code> define a estrutura oficial, regras de versionamento e atualização de <code>plugin.json</code>, APIs, etiquetas protegidas e salvaguardas.</li>
+      <li>Forneça <code>docs-plugins/AGENTS.md</code> a um assistente de IA para implementar o plugin e submeta um Pull Request (<code>https://github.com/kafeiou/FormosaBearV-Docs</code>) para integração oficial.</li>
     </ul>
   </div>
 
@@ -331,7 +331,7 @@
         </tr>
         <tr>
           <td class="col-name">Plugins</td>
-          <td>Carregar, ativar, desativar e remover ficheiros <code>.zip</code> de plugins, bem como consultar o estado e a versão de cada plugin.</td>
+          <td>Ver plugins oficiais integrados, versões e etiquetas protegidas, bem como ativar, desativar ou atualizar manualmente.</td>
         </tr>
         <tr>
           <td class="col-name">SBOM</td>

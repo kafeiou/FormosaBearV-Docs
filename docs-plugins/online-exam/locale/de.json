@@ -23,7 +23,7 @@
     "retake_exam": "Prüfung wiederholen",
     "view_result": "Ergebnis ansehen",
     "blank_pdf": "Leere Prüfung (PDF)",
-    "attempt_pdf": "Ausgefüllte Prüfung (PDF mit Wasserzeichen)",
+    "attempt_pdf": "Herunterladen",
     "ref_docs_label": "Referenzdokumente:",
     "search_ph": "Prüfungstitel, Code oder Ersteller suchen...",
     "filter_all": "Alle Status",
@@ -67,7 +67,7 @@
     "col_export": "Export",
     "download_pdf": "PDF herunterladen",
     "search_label": "Suche",
-    "search_ph": "Teilnehmer, Prüfung oder Code suchen...",
+    "search_ph": "Prüfung, Code, Benutzername, Name oder E-Mail suchen...",
     "empty": "Keine passenden Ergebnisse gefunden."
   },
   "manage": {

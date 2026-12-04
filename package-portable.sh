@@ -127,13 +127,13 @@ mkdir -p "$BUNDLE_DIR/webapps"
 cp "$WAR_FILE" "$BUNDLE_DIR/webapps/ROOT.war"
 mkdir -p "$BUNDLE_DIR/data"
 
-# Copy FolderImporter CLI tool (tools/folder-importer.jar + README.md)
-IMPORTER_JAR="$DIR/docs-web/target/docs-web-${APP_VERSION}-folder-importer.jar"
+# Copy FileImporter CLI tool (tools/file-importer/file-importer.jar + README.md)
+IMPORTER_JAR="$DIR/docs-web/target/docs-web-${APP_VERSION}-file-importer.jar"
 if [ -f "$IMPORTER_JAR" ]; then
-    mkdir -p "$BUNDLE_DIR/tools"
-    cp "$IMPORTER_JAR" "$BUNDLE_DIR/tools/folder-importer.jar"
-    if [ -f "$DIR/tools/importer/README.md" ]; then
-        cp "$DIR/tools/importer/README.md" "$BUNDLE_DIR/tools/README.md"
+    mkdir -p "$BUNDLE_DIR/tools/file-importer"
+    cp "$IMPORTER_JAR" "$BUNDLE_DIR/tools/file-importer/file-importer.jar"
+    if [ -f "$DIR/tools/file-importer/README.md" ]; then
+        cp "$DIR/tools/file-importer/README.md" "$BUNDLE_DIR/tools/file-importer/README.md"
     fi
 fi
 

@@ -23,7 +23,7 @@
     "retake_exam": "Refazer prova",
     "view_result": "Ver resultado",
     "blank_pdf": "PDF da prova em branco",
-    "attempt_pdf": "PDF preenchido (com marca d'água)",
+    "attempt_pdf": "Baixar",
     "ref_docs_label": "Documentos de referência:",
     "search_ph": "Pesquisar título, código ou autor...",
     "filter_all": "Todos os status",
@@ -67,7 +67,7 @@
     "col_export": "Exportar",
     "download_pdf": "Baixar PDF",
     "search_label": "Pesquisar",
-    "search_ph": "Pesquisar participante, prova ou código...",
+    "search_ph": "Pesquisar exame, código, usuário, nome ou e-mail...",
     "empty": "Nenhum registro correspondente."
   },
   "manage": {

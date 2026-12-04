@@ -23,7 +23,7 @@
     "retake_exam": "Retake Exam",
     "view_result": "View Result",
     "blank_pdf": "Blank Exam PDF",
-    "attempt_pdf": "Completed PDF (Watermarked)",
+    "attempt_pdf": "Download",
     "ref_docs_label": "Reference Documents:",
     "search_ph": "Search exam title, code, or owner...",
     "filter_all": "All statuses",
@@ -67,7 +67,7 @@
     "col_export": "Export",
     "download_pdf": "Download PDF",
     "search_label": "Search",
-    "search_ph": "Search examinee, exam, or code...",
+    "search_ph": "Search exam, code, username, name, or email...",
     "empty": "No matching score records."
   },
   "manage": {

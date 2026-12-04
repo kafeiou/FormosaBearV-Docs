@@ -23,7 +23,7 @@
     "retake_exam": "重新測驗",
     "view_result": "檢視作答結果",
     "blank_pdf": "空白考卷 PDF",
-    "attempt_pdf": "作答 PDF（浮水印）",
+    "attempt_pdf": "下載",
     "ref_docs_label": "參考文件：",
     "search_ph": "搜尋考卷名稱、代號或出題來源...",
     "filter_all": "全部狀態",
@@ -67,7 +67,7 @@
     "col_export": "匯出",
     "download_pdf": "下載 PDF",
     "search_label": "關鍵字搜尋",
-    "search_ph": "搜尋應試人員、考卷或代號...",
+    "search_ph": "搜尋考卷、代號、帳號、姓名或 Email...",
     "empty": "尚無符合條件的成績紀錄。"
   },
   "manage": {

@@ -44,9 +44,11 @@ import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.MessageDigest;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Date;
 import java.util.HashMap;
@@ -70,6 +72,7 @@ public class ExamPluginHandler implements PluginHandler {
     private static final String KEY_TEACHERS = "teachers";
     private static final String KEY_DEMO_SEEDED = "demo_seeded";
     private static final String MOODLE_PENDING_USER_PREFIX = "moodle-user:";
+    private static final String MOODLE_PENDING_HASH_PREFIX = "mu:";
     private static final double DEFAULT_TOTAL_SCORE = 100.0;
     private static final long MAX_DEMO_SEED_FILE_BYTES = 5L * 1024L * 1024L;
 
@@ -201,18 +204,70 @@ public class ExamPluginHandler implements PluginHandler {
                 .build();
         dataDao.upsert(PLUGIN_ID, COLLECTION_CONFIG, KEY_TEACHERS, actorId, updatedTeachersCfg.toString());
 
-        // 2. Hierarchical Tags ("線上考試教材" -> "資安基礎教材") with Least Privilege ACLs
+        // 2. Single Root Tag ("OnlineExamMaterials") with Least Privilege ACLs (no extra child tag)
         EntityManager em = ThreadLocalContext.get().getEntityManager();
         String rootTagId = findOrCreateDemoTag(em, DEMO_ROOT_TAG_NAME, null, "#2563eb", actorId, teachersGroupId, studentsGroupId);
-        String childTagId = findOrCreateDemoTag(em, DEMO_CHILD_TAG_NAME, rootTagId, "#0ea5e9", actorId, teachersGroupId, studentsGroupId);
 
-        // 3. Demo Textbook Document + PDF File ("資安基礎教材（範例教科書）" + "資安基礎講義.pdf")
-        String demoDocId = findOrCreateDemoTextbookDocument(em, actorId, childTagId, teachersGroupId, studentsGroupId);
+        // 3. Demo Textbook Document + PDF Files attached directly under "OnlineExamMaterials"
+        String demoDocId = findOrCreateDemoTextbookDocument(em, actorId, rootTagId, teachersGroupId, studentsGroupId);
 
-        // 4. Demo Exam ("SEC-DEMO-101" bound to demoDocId)
+        // 4. Demo Exam ("SEC-001" bound to demoDocId)
         createDemoExamIfAbsent(dataDao, actorId, teachersGroupId, studentsGroupId, demoDocId);
 
         dataDao.upsert(PLUGIN_ID, COLLECTION_CONFIG, KEY_DEMO_SEEDED, actorId, "true");
+    }
+
+    @Override
+    public void onDisabled(String actorUserId) {
+        String actorId = Strings.isNullOrEmpty(actorUserId) ? "admin" : actorUserId;
+        EntityManager em = ThreadLocalContext.get().getEntityManager();
+
+        // 1. Soft-delete the demo textbook document ("Security Fundamentals Guide")
+        List<Document> demoDocs = em.createQuery(
+                "select d from Document d where d.title = :title and d.deleteDate is null",
+                Document.class)
+                .setParameter("title", DEMO_DOC_TITLE)
+                .getResultList();
+        DocumentDao docDao = new DocumentDao();
+        for (Document d : demoDocs) {
+            docDao.delete(d.getId(), actorId);
+        }
+
+        // 2. Soft-delete legacy child tag ("SecurityFundamentals") if empty & childless
+        deleteDemoTagIfEmpty(em, DEMO_CHILD_TAG_NAME, actorId);
+
+        // 3. Soft-delete root tag ("OnlineExamMaterials") if empty & childless
+        deleteDemoTagIfEmpty(em, DEMO_ROOT_TAG_NAME, actorId);
+
+        // 4. Reset demo_seeded so re-enabling cleanly restores the demo tag & textbook
+        new PluginDataDao().upsert(PLUGIN_ID, COLLECTION_CONFIG, KEY_DEMO_SEEDED, actorId, "false");
+    }
+
+    private void deleteDemoTagIfEmpty(EntityManager em, String tagName, String actorId) {
+        List<Tag> tags = em.createQuery(
+                "select t from Tag t where t.name = :name and t.deleteDate is null",
+                Tag.class)
+                .setParameter("name", tagName)
+                .getResultList();
+        TagDao tagDao = new TagDao();
+        for (Tag tag : tags) {
+            Long activeDocs = em.createQuery(
+                    "select count(dt) from DocumentTag dt, Document d "
+                            + "where dt.tagId = :tagId and dt.deleteDate is null "
+                            + "and d.id = dt.documentId and d.deleteDate is null",
+                    Long.class)
+                    .setParameter("tagId", tag.getId())
+                    .getSingleResult();
+            Long activeChildren = em.createQuery(
+                    "select count(t) from Tag t where t.parentId = :tagId and t.deleteDate is null",
+                    Long.class)
+                    .setParameter("tagId", tag.getId())
+                    .getSingleResult();
+            if ((activeDocs == null || activeDocs == 0L)
+                    && (activeChildren == null || activeChildren == 0L)) {
+                tagDao.delete(tag.getId(), actorId);
+            }
+        }
     }
 
     private String findOrCreateDemoTag(EntityManager em, String name, String parentId, String color,
@@ -297,6 +352,16 @@ public class ExamPluginHandler implements PluginHandler {
         for (PluginData row : dataDao.findByCollection(PLUGIN_ID, COLLECTION_EXAMS)) {
             JsonObject ex = parseJson(row.getValue());
             if (DEMO_EXAM_CODE.equals(ex.getString("exam_code", ""))) {
+                // Ensure SEC-001 points to the active demo textbook document when re-enabled
+                JsonObjectBuilder patched = Json.createObjectBuilder();
+                for (String k : ex.keySet()) {
+                    if (!"reference_document_ids".equals(k) && !"updated_at".equals(k)) {
+                        patched.add(k, ex.get(k));
+                    }
+                }
+                patched.add("reference_document_ids", Json.createArrayBuilder().add(demoDocId));
+                patched.add("updated_at", System.currentTimeMillis());
+                dataDao.upsert(PLUGIN_ID, COLLECTION_EXAMS, row.getKey(), actorId, patched.build().toString());
                 return;
             }
         }
@@ -968,6 +1033,8 @@ public class ExamPluginHandler implements PluginHandler {
                 : Math.round((totalEarnedUnits / questions.size()) * totalScoreConfig * 100.0) / 100.0;
         long submittedAt = System.currentTimeMillis();
         String displayName = Strings.isNullOrEmpty(ctx.getUserDisplayName()) ? ctx.getUsername() : ctx.getUserDisplayName();
+        User submitter = new UserDao().getById(ctx.getUserId());
+        String email = submitter != null ? Strings.nullToEmpty(submitter.getEmail()) : "";
         JsonObject strippedExam = stripAnswersFromExam(exam);
 
         JsonObject attemptObj = Json.createObjectBuilder()
@@ -981,6 +1048,7 @@ public class ExamPluginHandler implements PluginHandler {
                 .add("user_id", ctx.getUserId())
                 .add("username", ctx.getUsername())
                 .add("display_name", displayName)
+                .add("email", email)
                 .add("score", finalScore)
                 .add("max_score", Math.round(totalScoreConfig * 100.0) / 100.0)
                 .add("submitted_at", submittedAt)
@@ -1000,9 +1068,40 @@ public class ExamPluginHandler implements PluginHandler {
         claimPendingMoodleAttempts(ctx);
         String filterExamId = ctx.getQueryParams().getOrDefault("examId", "").trim();
         List<JsonObject> visible = collectVisibleAttempts(ctx, filterExamId, null, null);
+        Map<String, String> emailByUserId = new HashMap<>();
+        Map<String, String> emailByUsername = new HashMap<>();
+        for (UserDto u : new UserDao().findByCriteria(new UserCriteria(), null)) {
+            String mail = Strings.nullToEmpty(u.getEmail()).trim();
+            if (!mail.isEmpty()) {
+                emailByUserId.put(u.getId(), mail);
+                if (!Strings.isNullOrEmpty(u.getUsername())) {
+                    emailByUsername.put(u.getUsername().toLowerCase(Locale.ROOT), mail);
+                }
+            }
+        }
         JsonArrayBuilder arr = Json.createArrayBuilder();
         for (JsonObject a : visible) {
-            arr.add(a);
+            String uid = a.getString("user_id", "");
+            String uname = a.getString("username", "").toLowerCase(Locale.ROOT);
+            String resolvedEmail = emailByUserId.getOrDefault(uid, "");
+            if (resolvedEmail.isEmpty() && !uname.isEmpty()) {
+                resolvedEmail = emailByUsername.getOrDefault(uname, "");
+            }
+            if (resolvedEmail.isEmpty()) {
+                resolvedEmail = a.getString("email", "");
+            }
+            if (!a.containsKey("email") || !resolvedEmail.equals(a.getString("email", ""))) {
+                JsonObjectBuilder enriched = Json.createObjectBuilder();
+                for (String k : a.keySet()) {
+                    if (!"email".equals(k)) {
+                        enriched.add(k, a.get(k));
+                    }
+                }
+                enriched.add("email", resolvedEmail);
+                arr.add(enriched.build());
+            } else {
+                arr.add(a);
+            }
         }
         return PluginResult.ok(Json.createObjectBuilder()
                 .add("is_top_admin", isTopAdmin(ctx))
@@ -1298,7 +1397,7 @@ public class ExamPluginHandler implements PluginHandler {
             return error(403, "ForbiddenError", "No permission for this exam");
         }
         byte[] pdfBytes = ExamPdfExporter.exportBlankPdf(stripAnswersFromExam(localizeExam(exam, lang)), lang);
-        String fileName = sanitizeFileName(exam.getString("exam_code", "exam") + "_v" + exam.getString("exam_version", "1")) + "_blank.pdf";
+        String fileName = sanitizeFileName(exam.getString("exam_code", "exam") + "_" + ExamPdfExporter.formatVersionTag(exam.getString("exam_version", "1"))) + "_blank.pdf";
         return PluginResult.binary(pdfBytes, "application/pdf", fileName);
     }
 
@@ -1338,7 +1437,7 @@ public class ExamPluginHandler implements PluginHandler {
         }
 
         byte[] pdfBytes = ExamPdfExporter.exportAttemptPdf(pdfExam, attempt, lang);
-        String fileName = sanitizeFileName(pdfExam.getString("exam_code", "exam") + "_v" + pdfExam.getString("exam_version", "1")
+        String fileName = sanitizeFileName(pdfExam.getString("exam_code", "exam") + "_" + ExamPdfExporter.formatVersionTag(pdfExam.getString("exam_version", "1"))
                 + "_" + attempt.getString("username", "user")) + ".pdf";
         return PluginResult.binary(pdfBytes, "application/pdf", fileName);
     }
@@ -1386,7 +1485,8 @@ public class ExamPluginHandler implements PluginHandler {
 
     /**
      * Automatically claims any imported Moodle historical attempts stored under
-     * {@code moodle-user:<username>} and binds them to the authenticated user's real {@code USE_ID_C}.
+     * {@code moodle-user:<username>} or {@code mu:<md5(lower_username)>} (for usernames &gt; 24 chars)
+     * and binds them to the authenticated user's real {@code USE_ID_C}.
      * If the user already has a FormosaBearV attempt for the same exam, preserves the newer attempt
      * and removes the stale placeholder row.
      */
@@ -1395,14 +1495,17 @@ public class ExamPluginHandler implements PluginHandler {
                 || "guest".equalsIgnoreCase(ctx.getUsername())) {
             return;
         }
-        String pendingUserIdLower = (MOODLE_PENDING_USER_PREFIX + ctx.getUsername().trim()).toLowerCase(Locale.ROOT);
+        String normalizedUsername = ctx.getUsername().trim().toLowerCase(Locale.ROOT);
+        String pendingUserIdLower = MOODLE_PENDING_USER_PREFIX + normalizedUsername;
+        String pendingHashUserId = MOODLE_PENDING_HASH_PREFIX + md5Hex(normalizedUsername);
+        List<String> pendingIds = Arrays.asList(pendingUserIdLower, pendingHashUserId);
         EntityManager em = ThreadLocalContext.get().getEntityManager();
         List<PluginData> pendingRows = em.createQuery(
-                "select pd from PluginData pd where pd.pluginId = :pluginId and pd.collection = :collection and lower(pd.userId) = :pendingUserId",
+                "select pd from PluginData pd where pd.pluginId = :pluginId and pd.collection = :collection and lower(pd.userId) in :pendingIds",
                 PluginData.class)
                 .setParameter("pluginId", PLUGIN_ID)
                 .setParameter("collection", COLLECTION_ATTEMPTS)
-                .setParameter("pendingUserId", pendingUserIdLower)
+                .setParameter("pendingIds", pendingIds)
                 .getResultList();
         if (pendingRows.isEmpty()) {
             return;
@@ -1437,6 +1540,20 @@ public class ExamPluginHandler implements PluginHandler {
             updated.add("username", ctx.getUsername());
             dataDao.upsert(PLUGIN_ID, COLLECTION_ATTEMPTS, targetKey, ctx.getUserId(), updated.build().toString());
             dataDao.deleteByKey(PLUGIN_ID, COLLECTION_ATTEMPTS, oldKey);
+        }
+    }
+
+    private static String md5Hex(String value) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("MD5");
+            byte[] digest = md.digest(value.getBytes(StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder(32);
+            for (byte b : digest) {
+                sb.append(String.format("%02x", b));
+            }
+            return sb.toString();
+        } catch (Exception e) {
+            throw new IllegalStateException("MD5 unavailable", e);
         }
     }
 

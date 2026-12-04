@@ -23,7 +23,7 @@
     "retake_exam": "Ripeti esame",
     "view_result": "Visualizza risultato",
     "blank_pdf": "PDF esame in bianco",
-    "attempt_pdf": "PDF completato (con filigrana)",
+    "attempt_pdf": "Scarica",
     "ref_docs_label": "Documenti di riferimento:",
     "search_ph": "Cerca titolo, codice o autore...",
     "filter_all": "Tutti gli stati",
@@ -67,7 +67,7 @@
     "col_export": "Esporta",
     "download_pdf": "Scarica PDF",
     "search_label": "Cerca",
-    "search_ph": "Cerca candidato, esame o codice...",
+    "search_ph": "Cerca esame, codice, utente, nome o email...",
     "empty": "Nessun risultato corrispondente."
   },
   "manage": {

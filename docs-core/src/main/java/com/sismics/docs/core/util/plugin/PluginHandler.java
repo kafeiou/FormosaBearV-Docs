@@ -29,4 +29,16 @@ public interface PluginHandler {
      */
     default void onEnabled(String installerUserId) throws Exception {
     }
+
+    /**
+     * Invoked when the plugin is disabled by an administrator.
+     */
+    default void onDisabled(String actorUserId) throws Exception {
+    }
+
+    /**
+     * Invoked when an already-installed official plugin is manually upgraded to a newer bundled version.
+     */
+    default void onUpgraded(String fromVersion, String toVersion, String actorUserId) throws Exception {
+    }
 }

@@ -1,4 +1,4 @@
-# FormosaBearV-Docs 資料夾批次匯入工具 (`FolderImporter.java`)
+# FormosaBearV-Docs 資料夾批次匯入工具 (`FileImporter.java`)
 
 零外部相依的單檔 Java 21 CLI 工具，直接呼叫 FormosaBearV-Docs 現有 REST API，將本機資料夾階層批次匯入為「標籤階層 + 文件 + 檔案」。
 
@@ -23,16 +23,16 @@
 
 ## 使用方式
 
-### 方式 A：Docker 容器／Jetty 可攜版（使用隨附的 `tools/folder-importer.jar`，推薦）
+### 方式 A：Docker 容器／Jetty 可攜版（使用隨附的 `tools/file-importer.jar`，推薦）
 
-Docker 映像檔（`/app/tools/folder-importer.jar`）與 Jetty 可攜版（`tools/folder-importer.jar`）皆已內建編譯完成且包含全部 16 國語系的單一可執行 JAR：
+Docker 映像檔（`/app/tools/file-importer.jar`）與 Jetty 可攜版（`tools/file-importer.jar`）皆已內建編譯完成且包含全部 16 國語系的單一可執行 JAR：
 
 ```bash
 # 1. 先試跑 --dry-run 預檢與檢視 Log 結論（可匯入 / 不可匯入）
-java -jar tools/folder-importer.jar --dir "/data/import/資訊部" --sanitize-tags --dry-run
+java -jar tools/file-importer.jar --dir "/data/import/資訊部" --sanitize-tags --dry-run
 
 # 2. 正式匯入（Docker 容器內直接連本機 http://localhost:8080）
-java -jar tools/folder-importer.jar --url http://localhost:8080 --user editor --dir "/data/import/資訊部" --sanitize-tags
+java -jar tools/file-importer.jar --url http://localhost:8080 --user editor --dir "/data/import/資訊部" --sanitize-tags
 ```
 
 ### 方式 B：直接執行單一原始碼（開發環境）
@@ -41,21 +41,21 @@ java -jar tools/folder-importer.jar --url http://localhost:8080 --user editor --
 
 ```bash
 # 啟用 --sanitize-tags 自動將目錄空白／冒號轉為 _，並輸出預覽 Log
-java tools/importer/FolderImporter.java --dir "D:\Import\資訊部" --sanitize-tags --dry-run
+java tools/file-importer/FileImporter.java --dir "D:\Import\資訊部" --sanitize-tags --dry-run
 ```
 
 ### 2. 正式匯入
 
 ```bash
 # Windows / Linux — 密碼由終端機安全隱藏輸入，自動產生 import-yyyyMMdd-HHmmss.log
-java tools/importer/FolderImporter.java \
+java tools/file-importer/FileImporter.java \
   --url http://localhost:8080 \
   --user editor \
   --dir "D:\Import\資訊部" \
   --sanitize-tags
 
 # 掛載於既有父標籤「文件中心」之下，並自訂 Log 檔名
-java tools/importer/FolderImporter.java \
+java tools/file-importer/FileImporter.java \
   --url http://localhost:8080 \
   --user editor \
   --dir "D:\Import\資訊部" \
@@ -64,7 +64,7 @@ java tools/importer/FolderImporter.java \
   --log "D:\Import\result.log"
 
 # 若要額外允許其他副檔名（或不限副檔名）
-java tools/importer/FolderImporter.java \
+java tools/file-importer/FileImporter.java \
   --url http://localhost:8080 \
   --user editor \
   --dir "D:\Import\資訊部" \

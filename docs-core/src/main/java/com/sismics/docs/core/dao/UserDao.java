@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
@@ -51,18 +52,37 @@ public class UserDao {
      */
     public User authenticate(String username, String password) {
         EntityManager em = ThreadLocalContext.get().getEntityManager();
-        Query q = em.createQuery("select u from User u where u.username = :username and u.deleteDate is null");
-        q.setParameter("username", username);
-        try {
-            User user = (User) q.getSingleResult();
-            BCrypt.Result result = BCrypt.verifyer().verify(password.toCharArray(), user.getPassword());
-            if (!result.verified || user.getDisableDate() != null) {
-                return null;
-            }
-            return user;
-        } catch (NoResultException e) {
+        User user = findActiveByUsernameCaseInsensitive(em, username);
+        if (user == null) {
             return null;
         }
+        BCrypt.Result result = BCrypt.verifyer().verify(password.toCharArray(), user.getPassword());
+        if (!result.verified || user.getDisableDate() != null) {
+            return null;
+        }
+        return user;
+    }
+
+    @SuppressWarnings("unchecked")
+    private User findActiveByUsernameCaseInsensitive(EntityManager em, String username) {
+        if (username == null) {
+            return null;
+        }
+        String trimmed = username.trim();
+        Query q = em.createQuery("select u from User u where lower(u.username) = lower(:username) and u.deleteDate is null");
+        q.setParameter("username", trimmed);
+        List<User> list = q.getResultList();
+        if (list.isEmpty()) {
+            return null;
+        }
+        if (list.size() > 1) {
+            for (User u : list) {
+                if (trimmed.equals(u.getUsername())) {
+                    return u;
+                }
+            }
+        }
+        return list.get(0);
     }
     
     /**
@@ -77,9 +97,14 @@ public class UserDao {
         // Create the user UUID
         user.setId(UUID.randomUUID().toString());
         
-        // Checks for user unicity
+        // Normalize username to lowercase (case-insensitive login, case-sensitive password)
+        if (user.getUsername() != null) {
+            user.setUsername(user.getUsername().trim().toLowerCase(Locale.ROOT));
+        }
+        
+        // Checks for user unicity (case-insensitive)
         EntityManager em = ThreadLocalContext.get().getEntityManager();
-        Query q = em.createQuery("select u from User u where u.username = :username and u.deleteDate is null");
+        Query q = em.createQuery("select u from User u where lower(u.username) = lower(:username) and u.deleteDate is null");
         q.setParameter("username", user.getUsername());
         List<?> l = q.getResultList();
         if (l.size() > 0) {
@@ -244,13 +269,7 @@ public class UserDao {
      */
     public User getActiveByUsername(String username) {
         EntityManager em = ThreadLocalContext.get().getEntityManager();
-        try {
-            Query q = em.createQuery("select u from User u where u.username = :username and u.deleteDate is null");
-            q.setParameter("username", username);
-            return (User) q.getSingleResult();
-        } catch (NoResultException e) {
-            return null;
-        }
+        return findActiveByUsernameCaseInsensitive(em, username);
     }
 
     /**
@@ -280,9 +299,11 @@ public class UserDao {
         EntityManager em = ThreadLocalContext.get().getEntityManager();
             
         // Get the user
-        Query q = em.createQuery("select u from User u where u.username = :username and u.deleteDate is null");
-        q.setParameter("username", username);
-        User userDb = (User) q.getSingleResult();
+        User userDb = findActiveByUsernameCaseInsensitive(em, username);
+        if (userDb == null) {
+            throw new NoResultException("User not found: " + username);
+        }
+        Query q;
         
         // Delete the user
         Date dateNow = new Date();
@@ -365,7 +386,7 @@ public class UserDao {
             parameterMap.put("userId", criteria.getUserId());
         }
         if (criteria.getUserName() != null) {
-            criteriaList.add("u.USE_USERNAME_C = :userName");
+            criteriaList.add("lower(u.USE_USERNAME_C) = lower(:userName)");
             parameterMap.put("userName", criteria.getUserName());
         }
         if (criteria.getGroupId() != null) {

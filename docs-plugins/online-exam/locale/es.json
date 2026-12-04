@@ -23,7 +23,7 @@
     "retake_exam": "Repetir examen",
     "view_result": "Ver resultado",
     "blank_pdf": "PDF del examen en blanco",
-    "attempt_pdf": "PDF completado (con marca de agua)",
+    "attempt_pdf": "Descargar",
     "ref_docs_label": "Documentos de referencia:",
     "search_ph": "Buscar título, código o autor...",
     "filter_all": "Todos los estados",
@@ -67,7 +67,7 @@
     "col_export": "Exportar",
     "download_pdf": "Descargar PDF",
     "search_label": "Buscar",
-    "search_ph": "Buscar examinado, examen o código...",
+    "search_ph": "Buscar examen, código, usuario, nombre o correo...",
     "empty": "No hay registros coincidentes."
   },
   "manage": {

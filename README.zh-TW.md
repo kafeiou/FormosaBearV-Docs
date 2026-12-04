@@ -25,7 +25,7 @@ password : superSecure
 - **完整系統備份、還原與跨庫遷移**：支援後台一鍵串流匯出完整系統 ZIP 備份與還原，並支援 H2 與 PostgreSQL 跨資料庫無縫遷移。
 - **文件生命週期、垃圾桶與協作工作流**：支援檔案多版本控制與自訂版本標記、垃圾桶還原與永久清理、Dublin Core 與自訂中繼資料、審核簽核流程 (Review Workflow)、留言討論、操作稽核日誌、個人儲存配額管理（含無上限配額）與安全外部連結分享。
 - **自動化匯入與系統整合**：支援 EML 郵件匯入、IMAP 收件匣自動掃描、SMTP 郵件通知、RESTful Web API 與 Webhooks 事件推播。
-- **可擴充外掛平台**：支援 `.zip` 第三方外掛上傳安裝、內建外掛隨包自動植入、免重啟啟用/停用生命週期、沙箱化容器介面、隱藏與外掛保護標籤管控、16 國語系外掛標準規範及 Java `PluginHandler` SPI（內附 **線上考試系統** 示範外掛，詳見[外掛開發指南](docs-plugins/PLUGIN_GUIDE.zh-TW.md)與 [AI 外掛開發鐵律](docs-plugins/AGENTS.md)）。
+- **官方內建外掛平台**：一律僅提供經官方審查合併的內建外掛（不開放第三方 ZIP 上傳；新外掛須透過 Pull Request 提交至[官方 GitHub 專案](https://github.com/kafeiou/FormosaBearV-Docs)由官方整合發佈），支援於系統設定一鍵啟用／停用／手動升版、首次啟用延遲註冊、免重啟生命週期、沙箱化容器介面、保護標籤管控、16 國語系外掛標準規範及 Java `PluginHandler` SPI（內建 **線上考試系統** 官方外掛，詳見[外掛開發指南](docs-plugins/PLUGIN_GUIDE.zh-TW.md)與 [AI 外掛開發鐵律](docs-plugins/AGENTS.md)）。
 - **執行期軟體組成清單 (SBOM) 與系統監控**：提供限管理員存取的軟體組成清單（支援 CycloneDX 1.5 JSON 與 CSV 匯出）、跨頁即時索引重建進度與補跑 OCR 機制，以及伺服器日誌監控。
 - **多國語系介面與內建使用手冊**：支援 16 種國際語言完整在地化（英文、法文、德文、西班牙文、義大利文、葡萄牙文、巴西葡萄牙文、波蘭文、俄文、希臘文、阿爾巴尼亞文、塞爾維亞文、日文、越南文、繁體中文與簡體中文），並提供 16 國語言 PDF 使用手冊（置於 [`docs-manuals/dist/`](docs-manuals/dist/)）。
 

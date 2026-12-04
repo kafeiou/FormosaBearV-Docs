@@ -23,7 +23,7 @@
     "retake_exam": "Repetir exame",
     "view_result": "Ver resultado",
     "blank_pdf": "PDF do exame em branco",
-    "attempt_pdf": "PDF concluído (com marca d'água)",
+    "attempt_pdf": "Transferir",
     "ref_docs_label": "Documentos de referência:",
     "search_ph": "Pesquisar título, código ou autor...",
     "filter_all": "Todos os estados",
@@ -67,7 +67,7 @@
     "col_export": "Exportar",
     "download_pdf": "Descarregar PDF",
     "search_label": "Pesquisar",
-    "search_ph": "Pesquisar examinando, exame ou código...",
+    "search_ph": "Pesquisar exame, código, utilizador, nome ou e-mail...",
     "empty": "Nenhum registo correspondente."
   },
   "manage": {
