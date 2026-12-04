@@ -69,6 +69,7 @@ public class ExamPluginHandler implements PluginHandler {
     private static final String COLLECTION_CONFIG = "config";
     private static final String KEY_TEACHERS = "teachers";
     private static final String KEY_DEMO_SEEDED = "demo_seeded";
+    private static final String MOODLE_PENDING_USER_PREFIX = "moodle-user:";
     private static final double DEFAULT_TOTAL_SCORE = 100.0;
     private static final long MAX_DEMO_SEED_FILE_BYTES = 5L * 1024L * 1024L;
 
@@ -789,6 +790,7 @@ public class ExamPluginHandler implements PluginHandler {
     }
 
     private PluginResult handleListExams(PluginContext ctx) {
+        claimPendingMoodleAttempts(ctx);
         String lang = ctx.getQueryParams().getOrDefault("lang", "en").trim();
         boolean topAdmin = isTopAdmin(ctx);
         boolean teacher = topAdmin || isTeacher(ctx, loadTeachersConfig());
@@ -995,6 +997,7 @@ public class ExamPluginHandler implements PluginHandler {
     }
 
     private PluginResult handleListAttempts(PluginContext ctx) {
+        claimPendingMoodleAttempts(ctx);
         String filterExamId = ctx.getQueryParams().getOrDefault("examId", "").trim();
         List<JsonObject> visible = collectVisibleAttempts(ctx, filterExamId, null, null);
         JsonArrayBuilder arr = Json.createArrayBuilder();
@@ -1300,6 +1303,7 @@ public class ExamPluginHandler implements PluginHandler {
     }
 
     private PluginResult handleExportAttemptPdf(PluginContext ctx) throws Exception {
+        claimPendingMoodleAttempts(ctx);
         String examId = ctx.getQueryParams().getOrDefault("examId", "").trim();
         String lang = ctx.getQueryParams().getOrDefault("lang", "en").trim();
         String targetUserId = ctx.getQueryParams().getOrDefault("userId", ctx.getUserId()).trim();
@@ -1340,6 +1344,7 @@ public class ExamPluginHandler implements PluginHandler {
     }
 
     private PluginResult handleExportSummaryPdf(PluginContext ctx) throws Exception {
+        claimPendingMoodleAttempts(ctx);
         String fromStr = ctx.getQueryParams().getOrDefault("from", "").trim();
         String toStr = ctx.getQueryParams().getOrDefault("to", "").trim();
         String filterExamId = ctx.getQueryParams().getOrDefault("examId", "").trim();
@@ -1377,6 +1382,62 @@ public class ExamPluginHandler implements PluginHandler {
         byte[] pdfBytes = ExamPdfExporter.exportSummaryPdf(filtered, fromStr, toStr, exportedBy, examFilterLabel, lang);
         String fileName = sanitizeFileName("exam_summary_" + fromStr + "_to_" + toStr) + ".pdf";
         return PluginResult.binary(pdfBytes, "application/pdf", fileName);
+    }
+
+    /**
+     * Automatically claims any imported Moodle historical attempts stored under
+     * {@code moodle-user:<username>} and binds them to the authenticated user's real {@code USE_ID_C}.
+     * If the user already has a FormosaBearV attempt for the same exam, preserves the newer attempt
+     * and removes the stale placeholder row.
+     */
+    private void claimPendingMoodleAttempts(PluginContext ctx) {
+        if (ctx == null || Strings.isNullOrEmpty(ctx.getUserId()) || Strings.isNullOrEmpty(ctx.getUsername())
+                || "guest".equalsIgnoreCase(ctx.getUsername())) {
+            return;
+        }
+        String pendingUserIdLower = (MOODLE_PENDING_USER_PREFIX + ctx.getUsername().trim()).toLowerCase(Locale.ROOT);
+        EntityManager em = ThreadLocalContext.get().getEntityManager();
+        List<PluginData> pendingRows = em.createQuery(
+                "select pd from PluginData pd where pd.pluginId = :pluginId and pd.collection = :collection and lower(pd.userId) = :pendingUserId",
+                PluginData.class)
+                .setParameter("pluginId", PLUGIN_ID)
+                .setParameter("collection", COLLECTION_ATTEMPTS)
+                .setParameter("pendingUserId", pendingUserIdLower)
+                .getResultList();
+        if (pendingRows.isEmpty()) {
+            return;
+        }
+        PluginDataDao dataDao = new PluginDataDao();
+        for (PluginData pd : pendingRows) {
+            String oldKey = pd.getKey();
+            JsonObject attempt = parseJson(pd.getValue());
+            String examId = attempt.getString("exam_id", "").trim();
+            if (examId.isEmpty()) {
+                int colon = oldKey != null ? oldKey.indexOf(':') : -1;
+                if (colon > 0) {
+                    examId = oldKey.substring(0, colon);
+                }
+            }
+            if (examId.isEmpty() || Strings.isNullOrEmpty(oldKey)) {
+                continue;
+            }
+            String targetKey = examId + ":" + ctx.getUserId();
+            PluginData existing = dataDao.getByKey(PLUGIN_ID, COLLECTION_ATTEMPTS, targetKey);
+            if (existing != null) {
+                dataDao.deleteByKey(PLUGIN_ID, COLLECTION_ATTEMPTS, oldKey);
+                continue;
+            }
+            JsonObjectBuilder updated = Json.createObjectBuilder();
+            for (String k : attempt.keySet()) {
+                if (!"user_id".equals(k) && !"username".equals(k)) {
+                    updated.add(k, attempt.get(k));
+                }
+            }
+            updated.add("user_id", ctx.getUserId());
+            updated.add("username", ctx.getUsername());
+            dataDao.upsert(PLUGIN_ID, COLLECTION_ATTEMPTS, targetKey, ctx.getUserId(), updated.build().toString());
+            dataDao.deleteByKey(PLUGIN_ID, COLLECTION_ATTEMPTS, oldKey);
+        }
     }
 
     private List<JsonObject> collectVisibleAttempts(PluginContext ctx, String filterExamId, Long fromMillis, Long toMillis) {

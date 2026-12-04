@@ -137,6 +137,16 @@ if [ -f "$IMPORTER_JAR" ]; then
     fi
 fi
 
+# Copy MoodleExamExporter fat JAR (tools/moodle-exporter/moodle-exporter.jar + README.md)
+MOODLE_EXPORTER_JAR="$DIR/docs-web/target/docs-web-${APP_VERSION}-moodle-exporter.jar"
+if [ -f "$MOODLE_EXPORTER_JAR" ]; then
+    mkdir -p "$BUNDLE_DIR/tools/moodle-exporter"
+    cp "$MOODLE_EXPORTER_JAR" "$BUNDLE_DIR/tools/moodle-exporter/moodle-exporter.jar"
+    if [ -f "$DIR/tools/moodle-exporter/README.md" ]; then
+        cp "$DIR/tools/moodle-exporter/README.md" "$BUNDLE_DIR/tools/moodle-exporter/README.md"
+    fi
+fi
+
 # Copy runtime scripts and README from templates
 if [ -d "$DIR/scripts/templates" ]; then
     cp "$DIR/scripts/templates/"* "$BUNDLE_DIR/"

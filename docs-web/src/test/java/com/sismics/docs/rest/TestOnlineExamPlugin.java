@@ -547,5 +547,81 @@ public class TestOnlineExamPlugin extends BaseJerseyTest {
             Assert.assertTrue(attemptText.contains("SEC-101"));
             Assert.assertTrue(attemptText.contains("exam_alice"));
         }
+
+        // 7. Auto-claim imported Moodle pending attempts (moodle-user:<username>) & conflict guardrail
+        com.sismics.util.context.ThreadLocalContext.cleanup();
+        com.sismics.docs.core.util.TransactionUtil.handle(() -> {
+            com.sismics.docs.core.dao.PluginDataDao pldDao = new com.sismics.docs.core.dao.PluginDataDao();
+            String pendingBob = "moodle-user:exam_bob";
+            // (a) Pending Moodle attempt for exam1 (bob has NOT taken exam1) -> should be claimed
+            String pendingExam1Json = Json.createObjectBuilder()
+                    .add("exam_id", exam1Id)
+                    .add("exam_title", "Security Policy")
+                    .add("exam_code", "SEC-101")
+                    .add("exam_version", "1.0")
+                    .add("owner_user_id", "admin")
+                    .add("owner_group_id", "")
+                    .add("owner_label", "admin (admin)")
+                    .add("user_id", pendingBob)
+                    .add("username", "exam_bob")
+                    .add("display_name", "Bob")
+                    .add("score", 88.5)
+                    .add("max_score", 100.0)
+                    .add("submitted_at", System.currentTimeMillis() - 86400000L)
+                    .add("answers", Json.createObjectBuilder())
+                    .add("results", Json.createObjectBuilder())
+                    .add("questions_snapshot", Json.createArrayBuilder())
+                    .build().toString();
+            pldDao.upsert("online-exam", "attempts", exam1Id + ":" + pendingBob, pendingBob, pendingExam1Json);
+
+            // (b) Conflicting pending Moodle attempt for exam2 (bob ALREADY scored 100.0 in FormosaBearV) -> must NOT overwrite
+            String pendingExam2Json = Json.createObjectBuilder()
+                    .add("exam_id", exam2Id)
+                    .add("exam_title", "Compliance Quiz")
+                    .add("exam_code", "LAW-201")
+                    .add("exam_version", "1.0")
+                    .add("owner_user_id", "admin")
+                    .add("owner_group_id", "")
+                    .add("owner_label", "admin (admin)")
+                    .add("user_id", pendingBob)
+                    .add("username", "exam_bob")
+                    .add("display_name", "Bob")
+                    .add("score", 50.0)
+                    .add("max_score", 100.0)
+                    .add("submitted_at", System.currentTimeMillis() - 86400000L)
+                    .add("answers", Json.createObjectBuilder())
+                    .add("results", Json.createObjectBuilder())
+                    .add("questions_snapshot", Json.createArrayBuilder())
+                    .build().toString();
+            pldDao.upsert("online-exam", "attempts", exam2Id + ":" + pendingBob, pendingBob, pendingExam2Json);
+        });
+
+        // Bob lists attempts -> triggers auto-claim
+        JsonObject bobAttempts = target().path("/plugin/online-exam/action/attempts").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, bobToken)
+                .get(JsonObject.class);
+        JsonArray bobArr = bobAttempts.getJsonArray("attempts");
+        Assert.assertEquals(2, bobArr.size());
+        Double bobExam1Score = null;
+        Double bobExam2Score = null;
+        for (int i = 0; i < bobArr.size(); i++) {
+            JsonObject a = bobArr.getJsonObject(i);
+            Assert.assertEquals(bobId, a.getString("user_id"));
+            if (exam1Id.equals(a.getString("exam_id"))) {
+                bobExam1Score = a.getJsonNumber("score").doubleValue();
+            } else if (exam2Id.equals(a.getString("exam_id"))) {
+                bobExam2Score = a.getJsonNumber("score").doubleValue();
+            }
+        }
+        Assert.assertNotNull(bobExam1Score);
+        Assert.assertEquals(88.5, bobExam1Score, 0.01);
+        Assert.assertNotNull(bobExam2Score);
+        Assert.assertEquals(100.0, bobExam2Score, 0.01);
+
+        // Verify no stale moodle-user:exam_bob rows remain
+        com.sismics.docs.core.util.TransactionUtil.handle(() -> {
+            com.sismics.docs.core.dao.PluginDataDao pldDao = new com.sismics.docs.core.dao.PluginDataDao();
+            Assert.assertTrue(pldDao.findByCollectionAndUser("online-exam", "attempts", "moodle-user:exam_bob").isEmpty());
+        });
     }
 }

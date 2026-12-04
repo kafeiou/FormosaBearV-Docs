@@ -228,6 +228,17 @@ if (Test-Path $ImporterJar) {
     }
 }
 
+# Copy MoodleExamExporter fat JAR (tools/moodle-exporter/moodle-exporter.jar + README.md)
+$MoodleExporterJar = "$ProjectRoot\docs-web\target\docs-web-$AppVersion-moodle-exporter.jar"
+if (Test-Path $MoodleExporterJar) {
+    New-Item -ItemType Directory -Path "$BundleDir\tools\moodle-exporter" -Force | Out-Null
+    Copy-Item -Path $MoodleExporterJar -Destination "$BundleDir\tools\moodle-exporter\moodle-exporter.jar" -Force
+    $MoodleExporterReadme = "$ProjectRoot\tools\moodle-exporter\README.md"
+    if (Test-Path $MoodleExporterReadme) {
+        Copy-Item -Path $MoodleExporterReadme -Destination "$BundleDir\tools\moodle-exporter\README.md" -Force
+    }
+}
+
 # Copy runtime scripts and README from templates
 $TemplatesDir = "$ProjectRoot\scripts\templates"
 if (Test-Path $TemplatesDir) {

@@ -199,7 +199,7 @@
         </configuration>
       </plugin>
 
-      <!-- Compile standalone FolderImporter CLI alongside WAR -->
+      <!-- Compile standalone CLI tools alongside WAR -->
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-compiler-plugin</artifactId>
@@ -217,6 +217,49 @@
                 <compileSourceRoot>${project.basedir}/../tools/importer</compileSourceRoot>
               </compileSourceRoots>
               <outputDirectory>${project.build.directory}/folder-importer-classes</outputDirectory>
+            </configuration>
+          </execution>
+          <execution>
+            <id>compile-moodle-exporter</id>
+            <phase>prepare-package</phase>
+            <goals>
+              <goal>compile</goal>
+            </goals>
+            <configuration>
+              <release>21</release>
+              <encoding>UTF-8</encoding>
+              <compileSourceRoots>
+                <compileSourceRoot>${project.basedir}/../tools/moodle-exporter</compileSourceRoot>
+              </compileSourceRoots>
+              <outputDirectory>${project.build.directory}/moodle-exporter-classes</outputDirectory>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+
+      <!-- Unpack MariaDB Connector/J (LGPL-2.1) into MoodleExamExporter fat JAR staging dir -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <version>3.8.1</version>
+        <executions>
+          <execution>
+            <id>unpack-mariadb-driver-for-moodle-exporter</id>
+            <phase>prepare-package</phase>
+            <goals>
+              <goal>unpack</goal>
+            </goals>
+            <configuration>
+              <artifactItems>
+                <artifactItem>
+                  <groupId>org.mariadb.jdbc</groupId>
+                  <artifactId>mariadb-java-client</artifactId>
+                  <version>3.5.1</version>
+                  <overWrite>true</overWrite>
+                  <outputDirectory>${project.build.directory}/moodle-exporter-classes</outputDirectory>
+                  <excludes>META-INF/*.SF,META-INF/*.DSA,META-INF/*.RSA,META-INF/MANIFEST.MF,module-info.class</excludes>
+                </artifactItem>
+              </artifactItems>
             </configuration>
           </execution>
         </executions>
@@ -246,7 +289,7 @@
         </executions>
       </plugin>
 
-      <!-- Package executable target/docs-web-*-folder-importer.jar alongside docs-web-*.war -->
+      <!-- Package executable CLI JARs alongside docs-web-*.war -->
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-jar-plugin</artifactId>
@@ -265,6 +308,23 @@
               <archive>
                 <manifest>
                   <mainClass>FolderImporter</mainClass>
+                </manifest>
+              </archive>
+            </configuration>
+          </execution>
+          <execution>
+            <id>package-moodle-exporter</id>
+            <phase>package</phase>
+            <goals>
+              <goal>jar</goal>
+            </goals>
+            <configuration>
+              <classifier>moodle-exporter</classifier>
+              <classesDirectory>${project.build.directory}/moodle-exporter-classes</classesDirectory>
+              <outputDirectory>${project.build.directory}</outputDirectory>
+              <archive>
+                <manifest>
+                  <mainClass>MoodleExamExporter</mainClass>
                 </manifest>
               </archive>
             </configuration>

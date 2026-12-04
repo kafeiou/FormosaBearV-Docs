@@ -9,6 +9,10 @@
 ## [v3.03-SNAPSHOT]（未發布）
 
 ### 新增與優化 (Added & Improved)
+- **Moodle 4.x / 5.x 考題與歷史成績匯出工具暨自動認領機制（`tools/moodle-exporter/`、`ExamPluginHandler.java`、`TestOnlineExamPlugin.java`、`docs-web/pom.xml`、`Dockerfile`、`package-portable.*`、`build-deploy.yml`）**：
+  - 新增獨立 Java 21 匯出 CLI 工具（`tools/moodle-exporter/MoodleExamExporter.java` 與使用說明 `README.md`），由 Maven 自動打包為內含 MariaDB Connector/J（LGPL-2.1，同時相容 MySQL 與 MariaDB）的單一可執行 fat JAR `docs-web-*-moodle-exporter.jar`，並同步隨附於 Docker 映像檔、Jetty 可攜版與 CI 建置產物的 `tools/moodle-exporter/` 目錄。
+  - 支援 Moodle 4.0 ～ 4.5 / 5.x 版本化題庫結構、`--dry-run` 預檢、自動偵測資料表前綴、`ready`/`hidden` 題庫版本回退、跨語系是非題判定（`question_truefalse.trueanswer`）、含 `(停用)` / `(舊)` 或較舊版號考卷自動標記為 `disabled`、選用 `--allowed-group` 權限指派，一鍵產出 `gift/*.gift` 題庫、UTF-8 BOM 核對表與可重複執行的 PostgreSQL / H2 匯入腳本（`import_postgres.sql`、`import_h2.sql`）。
+  - 於 `ExamPluginHandler` 新增歷史成績自動認領機制（`claimPendingMoodleAttempts`）：日後補建帳號之員工一進入線上考試，系統自動將 `moodle-user:<帳號>` 的歷史成績綁定至真實 `USE_ID_C`；若該員工已在 FormosaBearV 重考過同一份考卷，則保留新版作答不覆蓋並清理過期佔位列（已於 `TestOnlineExamPlugin` 新增回歸測試）。
 - **左側標籤樹滑鼠拖曳調整階層與排序（標籤與文件，`Tag.js`、`tag.admin.html`、`main.less`、16 國語系）**：
   - 於 `#/tagadmin` 左側樹狀目錄新增原生 HTML5 拖放功能（同步移除標籤列與樹狀文件列原有的 `▲` / `▼` 按鈕精簡介面），前端依 `canManageTags`、`!tag.is_container`、`tag.writable` 與 `doc.writable` 嚴格防呆（無權限或唯讀項目完全禁止拖曳，後端亦獨立驗證 `WRITE` ACL）。
   - 標籤拖曳支援高對比上／中／下三段式落點指示（前後插入為 `3px` 發光實線搭配左側圓點錨頭、放入子層為實線外框高亮，同步支援淺色與深色模式）、頂部根標籤落點區、懸停收合父節點 600ms 自動展開與防循環階層檢查；同層排序即時生效，跨父層移動跳出確認視窗提醒權限繼承變動；文件拖曳支援同標籤內排序，跨標籤拖放強制彈窗詢問「搬移至此標籤」或「同時加掛此標籤」。

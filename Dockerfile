@@ -82,6 +82,8 @@ ADD docs.xml /app/webapps/docs.xml
 ADD docs-web/target/docs-web-*.war /app/webapps/docs.war
 ADD docs-web/target/docs-web-*-folder-importer.jar /app/tools/folder-importer.jar
 ADD tools/importer/README.md /app/tools/README.md
+ADD docs-web/target/docs-web-*-moodle-exporter.jar /app/tools/moodle-exporter/moodle-exporter.jar
+ADD tools/moodle-exporter/README.md /app/tools/moodle-exporter/README.md
 
 WORKDIR /app
 

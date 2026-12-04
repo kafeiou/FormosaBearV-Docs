@@ -58,3 +58,4 @@ jobs:
           path: |
             docs-web/target/docs-web-*.war
             docs-web/target/docs-web-*-folder-importer.jar
+            docs-web/target/docs-web-*-moodle-exporter.jar
