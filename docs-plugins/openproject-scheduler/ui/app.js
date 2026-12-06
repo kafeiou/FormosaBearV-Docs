@@ -176,11 +176,15 @@
       loginBtn.classList.add('hidden');
       refreshBtn.classList.remove('hidden');
       logoutBtn.classList.remove('hidden');
+    } else if (state.me.oauth_ever_logged_in) {
+      badge.className = 'badge primary';
+      badge.textContent = t('user.oauth_ever_connected');
+      loginBtn.classList.remove('hidden');
+      refreshBtn.classList.add('hidden');
+      logoutBtn.classList.add('hidden');
     } else {
       badge.className = 'badge';
-      badge.textContent = state.me.bound_op_user_id
-        ? `${t('user.bound_label')}: ${state.me.bound_op_login} (#${state.me.bound_op_user_id})`
-        : t('user.oauth_not_connected');
+      badge.textContent = t('user.oauth_never_connected');
       loginBtn.classList.remove('hidden');
       refreshBtn.classList.add('hidden');
       logoutBtn.classList.add('hidden');
@@ -458,6 +462,7 @@
     try {
       const res = await api('run_current', { method: 'POST', body: '{}' });
       renderPreviewTable(res);
+      await loadMe();
       showAlert(t('user.run_done', { created: res.created, skipped: res.skipped, failed: res.failed }), res.failed ? 'error' : 'success');
     } catch (e) {
       showAlert(e.message, 'error');
@@ -501,6 +506,16 @@
       document.getElementById('adminScheduleHour').value = cfg.schedule_hour != null ? cfg.schedule_hour : 1;
       document.getElementById('adminApiToken').value = '';
       document.getElementById('adminOAuthClientSecret').value = '';
+      const tokBadge = document.getElementById('adminTokenStatusBadge');
+      if (tokBadge) {
+        tokBadge.className = cfg.admin_api_token_configured ? 'badge success' : 'badge';
+        tokBadge.textContent = t(cfg.admin_api_token_configured ? 'admin.configured' : 'admin.not_configured');
+      }
+      const secBadge = document.getElementById('adminSecretStatusBadge');
+      if (secBadge) {
+        secBadge.className = cfg.oauth_client_secret_configured ? 'badge success' : 'badge';
+        secBadge.textContent = t(cfg.oauth_client_secret_configured ? 'admin.configured' : 'admin.not_configured');
+      }
 
       const targets = await api('admin_auth_targets');
       renderAdminAuthTargets(targets);

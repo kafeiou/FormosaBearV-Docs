@@ -319,6 +319,7 @@ public class OpenProjectPluginHandler implements PluginHandler {
                 .add("schedule_hour", cfg.getInt("schedule_hour", 1))
                 .add("last_auto_run_date", cfg.getString("last_auto_run_date", ""))
                 .add("oauth_connected", tok != null)
+                .add("oauth_ever_logged_in", userCfg.getBoolean("oauth_ever_logged_in", false))
                 .add("oauth_user_login", tok != null ? Strings.nullToEmpty(tok.opLogin) : "")
                 .add("oauth_user_name", tok != null ? Strings.nullToEmpty(tok.opName) : "")
                 .add("bound_op_user_id", binding != null ? binding.getString("op_user_id", "") : "")

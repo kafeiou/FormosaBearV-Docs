@@ -366,18 +366,23 @@ public class OpenProjectClient {
                     .add("name", targetBoardName + " - " + colTitle)
                     .add("public", true)
                     .add("hidden", true)
+                    .add("_links", Json.createObjectBuilder()
+                            .add("project", Json.createObjectBuilder()
+                                    .add("href", "/api/v3/projects/" + projectId)))
                     .add("filters", Json.createArrayBuilder()
                             .add(Json.createObjectBuilder()
-                                    .add("status", Json.createObjectBuilder()
-                                            .add("operator", "o")
+                                    .add("_links", Json.createObjectBuilder()
+                                            .add("filter", Json.createObjectBuilder().add("href", "/api/v3/queries/filters/status"))
+                                            .add("operator", Json.createObjectBuilder().add("href", "/api/v3/queries/operators/o"))
                                             .add("values", Json.createArrayBuilder())))
                             .add(Json.createObjectBuilder()
-                                    .add("search", Json.createObjectBuilder()
-                                            .add("operator", "**")
-                                            .add("values", Json.createArrayBuilder().add(marker)))))
+                                    .add("_links", Json.createObjectBuilder()
+                                            .add("filter", Json.createObjectBuilder().add("href", "/api/v3/queries/filters/search"))
+                                            .add("operator", Json.createObjectBuilder().add("href", "/api/v3/queries/operators/**")))
+                                    .add("values", Json.createArrayBuilder().add(marker))))
                     .build();
 
-            JsonObject createdQuery = postJson(base + "/api/v3/projects/" + enc(projectId) + "/queries",
+            JsonObject createdQuery = postJson(base + "/api/v3/queries",
                     adminAuthHeader, queryPayload);
             int queryId = createdQuery.getInt("id", 0);
 
@@ -389,7 +394,7 @@ public class OpenProjectClient {
                     .add("startColumn", idx + 1)
                     .add("endColumn", idx + 2)
                     .add("options", Json.createObjectBuilder()
-                            .add("queryId", queryId)
+                            .add("queryId", String.valueOf(queryId))
                             .add("filters", Json.createArrayBuilder())));
         }
 

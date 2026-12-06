@@ -1,0 +1,55 @@
+# OpenProject Routine Task Scheduler (`openproject-scheduler`)
+
+Official built-in plugin for **FormosaBearV-Docs** that connects with **OpenProject** via OAuth2 (PKCE) + Admin API Token to automatically provision native 4-column open-only Boards and daily background recurring Work Packages (Weekly / Monthly / Quarterly / Yearly).
+
+> [繁體中文版說明請見 README.zh-TW.md](README.zh-TW.md)
+
+---
+
+## Verified Compatibility
+
+| Component | Tested Version | Notes |
+| :--- | :--- | :--- |
+| **OpenProject** | **16.6.3** | Tested against OpenProject API v3 (`/oauth/authorize`, `/oauth/token`, `/api/v3/users`, `/api/v3/projects`, `/api/v3/queries`, `/api/v3/grids`, `/api/v3/work_packages`). |
+| **Native 4-Column Board** | OpenProject Boards module | Requires the **Boards** module (OpenProject Enterprise / Boards enabled on target projects). |
+| **Transport** | **HTTPS** | OAuth2 Redirect URI must be served over HTTPS in production. |
+
+---
+
+## OAuth2 Application Setup Guide (Important)
+
+In OpenProject, go to **Administration → Authentication → OAuth applications → + Application**:
+
+1. **Name**: e.g. `FormosaBearV-Docs`
+2. **Redirect URI**: Copy the exact URL shown in the plugin's Admin tab:
+   ```text
+   https://<your-docs-host>/api/plugin/openproject-scheduler/action/oauth_callback
+   ```
+3. **Scopes**: Check **`api_v3` (Full API v3 access)**.
+4. **Confidentiality Mode — Choose Option A or Option B**:
+
+| Mode | OpenProject Setting | FormosaBearV-Docs Plugin Setting | Notes |
+| :--- | :--- | :--- | :--- |
+| **Option A (Recommended): Public Client + PKCE (S256)** | **Uncheck** `Confidential` | Enter **`Client ID`** only; leave `Client Secret` **blank** | This plugin always uses OAuth2 Authorization Code + **PKCE (S256)**, so a Public Client works securely without managing a Client Secret. |
+| **Option B: Confidential Client + PKCE (S256)** | **Check** `Confidential` | Enter both **`Client ID`** and **`Client Secret`** (encrypted with AES-256-GCM) | OpenProject displays `Client Secret` **only once** upon creation. Copy it immediately; if lost, delete and recreate the OAuth application or switch to Option A. |
+
+### Troubleshooting OAuth2 Errors
+
+- **`invalid_client` ("Client authentication failed due to unknown client, no client authentication included, or unsupported authentication method")**:
+  1. Verify that **`OAuth2 Client ID`** in the plugin matches OpenProject's generated Client ID (not the application name or a browser-autofilled username such as `admin`).
+  2. If **`Confidential`** is checked in OpenProject (Option B), **`OAuth2 Client Secret`** must be configured in the plugin; otherwise uncheck `Confidential` to use Option A.
+  3. Confirm the **Redirect URI** matches character-for-character (including `https://` and no trailing slash).
+
+---
+
+## Key Features & Operational Behavior
+
+- **Single Authorization Group (`OpenProjectUsers`)**: Enabling the plugin automatically creates the `OpenProjectUsers` group. Only members of `OpenProjectUsers` (and administrators) can see the plugin navigation entry and use the plugin.
+- **OAuth2 Login Gate (`oauth_ever_logged_in`)**: The daily background scheduler **never** processes employees who have never signed in via OAuth2. Only active `OpenProjectUsers` members who have completed OAuth2 login at least once are scheduled.
+- **Zero-Touch Project & Board Provisioning**:
+  - If an authorized user completes OAuth2 login without manually choosing a project, the scheduler automatically selects their **most recently created private project** (`public = false`, sorted by `createdAt DESC`).
+  - If the target project does not yet have the configured native Board (default: `年度例行清單看板`), the plugin automatically creates a **4-column open-only (`status = o`) Board** (`Weekly / Monthly / Quarterly / Yearly`) using `POST /api/v3/queries` + `POST /api/v3/grids`.
+- **Perennial Calendar & Deduplication**:
+  - Weekly (`W01`–`W52/W53`, Mon–Sat), Monthly (`M01`–`M12`, month-end), Quarterly (`Q01`–`Q04`, quarter-end), Yearly (`Y{year}`, Dec 31), with no workday shifting.
+  - Deduplicates by `subject (case-insensitive) + startYear` before creating work packages.
+- **Clean-Slate Disable Policy (`purge_on_disable: true`)**: Disabling the plugin removes all plugin configuration/logs in `T_PLUGIN_DATA` and deletes the `OpenProjectUsers` group in FormosaBearV-Docs while leaving all projects, boards, and work packages in OpenProject untouched.

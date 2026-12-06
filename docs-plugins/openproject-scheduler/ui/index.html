@@ -156,24 +156,24 @@
             <button type="button" class="btn btn-primary btn-sm" id="saveAdminConfigBtn" data-i18n="admin.save_config">儲存連線設定</button>
           </div>
         </div>
-        <div class="form-grid">
+        <div class="form-grid" autocomplete="off">
           <label><span data-i18n="admin.base_url">OpenProject 網站網址</span>
-            <input type="url" id="adminBaseUrl" placeholder="https://openproject.example.com">
+            <input type="url" id="adminBaseUrl" name="op_base_url" autocomplete="off" data-lpignore="true" placeholder="https://openproject.example.com">
           </label>
-          <label><span data-i18n="admin.admin_token">Admin API Token（AES-256-GCM 加密儲存）</span>
-            <input type="password" id="adminApiToken" data-i18n-placeholder="admin.secret_ph" placeholder="輸入新值以更新（已設定可留空）">
+          <label><span><span data-i18n="admin.admin_token">Admin API Token（AES-256-GCM 加密儲存）</span> <span id="adminTokenStatusBadge" class="badge"></span></span>
+            <input type="password" id="adminApiToken" name="op_admin_api_token" autocomplete="new-password" data-lpignore="true" data-i18n-placeholder="admin.secret_ph" placeholder="輸入新值以更新（已設定可留空）">
           </label>
           <label><span data-i18n="admin.oauth_client_id">OAuth2 Client ID</span>
-            <input type="text" id="adminOAuthClientId">
+            <input type="text" id="adminOAuthClientId" name="op_oauth_client_id" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true">
           </label>
-          <label><span data-i18n="admin.oauth_client_secret">OAuth2 Client Secret</span>
-            <input type="password" id="adminOAuthClientSecret" data-i18n-placeholder="admin.secret_ph" placeholder="輸入新值以更新（已設定可留空）">
+          <label><span><span data-i18n="admin.oauth_client_secret">OAuth2 Client Secret</span> <span id="adminSecretStatusBadge" class="badge"></span></span>
+            <input type="password" id="adminOAuthClientSecret" name="op_oauth_client_secret" autocomplete="new-password" data-lpignore="true" data-i18n-placeholder="admin.secret_ph" placeholder="輸入新值以更新（已設定可留空）">
           </label>
           <label><span data-i18n="admin.board_name">自動建立的原生看板名稱</span>
-            <input type="text" id="adminBoardName" value="年度例行清單看板">
+            <input type="text" id="adminBoardName" name="op_board_name" autocomplete="off" value="年度例行清單看板">
           </label>
           <label><span data-i18n="admin.schedule_hour">每日自動排程小時（0~23，開機自動補跑）</span>
-            <input type="number" id="adminScheduleHour" min="0" max="23" value="1">
+            <input type="number" id="adminScheduleHour" name="op_schedule_hour" min="0" max="23" value="1">
           </label>
         </div>
         <div class="redirect-box" style="margin-top: 12px;">
@@ -182,6 +182,7 @@
             <code id="oauthRedirectUriCode" style="flex:1; padding:6px 10px; background:#f1f5f9; border-radius:6px; word-break:break-all;"></code>
             <button type="button" class="btn btn-secondary btn-sm" id="copyRedirectUriBtn" data-i18n="admin.copy">複製</button>
           </div>
+          <p class="subtitle" style="margin-top:8px; margin-bottom:0;" data-i18n="admin.oauth_mode_hint">OAuth2 應用程式設定提示：做法 A（推薦，Public + PKCE）請在 OpenProject 取消勾選「機密的 (Confidential)」，此處僅填 Client ID（Secret 留空）；做法 B（Confidential + PKCE）勾選「機密的」並填入建立時複製的 Client Secret。</p>
         </div>
       </div>
 

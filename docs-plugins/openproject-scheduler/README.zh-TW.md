@@ -1,0 +1,55 @@
+# OpenProject 例行任務排程外掛（`openproject-scheduler`）
+
+**FormosaBearV-Docs** 官方內建外掛，透過 **OpenProject OAuth2 (PKCE)** 與 **Admin API Token** 整合，自動建立 OpenProject 原生 4 欄未完成看板，並依萬年曆週期（每週 / 每月 / 每季 / 每年）每日於背景自動刷入當期例行任務（Work Packages）。
+
+> [For the English version, see README.md](README.md)
+
+---
+
+## 實測相容版本
+
+| 項目 | 實測驗證版本 | 說明 |
+| :--- | :--- | :--- |
+| **OpenProject** | **16.6.3** | 已完整實測 OpenProject API v3（`/oauth/authorize`、`/oauth/token`、`/api/v3/users`、`/api/v3/projects`、`/api/v3/queries`、`/api/v3/grids`、`/api/v3/work_packages`）。 |
+| **原生 4 欄看板** | OpenProject Boards 模組 | 目標專案須啟用 **看板（Boards）** 模組（OpenProject 企業版／看板功能）。 |
+| **傳輸協定** | **HTTPS** | 正式環境執行 OAuth2 登入時，Redirect URI 必須為 HTTPS。 |
+
+---
+
+## OAuth2 應用程式設定注意事項（必讀）
+
+請登入 OpenProject 後台，前往 **系統管理 → 身份驗證 → OAuth 應用程式 → ＋ 應用程式**：
+
+1. **名稱**：例如 `FormosaBearV-Docs`
+2. **轉址 URI（Redirect URI）**：請完整複製本外掛「管理員設定與授權」頁面顯示的網址：
+   ```text
+   https://<your-docs-host>/api/plugin/openproject-scheduler/action/oauth_callback
+   ```
+3. **範圍（Scopes）**：勾選 **`完整 API v3 存取（api_v3）`**。
+4. **機密模式（Confidential）— 請選擇做法 A 或做法 B**：
+
+| 模式 | OpenProject 後台設定 | FormosaBearV-Docs 外掛設定 | 注意事項 |
+| :--- | :--- | :--- | :--- |
+| **做法 A（推薦）：Public Client + PKCE (S256)** | **取消勾選**「機密的 (Confidential)」 | 僅填入 **`OAuth2 Client ID`**，`OAuth2 Client Secret` **留空** | 本外掛全程採 OAuth2 Authorization Code + **PKCE (S256)** 安全換發 Token，無須維護 Secret 即可安全完成登入。 |
+| **做法 B：Confidential Client + PKCE (S256)** | **勾選**「機密的 (Confidential)」 | 同時填入 **`OAuth2 Client ID`** 與 **`OAuth2 Client Secret`**（以 AES-256-GCM 加密儲存） | OpenProject 僅於建立應用程式當下顯示**一次** `Client Secret`，請務必立即複製保存；若未記下，須刪除重建應用程式或改採做法 A。 |
+
+### OAuth2 常見錯誤排解
+
+- **出現「授權錯誤。由於用戶端未知、沒有包含用戶端身份驗證或不支援的身份驗證方法, 用戶端身份驗證失敗。」（`invalid_client`）**：
+  1. 請確認外掛內填入的 **`OAuth2 Client ID`** 是 OpenProject 系統產生的隨機字串，而非應用程式名稱或瀏覽器誤填的帳號（例如 `admin`）。
+  2. 若 OpenProject 勾選了 **「機密的 (Confidential)」（做法 B）**，外掛端就必須填寫正確的 **`OAuth2 Client Secret`**；若未保存 Secret，請改為取消勾選「機密的」採用 **做法 A**。
+  3. 確認 **轉址 URI** 與外掛顯示完全一致（含 `https://`，不可多出斜線或空白）。
+
+---
+
+## 核心運作規則
+
+- **單一授權群組（`OpenProjectUsers`）**：啟用外掛時自動建立 `OpenProjectUsers` 群組；僅該群組成員（與系統管理員）會看到外掛入口並具備使用權限。
+- **OAuth2 登入閘道（`oauth_ever_logged_in`）**：每日背景排程**絕不處理從未完成 OAuth2 登入的員工**，僅針對屬於 `OpenProjectUsers` 且至少完成過一次 OAuth2 登入的啟用帳號執行。
+- **零接觸自動選專案與建看板**：
+  - 員工完成 OAuth2 登入後若未手動勾選目標專案，系統排程將自動選取該員工**最近建立的私人專案**（`public = false`，依 `createdAt` 新到舊排序）。
+  - 若目標專案尚未存在設定的原生看板（預設名稱：`年度例行清單看板`），系統會透過 `POST /api/v3/queries` 與 `POST /api/v3/grids` 自動建立 **4 欄僅顯示未完成（`status = o`）的原生看板**（每週 W / 每月 M / 每季 Q / 每年 Y）。
+- **萬年曆週期與防重複**：
+  - 每週（`W01`~`W52/W53`，週一~週六）、每月（`M01`~`M12`，至月底）、每季（`Q01`~`Q04`，至季底）、每年（`Y{年份}`，至 12/31），不依工作日順延。
+  - 建立任務前以 `任務名稱（不分大小寫）+ 起始年份` 自動比對去重，不會重複建立。
+- **停用乾淨清空機制（`purge_on_disable: true`）**：停用外掛時僅清空本系統 `T_PLUGIN_DATA` 設定／紀錄並刪除 `OpenProjectUsers` 群組，**完全不影響 OpenProject 上已建立的專案、看板與工作項目**。

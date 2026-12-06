@@ -77,8 +77,7 @@ public class TestOpenProjectPlugin extends BaseJerseyTest {
                         + "{\"id\":2,\"name\":\"Task\",\"isDefault\":true}"
                         + "]}}");
             } else if (path.endsWith("/queries") && "POST".equalsIgnoreCase(method)) {
-                int qid = queryIdSeq.incrementAndGet();
-                writeJson(ex, 201, "{\"id\":" + qid + "}");
+                writeJson(ex, 404, "{\"_type\":\"Error\",\"message\":\"NotFound\"}");
             } else if (path.endsWith("/work_packages") && "GET".equalsIgnoreCase(method)) {
                 String projId = path.split("/")[4];
                 List<JsonObject> list = createdWorkPackagesByProject.getOrDefault(projId, java.util.Collections.emptyList());
@@ -110,6 +109,27 @@ public class TestOpenProjectPlugin extends BaseJerseyTest {
                         + "{\"id\":30,\"identifier\":\"public-proj\",\"name\":\"Public Project\",\"public\":true,\"createdAt\":\"2026-01-03T00:00:00Z\"}"
                         + "]}}");
             }
+        });
+        mockOp.createContext("/api/v3/queries", ex -> {
+            if (!"POST".equalsIgnoreCase(ex.getRequestMethod())) {
+                writeJson(ex, 405, "{\"_type\":\"Error\"}");
+                return;
+            }
+            String body = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+            try (JsonReader r = Json.createReader(new StringReader(body))) {
+                JsonObject q = r.readObject();
+                String projHref = q.containsKey("_links") && q.getJsonObject("_links").containsKey("project")
+                        ? q.getJsonObject("_links").getJsonObject("project").getString("href", "") : "";
+                boolean validFilters = q.containsKey("filters") && q.getJsonArray("filters").size() == 2
+                        && q.getJsonArray("filters").getJsonObject(0).containsKey("_links")
+                        && q.getJsonArray("filters").getJsonObject(1).containsKey("_links");
+                if (!projHref.startsWith("/api/v3/projects/") || !validFilters) {
+                    writeJson(ex, 400, "{\"_type\":\"Error\",\"message\":\"Invalid query payload\"}");
+                    return;
+                }
+            }
+            int qid = queryIdSeq.incrementAndGet();
+            writeJson(ex, 201, "{\"id\":" + qid + "}");
         });
         mockOp.createContext("/api/v3/grids", ex -> {
             if ("GET".equalsIgnoreCase(ex.getRequestMethod())) {
