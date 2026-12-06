@@ -11,6 +11,7 @@ import com.sismics.docs.core.model.jpa.User;
 import com.sismics.docs.core.service.FileService;
 import com.sismics.docs.core.service.FileSizeService;
 import com.sismics.docs.core.service.InboxService;
+import com.sismics.docs.core.service.OpenProjectSchedulerService;
 import com.sismics.docs.core.util.PdfUtil;
 import com.sismics.docs.core.util.indexing.IndexingHandler;
 import com.sismics.util.ClasspathScanner;
@@ -72,6 +73,11 @@ public class AppContext {
     private FileSizeService fileSizeService;
 
     /**
+     * OpenProject daily scheduler service.
+     */
+    private OpenProjectSchedulerService openProjectSchedulerService;
+
+    /**
      * Asynchronous executors.
      */
     private List<ThreadPoolExecutor> asyncExecutorList;
@@ -112,6 +118,11 @@ public class AppContext {
         fileSizeService = new FileSizeService();
         fileSizeService.startAsync();
         fileSizeService.awaitRunning();
+
+        // Start OpenProject daily scheduler service
+        openProjectSchedulerService = new OpenProjectSchedulerService();
+        openProjectSchedulerService.startAsync();
+        openProjectSchedulerService.awaitRunning();
 
         // Register fonts
         PdfUtil.registerFonts();
@@ -263,6 +274,10 @@ public class AppContext {
 
         if (fileSizeService != null) {
             fileSizeService.stopAsync();
+        }
+
+        if (openProjectSchedulerService != null) {
+            openProjectSchedulerService.stopAsync();
         }
 
         instance = null;

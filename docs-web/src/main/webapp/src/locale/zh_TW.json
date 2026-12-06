@@ -960,7 +960,8 @@
       "disable_title": "停用官方外掛警告",
       "disable_message": "停用「{{ name }}」將會直接刪除此官方外掛的保護標籤，並清除該標籤上的權限設定（日後重新啟用時需重新指派標籤權限）；既有的業務資料與歷史紀錄仍會保留。確定要停用嗎？",
       "disable_success": "已停用「{{ name }}」並移除其保護標籤。",
-      "action_failed": "外掛操作失敗，請稍後再試。"
+      "action_failed": "外掛操作失敗，請稍後再試。",
+      "disable_purge_message": "警告：停用「{{ name }}」將永久刪除此外掛的所有資料（含連線設定、Token、範本、使用者專案設定與執行紀錄）、保護標籤以及外掛專屬群組，且無法還原（OpenProject 端資料不受影響）。確定要停用嗎？"
     },
     "menu_sbom": "軟體組成 (SBOM)",
     "sbom": {

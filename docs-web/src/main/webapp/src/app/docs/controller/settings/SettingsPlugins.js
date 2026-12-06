@@ -45,10 +45,11 @@ angular.module('docs').controller('SettingsPlugins', function($scope, $rootScope
     }
 
     var title = $translate.instant('settings.plugins.disable_title');
-    var msg = $translate.instant('settings.plugins.disable_message', { name: plugin.name });
+    var msgKey = plugin.purge_on_disable ? 'settings.plugins.disable_purge_message' : 'settings.plugins.disable_message';
+    var msg = $translate.instant(msgKey, { name: plugin.name });
     var btns = [
       { result: 'cancel', label: $translate.instant('cancel') },
-      { result: 'ok', label: $translate.instant('settings.plugins.disable'), cssClass: 'btn-warning' }
+      { result: 'ok', label: $translate.instant('settings.plugins.disable'), cssClass: plugin.purge_on_disable ? 'btn-danger' : 'btn-warning' }
     ];
     $dialog.messageBox(title, msg, btns, function(result) {
       if (result === 'ok') {

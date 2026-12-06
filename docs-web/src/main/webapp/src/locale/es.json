@@ -960,7 +960,8 @@
       "disable_title": "Deshabilitar complemento oficial",
       "disable_message": "Al deshabilitar \"{{ name }}\" se eliminarán sus etiquetas protegidas y se borrarán sus permisos ACL (deberá reasignar los permisos si lo vuelve a habilitar). Los datos históricos se conservarán. ¿Continuar?",
       "disable_success": "\"{{ name }}\" deshabilitado y etiquetas protegidas eliminadas.",
-      "action_failed": "Error en la operación del complemento. Inténtelo de nuevo."
+      "action_failed": "Error en la operación del complemento. Inténtelo de nuevo.",
+      "disable_purge_message": "ADVERTENCIA: Deshabilitar \"{{ name }}\" eliminará permanentemente TODOS los datos del complemento (configuración, tokens, plantillas, registros), etiquetas protegidas y su grupo dedicado. No se puede deshacer (OpenProject no se verá afectado). ¿Continuar?"
     },
     "menu_sbom": "Composición de software (SBOM)",
     "sbom": {

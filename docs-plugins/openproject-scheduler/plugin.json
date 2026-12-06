@@ -1,0 +1,39 @@
+{
+  "id": "openproject-scheduler",
+  "name": "OpenProject Scheduler",
+  "version": "1.0.0",
+  "default_locale": "en",
+  "purge_on_disable": true,
+  "description": "Group-gated OpenProject routine task scheduler with OAuth2 private project selection, automatic native 4-column open-only Board provisioning, and daily current-period auto-push.",
+  "entry": "ui/index.html",
+  "nav_label": "OpenProject",
+  "nav_label_i18n": {
+    "en": "OpenProject",
+    "zh_TW": "OpenProject 排程",
+    "zh_CN": "OpenProject 排程",
+    "ja": "OpenProject 予定",
+    "vi": "Lịch OpenProject",
+    "de": "OpenProject Planer",
+    "fr": "Planif. OpenProject",
+    "es": "Agenda OpenProject",
+    "pt": "Agenda OpenProject",
+    "pt_BR": "Agenda OpenProject",
+    "it": "Pianif. OpenProject",
+    "pl": "Harmonogram OP",
+    "ru": "OpenProject План",
+    "el": "Πρόγραμμα OP",
+    "sq_AL": "Orari OpenProject",
+    "sr": "OpenProject План"
+  },
+  "nav_icon": "fas fa-calendar-check",
+  "handler": "openproject-scheduler",
+  "protected_tags": [
+    {
+      "role": "MANAGEMENT",
+      "name": "OpenProject Scheduler Admin",
+      "color": "#0ea5e9",
+      "hidden": true,
+      "description": "OpenProject Scheduler plugin management tag"
+    }
+  ]
+}

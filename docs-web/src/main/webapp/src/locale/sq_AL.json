@@ -960,7 +960,8 @@
       "disable_title": "Çaktivizo shtojcën zyrtare",
       "disable_message": "Çaktivizimi i \"{{ name }}\" do të fshijë etiketat e saj të mbrojtura dhe do të pastrojë lejet ACL të tyre (do t'ju duhet t'i ricaktoni lejet nëse e riaktivizoni). Të dhënat historike do të ruhen. Të vazhdohet?",
       "disable_success": "\"{{ name }}\" u çaktivizua dhe etiketat e mbrojtura u hoqën.",
-      "action_failed": "Veprimi i shtojcës dështoi. Provoni përsëri."
+      "action_failed": "Veprimi i shtojcës dështoi. Provoni përsëri.",
+      "disable_purge_message": "PARALAJMËRIM: Çaktivizimi i \"{{ name }}\" do të fshijë përgjithmonë TË GJITHA të dhënat e shtojcës (cilësimet, token-at, shabllonet, regjistrat), etiketat e mbrojtura dhe grupin e saj (të dhënat në OpenProject nuk preken). Të vazhdohet?"
     },
     "menu_sbom": "Përbërja e softuerit (SBOM)",
     "sbom": {

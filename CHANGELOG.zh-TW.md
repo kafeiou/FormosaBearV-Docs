@@ -9,6 +9,12 @@
 ## [v3.03-SNAPSHOT]（未發布）
 
 ### 新增與優化 (Added & Improved)
+- **官方內建 OpenProject 例行任務排程與原生看板外掛（`openproject-scheduler` v1.0.0、`docs-plugins/openproject-scheduler/`、`OpenProjectPluginHandler.java`、`OpenProjectClient.java`、`PerennialCalendarGenerator.java`、`OpenProjectSchedulerService.java`、`PluginHandler.java`、`PluginResult.java`、`PluginResource.java`、`SettingsPlugins.js`、16 國語系）**：
+  - 擴充外掛平台核心：新增導覽列群組權限過濾（`PluginHandler.isVisibleTo`）、OAuth2 回呼 HTML 支援（`PluginResult.html`）以及停用徹底清空強化警告機制（`purge_on_disable: true` 搭配 16 國主語系紅色警告彈窗）。
+  - 實作 **OpenProject 例行任務排程外掛（`v1.0.0`）**：最高管理員於初始化精靈設定 OpenProject 網址、AES-256-GCM 加密儲存之 Admin API Token 與 OAuth2 Client，批次授權 FormosaBearV 人員／群組並依相同帳號（不分大小寫）自動預先綁定 OpenProject User ID；支援**群組共用範本**（預設自動套用，員工可個別取消）與**個人清單**（含折疊式 CSV 自訂匯入）並存。
+  - 已授權員工透過 **OAuth2 Authorization Code + PKCE (S256)** 登入 OpenProject 挑選個人參與之私人專案（若未手動勾選則自動選取最近建立的私人專案），並由後端以 Admin Token 自動透過 `POST /api/v3/projects/{id}/queries` + `POST /api/v3/grids` 建立 **OpenProject 原生 4 欄未完成看板**（每週／每月／每季／每年，`status="o"` 僅顯示未完成，完成後自動從看板消失）。
+  - 新增每日背景排程服務 `OpenProjectSchedulerService`（預設 `01:00` 執行，主機關機自動補跑），僅刷入「**當期**」任務（每週 ISO `W01~W52/W53` 週一～週六、每月 `M01~M12` 至月底、每季 `Q01~Q04` 至季底、每年 `Y{year}` 至年底），自動偵測專案預設 `Task` 類型、指派給預先綁定之 OpenProject 帳號，並以「同專案＋同標題＋起始日同一年份」防重複建立。
+  - 停用外掛時徹底清空所有 `T_PLUGIN_DATA` 資料、保護標籤與外掛專屬群組 `OpenProjectUsers`（不更動 OpenProject 端資料），並已通過 `TestPerennialCalendarGenerator` 與內建模擬 OpenProject API v3 伺服器之 `TestOpenProjectPlugin` 完整回歸測試。
 - **系統帳號統一小寫建立與登入不分大小寫（`UserDao.java`、`UserResource.java`、`TestUserResource.java`）**：
   - 本機建帳與 LDAP 首次登入自動建帳一律將帳號正規化為小寫儲存，登入與查詢皆改為不分大小寫比對（`LOWER(username)`），密碼仍維持嚴格區分大小寫，徹底避免工號大小寫不同（如 `A12345` 與 `a12345`）造成無法登入或產生重複帳號。
 - **線上考試外掛 v1.3.5 與 Moodle 匯出／匯入工具 v1.2.0（`docs-plugins/online-exam/`、`ExamPluginHandler.java`、`MoodleExamExporter.java`、`tools/moodle-exporter/moodle-exporter.jar`）**：

@@ -960,7 +960,8 @@
       "disable_title": "Disable Official Plugin",
       "disable_message": "Disabling \"{{ name }}\" will delete its protected tags and clear ACL permissions on those tags (you will need to re-assign tag permissions if re-enabled later). Historical plugin data will be preserved. Continue?",
       "disable_success": "Disabled \"{{ name }}\" and removed its protected tags.",
-      "action_failed": "Plugin operation failed. Please try again."
+      "action_failed": "Plugin operation failed. Please try again.",
+      "disable_purge_message": "WARNING: Disabling \"{{ name }}\" will permanently delete ALL plugin data (connection settings, tokens, templates, user project configs, execution logs), its protected tags, and its plugin-owned group. This cannot be undone (OpenProject data is untouched). Continue?"
     },
     "menu_sbom": "Software Composition (SBOM)",
     "sbom": {

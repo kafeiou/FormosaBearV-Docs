@@ -960,7 +960,8 @@
       "disable_title": "Désactiver le plugin officiel",
       "disable_message": "La désactivation de « {{ name }} » supprimera ses étiquettes protégées et leurs permissions ACL (vous devrez réattribuer les permissions en cas de réactivation). Les données historiques seront conservées. Continuer ?",
       "disable_success": "« {{ name }} » désactivé et ses étiquettes protégées supprimées.",
-      "action_failed": "L'opération sur le plugin a échoué. Veuillez réessayer."
+      "action_failed": "L'opération sur le plugin a échoué. Veuillez réessayer.",
+      "disable_purge_message": "AVERTISSEMENT : La désactivation de « {{ name }} » supprimera définitivement TOUTES les données du plugin (paramètres, jetons, modèles, journaux), ses étiquettes protégées et son groupe dédié, sans possibilité de restauration (OpenProject reste intact). Continuer ?"
     },
     "menu_sbom": "Composition logicielle (SBOM)",
     "sbom": {

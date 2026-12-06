@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OpenProject Scheduler</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="op-shell">
+    <header class="op-header">
+      <div>
+        <h1 data-i18n="header.title">OpenProject 例行任務排程</h1>
+        <p class="subtitle" data-i18n="header.subtitle">OAuth2 挑選私人專案 · 自動建立 OpenProject 原生未完成看板 · 每日背景自動刷入當期任務</p>
+      </div>
+      <div class="user-pill" id="userBadge">Loading...</div>
+    </header>
+
+    <div id="alertBox" class="alert hidden"></div>
+
+    <nav class="tab-bar">
+      <button type="button" class="tab-btn active" data-tab="user" data-i18n="tabs.user">我的排程與看板</button>
+      <button type="button" class="tab-btn" data-tab="logs" data-i18n="tabs.logs">執行紀錄</button>
+      <button type="button" class="tab-btn admin-only hidden" data-tab="admin" data-i18n="tabs.admin">管理員設定與授權</button>
+    </nav>
+
+    <!-- Tab 1: Employee Schedule & Native Board Setup -->
+    <section id="tab-user" class="tab-panel active">
+      <div id="unconfiguredNotice" class="panel-card hidden">
+        <h3 data-i18n="user.not_configured_title">系統管理員尚未完成 OpenProject 連線設定</h3>
+        <p class="subtitle" data-i18n="user.not_configured_desc">請聯絡系統管理員於「管理員設定與授權」完成 OpenProject 網址、Admin Token 與 OAuth2 設定。</p>
+      </div>
+
+      <div id="userWorkspace" class="hidden">
+        <!-- OAuth2 & Private Projects -->
+        <div class="panel-card" style="margin-bottom: 16px;">
+          <div class="panel-head">
+            <h2 data-i18n="user.projects_title">1. OpenProject 私人專案與原生看板</h2>
+            <div class="row-actions">
+              <span id="oauthStatusBadge" class="badge"></span>
+              <button type="button" class="btn btn-primary btn-sm" id="oauthLoginBtn" data-i18n="user.oauth_login">使用 OpenProject 登入（OAuth2）</button>
+              <button type="button" class="btn btn-secondary btn-sm hidden" id="refreshProjectsBtn" data-i18n="user.refresh_projects">重新刷出私人專案</button>
+              <button type="button" class="btn btn-secondary btn-sm hidden" id="oauthLogoutBtn" data-i18n="user.oauth_logout">登出 OAuth2</button>
+            </div>
+          </div>
+          <p class="subtitle" data-i18n="user.projects_hint">登入後請勾選要自動排程的私人專案（可多選）；若未手動選擇直接儲存，系統將自動選取最近建立的私人專案，並自動於 OpenProject 建立 4 欄未完成原生看板。</p>
+
+          <div id="savedBoardsWrap" style="margin-top: 12px;"></div>
+
+          <div id="oauthProjectPicker" class="hidden" style="margin-top: 14px;">
+            <div class="list-toolbar">
+              <input type="text" id="projectSearchInput" class="toolbar-search" data-i18n-placeholder="user.search_projects_ph" placeholder="搜尋私人專案名稱或代號...">
+            </div>
+            <div id="projectCheckList" class="check-grid"></div>
+          </div>
+        </div>
+
+        <!-- Group Shared Templates (auto-assigned, opt-outable) -->
+        <div class="panel-card" style="margin-bottom: 16px;">
+          <div class="panel-head">
+            <h2 data-i18n="user.shared_tpl_title">2. 群組共用範本（預設全套用，可個別取消）</h2>
+          </div>
+          <div id="userGroupTemplatesList" class="tpl-list"></div>
+        </div>
+
+        <!-- Personal Templates & Optional CSV -->
+        <div class="panel-card" style="margin-bottom: 16px;">
+          <div class="panel-head">
+            <h2 data-i18n="user.personal_tpl_title">3. 我的個人例行清單</h2>
+          </div>
+          <div class="inline-form" style="margin-bottom: 12px;">
+            <select id="personalPeriodType">
+              <option value="WEEKLY" data-i18n="period.WEEKLY">每週 (W01~W53, 週一~週六)</option>
+              <option value="MONTHLY" data-i18n="period.MONTHLY">每月 (M01~M12, 到月底)</option>
+              <option value="QUARTERLY" data-i18n="period.QUARTERLY">每季 (Q01~Q04, 到季底)</option>
+              <option value="YEARLY" data-i18n="period.YEARLY">每年 (Y年份, 到年底)</option>
+            </select>
+            <input type="text" id="personalCustomName" data-i18n-placeholder="tpl.custom_name_ph" placeholder="自訂名稱（留空則用預設 W01/M01/Q01/Y2026）">
+            <input type="text" id="personalDescription" data-i18n-placeholder="tpl.desc_ph" placeholder="選填說明...">
+            <button type="button" class="btn btn-primary btn-sm" id="addPersonalTplBtn" data-i18n="tpl.add">＋ 新增</button>
+          </div>
+          <div id="userPersonalTemplatesList" class="tpl-list"></div>
+
+          <details style="margin-top: 14px;">
+            <summary class="subtitle" style="cursor: pointer; font-weight: 600;" data-i18n="user.csv_toggle">進階選用：自訂日期 CSV 清單匯入</summary>
+            <div style="margin-top: 8px;">
+              <p class="subtitle" data-i18n="user.csv_hint">每行格式：任務名稱,起始日(YYYY-MM-DD),結束日(YYYY-MM-DD),週期(WEEKLY/MONTHLY/QUARTERLY/YEARLY),說明</p>
+              <textarea id="customCsvTextarea" rows="4" style="width:100%;" placeholder="年度稽核準備,2026-06-01,2026-06-30,MONTHLY,需備妥紀錄"></textarea>
+            </div>
+          </details>
+        </div>
+
+        <!-- Save & Current-Period Preview / Run -->
+        <div class="panel-card">
+          <div class="panel-head">
+            <h2 data-i18n="user.actions_title">4. 儲存設定與當期檢查</h2>
+            <div class="row-actions">
+              <button type="button" class="btn btn-primary" id="saveUserConfigBtn" data-i18n="user.save_and_board">儲存設定並建立 OpenProject 原生看板</button>
+              <button type="button" class="btn btn-secondary" id="previewCurrentBtn" data-i18n="user.preview_current">預覽今日當期項目</button>
+              <button type="button" class="btn btn-success" id="runCurrentBtn" data-i18n="user.run_current">立即刷入當期</button>
+            </div>
+          </div>
+          <p class="subtitle" id="scheduleInfoLine"></p>
+          <div id="currentPreviewWrap" class="table-wrap hidden" style="margin-top: 12px;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th data-i18n="preview.col_project">專案</th>
+                  <th data-i18n="preview.col_period">週期</th>
+                  <th data-i18n="preview.col_subject">任務名稱</th>
+                  <th data-i18n="preview.col_dates">起訖日期</th>
+                  <th data-i18n="preview.col_type">類型</th>
+                  <th data-i18n="preview.col_status">狀態</th>
+                </tr>
+              </thead>
+              <tbody id="currentPreviewBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 2: Execution Logs -->
+    <section id="tab-logs" class="tab-panel">
+      <div class="panel-card">
+        <div class="panel-head">
+          <h2 data-i18n="logs.title">排程執行紀錄</h2>
+          <button type="button" class="btn btn-secondary btn-sm" id="refreshLogsBtn" data-i18n="common.refresh">重新整理</button>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th data-i18n="logs.col_time">執行時間</th>
+                <th data-i18n="logs.col_user">使用者</th>
+                <th data-i18n="logs.col_trigger">觸發來源</th>
+                <th data-i18n="logs.col_date">目標日期</th>
+                <th data-i18n="logs.col_created">新增</th>
+                <th data-i18n="logs.col_skipped">略過（已存在）</th>
+                <th data-i18n="logs.col_failed">失敗</th>
+              </tr>
+            </thead>
+            <tbody id="logsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 3: Admin Setup Wizard, Auth & Shared Templates -->
+    <section id="tab-admin" class="tab-panel">
+      <div class="panel-card" style="margin-bottom: 16px;">
+        <div class="panel-head">
+          <h2 data-i18n="admin.conn_title">Step 1 &amp; 2：OpenProject 網站、Admin Token 與 OAuth2 設定</h2>
+          <div class="row-actions">
+            <button type="button" class="btn btn-secondary btn-sm" id="testAdminTokenBtn" data-i18n="admin.test_token">測試 Admin Token 連線</button>
+            <button type="button" class="btn btn-primary btn-sm" id="saveAdminConfigBtn" data-i18n="admin.save_config">儲存連線設定</button>
+          </div>
+        </div>
+        <div class="form-grid">
+          <label><span data-i18n="admin.base_url">OpenProject 網站網址</span>
+            <input type="url" id="adminBaseUrl" placeholder="https://openproject.example.com">
+          </label>
+          <label><span data-i18n="admin.admin_token">Admin API Token（AES-256-GCM 加密儲存）</span>
+            <input type="password" id="adminApiToken" data-i18n-placeholder="admin.secret_ph" placeholder="輸入新值以更新（已設定可留空）">
+          </label>
+          <label><span data-i18n="admin.oauth_client_id">OAuth2 Client ID</span>
+            <input type="text" id="adminOAuthClientId">
+          </label>
+          <label><span data-i18n="admin.oauth_client_secret">OAuth2 Client Secret</span>
+            <input type="password" id="adminOAuthClientSecret" data-i18n-placeholder="admin.secret_ph" placeholder="輸入新值以更新（已設定可留空）">
+          </label>
+          <label><span data-i18n="admin.board_name">自動建立的原生看板名稱</span>
+            <input type="text" id="adminBoardName" value="年度例行清單看板">
+          </label>
+          <label><span data-i18n="admin.schedule_hour">每日自動排程小時（0~23，開機自動補跑）</span>
+            <input type="number" id="adminScheduleHour" min="0" max="23" value="1">
+          </label>
+        </div>
+        <div class="redirect-box" style="margin-top: 12px;">
+          <span class="subtitle" data-i18n="admin.redirect_uri_label">請將以下 Redirect URI 貼至 OpenProject 後台 OAuth2 應用程式設定：</span>
+          <div style="display:flex; gap:8px; align-items:center; margin-top:4px;">
+            <code id="oauthRedirectUriCode" style="flex:1; padding:6px 10px; background:#f1f5f9; border-radius:6px; word-break:break-all;"></code>
+            <button type="button" class="btn btn-secondary btn-sm" id="copyRedirectUriBtn" data-i18n="admin.copy">複製</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-card" style="margin-bottom: 16px;">
+        <div class="panel-head">
+          <h2 data-i18n="admin.auth_title">Step 3：授權群組／人員與 OpenProject 帳號自動綁定</h2>
+          <button type="button" class="btn btn-primary btn-sm" id="saveAuthTargetsBtn" data-i18n="admin.save_auth">儲存授權並同步綁定 OpenProject 帳號</button>
+        </div>
+        <p class="subtitle" data-i18n="admin.auth_hint">勾選允許使用本外掛的群組或人員；按下儲存時會自動以 Admin Token 依相同帳號（不分大小寫）配對 OpenProject User ID。</p>
+        <div class="acl-columns">
+          <div>
+            <h4 data-i18n="admin.groups_heading">群組</h4>
+            <div id="adminGroupsList" class="acl-list"></div>
+          </div>
+          <div>
+            <h4 data-i18n="admin.users_heading">個別使用者（含綁定狀態）</h4>
+            <div id="adminUsersList" class="acl-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-head">
+          <h2 data-i18n="admin.shared_tpl_title">群組共用範本維護（自動指派給所有授權成員）</h2>
+          <button type="button" class="btn btn-success btn-sm" id="adminRunAllBtn" data-i18n="admin.run_all">立即對全體執行當期排程</button>
+        </div>
+        <div class="inline-form" style="margin-bottom: 12px;">
+          <select id="adminPeriodType">
+            <option value="WEEKLY" data-i18n="period.WEEKLY">每週 (W01~W53, 週一~週六)</option>
+            <option value="MONTHLY" data-i18n="period.MONTHLY">每月 (M01~M12, 到月底)</option>
+            <option value="QUARTERLY" data-i18n="period.QUARTERLY">每季 (Q01~Q04, 到季底)</option>
+            <option value="YEARLY" data-i18n="period.YEARLY">每年 (Y年份, 到年底)</option>
+          </select>
+          <input type="text" id="adminCustomName" data-i18n-placeholder="tpl.custom_name_ph" placeholder="自訂名稱（留空則用預設 W01/M01/Q01/Y2026）">
+          <input type="text" id="adminDescription" data-i18n-placeholder="tpl.desc_ph" placeholder="選填說明...">
+          <button type="button" class="btn btn-primary btn-sm" id="addAdminTplBtn" data-i18n="tpl.add">＋ 新增</button>
+        </div>
+        <div id="adminGroupTemplatesList" class="tpl-list"></div>
+      </div>
+    </section>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

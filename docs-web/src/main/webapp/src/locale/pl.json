@@ -960,7 +960,8 @@
       "disable_title": "Wyłączenie oficjalnej wtyczki",
       "disable_message": "Wyłączenie \"{{ name }}\" spowoduje usunięcie jej chronionych tagów i wyczyszczenie ich uprawnień ACL (przy ponownym włączeniu trzeba będzie ponownie nadać uprawnienia). Dane historyczne zostaną zachowane. Kontynuować?",
       "disable_success": "Wyłączono \"{{ name }}\" i usunięto jej chronione tagi.",
-      "action_failed": "Operacja wtyczki nie powiodła się. Spróbuj ponownie."
+      "action_failed": "Operacja wtyczki nie powiodła się. Spróbuj ponownie.",
+      "disable_purge_message": "OSTRZEŻENIE: Wyłączenie \"{{ name }}\" trwale usunie WSZYSTKIE dane wtyczki (ustawienia, tokeny, szablony, logi), chronione tagi i grupę wtyczki. Tej operacji nie można cofnąć (dane w OpenProject pozostaną nietknięte). Kontynuować?"
     },
     "menu_sbom": "Skład oprogramowania (SBOM)",
     "sbom": {

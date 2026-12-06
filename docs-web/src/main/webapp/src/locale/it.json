@@ -960,7 +960,8 @@
       "disable_title": "Disattiva plugin ufficiale",
       "disable_message": "La disattivazione di \"{{ name }}\" eliminerà i relativi tag protetti e i permessi ACL associati (dovrai riassegnare i permessi in caso di riattivazione). I dati storici verranno conservati. Continuare?",
       "disable_success": "\"{{ name }}\" disattivato e tag protetti rimossi.",
-      "action_failed": "Operazione sul plugin non riuscita. Riprova."
+      "action_failed": "Operazione sul plugin non riuscita. Riprova.",
+      "disable_purge_message": "ATTENZIONE: Disabilitando \"{{ name }}\" verranno eliminati definitivamente TUTTI i dati del plugin (impostazioni, token, modelli, log), i tag protetti e il gruppo dedicato. Operazione irreversibile (OpenProject non verrà modificato). Continuare?"
     },
     "menu_sbom": "Composizione software (SBOM)",
     "sbom": {

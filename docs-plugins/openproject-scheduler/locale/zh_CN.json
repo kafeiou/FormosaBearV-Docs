@@ -1,0 +1,108 @@
+{
+  "header": {
+    "title": "OpenProject 例行任务排程",
+    "subtitle": "OAuth2 挑選私人项目 · 自動建立 OpenProject 原生未完成看板 · 每日背景自動刷入当期任务",
+    "admin": "系统管理员"
+  },
+  "tabs": {
+    "user": "我的排程与看板",
+    "logs": "执行记录",
+    "admin": "管理员设置与授权"
+  },
+  "common": {
+    "refresh": "刷新",
+    "delete": "删除"
+  },
+  "period": {
+    "WEEKLY": "每周 (W01~W53, 周一~周六)",
+    "MONTHLY": "每月 (M01~M12, 到月底)",
+    "QUARTERLY": "每季 (Q01~Q04, 到季底)",
+    "YEARLY": "每年 (Y年份, 到年底)"
+  },
+  "tpl": {
+    "custom_name_ph": "自定义名稱（留空則用默认 W01/M01/Q01/Y2026）",
+    "desc_ph": "选填说明...",
+    "add": "＋ 新增",
+    "empty": "尚无项目",
+    "default_code": "（使用默认代碼 Wxx/Mxx/Qxx/Yxxxx）",
+    "enabled": "应用中",
+    "opted_out": "已取消",
+    "saved": "清單项目已保存"
+  },
+  "user": {
+    "not_configured_title": "系统管理员尚未完成 OpenProject 连接设置",
+    "not_configured_desc": "请联系系统管理员于「管理员设置与授权」完成 OpenProject 网址、Admin Token 与 OAuth2 设置。",
+    "projects_title": "1. OpenProject 私人项目与原生看板",
+    "oauth_login": "使用 OpenProject 登录（OAuth2）",
+    "refresh_projects": "重新刷出私人项目",
+    "oauth_logout": "退出 OAuth2",
+    "oauth_connected": "已登录 OpenProject",
+    "oauth_not_connected": "尚未 OAuth2 登录",
+    "bound_label": "已绑定 OP 账号",
+    "oauth_success": "OpenProject OAuth2 登录成功！",
+    "projects_hint": "登录後请勾选要自動排程的私人项目（可多選）；若未手动选择直接保存，系統将自動选取最近建立的私人项目，并自動于 OpenProject 建立 4 欄未完成原生看板。",
+    "search_projects_ph": "搜索私人项目名稱或代號...",
+    "no_saved_projects": "尚未设置目标项目（请先 OAuth2 登录後保存，未勾选将自動挑選最近建立的私人项目）。",
+    "no_private_projects": "查无符合條件的私人项目。",
+    "latest_badge": "最近建立",
+    "open_board": "打开 OpenProject 原生看板",
+    "shared_tpl_title": "2. 群组共用模板（默认全应用，可个别取消）",
+    "personal_tpl_title": "3. 我的个人例行清單",
+    "csv_toggle": "高级选用：自定义日期 CSV 清單导入",
+    "csv_hint": "每行格式：任务名稱,起始日(YYYY-MM-DD),結束日(YYYY-MM-DD),周期(WEEKLY/MONTHLY/QUARTERLY/YEARLY),说明",
+    "actions_title": "4. 保存设置与当期檢查",
+    "save_and_board": "保存设置并建立 OpenProject 原生看板",
+    "preview_current": "预览今日当期项目",
+    "run_current": "立即刷入当期",
+    "save_success": "设置已保存并完成 OpenProject 原生看板檢查！",
+    "auto_picked_notice": "已自動选取最近建立的私人项目",
+    "schedule_info": "每日自動背景排程时间：{{hour}}（若主機關機将自動补跑） · 上次自動执行日：{{last}}",
+    "run_done": "执行完成：新增 {{created}} 条、跳过 {{skipped}} 条、失败 {{failed}} 条"
+  },
+  "preview": {
+    "col_project": "项目",
+    "col_period": "周期",
+    "col_subject": "任务名稱",
+    "col_dates": "起訖日期",
+    "col_type": "类型",
+    "col_status": "状态",
+    "empty": "目前沒有待處理的当期项目（请確認已设置目标项目与啟用清單）。"
+  },
+  "logs": {
+    "title": "排程执行记录",
+    "col_time": "执行时间",
+    "col_user": "使用者",
+    "col_trigger": "触发来源",
+    "col_date": "目标日期",
+    "col_created": "新增",
+    "col_skipped": "跳过（已存在）",
+    "col_failed": "失败",
+    "empty": "尚无执行记录。"
+  },
+  "admin": {
+    "conn_title": "Step 1 & 2：OpenProject 网站、Admin Token 与 OAuth2 设置",
+    "test_token": "测试 Admin Token 连接",
+    "save_config": "保存连接设置",
+    "base_url": "OpenProject 网站网址",
+    "admin_token": "Admin API Token（AES-256-GCM 加密保存）",
+    "oauth_client_id": "OAuth2 Client ID",
+    "oauth_client_secret": "OAuth2 Client Secret",
+    "secret_ph": "輸入新值以更新（已设置可留空）",
+    "board_name": "自動建立的原生看板名稱",
+    "schedule_hour": "每日自動排程小時（0~23，开机自動补跑）",
+    "redirect_uri_label": "请将以下 Redirect URI 貼至 OpenProject 后台 OAuth2 应用程序设置：",
+    "copy": "复制",
+    "copied": "已复制 Redirect URI",
+    "test_ok": "连接成功！OpenProject 账号：{{name}} (#{{id}})",
+    "config_saved": "连接设置已加密保存！",
+    "auth_title": "Step 3：授权群组／人员与 OpenProject 账号自動绑定",
+    "save_auth": "保存授权并同步绑定 OpenProject 账号",
+    "auth_hint": "勾选允許使用本外掛的群组或人员；按下保存時會自動以 Admin Token 依相同账号（不分大小寫）配對 OpenProject User ID。",
+    "groups_heading": "群组",
+    "users_heading": "个别使用者（含绑定状态）",
+    "unbound": "未绑定",
+    "auth_saved": "授权已更新！成功配對 {{matched}} / {{total}} 位 OpenProject 账号。",
+    "shared_tpl_title": "群组共用模板维护（自動指派給所有授权成員）",
+    "run_all": "立即對全体执行当期排程"
+  }
+}

@@ -960,7 +960,8 @@
       "disable_title": "Tắt plugin chính thức",
       "disable_message": "Tắt \"{{ name }}\" sẽ xóa các thẻ được bảo vệ và xóa quyền ACL trên các thẻ đó (bạn sẽ cần cấp lại quyền nếu bật lại sau). Dữ liệu lịch sử vẫn được giữ lại. Tiếp tục?",
       "disable_success": "Đã tắt \"{{ name }}\" và xóa các thẻ được bảo vệ.",
-      "action_failed": "Thao tác plugin thất bại. Vui lòng thử lại."
+      "action_failed": "Thao tác plugin thất bại. Vui lòng thử lại.",
+      "disable_purge_message": "CẢNH BÁO: Tắt \"{{ name }}\" sẽ xóa vĩnh viễn TẤT CẢ dữ liệu plugin (cấu hình, token, mẫu, nhật ký), thẻ bảo vệ và nhóm riêng của plugin, không thể khôi phục (dữ liệu OpenProject không bị ảnh hưởng). Tiếp tục?"
     },
     "menu_sbom": "Thành phần phần mềm (SBOM)",
     "sbom": {

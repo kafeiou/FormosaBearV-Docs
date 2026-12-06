@@ -51,6 +51,7 @@ public class PluginManifest {
     private String navLabel;
     private String navIcon;
     private String handler;
+    private boolean purgeOnDisable;
     private String rawJson;
     private final List<ProtectedTagSpec> protectedTags = new ArrayList<>();
 
@@ -75,6 +76,7 @@ public class PluginManifest {
         m.navLabel = trimToNull(obj.getString("nav_label", m.name));
         m.navIcon = trimToNull(obj.getString("nav_icon", "fas fa-puzzle-piece"));
         m.handler = trimToNull(obj.getString("handler", null));
+        m.purgeOnDisable = obj.getBoolean("purge_on_disable", false);
 
         if (m.id == null || !ID_PATTERN.matcher(m.id).matches()) {
             throw new IllegalArgumentException("Invalid plugin id (must match ^[a-z0-9][a-z0-9-]{0,62}$)");
@@ -136,6 +138,7 @@ public class PluginManifest {
     public String getNavLabel() { return navLabel; }
     public String getNavIcon() { return navIcon; }
     public String getHandler() { return handler; }
+    public boolean isPurgeOnDisable() { return purgeOnDisable; }
     public String getRawJson() { return rawJson; }
     public List<ProtectedTagSpec> getProtectedTags() { return protectedTags; }
 }

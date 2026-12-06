@@ -1,0 +1,497 @@
+package com.sismics.docs.core.util.plugin.openproject;
+
+import com.google.common.base.Strings;
+import jakarta.json.Json;
+import jakarta.json.JsonArray;
+import jakarta.json.JsonArrayBuilder;
+import jakarta.json.JsonObject;
+import jakarta.json.JsonObjectBuilder;
+import jakarta.json.JsonReader;
+import jakarta.json.JsonValue;
+
+import java.io.StringReader;
+import java.net.URI;
+import java.net.URLEncoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Pure Java 21 OpenProject API v3 client supporting:
+ * <ul>
+ *   <li>OAuth2 Authorization Code + PKCE token exchange</li>
+ *   <li>User private project listing (sorted by createdAt DESC)</li>
+ *   <li>Admin API Token user lookup (for username &lt;-&gt; OpenProject userId pre-binding)</li>
+ *   <li>Auto-detection of project default Task type</li>
+ *   <li>Idempotent creation of native OpenProject Enterprise Boards (4 open-only period query columns)</li>
+ *   <li>Work package deduplication listing and creation</li>
+ * </ul>
+ */
+public class OpenProjectClient {
+    private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(10);
+    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(25);
+
+    private final HttpClient http;
+
+    public OpenProjectClient() {
+        this.http = HttpClient.newBuilder()
+                .connectTimeout(CONNECT_TIMEOUT)
+                .followRedirects(HttpClient.Redirect.NORMAL)
+                .build();
+    }
+
+    public static String normalizeBaseUrl(String rawUrl) {
+        if (Strings.isNullOrEmpty(rawUrl)) {
+            throw new IllegalArgumentException("OpenProject base URL is required");
+        }
+        String u = rawUrl.trim();
+        while (u.endsWith("/")) {
+            u = u.substring(0, u.length() - 1);
+        }
+        String lower = u.toLowerCase(Locale.ROOT);
+        if (!lower.startsWith("http://") && !lower.startsWith("https://")) {
+            throw new IllegalArgumentException("OpenProject base URL must start with http:// or https://");
+        }
+        return u;
+    }
+
+    public static String basicApiKeyHeader(String apiToken) {
+        String raw = "apikey:" + Strings.nullToEmpty(apiToken).trim();
+        return "Basic " + Base64.getEncoder().encodeToString(raw.getBytes(StandardCharsets.UTF_8));
+    }
+
+    public static String bearerHeader(String accessToken) {
+        return "Bearer " + Strings.nullToEmpty(accessToken).trim();
+    }
+
+    /**
+     * Exchanges OAuth2 authorization code + PKCE verifier for an access token.
+     */
+    public JsonObject exchangeOAuthCode(String baseUrl, String clientId, String clientSecret,
+                                        String redirectUri, String code, String codeVerifier) throws Exception {
+        String url = normalizeBaseUrl(baseUrl) + "/oauth/token";
+        StringBuilder form = new StringBuilder();
+        form.append("grant_type=authorization_code");
+        form.append("&code=").append(enc(code));
+        form.append("&client_id=").append(enc(clientId));
+        if (!Strings.isNullOrEmpty(clientSecret)) {
+            form.append("&client_secret=").append(enc(clientSecret));
+        }
+        form.append("&redirect_uri=").append(enc(redirectUri));
+        if (!Strings.isNullOrEmpty(codeVerifier)) {
+            form.append("&code_verifier=").append(enc(codeVerifier));
+        }
+
+        HttpRequest req = HttpRequest.newBuilder(URI.create(url))
+                .timeout(REQUEST_TIMEOUT)
+                .header("Content-Type", "application/x-www-form-urlencoded")
+                .header("Accept", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(form.toString(), StandardCharsets.UTF_8))
+                .build();
+        HttpResponse<String> resp = http.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        if (resp.statusCode() < 200 || resp.statusCode() >= 300) {
+            throw new IllegalStateException("OpenProject OAuth token exchange failed (HTTP " + resp.statusCode() + "): " + truncate(resp.body(), 300));
+        }
+        return parseJsonObject(resp.body());
+    }
+
+    public JsonObject getCurrentUser(String baseUrl, String authHeader) throws Exception {
+        return getJson(normalizeBaseUrl(baseUrl) + "/api/v3/users/me", authHeader);
+    }
+
+    /**
+     * Lists active OpenProject users (using Admin API Token) for pre-binding login <-> userId.
+     */
+    public List<JsonObject> listAllUsers(String baseUrl, String adminAuthHeader) throws Exception {
+        String base = normalizeBaseUrl(baseUrl);
+        List<JsonObject> out = new ArrayList<>();
+        int offset = 1;
+        int pageSize = 200;
+        for (int guard = 0; guard < 50; guard++) {
+            String url = base + "/api/v3/users?pageSize=" + pageSize + "&offset=" + offset;
+            JsonObject page = getJson(url, adminAuthHeader);
+            JsonArray elements = embeddedElements(page);
+            for (int i = 0; i < elements.size(); i++) {
+                out.add(elements.getJsonObject(i));
+            }
+            int total = page.getInt("total", out.size());
+            if (elements.isEmpty() || out.size() >= total) {
+                break;
+            }
+            offset++;
+        }
+        return out;
+    }
+
+    /**
+     * Lists active projects visible to the authenticated user (optionally restricted to private projects only),
+     * sorted by {@code createdAt} descending (most recently created first).
+     */
+    public List<JsonObject> listUserProjects(String baseUrl, String userAuthHeader, boolean privateOnly) throws Exception {
+        String base = normalizeBaseUrl(baseUrl);
+        String filters = "[{\"active\":{\"operator\":\"=\",\"values\":[\"t\"]}}]";
+        List<JsonObject> out = new ArrayList<>();
+        int offset = 1;
+        int pageSize = 200;
+        for (int guard = 0; guard < 25; guard++) {
+            String url = base + "/api/v3/projects?filters=" + enc(filters) + "&pageSize=" + pageSize + "&offset=" + offset;
+            JsonObject page = getJson(url, userAuthHeader);
+            JsonArray elements = embeddedElements(page);
+            for (int i = 0; i < elements.size(); i++) {
+                JsonObject p = elements.getJsonObject(i);
+                if (privateOnly && p.getBoolean("public", false)) {
+                    continue;
+                }
+                out.add(p);
+            }
+            int total = page.getInt("total", elements.size());
+            if (elements.isEmpty() || (offset * pageSize) >= total) {
+                break;
+            }
+            offset++;
+        }
+        out.sort(Comparator.comparing((JsonObject p) -> p.getString("createdAt", "")).reversed()
+                .thenComparing(Comparator.comparingInt((JsonObject p) -> p.getInt("id", 0)).reversed()));
+        return out;
+    }
+
+    /**
+     * Lists active private projects that a specific OpenProject user ({@code opUserId}) is a member of,
+     * using the Admin API Token via {@code /api/v3/memberships}, sorted by {@code createdAt} descending.
+     */
+    public List<JsonObject> listUserPrivateProjectsByAdmin(String baseUrl, String adminAuthHeader, String opUserId) throws Exception {
+        if (Strings.isNullOrEmpty(opUserId)) {
+            return new ArrayList<>();
+        }
+        String base = normalizeBaseUrl(baseUrl);
+        String filters = "[{\"principal\":{\"operator\":\"=\",\"values\":[\"" + escapeJsonStr(opUserId) + "\"]}}]";
+        Set<String> projectIds = new LinkedHashSet<>();
+        int offset = 1;
+        int pageSize = 200;
+        for (int guard = 0; guard < 20; guard++) {
+            String url = base + "/api/v3/memberships?filters=" + enc(filters) + "&pageSize=" + pageSize + "&offset=" + offset;
+            JsonObject page = getJson(url, adminAuthHeader);
+            JsonArray elements = embeddedElements(page);
+            for (int i = 0; i < elements.size(); i++) {
+                JsonObject m = elements.getJsonObject(i);
+                if (m.containsKey("_links") && m.get("_links").getValueType() == JsonValue.ValueType.OBJECT) {
+                    JsonObject links = m.getJsonObject("_links");
+                    if (links.containsKey("project") && links.get("project").getValueType() == JsonValue.ValueType.OBJECT) {
+                        String href = links.getJsonObject("project").getString("href", "");
+                        int slash = href.lastIndexOf('/');
+                        if (slash >= 0 && slash + 1 < href.length()) {
+                            projectIds.add(href.substring(slash + 1));
+                        }
+                    }
+                }
+            }
+            int total = page.getInt("total", elements.size());
+            if (elements.isEmpty() || (offset * pageSize) >= total) {
+                break;
+            }
+            offset++;
+        }
+
+        List<JsonObject> out = new ArrayList<>();
+        for (String pid : projectIds) {
+            try {
+                JsonObject proj = getJson(base + "/api/v3/projects/" + enc(pid), adminAuthHeader);
+                if (proj.getBoolean("active", true) && !proj.getBoolean("public", false)) {
+                    out.add(proj);
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        out.sort(Comparator.comparing((JsonObject p) -> p.getString("createdAt", "")).reversed()
+                .thenComparing(Comparator.comparingInt((JsonObject p) -> p.getInt("id", 0)).reversed()));
+        return out;
+    }
+
+    /**
+     * Resolves the best default Task type for a project:
+     * 1) isDefault == true, 2) name equalsIgnoreCase "Task" / "任務", 3) first available type.
+     */
+    public JsonObject resolveDefaultTaskType(String baseUrl, String authHeader, String projectId) throws Exception {
+        String url = normalizeBaseUrl(baseUrl) + "/api/v3/projects/" + enc(projectId) + "/types";
+        JsonObject resp = getJson(url, authHeader);
+        JsonArray types = embeddedElements(resp);
+        if (types.isEmpty()) {
+            throw new IllegalStateException("No work package types enabled in project " + projectId);
+        }
+        for (int i = 0; i < types.size(); i++) {
+            JsonObject t = types.getJsonObject(i);
+            if (t.getBoolean("isDefault", false)) {
+                return t;
+            }
+        }
+        for (int i = 0; i < types.size(); i++) {
+            JsonObject t = types.getJsonObject(i);
+            String name = t.getString("name", "").trim();
+            if ("task".equalsIgnoreCase(name) || "任務".equals(name) || "任务".equals(name)) {
+                return t;
+            }
+        }
+        return types.getJsonObject(0);
+    }
+
+    /**
+     * Fetches existing work package dedup keys in a project: {@code subjectLower + "|" + startYear}.
+     */
+    public Set<String> fetchExistingWorkPackageDedupKeys(String baseUrl, String authHeader, String projectId) throws Exception {
+        String base = normalizeBaseUrl(baseUrl);
+        Set<String> keys = new HashSet<>();
+        int offset = 1;
+        int pageSize = 500;
+        for (int guard = 0; guard < 20; guard++) {
+            String url = base + "/api/v3/projects/" + enc(projectId)
+                    + "/work_packages?pageSize=" + pageSize + "&offset=" + offset;
+            JsonObject page = getJson(url, authHeader);
+            JsonArray elements = embeddedElements(page);
+            for (int i = 0; i < elements.size(); i++) {
+                JsonObject wp = elements.getJsonObject(i);
+                String subject = wp.getString("subject", "").trim();
+                String startDate = extractStringField(wp, "startDate");
+                int yr = extractYear(startDate);
+                if (yr <= 0) {
+                    yr = extractYear(extractStringField(wp, "dueDate"));
+                }
+                if (yr <= 0) {
+                    yr = extractYear(extractStringField(wp, "createdAt"));
+                }
+                if (!subject.isEmpty() && yr > 0) {
+                    keys.add(buildDedupKey(subject, yr));
+                }
+            }
+            int total = page.getInt("total", elements.size());
+            if (elements.isEmpty() || (offset * pageSize) >= total) {
+                break;
+            }
+            offset++;
+        }
+        return keys;
+    }
+
+    public static String buildDedupKey(String subject, int startYear) {
+        return (subject == null ? "" : subject.trim().toLowerCase(Locale.ROOT)) + "|" + startYear;
+    }
+
+    /**
+     * Creates a work package in the target project, assigned to {@code openProjectUserId}.
+     */
+    public JsonObject createWorkPackage(String baseUrl, String authHeader, String projectId,
+                                        String typeHref, String subject, String description,
+                                        LocalDate startDate, LocalDate dueDate,
+                                        String openProjectUserId) throws Exception {
+        String url = normalizeBaseUrl(baseUrl) + "/api/v3/projects/" + enc(projectId) + "/work_packages";
+        JsonObjectBuilder links = Json.createObjectBuilder()
+                .add("type", Json.createObjectBuilder().add("href", typeHref));
+        if (!Strings.isNullOrEmpty(openProjectUserId)) {
+            links.add("assignee", Json.createObjectBuilder().add("href", "/api/v3/users/" + openProjectUserId));
+        }
+
+        JsonObjectBuilder payload = Json.createObjectBuilder()
+                .add("subject", subject)
+                .add("description", Json.createObjectBuilder()
+                        .add("format", "markdown")
+                        .add("raw", Strings.nullToEmpty(description)))
+                .add("_links", links);
+        if (startDate != null) {
+            payload.add("startDate", startDate.toString());
+        }
+        if (dueDate != null) {
+            payload.add("dueDate", dueDate.toString());
+        }
+
+        return postJson(url, authHeader, payload.build());
+    }
+
+    /**
+     * Ensures a native 4-column OpenProject Board (Weekly / Monthly / Quarterly / Yearly, open-only {@code status='o'})
+     * exists for the given project. Reuses an existing board with the same name if already present.
+     *
+     * @return map with {@code board_id}, {@code board_url}, {@code created} (true/false)
+     */
+    public Map<String, Object> ensureNativeRoutineBoard(String baseUrl, String adminAuthHeader,
+                                                        String projectId, String projectIdentifier,
+                                                        String boardName) throws Exception {
+        String base = normalizeBaseUrl(baseUrl);
+        String slug = !Strings.isNullOrEmpty(projectIdentifier) ? projectIdentifier : projectId;
+        String scopePage = "/projects/" + slug + "/boards";
+        String targetBoardName = Strings.isNullOrEmpty(boardName) ? "年度例行清單看板" : boardName.trim();
+
+        // 1. Check if board already exists on this project
+        String filters = "[{\"scope\":{\"operator\":\"=\",\"values\":[\"" + escapeJsonStr(scopePage) + "\"]}}]";
+        JsonObject existingGrids = getJson(base + "/api/v3/grids?filters=" + enc(filters), adminAuthHeader);
+        JsonArray gridElements = embeddedElements(existingGrids);
+        for (int i = 0; i < gridElements.size(); i++) {
+            JsonObject g = gridElements.getJsonObject(i);
+            String name = g.getString("name", "").trim();
+            if (targetBoardName.equalsIgnoreCase(name)) {
+                String gid = String.valueOf(g.getInt("id", 0));
+                Map<String, Object> res = new LinkedHashMap<>();
+                res.put("board_id", gid);
+                res.put("board_url", base + "/projects/" + slug + "/boards/" + gid);
+                res.put("created", false);
+                return res;
+            }
+        }
+
+        // 2. Create 4 open-only queries (Weekly, Monthly, Quarterly, Yearly)
+        String[][] cols = new String[][]{
+                {"每週 (W)", PerennialCalendarGenerator.periodMarker(PerennialCalendarGenerator.PERIOD_WEEKLY)},
+                {"每月 (M)", PerennialCalendarGenerator.periodMarker(PerennialCalendarGenerator.PERIOD_MONTHLY)},
+                {"每季 (Q)", PerennialCalendarGenerator.periodMarker(PerennialCalendarGenerator.PERIOD_QUARTERLY)},
+                {"每年 (Y)", PerennialCalendarGenerator.periodMarker(PerennialCalendarGenerator.PERIOD_YEARLY)}
+        };
+
+        JsonArrayBuilder widgetsArr = Json.createArrayBuilder();
+        for (int idx = 0; idx < cols.length; idx++) {
+            String colTitle = cols[idx][0];
+            String marker = cols[idx][1];
+            JsonObject queryPayload = Json.createObjectBuilder()
+                    .add("name", targetBoardName + " - " + colTitle)
+                    .add("public", true)
+                    .add("hidden", true)
+                    .add("filters", Json.createArrayBuilder()
+                            .add(Json.createObjectBuilder()
+                                    .add("status", Json.createObjectBuilder()
+                                            .add("operator", "o")
+                                            .add("values", Json.createArrayBuilder())))
+                            .add(Json.createObjectBuilder()
+                                    .add("search", Json.createObjectBuilder()
+                                            .add("operator", "**")
+                                            .add("values", Json.createArrayBuilder().add(marker)))))
+                    .build();
+
+            JsonObject createdQuery = postJson(base + "/api/v3/projects/" + enc(projectId) + "/queries",
+                    adminAuthHeader, queryPayload);
+            int queryId = createdQuery.getInt("id", 0);
+
+            widgetsArr.add(Json.createObjectBuilder()
+                    .add("_type", "GridWidget")
+                    .add("identifier", "work_package_query")
+                    .add("startRow", 1)
+                    .add("endRow", 2)
+                    .add("startColumn", idx + 1)
+                    .add("endColumn", idx + 2)
+                    .add("options", Json.createObjectBuilder()
+                            .add("queryId", queryId)
+                            .add("filters", Json.createArrayBuilder())));
+        }
+
+        // 3. Create the Board Grid
+        JsonObject gridPayload = Json.createObjectBuilder()
+                .add("name", targetBoardName)
+                .add("rowCount", 1)
+                .add("columnCount", cols.length)
+                .add("options", Json.createObjectBuilder().add("type", "free"))
+                .add("widgets", widgetsArr)
+                .add("_links", Json.createObjectBuilder()
+                        .add("scope", Json.createObjectBuilder().add("href", scopePage)))
+                .build();
+
+        JsonObject createdGrid = postJson(base + "/api/v3/grids", adminAuthHeader, gridPayload);
+        String gridId = String.valueOf(createdGrid.getInt("id", 0));
+
+        Map<String, Object> res = new LinkedHashMap<>();
+        res.put("board_id", gridId);
+        res.put("board_url", base + "/projects/" + slug + "/boards/" + gridId);
+        res.put("created", true);
+        return res;
+    }
+
+    private JsonObject getJson(String url, String authHeader) throws Exception {
+        HttpRequest.Builder b = HttpRequest.newBuilder(URI.create(url))
+                .timeout(REQUEST_TIMEOUT)
+                .header("Accept", "application/hal+json, application/json")
+                .GET();
+        if (!Strings.isNullOrEmpty(authHeader)) {
+            b.header("Authorization", authHeader);
+        }
+        HttpResponse<String> resp = http.send(b.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        if (resp.statusCode() < 200 || resp.statusCode() >= 300) {
+            throw new IllegalStateException("OpenProject GET " + url + " failed (HTTP " + resp.statusCode() + "): " + truncate(resp.body(), 300));
+        }
+        return parseJsonObject(resp.body());
+    }
+
+    private JsonObject postJson(String url, String authHeader, JsonObject body) throws Exception {
+        HttpRequest.Builder b = HttpRequest.newBuilder(URI.create(url))
+                .timeout(REQUEST_TIMEOUT)
+                .header("Content-Type", "application/json")
+                .header("Accept", "application/hal+json, application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(body.toString(), StandardCharsets.UTF_8));
+        if (!Strings.isNullOrEmpty(authHeader)) {
+            b.header("Authorization", authHeader);
+        }
+        HttpResponse<String> resp = http.send(b.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        if (resp.statusCode() < 200 || resp.statusCode() >= 300) {
+            throw new IllegalStateException("OpenProject POST " + url + " failed (HTTP " + resp.statusCode() + "): " + truncate(resp.body(), 300));
+        }
+        return parseJsonObject(resp.body());
+    }
+
+    private static JsonArray embeddedElements(JsonObject hal) {
+        if (hal != null && hal.containsKey("_embedded") && hal.get("_embedded").getValueType() == JsonValue.ValueType.OBJECT) {
+            JsonObject emb = hal.getJsonObject("_embedded");
+            if (emb.containsKey("elements") && emb.get("elements").getValueType() == JsonValue.ValueType.ARRAY) {
+                return emb.getJsonArray("elements");
+            }
+        }
+        return Json.createArrayBuilder().build();
+    }
+
+    private static JsonObject parseJsonObject(String raw) {
+        if (Strings.isNullOrEmpty(raw)) {
+            return Json.createObjectBuilder().build();
+        }
+        try (JsonReader r = Json.createReader(new StringReader(raw))) {
+            return r.readObject();
+        }
+    }
+
+    private static String extractStringField(JsonObject obj, String key) {
+        if (obj == null || !obj.containsKey(key) || obj.get(key).getValueType() != JsonValue.ValueType.STRING) {
+            return "";
+        }
+        return obj.getString(key, "");
+    }
+
+    private static int extractYear(String isoDate) {
+        if (isoDate == null || isoDate.length() < 4) {
+            return 0;
+        }
+        try {
+            return Integer.parseInt(isoDate.substring(0, 4));
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    private static String enc(String s) {
+        return URLEncoder.encode(Strings.nullToEmpty(s), StandardCharsets.UTF_8);
+    }
+
+    private static String escapeJsonStr(String s) {
+        return s.replace("\\", "\\\\").replace("\"", "\\\"");
+    }
+
+    private static String truncate(String s, int max) {
+        if (s == null) return "";
+        return s.length() > max ? s.substring(0, max) + "..." : s;
+    }
+}

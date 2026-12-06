@@ -76,6 +76,9 @@ public class PluginResource extends BaseResource {
                 if (mf.containsKey("default_locale")) {
                     b.add("default_locale", mf.getString("default_locale", "en"));
                 }
+                if (mf.containsKey("purge_on_disable")) {
+                    b.add("purge_on_disable", mf.getBoolean("purge_on_disable", false));
+                }
             } catch (Exception ignored) {
             }
         }
@@ -165,7 +168,8 @@ public class PluginResource extends BaseResource {
                 .add("installed", false)
                 .add("official", true)
                 .add("enabled", false)
-                .add("upgrade_available", false);
+                .add("upgrade_available", false)
+                .add("purge_on_disable", mf.isPurgeOnDisable());
 
         if (!Strings.isNullOrEmpty(mf.getRawJson())) {
             try (jakarta.json.JsonReader reader = Json.createReader(new java.io.StringReader(mf.getRawJson()))) {
@@ -203,8 +207,19 @@ public class PluginResource extends BaseResource {
             throw new ForbiddenClientException();
         }
 
+        boolean isAdmin = hasBaseFunction(BaseFunction.ADMIN);
+        List<String> targets = getTargetIdList(null);
         JsonArrayBuilder arr = Json.createArrayBuilder();
         for (Plugin p : new PluginDao().findEnabled()) {
+            PluginHandler handler = !Strings.isNullOrEmpty(p.getHandler()) ? PluginService.getHandler(p.getHandler()) : null;
+            if (handler != null) {
+                PluginContext visCtx = new PluginContext(
+                        p.getId(), principal.getId(), principal.getName(), principal.getName(),
+                        isAdmin, targets, new HashMap<>(), null);
+                if (!handler.isVisibleTo(visCtx)) {
+                    continue;
+                }
+            }
             arr.add(toPluginJson(p, false));
         }
         return Response.ok().entity(Json.createObjectBuilder().add("plugins", arr).build()).build();
@@ -426,6 +441,14 @@ public class PluginResource extends BaseResource {
 
         try {
             PluginResult result = handler.handleAction(method, action, ctx);
+            if (result.isHtml()) {
+                return Response.status(result.getStatusCode())
+                        .entity(result.getHtmlContent())
+                        .type("text/html; charset=UTF-8")
+                        .header("Cache-Control", "no-store")
+                        .header("X-Content-Type-Options", "nosniff")
+                        .build();
+            }
             if (result.isBinary()) {
                 String encodedName = URLEncoder.encode(
                         Strings.isNullOrEmpty(result.getFileName()) ? "export.pdf" : result.getFileName(),

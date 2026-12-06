@@ -960,7 +960,8 @@
       "disable_title": "Desativar plugin oficial",
       "disable_message": "Desativar \"{{ name }}\" eliminará as suas etiquetas protegidas e removerá as permissões ACL dessas etiquetas (terá de reatribuir permissões se reativar). Os dados históricos serão preservados. Continuar?",
       "disable_success": "\"{{ name }}\" desativado e etiquetas protegidas removidas.",
-      "action_failed": "Falha na operação do plugin. Tente novamente."
+      "action_failed": "Falha na operação do plugin. Tente novamente.",
+      "disable_purge_message": "AVISO: Desativar \"{{ name }}\" eliminará permanentemente TODOS os dados do plugin (definições, tokens, modelos, registos), etiquetas protegidas e o grupo dedicado. Esta ação é irreversível (o OpenProject não será afetado). Continuar?"
     },
     "menu_sbom": "Composição de software (SBOM)",
     "sbom": {

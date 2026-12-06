@@ -17,6 +17,14 @@ public interface PluginHandler {
     PluginResult handleAction(String method, String action, PluginContext context) throws Exception;
 
     /**
+     * Checks whether this enabled plugin should be visible in navigation for the given user.
+     * Defaults to {@code true} (visible to all authenticated users).
+     */
+    default boolean isVisibleTo(PluginContext context) {
+        return true;
+    }
+
+    /**
      * Checks whether the given tagId is actively referenced by this plugin's data.
      * Returns a human-readable reason if deletion of the tag should be blocked.
      */

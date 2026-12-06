@@ -960,7 +960,8 @@
       "disable_title": "Offizielles Plugin deaktivieren",
       "disable_message": "Durch das Deaktivieren von \"{{ name }}\" werden die geschützten Tags gelöscht und deren ACL-Berechtigungen entfernt (bei späterer Reaktivierung müssen Berechtigungen neu zugewiesen werden). Historische Daten bleiben erhalten. Fortfahren?",
       "disable_success": "\"{{ name }}\" wurde deaktiviert und die geschützten Tags entfernt.",
-      "action_failed": "Plugin-Vorgang fehlgeschlagen. Bitte versuchen Sie es erneut."
+      "action_failed": "Plugin-Vorgang fehlgeschlagen. Bitte versuchen Sie es erneut.",
+      "disable_purge_message": "WARNUNG: Das Deaktivieren von \"{{ name }}\" löscht dauerhaft ALLE Plugin-Daten (Verbindungseinstellungen, Tokens, Vorlagen, Protokolle), geschützte Tags und die Plugin-Gruppe. Dies kann nicht rückgängig gemacht werden (OpenProject bleibt unberührt). Fortfahren?"
     },
     "menu_sbom": "Software-Stückliste (SBOM)",
     "sbom": {

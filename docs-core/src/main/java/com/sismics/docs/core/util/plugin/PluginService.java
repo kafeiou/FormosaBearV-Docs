@@ -16,6 +16,7 @@ import com.sismics.docs.core.model.jpa.PluginTag;
 import com.sismics.docs.core.model.jpa.Tag;
 import com.sismics.docs.core.util.DirectoryUtil;
 import com.sismics.docs.core.util.plugin.exam.ExamPluginHandler;
+import com.sismics.docs.core.util.plugin.openproject.OpenProjectPluginHandler;
 import jakarta.json.Json;
 import jakarta.json.JsonArrayBuilder;
 import jakarta.json.JsonObject;
@@ -64,6 +65,7 @@ public class PluginService {
 
     static {
         registerHandler(new ExamPluginHandler());
+        registerHandler(new OpenProjectPluginHandler());
     }
 
     /**

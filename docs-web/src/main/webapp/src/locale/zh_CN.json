@@ -960,7 +960,8 @@
       "disable_title": "停用官方插件警告",
       "disable_message": "停用“{{ name }}”将会直接删除此官方插件的保护标签，并清除该标签上的权限设置（日后重新启用时需重新分配标签权限）；现有的业务数据与历史记录仍会保留。确定要停用吗？",
       "disable_success": "已停用“{{ name }}”并移除其保护标签。",
-      "action_failed": "插件操作失败，请稍后重试。"
+      "action_failed": "插件操作失败，请稍后重试。",
+      "disable_purge_message": "警告：停用“{{ name }}”将永久删除此插件的所有数据（含连接设置、Token、模板、用户项目设置与执行记录）、保护标签以及插件专属群组，且无法还原（OpenProject 端数据不受影响）。确定要停用吗？"
     },
     "menu_sbom": "软件组成 (SBOM)",
     "sbom": {
