@@ -333,6 +333,13 @@ public class OpenProjectClient {
         String scopePage = "/projects/" + slug + "/boards";
         String targetBoardName = Strings.isNullOrEmpty(boardName) ? "年度例行清單看板" : boardName.trim();
 
+        String[][] cols = new String[][]{
+                {"每週 (W)", PerennialCalendarGenerator.periodMarker(PerennialCalendarGenerator.PERIOD_WEEKLY)},
+                {"每月 (M)", PerennialCalendarGenerator.periodMarker(PerennialCalendarGenerator.PERIOD_MONTHLY)},
+                {"每季 (Q)", PerennialCalendarGenerator.periodMarker(PerennialCalendarGenerator.PERIOD_QUARTERLY)},
+                {"每年 (Y)", PerennialCalendarGenerator.periodMarker(PerennialCalendarGenerator.PERIOD_YEARLY)}
+        };
+
         // 1. Check if board already exists on this project
         String filters = "[{\"scope\":{\"operator\":\"=\",\"values\":[\"" + escapeJsonStr(scopePage) + "\"]}}]";
         JsonObject existingGrids = getJson(base + "/api/v3/grids?filters=" + enc(filters), adminAuthHeader);
@@ -342,6 +349,7 @@ public class OpenProjectClient {
             String name = g.getString("name", "").trim();
             if (targetBoardName.equalsIgnoreCase(name)) {
                 String gid = String.valueOf(g.getInt("id", 0));
+                repairExistingBoardWidgetFiltersIfEmpty(base, adminAuthHeader, gid, g, cols);
                 Map<String, Object> res = new LinkedHashMap<>();
                 res.put("board_id", gid);
                 res.put("board_url", base + "/projects/" + slug + "/boards/" + gid);
@@ -351,13 +359,6 @@ public class OpenProjectClient {
         }
 
         // 2. Create 4 open-only queries (Weekly, Monthly, Quarterly, Yearly)
-        String[][] cols = new String[][]{
-                {"每週 (W)", PerennialCalendarGenerator.periodMarker(PerennialCalendarGenerator.PERIOD_WEEKLY)},
-                {"每月 (M)", PerennialCalendarGenerator.periodMarker(PerennialCalendarGenerator.PERIOD_MONTHLY)},
-                {"每季 (Q)", PerennialCalendarGenerator.periodMarker(PerennialCalendarGenerator.PERIOD_QUARTERLY)},
-                {"每年 (Y)", PerennialCalendarGenerator.periodMarker(PerennialCalendarGenerator.PERIOD_YEARLY)}
-        };
-
         JsonArrayBuilder widgetsArr = Json.createArrayBuilder();
         for (int idx = 0; idx < cols.length; idx++) {
             String colTitle = cols[idx][0];
@@ -395,7 +396,7 @@ public class OpenProjectClient {
                     .add("endColumn", idx + 2)
                     .add("options", Json.createObjectBuilder()
                             .add("queryId", String.valueOf(queryId))
-                            .add("filters", Json.createArrayBuilder())));
+                            .add("filters", buildWidgetFilters(marker))));
         }
 
         // 3. Create the Board Grid
@@ -430,6 +431,92 @@ public class OpenProjectClient {
         HttpResponse<String> resp = http.send(b.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
         if (resp.statusCode() < 200 || resp.statusCode() >= 300) {
             throw new IllegalStateException("OpenProject GET " + url + " failed (HTTP " + resp.statusCode() + "): " + truncate(resp.body(), 300));
+        }
+        return parseJsonObject(resp.body());
+    }
+
+    private static JsonArray buildWidgetFilters(String marker) {
+        return Json.createArrayBuilder()
+                .add(Json.createObjectBuilder()
+                        .add("status", Json.createObjectBuilder()
+                                .add("operator", "o")
+                                .add("values", Json.createArrayBuilder())))
+                .add(Json.createObjectBuilder()
+                        .add("search", Json.createObjectBuilder()
+                                .add("operator", "**")
+                                .add("values", Json.createArrayBuilder().add(marker))))
+                .build();
+    }
+
+    /**
+     * Self-heals existing routine boards whose 4 period widgets were created with empty {@code options.filters: []}.
+     */
+    private void repairExistingBoardWidgetFiltersIfEmpty(String base, String adminAuthHeader,
+                                                         String gridId, JsonObject existingGrid,
+                                                         String[][] cols) throws Exception {
+        if (!existingGrid.containsKey("widgets") || existingGrid.get("widgets").getValueType() != JsonValue.ValueType.ARRAY) {
+            return;
+        }
+        JsonArray widgets = existingGrid.getJsonArray("widgets");
+        boolean needsRepair = false;
+        JsonArrayBuilder rebuilt = Json.createArrayBuilder();
+        for (int i = 0; i < widgets.size(); i++) {
+            JsonObject w = widgets.getJsonObject(i);
+            String ident = w.getString("identifier", "");
+            int startCol = w.getInt("startColumn", 0);
+            JsonObject opts = w.containsKey("options") && w.get("options").getValueType() == JsonValue.ValueType.OBJECT
+                    ? w.getJsonObject("options") : null;
+            boolean emptyFilters = opts != null && (!opts.containsKey("filters")
+                    || (opts.get("filters").getValueType() == JsonValue.ValueType.ARRAY && opts.getJsonArray("filters").isEmpty()));
+            if ("work_package_query".equals(ident) && startCol >= 1 && startCol <= cols.length && emptyFilters) {
+                needsRepair = true;
+                JsonObjectBuilder newOpts = Json.createObjectBuilder();
+                for (Map.Entry<String, JsonValue> e : opts.entrySet()) {
+                    if (!"filters".equals(e.getKey())) {
+                        newOpts.add(e.getKey(), e.getValue());
+                    }
+                }
+                newOpts.add("filters", buildWidgetFilters(cols[startCol - 1][1]));
+
+                JsonObjectBuilder newWidget = Json.createObjectBuilder();
+                for (Map.Entry<String, JsonValue> e : w.entrySet()) {
+                    if ("options".equals(e.getKey())) {
+                        newWidget.add("options", newOpts);
+                    } else {
+                        newWidget.add(e.getKey(), e.getValue());
+                    }
+                }
+                rebuilt.add(newWidget);
+            } else {
+                rebuilt.add(w);
+            }
+        }
+        if (!needsRepair) {
+            return;
+        }
+        JsonObjectBuilder patchPayload = Json.createObjectBuilder()
+                .add("name", existingGrid.getString("name", ""))
+                .add("rowCount", existingGrid.getInt("rowCount", 1))
+                .add("columnCount", existingGrid.getInt("columnCount", cols.length))
+                .add("widgets", rebuilt);
+        if (existingGrid.containsKey("options") && existingGrid.get("options").getValueType() == JsonValue.ValueType.OBJECT) {
+            patchPayload.add("options", existingGrid.getJsonObject("options"));
+        }
+        patchJson(base + "/api/v3/grids/" + enc(gridId), adminAuthHeader, patchPayload.build());
+    }
+
+    private JsonObject patchJson(String url, String authHeader, JsonObject body) throws Exception {
+        HttpRequest.Builder b = HttpRequest.newBuilder(URI.create(url))
+                .timeout(REQUEST_TIMEOUT)
+                .header("Content-Type", "application/json")
+                .header("Accept", "application/hal+json, application/json")
+                .method("PATCH", HttpRequest.BodyPublishers.ofString(body.toString(), StandardCharsets.UTF_8));
+        if (!Strings.isNullOrEmpty(authHeader)) {
+            b.header("Authorization", authHeader);
+        }
+        HttpResponse<String> resp = http.send(b.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        if (resp.statusCode() < 200 || resp.statusCode() >= 300) {
+            throw new IllegalStateException("OpenProject PATCH " + url + " failed (HTTP " + resp.statusCode() + "): " + truncate(resp.body(), 300));
         }
         return parseJsonObject(resp.body());
     }

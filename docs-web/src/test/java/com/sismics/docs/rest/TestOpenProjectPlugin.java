@@ -152,6 +152,19 @@ public class TestOpenProjectPlugin extends BaseJerseyTest {
                 int gid = gridIdSeq.incrementAndGet();
                 try (JsonReader r = Json.createReader(new StringReader(body))) {
                     JsonObject req = r.readObject();
+                    if (!req.containsKey("widgets") || req.getJsonArray("widgets").size() != 4) {
+                        writeJson(ex, 400, "{\"_type\":\"Error\",\"message\":\"Expected 4 board widgets\"}");
+                        return;
+                    }
+                    for (int i = 0; i < req.getJsonArray("widgets").size(); i++) {
+                        JsonObject opts = req.getJsonArray("widgets").getJsonObject(i).getJsonObject("options");
+                        if (!opts.containsKey("filters") || opts.getJsonArray("filters").size() != 2
+                                || !opts.getJsonArray("filters").getJsonObject(0).containsKey("status")
+                                || !opts.getJsonArray("filters").getJsonObject(1).containsKey("search")) {
+                            writeJson(ex, 400, "{\"_type\":\"Error\",\"message\":\"Widget options.filters must include status and search\"}");
+                            return;
+                        }
+                    }
                     String scope = "";
                     if (req.containsKey("_links") && req.getJsonObject("_links").containsKey("scope")) {
                         scope = req.getJsonObject("_links").getJsonObject("scope").getString("href", "");
