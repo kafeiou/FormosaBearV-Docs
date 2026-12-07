@@ -299,6 +299,15 @@ angular.module('docs',
         }
       }
     })
+    .state('settings.trash', {
+      url: '/trash',
+      views: {
+        'settings': {
+          templateUrl: 'partial/docs/trash.html',
+          controller: 'Trash'
+        }
+      }
+    })
     .state('settings.monitoring', {
       url: '/monitoring',
       views: {
@@ -574,11 +583,8 @@ angular.module('docs',
     })
     .state('trash', {
       url: '/trash',
-      views: {
-        'page': {
-          templateUrl: 'partial/docs/trash.html',
-          controller: 'Trash'
-        }
+      onEnter: function($state) {
+        $state.go('settings.trash');
       }
     })
     .state('plugin', {

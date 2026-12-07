@@ -9,6 +9,8 @@ This document details the notable changes, security enhancements, architecture i
 ## [v3.03-SNAPSHOT] (Unreleased)
 
 ### Added & Improved
+- **Relocated Trash to Settings → Personal Settings (`index.html`, `settings.html`, `app.js`, `trash.html`)**:
+  - Moved the Trash entry from the top navigation bar into **Settings → Personal Settings** (`#/settings/trash`, directly below Shares) to declutter the top navbar for official plugins, aligned the Trash header layout with native Settings views, and retained an automatic redirect from legacy `#/trash` to `#/settings/trash`.
 - **Official Built-in OpenProject Routine Task Scheduler Plugin (`openproject-scheduler` v1.0.1, `docs-plugins/openproject-scheduler/`, `OpenProjectPluginHandler.java`, `OpenProjectClient.java`, `PerennialCalendarGenerator.java`, `OpenProjectSchedulerService.java`, `PluginHandler.java`, `PluginResult.java`, `PluginResource.java`, `SettingsPlugins.js`, 16 locales & bilingual plugin READMEs)**:
   - Verified against **OpenProject 16.6.3** (API v3: `POST /api/v3/queries`, `POST /api/v3/grids`, `POST /api/v3/views/work_packages_table`, `GET /api/v3/views?pageSize=200`, `POST /api/v3/projects/{id}/work_packages`) with bilingual plugin setup documentation (`README.md` / `README.zh-TW.md`) covering OAuth2 Option A (Public + PKCE, recommended) vs Option B (Confidential + PKCE) and the dedicated private-project assumption (employee + manager).
   - Added group-gated navigation visibility (`PluginHandler.isVisibleTo`), HTML OAuth2 callback responses (`PluginResult.html`), and explicit destructive disable warnings (`purge_on_disable: true` in `plugin.json` + 16-language host warning dialog).

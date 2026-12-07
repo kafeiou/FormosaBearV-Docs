@@ -9,6 +9,8 @@
 ## [v3.03-SNAPSHOT]（未發布）
 
 ### 新增與優化 (Added & Improved)
+- **將「垃圾桶」移入「設定 → 個人設定」（`index.html`、`settings.html`、`app.js`、`trash.html`）**：
+  - 將使用頻率較低的「垃圾桶」由頂部導覽列移至 **「設定 → 個人設定」**（位於「共用」正下方，`#/settings/trash`），讓頂部導覽列更精簡以容納官方外掛入口；同步對齊設定頁原生標頭版面，並保留舊網址 `#/trash` 自動導向 `#/settings/trash`。
 - **官方內建 OpenProject 例行任務排程與原生看板外掛（`openproject-scheduler` v1.0.1、`docs-plugins/openproject-scheduler/`、`OpenProjectPluginHandler.java`、`OpenProjectClient.java`、`PerennialCalendarGenerator.java`、`OpenProjectSchedulerService.java`、`PluginHandler.java`、`PluginResult.java`、`PluginResource.java`、`SettingsPlugins.js`、16 國語系與雙語說明文件）**：
   - 完整實測驗證相容 **OpenProject 16.6.3**（API v3：`POST /api/v3/queries`、`POST /api/v3/grids`、`POST /api/v3/views/work_packages_table`、`GET /api/v3/views?pageSize=200`、`POST /api/v3/projects/{id}/work_packages`），並隨附雙語外掛說明文件（`README.md` / `README.zh-TW.md`），詳述 OAuth2 做法 A（推薦，Public + PKCE）與做法 B（Confidential + PKCE）設定注意事項，以及每位員工與主管共用單一私人專案之設計假設。
   - 擴充外掛平台核心：新增導覽列群組權限過濾（`PluginHandler.isVisibleTo`）、OAuth2 回呼 HTML 支援（`PluginResult.html`）以及停用徹底清空強化警告機制（`purge_on_disable: true` 搭配 16 國主語系紅色警告彈窗）。

@@ -1,24 +1,21 @@
-<div class="row">
-  <div class="col-md-12">
-    <div class="well well-3d">
-      <div class="pull-right" style="margin-top: 15px;">
-        <button type="button" class="btn btn-default" ng-if="isAdmin" ng-class="{ 'active btn-info': showAll }" ng-click="toggleShowAll()" style="margin-right: 6px;">
-          <span class="fas fa-users"></span> {{ 'trash.show_all_users' | translate }}
-        </button>
-        <button type="button" class="btn btn-default" ng-click="loadTrash()" style="margin-right: 6px;">
-          <span class="fas fa-sync-alt"></span> {{ 'trash.refresh' | translate }}
-        </button>
-        <button type="button" class="btn btn-danger" ng-click="emptyTrash()" ng-disabled="documents.length == 0 && files.length == 0">
-          <span class="fas fa-trash"></span> {{ 'trash.empty_trash' | translate }}
-        </button>
-      </div>
+<div class="clearfix" style="margin-bottom: 12px;">
+  <h2 class="pull-left" style="margin-top: 0;">
+    <span class="fas fa-trash"></span> {{ 'trash.title' | translate }}
+  </h2>
+  <div class="pull-right" style="margin-top: 4px;">
+    <button type="button" class="btn btn-default btn-sm" ng-if="isAdmin" ng-class="{ 'active btn-info': showAll }" ng-click="toggleShowAll()" style="margin-right: 6px;">
+      <span class="fas fa-users"></span> {{ 'trash.show_all_users' | translate }}
+    </button>
+    <button type="button" class="btn btn-default btn-sm" ng-click="loadTrash()" style="margin-right: 6px;">
+      <span class="fas fa-sync-alt"></span> {{ 'trash.refresh' | translate }}
+    </button>
+    <button type="button" class="btn btn-danger btn-sm" ng-click="emptyTrash()" ng-disabled="documents.length == 0 && files.length == 0">
+      <span class="fas fa-trash"></span> {{ 'trash.empty_trash' | translate }}
+    </button>
+  </div>
+</div>
 
-      <div class="page-header" style="margin-top: 10px;">
-        <h1>
-          <span class="fas fa-trash"></span> {{ 'trash.title' | translate }}
-          <small>{{ 'trash.subtitle' | translate }}</small>
-        </h1>
-      </div>
+<p class="text-muted">{{ 'trash.subtitle' | translate }}</p>
 
       <div class="alert alert-warning" ng-if="fileDeleteMode">
         <span class="fas fa-exclamation-triangle"></span>
@@ -152,6 +149,3 @@
           {{ 'trash.empty_files' | translate }}
         </div>
       </div>
-    </div>
-  </div>
-</div>
