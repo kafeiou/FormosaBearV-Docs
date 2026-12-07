@@ -957,12 +957,26 @@ public class OpenProjectPluginHandler implements PluginHandler {
         }
         String targetUsername = targetUser.getUsername();
 
-        // Verify project membership for the target user (prevents non-admin privilege escalation)
-        JsonObject binding = getUserBinding(cfg, targetUserId);
-        String opUserId = binding != null ? binding.getString("op_user_id", "").trim() : "";
-        boolean isMember = false;
+        // 1. Inspect target project state first so error messages are exact and actionable
+        JsonObject origProj;
+        try {
+            origProj = client.getProject(baseUrl, adminAuth, projectId);
+        } catch (Exception e) {
+            return error(404, "ProjectNotFound", "Target project not found in OpenProject");
+        }
+        if (!origProj.getBoolean("active", true)) {
+            return error(400, "ProjectInactive", "Project is already inactive/archived in OpenProject");
+        }
+        if (origProj.getBoolean("public", false)) {
+            return error(403, "ForbiddenError", "Only private projects can be archived by this plugin");
+        }
+
+        // 2. Verify project membership for non-admin callers (prevents privilege escalation)
         if (!asAdmin) {
+            JsonObject binding = getUserBinding(cfg, targetUserId);
+            String opUserId = binding != null ? binding.getString("op_user_id", "").trim() : "";
             EphemeralOAuthToken tok = getValidUserOAuthToken(ctx.getUserId());
+            boolean isMember = false;
             if (tok != null) {
                 for (JsonObject p : client.listUserProjects(baseUrl, OpenProjectClient.bearerHeader(tok.accessToken), true)) {
                     if (projectId.equals(String.valueOf(p.getInt("id", 0)))) {
@@ -971,22 +985,20 @@ public class OpenProjectPluginHandler implements PluginHandler {
                     }
                 }
             }
-        }
-        if (!isMember && !opUserId.isEmpty()) {
-            for (JsonObject p : client.listUserPrivateProjectsByAdmin(baseUrl, adminAuth, opUserId)) {
-                if (projectId.equals(String.valueOf(p.getInt("id", 0)))) {
-                    isMember = true;
-                    break;
+            if (!isMember && !opUserId.isEmpty()) {
+                for (JsonObject p : client.listUserPrivateProjectsByAdmin(baseUrl, adminAuth, opUserId)) {
+                    if (projectId.equals(String.valueOf(p.getInt("id", 0)))) {
+                        isMember = true;
+                        break;
+                    }
                 }
             }
-        }
-        if (!isMember) {
-            return error(403, "ForbiddenError", "Project is not an active private project of the selected user");
-        }
-
-        JsonObject origProj = client.getProject(baseUrl, adminAuth, projectId);
-        if (origProj.getBoolean("public", false)) {
-            return error(403, "ForbiddenError", "Only private projects can be archived by this plugin");
+            if (!isMember) {
+                if (tok == null && opUserId.isEmpty()) {
+                    return error(401, "OAuthRequired", "Please log in to OpenProject via OAuth2 first");
+                }
+                return error(403, "ForbiddenError", "Project is not an active private project of the selected user");
+            }
         }
         String origName = origProj.getString("name", "").trim();
         String origIdent = origProj.getString("identifier", "").trim();

@@ -61,17 +61,41 @@ public class TestOpenProjectPlugin extends BaseJerseyTest {
             }
         });
         mockOp.createContext("/api/v3/users", ex -> {
-            writeJson(ex, 200, "{\"total\":3,\"_embedded\":{\"elements\":["
-                    + "{\"id\":1,\"login\":\"admin\",\"name\":\"OP Admin\"},"
-                    + "{\"id\":42,\"login\":\"op_member\",\"name\":\"OP Member\"},"
-                    + "{\"id\":43,\"login\":\"op_lazy\",\"name\":\"OP Lazy\"}"
+            String path = ex.getRequestURI().getPath();
+            if (path.endsWith("/1")) {
+                writeJson(ex, 200, "{\"id\":1,\"login\":\"admin\",\"name\":\"OP Admin\",\"admin\":true}");
+            } else if (path.endsWith("/42")) {
+                writeJson(ex, 200, "{\"id\":42,\"login\":\"op_member\",\"name\":\"OP Member\",\"admin\":false}");
+            } else if (path.endsWith("/43")) {
+                writeJson(ex, 200, "{\"id\":43,\"login\":\"op_lazy\",\"name\":\"OP Lazy\",\"admin\":false}");
+            } else {
+                writeJson(ex, 200, "{\"total\":3,\"_embedded\":{\"elements\":["
+                        + "{\"id\":1,\"login\":\"admin\",\"name\":\"OP Admin\"},"
+                        + "{\"id\":42,\"login\":\"op_member\",\"name\":\"OP Member\"},"
+                        + "{\"id\":43,\"login\":\"op_lazy\",\"name\":\"OP Lazy\"}"
+                        + "]}}");
+            }
+        });
+        mockOp.createContext("/api/v3/groups", ex -> {
+            writeJson(ex, 200, "{\"total\":1,\"_embedded\":{\"elements\":["
+                    + "{\"id\":500,\"name\":\"DeptGroup\",\"_links\":{\"members\":[{\"href\":\"/api/v3/users/42\"}]}}"
                     + "]}}");
         });
         mockOp.createContext("/api/v3/memberships", ex -> {
-            writeJson(ex, 200, "{\"total\":2,\"_embedded\":{\"elements\":["
-                    + "{\"_links\":{\"project\":{\"href\":\"/api/v3/projects/10\"}}},"
-                    + "{\"_links\":{\"project\":{\"href\":\"/api/v3/projects/21\"}}}"
-                    + "]}}");
+            String q = ex.getRequestURI().getQuery();
+            String decoded = q != null ? java.net.URLDecoder.decode(q, StandardCharsets.UTF_8) : "";
+            if (decoded.contains("\"500\"")) {
+                writeJson(ex, 200, "{\"total\":3,\"_embedded\":{\"elements\":["
+                        + "{\"_links\":{\"project\":{\"href\":\"/api/v3/projects/10\"}}},"
+                        + "{\"_links\":{\"project\":{\"href\":\"/api/v3/projects/21\"}}},"
+                        + "{\"_links\":{\"project\":{\"href\":\"/api/v3/projects/22\"}}}"
+                        + "]}}");
+            } else {
+                writeJson(ex, 200, "{\"total\":2,\"_embedded\":{\"elements\":["
+                        + "{\"_links\":{\"project\":{\"href\":\"/api/v3/projects/10\"}}},"
+                        + "{\"_links\":{\"project\":{\"href\":\"/api/v3/projects/21\"}}}"
+                        + "]}}");
+            }
         });
         mockOp.createContext("/api/v3/projects", ex -> {
             String path = ex.getRequestURI().getPath();
@@ -132,6 +156,12 @@ public class TestOpenProjectPlugin extends BaseJerseyTest {
                 writeJson(ex, 200, "{\"id\":20,\"identifier\":\"newest-priv\",\"name\":\"Newest Private\",\"active\":true,\"public\":false,\"createdAt\":\"2026-01-02T00:00:00Z\"}");
             } else if (path.equals("/api/v3/projects/21")) {
                 writeJson(ex, 200, "{\"id\":21,\"identifier\":\"lazy-newest\",\"name\":\"Lazy Newest Private\",\"active\":true,\"public\":false,\"createdAt\":\"2026-02-01T00:00:00Z\"}");
+            } else if (path.equals("/api/v3/projects/22")) {
+                writeJson(ex, 200, "{\"id\":22,\"identifier\":\"group-priv\",\"name\":\"Group Private Project\",\"active\":true,\"public\":false,\"createdAt\":\"2025-06-01T00:00:00Z\"}");
+            } else if (path.equals("/api/v3/projects/888")) {
+                writeJson(ex, 200, "{\"id\":888,\"identifier\":\"inactive-priv\",\"name\":\"Inactive Private\",\"active\":false,\"public\":false,\"createdAt\":\"2025-01-01T00:00:00Z\"}");
+            } else if (path.equals("/api/v3/projects/999")) {
+                writeJson(ex, 200, "{\"id\":999,\"identifier\":\"other-priv\",\"name\":\"Other User Private\",\"active\":true,\"public\":false,\"createdAt\":\"2026-02-10T00:00:00Z\"}");
             } else if (path.equals("/api/v3/projects/newest-priv")) {
                 writeJson(ex, 200, "{\"id\":99,\"identifier\":\"newest-priv\",\"name\":\"Newest Private\",\"active\":true,\"public\":false,\"createdAt\":\"2026-12-07T00:00:00Z\"}");
             } else {
@@ -521,6 +551,18 @@ public class TestOpenProjectPlugin extends BaseJerseyTest {
                     .cookie(TokenBasedSecurityFilter.COOKIE_NAME, memberToken)
                     .post(Entity.entity("{\"project_id\":\"999\",\"keep_continuing\":false}", MediaType.APPLICATION_JSON));
             Assert.assertEquals(Response.Status.FORBIDDEN.getStatusCode(), unauthArchive.getStatus());
+
+            // Inactive project in OpenProject must return clear 400 ProjectInactive
+            Response inactiveArchive = target().path("/plugin/" + OpenProjectPluginHandler.PLUGIN_ID + "/action/archive_project").request()
+                    .cookie(TokenBasedSecurityFilter.COOKIE_NAME, memberToken)
+                    .post(Entity.entity("{\"project_id\":\"888\",\"keep_continuing\":false}", MediaType.APPLICATION_JSON));
+            Assert.assertEquals(Response.Status.BAD_REQUEST.getStatusCode(), inactiveArchive.getStatus());
+
+            // Group-inherited private project (#22) must succeed via group membership fallback even without OAuth token
+            JsonObject groupArchiveRes = target().path("/plugin/" + OpenProjectPluginHandler.PLUGIN_ID + "/action/archive_project").request()
+                    .cookie(TokenBasedSecurityFilter.COOKIE_NAME, memberToken)
+                    .post(Entity.entity("{\"project_id\":\"22\",\"archive_name\":\"archive_2026_group\",\"keep_continuing\":false}", MediaType.APPLICATION_JSON), JsonObject.class);
+            Assert.assertEquals("archive_2026_group", groupArchiveRes.getString("archived_project_name"));
 
             // Admin lists op_lazy's private projects and performs rename-only archive on #21
             JsonObject adminLazyProjs = target().path("/plugin/" + OpenProjectPluginHandler.PLUGIN_ID + "/action/admin_user_projects")

@@ -173,15 +173,73 @@ public class OpenProjectClient {
     }
 
     /**
-     * Lists active private projects that a specific OpenProject user ({@code opUserId}) is a member of,
-     * using the Admin API Token via {@code /api/v3/memberships}, sorted by {@code createdAt} descending.
+     * Lists active private projects that a specific OpenProject user ({@code opUserId}) has access to,
+     * covering: (1) OpenProject Admin accounts (all active private projects), (2) direct user memberships,
+     * and (3) memberships inherited via OpenProject Groups, sorted by {@code createdAt} descending.
      */
     public List<JsonObject> listUserPrivateProjectsByAdmin(String baseUrl, String adminAuthHeader, String opUserId) throws Exception {
         if (Strings.isNullOrEmpty(opUserId)) {
             return new ArrayList<>();
         }
         String base = normalizeBaseUrl(baseUrl);
-        String filters = "[{\"principal\":{\"operator\":\"=\",\"values\":[\"" + escapeJsonStr(opUserId) + "\"]}}]";
+
+        // 1. If this OpenProject user is an OP Admin, they can access all active private projects
+        try {
+            JsonObject opUser = getJson(base + "/api/v3/users/" + enc(opUserId), adminAuthHeader);
+            if (opUser.getBoolean("admin", false)) {
+                return listUserProjects(base, adminAuthHeader, true);
+            }
+        } catch (Exception ignored) {
+            // Proceed with membership lookup if user detail endpoint is unavailable
+        }
+
+        // 2. Collect principal IDs: the user itself + any OpenProject Groups containing this user
+        Set<String> principalIds = new LinkedHashSet<>();
+        principalIds.add(opUserId.trim());
+        String userHrefSuffix = "/users/" + opUserId.trim();
+        try {
+            int gOffset = 1;
+            int gPageSize = 200;
+            for (int guard = 0; guard < 10; guard++) {
+                JsonObject gPage = getJson(base + "/api/v3/groups?pageSize=" + gPageSize + "&offset=" + gOffset, adminAuthHeader);
+                JsonArray groups = embeddedElements(gPage);
+                for (int i = 0; i < groups.size(); i++) {
+                    JsonObject g = groups.getJsonObject(i);
+                    int gid = g.getInt("id", 0);
+                    if (gid <= 0 || !g.containsKey("_links") || g.get("_links").getValueType() != JsonValue.ValueType.OBJECT) {
+                        continue;
+                    }
+                    JsonObject links = g.getJsonObject("_links");
+                    if (links.containsKey("members") && links.get("members").getValueType() == JsonValue.ValueType.ARRAY) {
+                        JsonArray members = links.getJsonArray("members");
+                        for (int m = 0; m < members.size(); m++) {
+                            if (members.get(m).getValueType() == JsonValue.ValueType.OBJECT) {
+                                String mHref = members.getJsonObject(m).getString("href", "");
+                                if (mHref.endsWith(userHrefSuffix)) {
+                                    principalIds.add(String.valueOf(gid));
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+                int total = gPage.getInt("total", groups.size());
+                if (groups.isEmpty() || (gOffset * gPageSize) >= total) {
+                    break;
+                }
+                gOffset++;
+            }
+        } catch (Exception ignored) {
+            // Groups endpoint optional; continue with direct user principal
+        }
+
+        // 3. Query memberships for user + all their groups
+        StringBuilder vals = new StringBuilder();
+        for (String pid : principalIds) {
+            if (vals.length() > 0) vals.append(",");
+            vals.append("\"").append(escapeJsonStr(pid)).append("\"");
+        }
+        String filters = "[{\"principal\":{\"operator\":\"=\",\"values\":[" + vals + "]}}]";
         Set<String> projectIds = new LinkedHashSet<>();
         int offset = 1;
         int pageSize = 200;
