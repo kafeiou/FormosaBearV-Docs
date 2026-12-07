@@ -68,11 +68,15 @@ public class TestOpenProjectPlugin extends BaseJerseyTest {
                 writeJson(ex, 200, "{\"id\":42,\"login\":\"op_member\",\"name\":\"OP Member\",\"admin\":false}");
             } else if (path.endsWith("/43")) {
                 writeJson(ex, 200, "{\"id\":43,\"login\":\"op_lazy\",\"name\":\"OP Lazy\",\"admin\":false}");
+            } else if (path.endsWith("/44")) {
+                writeJson(ex, 200, "{\"id\":44,\"login\":\"op_only\",\"name\":\"OP Only User\",\"admin\":false}");
             } else {
-                writeJson(ex, 200, "{\"total\":3,\"_embedded\":{\"elements\":["
-                        + "{\"id\":1,\"login\":\"admin\",\"name\":\"OP Admin\"},"
-                        + "{\"id\":42,\"login\":\"op_member\",\"name\":\"OP Member\"},"
-                        + "{\"id\":43,\"login\":\"op_lazy\",\"name\":\"OP Lazy\"}"
+                writeJson(ex, 200, "{\"total\":5,\"_embedded\":{\"elements\":["
+                        + "{\"id\":1,\"login\":\"admin\",\"name\":\"OP Admin\",\"status\":\"active\"},"
+                        + "{\"id\":42,\"login\":\"op_member\",\"name\":\"OP Member\",\"status\":\"active\"},"
+                        + "{\"id\":43,\"login\":\"op_lazy\",\"name\":\"OP Lazy\",\"status\":\"active\"},"
+                        + "{\"id\":44,\"login\":\"op_only\",\"name\":\"OP Only User\",\"status\":\"active\"},"
+                        + "{\"id\":45,\"login\":\"op_locked\",\"name\":\"OP Locked User\",\"status\":\"locked\"}"
                         + "]}}");
             }
         });
@@ -586,6 +590,30 @@ public class TestOpenProjectPlugin extends BaseJerseyTest {
                     .cookie(TokenBasedSecurityFilter.COOKIE_NAME, memberToken)
                     .post(Entity.entity("{\"project_id\":\"20\",\"keep_continuing\":false}", MediaType.APPLICATION_JSON));
             Assert.assertEquals(Response.Status.UNAUTHORIZED.getStatusCode(), noOAuthArchive.getStatus());
+
+            // Admin lists ALL active (non-locked) OpenProject users, excluding locked user #45 and including OP-only user #44
+            JsonObject adminOpUsers = target().path("/plugin/" + OpenProjectPluginHandler.PLUGIN_ID + "/action/admin_op_users").request()
+                    .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                    .get(JsonObject.class);
+            JsonArray opUsersArr = adminOpUsers.getJsonArray("users");
+            Assert.assertEquals("Locked OP user must be excluded; 4 active OP users must be returned", 4, opUsersArr.size());
+            Assert.assertTrue("OP-only active user #44 must be listed",
+                    opUsersArr.stream().anyMatch(v -> "44".equals(v.asJsonObject().getString("op_user_id"))));
+            Assert.assertTrue("Locked OP user #45 must NOT be listed",
+                    opUsersArr.stream().noneMatch(v -> "45".equals(v.asJsonObject().getString("op_user_id"))));
+
+            // Admin queries projects directly by opUserId=44 and archives without needing a Docs user binding
+            JsonObject adminOpOnlyProjs = target().path("/plugin/" + OpenProjectPluginHandler.PLUGIN_ID + "/action/admin_user_projects")
+                    .queryParam("opUserId", "44")
+                    .request()
+                    .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                    .get(JsonObject.class);
+            Assert.assertTrue(adminOpOnlyProjs.getJsonArray("projects").size() >= 1);
+
+            JsonObject adminOpOnlyArchive = target().path("/plugin/" + OpenProjectPluginHandler.PLUGIN_ID + "/action/admin_archive_project").request()
+                    .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                    .post(Entity.entity("{\"op_user_id\":\"44\",\"op_user_name\":\"op_only\",\"project_id\":\"21\",\"archive_name\":\"archive_2026_op_only\",\"keep_continuing\":false}", MediaType.APPLICATION_JSON), JsonObject.class);
+            Assert.assertEquals("archive_2026_op_only", adminOpOnlyArchive.getString("archived_project_name"));
 
             // Admin lists op_lazy's private projects (including group-inherited #22) and performs rename-only archive on #21 WITHOUT OAuth2
             JsonObject adminLazyProjs = target().path("/plugin/" + OpenProjectPluginHandler.PLUGIN_ID + "/action/admin_user_projects")

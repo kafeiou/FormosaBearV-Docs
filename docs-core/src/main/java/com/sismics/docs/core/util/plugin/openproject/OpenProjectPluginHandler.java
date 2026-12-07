@@ -245,6 +245,8 @@ public class OpenProjectPluginHandler implements PluginHandler {
                 return isPost ? handleAdminTestToken(ctx) : error(405, "MethodNotAllowed", "POST required");
             case "admin_auth_targets":
                 return isPost ? handleAdminSaveAuthTargets(ctx) : handleAdminGetAuthTargets(ctx);
+            case "admin_op_users":
+                return handleAdminListOpenProjectUsers(ctx);
             case "admin_user_projects":
                 return handleAdminListUserProjects(ctx);
             case "admin_archive_project":
@@ -900,6 +902,69 @@ public class OpenProjectPluginHandler implements PluginHandler {
         return PluginResult.ok(summary);
     }
 
+    private PluginResult handleAdminListOpenProjectUsers(PluginContext ctx) throws Exception {
+        JsonObject cfg = loadGlobalConfig();
+        String baseUrl = cfg.getString("base_url", "").trim();
+        String adminToken = PluginSecretCipher.decrypt(cfg.getString("admin_api_token_enc", ""));
+        if (baseUrl.isEmpty() || adminToken.isEmpty()) {
+            return error(400, "NotConfigured", "OpenProject URL and Admin API Token must be configured first");
+        }
+        Map<String, String> opToDocsUserId = new HashMap<>();
+        if (cfg.containsKey("user_bindings") && cfg.get("user_bindings").getValueType() == JsonValue.ValueType.OBJECT) {
+            JsonObject bindings = cfg.getJsonObject("user_bindings");
+            for (String docsUid : bindings.keySet()) {
+                if (bindings.get(docsUid).getValueType() == JsonValue.ValueType.OBJECT) {
+                    String boundOpId = bindings.getJsonObject(docsUid).getString("op_user_id", "").trim();
+                    if (!boundOpId.isEmpty()) {
+                        opToDocsUserId.put(boundOpId, docsUid);
+                    }
+                }
+            }
+        }
+        List<JsonObject> rawUsers = client.listAllUsers(baseUrl, OpenProjectClient.basicApiKeyHeader(adminToken));
+        List<JsonObject> activeUsers = new ArrayList<>();
+        for (JsonObject u : rawUsers) {
+            int id = u.getInt("id", 0);
+            String login = u.getString("login", "").trim();
+            String status = u.getString("status", "active").trim();
+            if (id <= 0 || login.isEmpty() || "locked".equalsIgnoreCase(status)) {
+                continue;
+            }
+            activeUsers.add(u);
+        }
+        activeUsers.sort(Comparator.comparing((JsonObject u) -> {
+            String n = u.getString("name", "").trim();
+            return (n.isEmpty() ? u.getString("login", "") : n).toLowerCase(Locale.ROOT);
+        }));
+
+        UserDao userDao = new UserDao();
+        JsonArrayBuilder arr = Json.createArrayBuilder();
+        for (JsonObject u : activeUsers) {
+            String opUid = String.valueOf(u.getInt("id", 0));
+            String login = u.getString("login", "").trim();
+            String name = u.getString("name", login).trim();
+            String status = u.getString("status", "active").trim();
+            String docsUid = opToDocsUserId.getOrDefault(opUid, "");
+            String docsUsername = "";
+            if (!docsUid.isEmpty()) {
+                User du = userDao.getById(docsUid);
+                if (du != null && du.getDeleteDate() == null) {
+                    docsUsername = du.getUsername();
+                } else {
+                    docsUid = "";
+                }
+            }
+            arr.add(Json.createObjectBuilder()
+                    .add("op_user_id", opUid)
+                    .add("login", login)
+                    .add("name", name)
+                    .add("status", status)
+                    .add("docs_user_id", docsUid)
+                    .add("docs_username", docsUsername));
+        }
+        return PluginResult.ok(Json.createObjectBuilder().add("users", arr).build());
+    }
+
     private PluginResult handleAdminListUserProjects(PluginContext ctx) throws Exception {
         JsonObject cfg = loadGlobalConfig();
         String baseUrl = cfg.getString("base_url", "").trim();
@@ -907,14 +972,17 @@ public class OpenProjectPluginHandler implements PluginHandler {
         if (baseUrl.isEmpty() || adminToken.isEmpty()) {
             return error(400, "NotConfigured", "OpenProject URL and Admin API Token must be configured first");
         }
-        String targetUserId = ctx.getQueryParams().getOrDefault("userId", "").trim();
-        if (targetUserId.isEmpty()) {
-            return error(400, "ValidationError", "userId is required");
-        }
-        JsonObject binding = getUserBinding(cfg, targetUserId);
-        String opUserId = binding != null ? binding.getString("op_user_id", "").trim() : "";
+        String opUserId = ctx.getQueryParams().getOrDefault("opUserId", "").trim();
         if (opUserId.isEmpty()) {
-            return error(400, "UnboundUser", "Selected user is not bound to an OpenProject account");
+            String targetUserId = ctx.getQueryParams().getOrDefault("userId", "").trim();
+            if (targetUserId.isEmpty()) {
+                return error(400, "ValidationError", "opUserId or userId is required");
+            }
+            JsonObject binding = getUserBinding(cfg, targetUserId);
+            opUserId = binding != null ? binding.getString("op_user_id", "").trim() : "";
+            if (opUserId.isEmpty()) {
+                return error(400, "UnboundUser", "Selected user is not bound to an OpenProject account");
+            }
         }
         List<JsonObject> projects = client.listUserPrivateProjectsByAdmin(
                 baseUrl, OpenProjectClient.basicApiKeyHeader(adminToken), opUserId);
@@ -948,14 +1016,37 @@ public class OpenProjectPluginHandler implements PluginHandler {
         boolean keepWorkPackages = body.getBoolean("keep_work_packages", false);
 
         String targetUserId = asAdmin ? body.getString("target_user_id", "").trim() : ctx.getUserId();
-        if (targetUserId.isEmpty()) {
-            return error(400, "ValidationError", "target_user_id is required");
+        String opUserIdParam = asAdmin ? body.getString("op_user_id", "").trim() : "";
+        String opUserNameParam = asAdmin ? body.getString("op_user_name", "").trim() : "";
+        if (asAdmin && targetUserId.isEmpty() && !opUserIdParam.isEmpty()
+                && cfg.containsKey("user_bindings") && cfg.get("user_bindings").getValueType() == JsonValue.ValueType.OBJECT) {
+            JsonObject bindings = cfg.getJsonObject("user_bindings");
+            for (String docsUid : bindings.keySet()) {
+                if (bindings.get(docsUid).getValueType() == JsonValue.ValueType.OBJECT
+                        && opUserIdParam.equals(bindings.getJsonObject(docsUid).getString("op_user_id", "").trim())) {
+                    targetUserId = docsUid;
+                    break;
+                }
+            }
         }
-        User targetUser = new UserDao().getById(targetUserId);
-        if (targetUser == null || targetUser.getDeleteDate() != null) {
-            return error(404, "UserNotFound", "Target user not found");
+        if (targetUserId.isEmpty() && (!asAdmin || opUserIdParam.isEmpty())) {
+            return error(400, "ValidationError", asAdmin ? "op_user_id or target_user_id is required" : "target_user_id is required");
         }
-        String targetUsername = targetUser.getUsername();
+        String targetUsername = "";
+        if (!targetUserId.isEmpty()) {
+            User targetUser = new UserDao().getById(targetUserId);
+            if (targetUser == null || targetUser.getDeleteDate() != null) {
+                if (!asAdmin) {
+                    return error(404, "UserNotFound", "Target user not found");
+                }
+                targetUserId = "";
+            } else {
+                targetUsername = targetUser.getUsername();
+            }
+        }
+        if (targetUsername.isEmpty()) {
+            targetUsername = !opUserNameParam.isEmpty() ? ("OP:" + opUserNameParam) : ("OP #" + opUserIdParam);
+        }
 
         // 1. Inspect target project state first so error messages are exact and actionable
         JsonObject origProj;
@@ -1073,58 +1164,61 @@ public class OpenProjectPluginHandler implements PluginHandler {
             client.updateProject(baseUrl, adminAuth, projectId, archiveName, null, null);
         }
 
-        // Update target user's user_config.projects (replace oldId with newProjectId, or remove oldId)
-        JsonObject userCfg = loadUserConfig(targetUserId);
-        JsonArrayBuilder updatedProjs = Json.createArrayBuilder();
-        boolean replaced = false;
-        if (userCfg.containsKey("projects") && userCfg.get("projects").getValueType() == JsonValue.ValueType.ARRAY) {
-            JsonArray existingProjs = userCfg.getJsonArray("projects");
-            for (int i = 0; i < existingProjs.size(); i++) {
-                JsonObject p = existingProjs.getJsonObject(i);
-                if (projectId.equals(p.getString("id", "").trim())) {
-                    if (keepContinuing && !newProjectId.isEmpty()) {
-                        updatedProjs.add(Json.createObjectBuilder()
-                                .add("id", newProjectId)
-                                .add("identifier", newProjectIdent)
-                                .add("name", origName)
-                                .add("board_id", newBoardId)
-                                .add("board_url", newBoardUrl)
-                                .add("board_year", newBoardId.isEmpty() ? 0 : currentYear)
-                                .add("next_board_id", nextBoardId)
-                                .add("next_board_url", nextBoardUrl)
-                                .add("next_board_year", nextBoardId.isEmpty() ? 0 : currentYear + 1)
-                                .add("board_warning", ""));
-                        replaced = true;
+        // Update target user's user_config.projects if bound to a FormosaBearV-Docs user
+        if (!targetUserId.isEmpty()) {
+            JsonObject userCfg = loadUserConfig(targetUserId);
+            JsonArrayBuilder updatedProjs = Json.createArrayBuilder();
+            boolean replaced = false;
+            if (userCfg.containsKey("projects") && userCfg.get("projects").getValueType() == JsonValue.ValueType.ARRAY) {
+                JsonArray existingProjs = userCfg.getJsonArray("projects");
+                for (int i = 0; i < existingProjs.size(); i++) {
+                    JsonObject p = existingProjs.getJsonObject(i);
+                    if (projectId.equals(p.getString("id", "").trim())) {
+                        if (keepContinuing && !newProjectId.isEmpty()) {
+                            updatedProjs.add(Json.createObjectBuilder()
+                                    .add("id", newProjectId)
+                                    .add("identifier", newProjectIdent)
+                                    .add("name", origName)
+                                    .add("board_id", newBoardId)
+                                    .add("board_url", newBoardUrl)
+                                    .add("board_year", newBoardId.isEmpty() ? 0 : currentYear)
+                                    .add("next_board_id", nextBoardId)
+                                    .add("next_board_url", nextBoardUrl)
+                                    .add("next_board_year", nextBoardId.isEmpty() ? 0 : currentYear + 1)
+                                    .add("board_warning", ""));
+                            replaced = true;
+                        }
+                        // else: omit old archived project from scheduler targets
+                    } else {
+                        updatedProjs.add(p);
                     }
-                    // else: omit old archived project from scheduler targets
-                } else {
-                    updatedProjs.add(p);
                 }
             }
+            if (keepContinuing && !replaced && !newProjectId.isEmpty()) {
+                updatedProjs.add(Json.createObjectBuilder()
+                        .add("id", newProjectId)
+                        .add("identifier", newProjectIdent)
+                        .add("name", origName)
+                        .add("board_id", newBoardId)
+                        .add("board_url", newBoardUrl)
+                        .add("board_year", newBoardId.isEmpty() ? 0 : currentYear)
+                        .add("next_board_id", nextBoardId)
+                        .add("next_board_url", nextBoardUrl)
+                        .add("next_board_year", nextBoardId.isEmpty() ? 0 : currentYear + 1)
+                        .add("board_warning", ""));
+            }
+            JsonObjectBuilder newUcfg = copyWithout(userCfg, "projects", "updated_at");
+            newUcfg.add("projects", updatedProjs).add("updated_at", System.currentTimeMillis());
+            new PluginDataDao().upsert(PLUGIN_ID, COLLECTION_USER_CONFIG, targetUserId, ctx.getUserId(), newUcfg.build().toString());
         }
-        if (keepContinuing && !replaced && !newProjectId.isEmpty()) {
-            updatedProjs.add(Json.createObjectBuilder()
-                    .add("id", newProjectId)
-                    .add("identifier", newProjectIdent)
-                    .add("name", origName)
-                    .add("board_id", newBoardId)
-                    .add("board_url", newBoardUrl)
-                    .add("board_year", newBoardId.isEmpty() ? 0 : currentYear)
-                    .add("next_board_id", nextBoardId)
-                    .add("next_board_url", nextBoardUrl)
-                    .add("next_board_year", nextBoardId.isEmpty() ? 0 : currentYear + 1)
-                    .add("board_warning", ""));
-        }
-        JsonObjectBuilder newUcfg = copyWithout(userCfg, "projects", "updated_at");
-        newUcfg.add("projects", updatedProjs).add("updated_at", System.currentTimeMillis());
-        new PluginDataDao().upsert(PLUGIN_ID, COLLECTION_USER_CONFIG, targetUserId, ctx.getUserId(), newUcfg.build().toString());
 
         JsonObject logSummary = Json.createObjectBuilder()
                 .add("created", keepContinuing ? 1 : 0)
                 .add("skipped", 0)
                 .add("failed", 0)
                 .build();
-        appendLogEntry(targetUserId, targetUsername, asAdmin ? "admin_archive" : "archive", today.toString(), logSummary);
+        String logUserId = !targetUserId.isEmpty() ? targetUserId : ctx.getUserId();
+        appendLogEntry(logUserId, targetUsername, asAdmin ? "admin_archive" : "archive", today.toString(), logSummary);
 
         return PluginResult.ok(Json.createObjectBuilder()
                 .add("status", "ok")

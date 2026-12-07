@@ -124,13 +124,13 @@
                     "keep_wp":  "Giữ lại danh sách công việc (không kèm bình luận hay tệp đính kèm)",
                     "confirm_only":  "Đổi tên \"{{orig}}\" thành \"{{archive}}\" và gỡ khỏi lịch đồng bộ?",
                     "select_project":  "Chọn dự án riêng tư",
-                    "select_user":  "Chọn người dùng",
+                    "select_user":  "Chọn người dùng OpenProject (đang hoạt động)",
                     "no_projects":  "Không có dự án riêng tư",
                     "archive_name":  "Tên dự án sau khi lưu trữ",
                     "done_only":  "Hoàn tất! Đã đổi tên thành \"{{archive}}\" và gỡ khỏi lịch đồng bộ.",
                     "keep_continuing":  "Giữ dự án để tiếp tục sử dụng (tạo bản sao sạch, xóa bình luận \u0026 tệp đính kèm)",
                     "confirm_renew":  "Đổi tên \"{{orig}}\" thành \"{{archive}}\" và tạo bản sao sạch \"{{orig}}\" để tiếp tục sử dụng?",
-                    "no_bound_users":  "Không có người dùng đã liên kết OpenProject",
+                    "no_bound_users":  "Không tìm thấy người dùng OpenProject đang hoạt động",
                     "oauth_required":  "Vui lòng đăng nhập OpenProject OAuth2 ở phía trên trước",
                     "recreated_suffix":  "(Đã tạo mới sạch {{count}} gói công việc)"
                 }

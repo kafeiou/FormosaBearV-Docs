@@ -124,13 +124,13 @@
                     "keep_wp":  "保留原项目的工作项清单（不含任何评论与附件）",
                     "confirm_only":  "确定将「{{orig}}」更名封存为「{{archive}}」（保持可查阅）并移出排程清单吗？",
                     "select_project":  "选择要封存的私人项目",
-                    "select_user":  "选择授权用户",
+                    "select_user":  "选择 OpenProject 用户（未停用）",
                     "no_projects":  "暂无可封存的私人项目",
                     "archive_name":  "封存后项目名称",
                     "done_only":  "封存完成！项目已更名为「{{archive}}」并移出排程清单。",
                     "keep_continuing":  "保留原项目继续使用（复制出干净新项目，清空所有评论与附件）",
                     "confirm_renew":  "确定将「{{orig}}」更名封存为「{{archive}}」（保持可查阅），并复制出全新干净项目「{{orig}}」继续使用吗？",
-                    "no_bound_users":  "暂无已绑定 OpenProject 的用户",
+                    "no_bound_users":  "未找到未停用的 OpenProject 用户",
                     "oauth_required":  "请先在上方点击「使用 OpenProject OAuth2 登录」后再操作",
                     "recreated_suffix":  "（已纯净重建 {{count}} 条工作项）"
                 }

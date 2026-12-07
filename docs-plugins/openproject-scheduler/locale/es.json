@@ -124,13 +124,13 @@
                     "keep_wp":  "Keep work package list structure (without any comments or attachments)",
                     "confirm_only":  "Rename \"{{orig}}\" to \"{{archive}}\" (kept browsable) and remove it from scheduling?",
                     "select_project":  "Select Private Project to Archive",
-                    "select_user":  "Select Authorized User",
+                    "select_user":  "Seleccionar usuario de OpenProject (activo)",
                     "no_projects":  "No private projects available",
                     "archive_name":  "Archived Project Name",
                     "done_only":  "Archive complete! Renamed to \"{{archive}}\" and removed from scheduling.",
                     "keep_continuing":  "Keep original project for continued use (copy into a clean project with all comments \u0026 attachments cleared)",
                     "confirm_renew":  "Rename \"{{orig}}\" to \"{{archive}}\" (kept browsable) and create a clean copy \"{{orig}}\" for continued use?",
-                    "no_bound_users":  "No bound OpenProject users available",
+                    "no_bound_users":  "No se encontraron usuarios activos de OpenProject",
                     "oauth_required":  "Inicie sesión primero con OpenProject OAuth2 arriba",
                     "recreated_suffix":  "({{count}} paquetes de trabajo limpios recreados)"
                 }

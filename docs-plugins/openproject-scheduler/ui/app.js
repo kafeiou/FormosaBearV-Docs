@@ -560,7 +560,7 @@
       </label>
     `).join('');
 
-    renderAdminArchiveUsers(data.users || []);
+    loadAdminOpUsers();
   }
 
   function renderAdminTemplates() {
@@ -754,37 +754,47 @@
   });
 
   let adminArchiveProjectsCache = [];
-  function renderAdminArchiveUsers(users) {
+  async function loadAdminOpUsers() {
     const sel = document.getElementById('adminArchiveUserSelect');
+    const pSel = document.getElementById('adminArchiveProjectSelect');
+    const nameInput = document.getElementById('adminArchiveNameInput');
     if (!sel) return;
-    const boundUsers = users.filter(u => u.op_user_id);
-    if (!boundUsers.length) {
-      sel.innerHTML = `<option value="">${escapeHtml(t('archive.no_bound_users'))}</option>`;
-      document.getElementById('adminArchiveProjectSelect').innerHTML = '';
-      document.getElementById('adminArchiveNameInput').value = '';
-      return;
+    try {
+      const data = await api('admin_op_users');
+      const opUsers = data.users || [];
+      if (!opUsers.length) {
+        sel.innerHTML = `<option value="">${escapeHtml(t('archive.no_bound_users'))}</option>`;
+        pSel.innerHTML = '';
+        nameInput.value = '';
+        return;
+      }
+      const prev = sel.value;
+      sel.innerHTML = opUsers.map(u => {
+        const displayName = u.name || u.login;
+        return `<option value="${escapeHtml(u.op_user_id)}" data-docs-user-id="${escapeHtml(u.docs_user_id || '')}" data-op-name="${escapeHtml(u.login || displayName)}">${escapeHtml(displayName)} (${escapeHtml(u.login)} · OP #${escapeHtml(u.op_user_id)})</option>`;
+      }).join('');
+      if (prev && opUsers.some(u => String(u.op_user_id) === prev)) {
+        sel.value = prev;
+      }
+      await loadAdminArchiveProjects();
+    } catch (e) {
+      sel.innerHTML = `<option value="">${escapeHtml(e.message)}</option>`;
+      pSel.innerHTML = '';
+      nameInput.value = '';
     }
-    const prev = sel.value;
-    sel.innerHTML = boundUsers.map(u =>
-      `<option value="${escapeHtml(u.id)}">${escapeHtml(u.name || u.username)} (${escapeHtml(u.username)} · OP #${escapeHtml(u.op_user_id)})</option>`
-    ).join('');
-    if (prev && boundUsers.some(u => String(u.id) === prev)) {
-      sel.value = prev;
-    }
-    loadAdminArchiveProjects();
   }
 
   async function loadAdminArchiveProjects() {
-    const userId = document.getElementById('adminArchiveUserSelect').value;
+    const opUserId = document.getElementById('adminArchiveUserSelect').value;
     const pSel = document.getElementById('adminArchiveProjectSelect');
     const nameInput = document.getElementById('adminArchiveNameInput');
-    if (!userId) {
+    if (!opUserId) {
       pSel.innerHTML = '';
       nameInput.value = '';
       return;
     }
     try {
-      const data = await api(`admin_user_projects?userId=${encodeURIComponent(userId)}`);
+      const data = await api(`admin_user_projects?opUserId=${encodeURIComponent(opUserId)}`);
       adminArchiveProjectsCache = data.projects || [];
       if (!adminArchiveProjectsCache.length) {
         pSel.innerHTML = `<option value="">${escapeHtml(t('archive.no_projects'))}</option>`;
@@ -816,10 +826,14 @@
   });
 
   document.getElementById('adminArchiveBtn').addEventListener('click', async () => {
-    const targetUserId = document.getElementById('adminArchiveUserSelect').value;
+    const uSel = document.getElementById('adminArchiveUserSelect');
+    const opUserId = uSel.value;
+    const chosenUserOpt = uSel.options[uSel.selectedIndex];
+    const targetUserId = (chosenUserOpt && chosenUserOpt.dataset.docsUserId) || '';
+    const opUserName = (chosenUserOpt && chosenUserOpt.dataset.opName) || '';
     const pSel = document.getElementById('adminArchiveProjectSelect');
     const projectId = pSel.value;
-    if (!targetUserId || !projectId) {
+    if (!opUserId || !projectId) {
       showAlert(t('archive.no_projects'), 'error');
       return;
     }
@@ -838,6 +852,8 @@
       const res = await api('admin_archive_project', {
         method: 'POST',
         body: JSON.stringify({
+          op_user_id: opUserId,
+          op_user_name: opUserName,
           target_user_id: targetUserId,
           project_id: projectId,
           archive_name: archiveName,
