@@ -307,11 +307,11 @@ public class TestOnlineExamPlugin extends BaseJerseyTest {
                 .post(Entity.json(Json.createObjectBuilder()
                         .add("exam_id", exam1Id).add("target_type", "USER").add("target_id", aliceId).add("allow", true).build().toString()), JsonObject.class);
 
-        // Bob (no permission) cannot see Exam 1; Alice sees Exam 1 and takes it
-        JsonObject bobExams = target().path("/plugin/online-exam/action/exams").request()
+        // Bob (no exam group/permission yet) is denied access to online-exam actions (403); Alice sees Exam 1 and takes it
+        Response bobExamsResp = target().path("/plugin/online-exam/action/exams").request()
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, bobToken)
-                .get(JsonObject.class);
-        Assert.assertEquals(0, bobExams.getJsonArray("exams").size());
+                .get();
+        Assert.assertEquals(Response.Status.FORBIDDEN.getStatusCode(), bobExamsResp.getStatus());
 
         // 4b. Multi-document reference binding with strict READ permission filtering
         String sharedDocId = target().path("/document").request()
@@ -618,5 +618,26 @@ public class TestOnlineExamPlugin extends BaseJerseyTest {
             com.sismics.docs.core.dao.PluginDataDao pldDao = new com.sismics.docs.core.dao.PluginDataDao();
             Assert.assertTrue(pldDao.findByCollectionAndUser("online-exam", "attempts", "moodle-user:exam_bob").isEmpty());
         });
+
+        // 11. Group-gated visibility: an outsider not in ExamTeachers, ExamStudents, or any exam ACL
+        // must NOT see online-exam in /plugin/enabled and must receive 403 on direct action calls
+        clientUtil.createUser("exam_outsider");
+        String outsiderToken = clientUtil.login("exam_outsider");
+        JsonObject outsiderEnabled = target().path("/plugin/enabled").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, outsiderToken)
+                .get(JsonObject.class);
+        boolean outsiderSeesExam = false;
+        JsonArray outPlugins = outsiderEnabled.getJsonArray("plugins");
+        for (int i = 0; i < outPlugins.size(); i++) {
+            if ("online-exam".equals(outPlugins.getJsonObject(i).getString("id"))) {
+                outsiderSeesExam = true;
+            }
+        }
+        Assert.assertFalse("Outsider not in any exam group must not see online-exam in /plugin/enabled", outsiderSeesExam);
+
+        Response outsiderInfoResp = target().path("/plugin/online-exam/action/info").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, outsiderToken)
+                .get();
+        Assert.assertEquals(Response.Status.FORBIDDEN.getStatusCode(), outsiderInfoResp.getStatus());
     }
 }

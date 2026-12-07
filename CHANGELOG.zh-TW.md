@@ -19,7 +19,8 @@
   - 停用外掛時徹底清空所有 `T_PLUGIN_DATA` 資料、保護標籤與外掛專屬群組 `OpenProjectUsers`（不更動 OpenProject 端資料），並已通過 `TestPerennialCalendarGenerator` 與內建模擬 OpenProject 16.6.3 API v3 伺服器之 `TestOpenProjectPlugin` 完整回歸測試。
 - **系統帳號統一小寫建立與登入不分大小寫（`UserDao.java`、`UserResource.java`、`TestUserResource.java`）**：
   - 本機建帳與 LDAP 首次登入自動建帳一律將帳號正規化為小寫儲存，登入與查詢皆改為不分大小寫比對（`LOWER(username)`），密碼仍維持嚴格區分大小寫，徹底避免工號大小寫不同（如 `A12345` 與 `a12345`）造成無法登入或產生重複帳號。
-- **線上考試外掛 v1.3.5 與 Moodle 匯出／匯入工具 v1.2.0（`docs-plugins/online-exam/`、`ExamPluginHandler.java`、`MoodleExamExporter.java`、`tools/moodle-exporter/moodle-exporter.jar`）**：
+- **線上考試外掛 v1.3.6 與 Moodle 匯出／匯入工具 v1.2.0（`docs-plugins/online-exam/`、`ExamPluginHandler.java`、`TestOnlineExamPlugin.java`、`MoodleExamExporter.java`、`tools/moodle-exporter/moodle-exporter.jar`）**：
+  - 補齊導覽列群組權限過濾與 API 防呆（`ExamPluginHandler.isVisibleTo` 與 `handleAction` `403 Forbidden` 閘道）：非系統管理員且不屬於 `ExamTeachers`、`ExamStudents`、自訂教師授權、任一考卷授權群組／人員或既有歷史作答紀錄之帳號，導覽列將完全隱藏「線上考試」並拒絕直接呼叫。
   - 放寬線上考試主容器（`.exam-shell`）為全螢幕滿版寬度（與垃圾桶頁面一致）。
   - 精簡「**我的考卷**」介面：移除獨立「狀態」欄位／標籤，改以「**代號 / 版號**」徽章顏色直接標示考卷狀態（啟用綠／停用灰／作廢紅，並附滑鼠提示文字）；移除「空白 PDF」按鈕（保留於考卷管理）；並將「作答 PDF（浮水印）」更名為「**下載**」（同步更新 16 國語系）。
   - 強化「**成績紀錄**」單一關鍵字搜尋框：同步比對考卷代號／版號／名稱、出題來源、帳號、**姓名**與 **Email**，後端即時從 `T_USER` 補齊 `email`（未認領之 Moodle 歷史成績則保留匯入的 `email`）。

@@ -126,6 +126,45 @@ public class ExamPluginHandler implements PluginHandler {
     }
 
     @Override
+    public boolean isVisibleTo(PluginContext ctx) {
+        if (ctx == null) {
+            return false;
+        }
+        if (isTopAdmin(ctx)) {
+            return true;
+        }
+        if (isTeacher(ctx, loadTeachersConfig())) {
+            return true;
+        }
+        List<String> targets = ctx.getTargetIdList();
+        if (targets != null) {
+            Group studentsGroup = new GroupDao().getActiveByName(DEMO_STUDENTS_GROUP);
+            if (studentsGroup != null && targets.contains(studentsGroup.getId())) {
+                return true;
+            }
+        }
+        PluginDataDao dataDao = new PluginDataDao();
+        for (PluginData row : dataDao.findByCollection(PLUGIN_ID, COLLECTION_EXAMS)) {
+            if (canTakeExam(ctx, parseJson(row.getValue()))) {
+                return true;
+            }
+        }
+        if (!dataDao.findByCollectionAndUser(PLUGIN_ID, COLLECTION_ATTEMPTS, ctx.getUserId()).isEmpty()) {
+            return true;
+        }
+        if (!Strings.isNullOrEmpty(ctx.getUsername())) {
+            String lowerUser = ctx.getUsername().trim().toLowerCase(Locale.ROOT);
+            if (!dataDao.findByCollectionAndUser(PLUGIN_ID, COLLECTION_ATTEMPTS, MOODLE_PENDING_USER_PREFIX + lowerUser).isEmpty()) {
+                return true;
+            }
+            if (!dataDao.findByCollectionAndUser(PLUGIN_ID, COLLECTION_ATTEMPTS, MOODLE_PENDING_HASH_PREFIX + md5Hex(lowerUser)).isEmpty()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Override
     public void onEnabled(String installerUserId) throws Exception {
         String actorId = Strings.isNullOrEmpty(installerUserId) ? "admin" : installerUserId;
         PluginDataDao dataDao = new PluginDataDao();
@@ -448,6 +487,9 @@ public class ExamPluginHandler implements PluginHandler {
 
     @Override
     public PluginResult handleAction(String method, String action, PluginContext context) throws Exception {
+        if (!isVisibleTo(context)) {
+            return error(403, "ForbiddenError", "Online Exam access requires membership in an authorized exam group");
+        }
         boolean isPost = "POST".equalsIgnoreCase(method);
         switch (action) {
             case "info":
