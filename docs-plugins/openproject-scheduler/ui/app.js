@@ -334,8 +334,10 @@
   document.getElementById('refreshProjectsBtn').addEventListener('click', loadOAuthProjects);
   document.getElementById('oauthLogoutBtn').addEventListener('click', async () => {
     await api('oauth_disconnect', { method: 'POST', body: '{}' });
+    state.oauthProjects = [];
     document.getElementById('oauthProjectPicker').classList.add('hidden');
     await loadMe();
+    renderUserArchiveSelect();
   });
 
   async function loadTemplates() {
@@ -650,15 +652,33 @@
   function renderUserArchiveSelect() {
     const sel = document.getElementById('userArchiveProjectSelect');
     const nameInput = document.getElementById('userArchiveNameInput');
+    const btn = document.getElementById('userArchiveBtn');
     if (!sel) return;
-    const source = state.oauthProjects.length
-      ? state.oauthProjects
-      : Array.from(state.selectedProjectMap.values());
-    if (!source.length) {
-      sel.innerHTML = `<option value="">${escapeHtml(t('archive.no_projects'))}</option>`;
-      if (nameInput) nameInput.value = '';
+    const oauthReady = !!(state.me && state.me.oauth_connected);
+    if (!oauthReady) {
+      sel.innerHTML = `<option value="">${escapeHtml(t('archive.oauth_required'))}</option>`;
+      sel.disabled = true;
+      if (nameInput) {
+        nameInput.value = '';
+        nameInput.disabled = true;
+      }
+      if (btn) btn.disabled = true;
       return;
     }
+    const source = state.oauthProjects || [];
+    if (!source.length) {
+      sel.innerHTML = `<option value="">${escapeHtml(t('archive.no_projects'))}</option>`;
+      sel.disabled = true;
+      if (nameInput) {
+        nameInput.value = '';
+        nameInput.disabled = true;
+      }
+      if (btn) btn.disabled = true;
+      return;
+    }
+    sel.disabled = false;
+    if (nameInput) nameInput.disabled = false;
+    if (btn) btn.disabled = false;
     const prevVal = sel.value;
     sel.innerHTML = source.map(p =>
       `<option value="${escapeHtml(p.id)}" data-name="${escapeHtml(p.name || p.id)}">${escapeHtml(p.name || p.id)} (${escapeHtml(p.identifier || p.id)})</option>`
@@ -712,10 +732,16 @@
           keep_work_packages: keepWp
         })
       });
-      const msg = res.keep_continuing
+      let msg = res.keep_continuing
         ? t('archive.done_renew', { archive: res.archived_project_name, fresh: res.new_project_name })
         : t('archive.done_only', { archive: res.archived_project_name });
-      showAlert(msg, 'success');
+      if (res.keep_continuing && res.keep_work_packages) {
+        msg += ' ' + t('archive.recreated_suffix', { count: res.recreated_work_packages || 0 });
+        if (res.recreate_warning) {
+          msg += ` (${res.recreate_warning})`;
+        }
+      }
+      showAlert(msg, res.failed_work_packages ? 'error' : 'success');
       await loadMe();
       if (state.me && state.me.oauth_connected) {
         await loadOAuthProjects(false);
@@ -819,10 +845,16 @@
           keep_work_packages: keepWp
         })
       });
-      const msg = res.keep_continuing
+      let msg = res.keep_continuing
         ? t('archive.done_renew', { archive: res.archived_project_name, fresh: res.new_project_name })
         : t('archive.done_only', { archive: res.archived_project_name });
-      showAlert(msg, 'success');
+      if (res.keep_continuing && res.keep_work_packages) {
+        msg += ' ' + t('archive.recreated_suffix', { count: res.recreated_work_packages || 0 });
+        if (res.recreate_warning) {
+          msg += ` (${res.recreate_warning})`;
+        }
+      }
+      showAlert(msg, res.failed_work_packages ? 'error' : 'success');
       await loadAdminArchiveProjects();
       await loadMe();
     } catch (e) {

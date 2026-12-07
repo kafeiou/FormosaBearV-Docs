@@ -130,6 +130,8 @@
                     "done_only":  "完了しました！「{{archive}}」へリネームし、同期対象から除外しました。",
                     "keep_continuing":  "元プロジェクトを継続利用（コメント・添付を消去したクリーンなコピーを作成）",
                     "confirm_renew":  "「{{orig}}」を「{{archive}}」にリネームし、クリーンな新規プロジェクト「{{orig}}」を作成しますか？",
-                    "no_bound_users":  "連携済みユーザーがいません"
+                    "no_bound_users":  "連携済みユーザーがいません",
+                    "oauth_required":  "先に上部から OpenProject OAuth2 でログインしてください",
+                    "recreated_suffix":  "（クリーンな作業パッケージを {{count}} 件再作成しました）"
                 }
 }

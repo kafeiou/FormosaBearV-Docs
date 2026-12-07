@@ -427,17 +427,25 @@ public class OpenProjectClient {
 
     /**
      * Recreates non-routine work packages from {@code sourceProjectId} into {@code targetProjectId}
-     * carrying ONLY {@code subject}, {@code _links.type}, and (when parent is also recreated) {@code _links.parent}.
-     * Zero custom fields, dropdowns, descriptions, dates, statuses, progress, attachments, or comments are copied.
+     * carrying ONLY {@code subject}, {@code _links.type}, and (when parent is also recreated) {@code _links.parent},
+     * plus minimal defaults ONLY for fields explicitly flagged in OpenProject's {@code /work_packages/form}
+     * {@code validationErrors} (so all optional dropdowns, custom fields, descriptions, dates, statuses,
+     * progress, attachments, and comments stay 100% cleared).
      *
-     * @return number of work packages recreated
+     * @return summary map with {@code source_total}, {@code skipped_routine}, {@code created}, {@code failed}, {@code last_error}
      */
-    public int recreateWorkPackagesTitleOnly(String baseUrl, String adminAuthHeader,
-                                             String sourceProjectId, String targetProjectId) throws Exception {
+    public Map<String, Object> recreateWorkPackagesTitleOnly(String baseUrl, String adminAuthHeader,
+                                                             String sourceProjectId, String targetProjectId) throws Exception {
         String base = normalizeBaseUrl(baseUrl);
         List<JsonObject> sourceWps = listProjectWorkPackagesAllStatuses(base, adminAuthHeader, sourceProjectId);
+        Map<String, Object> summary = new LinkedHashMap<>();
+        summary.put("source_total", sourceWps.size());
+        summary.put("skipped_routine", 0);
+        summary.put("created", 0);
+        summary.put("failed", 0);
+        summary.put("last_error", "");
         if (sourceWps.isEmpty()) {
-            return 0;
+            return summary;
         }
 
         JsonObject defaultType = resolveDefaultTaskType(base, adminAuthHeader, targetProjectId);
@@ -445,9 +453,14 @@ public class OpenProjectClient {
 
         List<JsonObject> kept = new ArrayList<>();
         Set<String> keptOldIds = new HashSet<>();
+        int skippedRoutine = 0;
         for (JsonObject wp : sourceWps) {
             String subject = wp.getString("subject", "").trim();
-            if (subject.isEmpty() || ROUTINE_SUBJECT_PREFIX.matcher(subject).find()) {
+            if (subject.isEmpty()) {
+                continue;
+            }
+            if (ROUTINE_SUBJECT_PREFIX.matcher(subject).find()) {
+                skippedRoutine++;
                 continue;
             }
             kept.add(wp);
@@ -456,14 +469,18 @@ public class OpenProjectClient {
                 keptOldIds.add(String.valueOf(id));
             }
         }
+        summary.put("skipped_routine", skippedRoutine);
         if (kept.isEmpty()) {
-            return 0;
+            return summary;
         }
 
+        Map<String, RequiredFieldDefaults> defaultsByType = new HashMap<>();
         Map<String, String> oldToNewId = new HashMap<>();
         List<JsonObject> remaining = new ArrayList<>(kept);
         int createdCount = 0;
-        String postUrl = base + "/api/v3/projects/" + enc(targetProjectId) + "/work_packages";
+        int failedCount = 0;
+        String[] lastErrorHolder = new String[]{""};
+        String postUrl = base + "/api/v3/projects/" + enc(targetProjectId) + "/work_packages?notify=false";
 
         // Multi-pass topological creation so parents are created before children
         while (!remaining.isEmpty()) {
@@ -479,64 +496,180 @@ public class OpenProjectClient {
                     continue;
                 }
                 String newParentId = !parentOldId.isEmpty() ? oldToNewId.get(parentOldId) : null;
-                String newId = createCleanWorkPackageTitleOnly(postUrl, adminAuthHeader, wp, defaultTypeHref, newParentId);
+                String newId = createCleanWorkPackageTitleOnly(
+                        base, targetProjectId, postUrl, adminAuthHeader, wp, defaultTypeHref, newParentId, defaultsByType, lastErrorHolder);
                 if (!newId.isEmpty()) {
                     createdCount++;
                     int oldId = wp.getInt("id", 0);
                     if (oldId > 0) {
                         oldToNewId.put(String.valueOf(oldId), newId);
                     }
+                } else {
+                    failedCount++;
                 }
                 madeProgress = true;
             }
             if (!madeProgress) {
                 // Break any cycle / orphaned hierarchy by creating remaining items at root level
                 for (JsonObject wp : nextRemaining) {
-                    String newId = createCleanWorkPackageTitleOnly(postUrl, adminAuthHeader, wp, defaultTypeHref, null);
+                    String newId = createCleanWorkPackageTitleOnly(
+                            base, targetProjectId, postUrl, adminAuthHeader, wp, defaultTypeHref, null, defaultsByType, lastErrorHolder);
                     if (!newId.isEmpty()) {
                         createdCount++;
+                    } else {
+                        failedCount++;
                     }
                 }
                 break;
             }
             remaining = nextRemaining;
         }
-        return createdCount;
+        summary.put("created", createdCount);
+        summary.put("failed", failedCount);
+        summary.put("last_error", lastErrorHolder[0]);
+        return summary;
     }
 
-    private String createCleanWorkPackageTitleOnly(String postUrl, String adminAuthHeader, JsonObject sourceWp,
-                                                   String defaultTypeHref, String newParentId) {
+    private static class RequiredFieldDefaults {
+        final Map<String, JsonValue> properties = new LinkedHashMap<>();
+        final Map<String, JsonValue> links = new LinkedHashMap<>();
+    }
+
+    private RequiredFieldDefaults getRequiredFieldDefaults(String base, String adminAuthHeader,
+                                                           String targetProjectId, String typeHref,
+                                                           Map<String, RequiredFieldDefaults> cache) {
+        if (cache.containsKey(typeHref)) {
+            return cache.get(typeHref);
+        }
+        RequiredFieldDefaults defs = new RequiredFieldDefaults();
+        try {
+            JsonObject probe = Json.createObjectBuilder()
+                    .add("subject", "__clean_copy_probe__")
+                    .add("_links", Json.createObjectBuilder()
+                            .add("type", Json.createObjectBuilder().add("href", typeHref)))
+                    .build();
+            JsonObject form = postJson(base + "/api/v3/projects/" + enc(targetProjectId) + "/work_packages/form",
+                    adminAuthHeader, probe);
+            if (form.containsKey("_embedded") && form.get("_embedded").getValueType() == JsonValue.ValueType.OBJECT) {
+                JsonObject emb = form.getJsonObject("_embedded");
+                JsonObject errors = emb.containsKey("validationErrors") && emb.get("validationErrors").getValueType() == JsonValue.ValueType.OBJECT
+                        ? emb.getJsonObject("validationErrors") : null;
+                JsonObject schema = emb.containsKey("schema") && emb.get("schema").getValueType() == JsonValue.ValueType.OBJECT
+                        ? emb.getJsonObject("schema") : null;
+                if (errors != null && schema != null) {
+                    for (String fieldKey : errors.keySet()) {
+                        if ("subject".equals(fieldKey) || "type".equals(fieldKey) || "project".equals(fieldKey) || "parent".equals(fieldKey)) {
+                            continue;
+                        }
+                        if (!schema.containsKey(fieldKey) || schema.get(fieldKey).getValueType() != JsonValue.ValueType.OBJECT) {
+                            continue;
+                        }
+                        JsonObject fSchema = schema.getJsonObject(fieldKey);
+                        String fType = fSchema.getString("type", "");
+                        boolean isMulti = fType.startsWith("[]");
+                        boolean isLinkLocation = "_links".equals(fSchema.getString("location", ""));
+
+                        JsonArray allowed = null;
+                        if (fSchema.containsKey("_embedded") && fSchema.get("_embedded").getValueType() == JsonValue.ValueType.OBJECT) {
+                            JsonObject fEmb = fSchema.getJsonObject("_embedded");
+                            if (fEmb.containsKey("allowedValues") && fEmb.get("allowedValues").getValueType() == JsonValue.ValueType.ARRAY) {
+                                allowed = fEmb.getJsonArray("allowedValues");
+                            }
+                        }
+                        if (allowed != null && !allowed.isEmpty()) {
+                            JsonValue first = allowed.get(0);
+                            if (first.getValueType() == JsonValue.ValueType.OBJECT) {
+                                JsonObject firstObj = first.asJsonObject();
+                                String href = extractLinkHref(firstObj, "self");
+                                if (href.isEmpty()) {
+                                    href = extractStringField(firstObj, "href");
+                                }
+                                if (!href.isEmpty()) {
+                                    JsonObject linkRef = Json.createObjectBuilder().add("href", href).build();
+                                    defs.links.put(fieldKey, isMulti
+                                            ? Json.createArrayBuilder().add(linkRef).build()
+                                            : linkRef);
+                                    continue;
+                                }
+                            } else if (!isLinkLocation) {
+                                defs.properties.put(fieldKey, first);
+                                continue;
+                            }
+                        }
+                        if (!isLinkLocation) {
+                            if ("Integer".equalsIgnoreCase(fType) || "Float".equalsIgnoreCase(fType)) {
+                                defs.properties.put(fieldKey, Json.createValue(0));
+                            } else if ("Boolean".equalsIgnoreCase(fType)) {
+                                defs.properties.put(fieldKey, JsonValue.FALSE);
+                            } else if ("Date".equalsIgnoreCase(fType)) {
+                                defs.properties.put(fieldKey, Json.createValue(LocalDate.now().toString()));
+                            } else if ("Formattable".equalsIgnoreCase(fType)) {
+                                defs.properties.put(fieldKey, Json.createObjectBuilder()
+                                        .add("format", "markdown").add("raw", "-").build());
+                            } else if ("String".equalsIgnoreCase(fType)) {
+                                defs.properties.put(fieldKey, Json.createValue("-"));
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+            // /work_packages/form is optional; continue with minimal payload if unavailable
+        }
+        cache.put(typeHref, defs);
+        return defs;
+    }
+
+    private String createCleanWorkPackageTitleOnly(String base, String targetProjectId, String postUrl,
+                                                   String adminAuthHeader, JsonObject sourceWp,
+                                                   String defaultTypeHref, String newParentId,
+                                                   Map<String, RequiredFieldDefaults> defaultsCache,
+                                                   String[] lastErrorHolder) {
         String subject = sourceWp.getString("subject", "").trim();
         String typeHref = extractLinkHref(sourceWp, "type");
         if (typeHref.isEmpty()) {
             typeHref = defaultTypeHref;
         }
+        RequiredFieldDefaults defs = getRequiredFieldDefaults(base, adminAuthHeader, targetProjectId, typeHref, defaultsCache);
         try {
-            JsonObject created = postJson(postUrl, adminAuthHeader, buildTitleOnlyWpPayload(subject, typeHref, newParentId));
+            JsonObject created = postJson(postUrl, adminAuthHeader, buildTitleOnlyWpPayload(subject, typeHref, newParentId, defs));
             int id = created.getInt("id", 0);
             return id > 0 ? String.valueOf(id) : "";
         } catch (Exception firstErr) {
             // Retry with default type and without parent if original type or parent constraint failed
+            RequiredFieldDefaults fallbackDefs = getRequiredFieldDefaults(base, adminAuthHeader, targetProjectId, defaultTypeHref, defaultsCache);
             try {
-                JsonObject created = postJson(postUrl, adminAuthHeader, buildTitleOnlyWpPayload(subject, defaultTypeHref, null));
+                JsonObject created = postJson(postUrl, adminAuthHeader, buildTitleOnlyWpPayload(subject, defaultTypeHref, null, fallbackDefs));
                 int id = created.getInt("id", 0);
                 return id > 0 ? String.valueOf(id) : "";
-            } catch (Exception ignored) {
+            } catch (Exception secondErr) {
+                lastErrorHolder[0] = truncate(secondErr.getMessage(), 240);
                 return "";
             }
         }
     }
 
-    private static JsonObject buildTitleOnlyWpPayload(String subject, String typeHref, String newParentId) {
+    private static JsonObject buildTitleOnlyWpPayload(String subject, String typeHref, String newParentId,
+                                                      RequiredFieldDefaults defs) {
         JsonObjectBuilder links = Json.createObjectBuilder()
                 .add("type", Json.createObjectBuilder().add("href", typeHref));
         if (!Strings.isNullOrEmpty(newParentId)) {
             links.add("parent", Json.createObjectBuilder().add("href", "/api/v3/work_packages/" + newParentId));
         }
-        return Json.createObjectBuilder()
-                .add("subject", subject)
-                .add("_links", links)
-                .build();
+        if (defs != null) {
+            for (Map.Entry<String, JsonValue> e : defs.links.entrySet()) {
+                links.add(e.getKey(), e.getValue());
+            }
+        }
+        JsonObjectBuilder payload = Json.createObjectBuilder()
+                .add("subject", subject);
+        if (defs != null) {
+            for (Map.Entry<String, JsonValue> e : defs.properties.entrySet()) {
+                payload.add(e.getKey(), e.getValue());
+            }
+        }
+        payload.add("_links", links);
+        return payload.build();
     }
 
     private static String extractLinkHref(JsonObject obj, String linkKey) {

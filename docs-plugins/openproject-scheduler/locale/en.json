@@ -130,6 +130,8 @@
                     "done_only":  "Archive complete! Renamed to \"{{archive}}\" and removed from scheduling.",
                     "keep_continuing":  "Keep original project for continued use (copy into a clean project with all comments \u0026 attachments cleared)",
                     "confirm_renew":  "Rename \"{{orig}}\" to \"{{archive}}\" (kept browsable) and create a clean copy \"{{orig}}\" for continued use?",
-                    "no_bound_users":  "No bound OpenProject users available"
+                    "no_bound_users":  "No bound OpenProject users available",
+                    "oauth_required":  "Please log in with OpenProject OAuth2 above first",
+                    "recreated_suffix":  "(Recreated {{count}} clean work packages)"
                 }
 }

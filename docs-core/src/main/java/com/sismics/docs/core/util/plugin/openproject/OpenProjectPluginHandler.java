@@ -971,32 +971,20 @@ public class OpenProjectPluginHandler implements PluginHandler {
             return error(403, "ForbiddenError", "Only private projects can be archived by this plugin");
         }
 
-        // 2. Verify project membership for non-admin callers (prevents privilege escalation)
+        // 2. For non-admin user tab ("4. Project Archive & Clean Renewal"), strictly require OAuth2 login
         if (!asAdmin) {
-            JsonObject binding = getUserBinding(cfg, targetUserId);
-            String opUserId = binding != null ? binding.getString("op_user_id", "").trim() : "";
             EphemeralOAuthToken tok = getValidUserOAuthToken(ctx.getUserId());
-            boolean isMember = false;
-            if (tok != null) {
-                for (JsonObject p : client.listUserProjects(baseUrl, OpenProjectClient.bearerHeader(tok.accessToken), true)) {
-                    if (projectId.equals(String.valueOf(p.getInt("id", 0)))) {
-                        isMember = true;
-                        break;
-                    }
-                }
+            if (tok == null) {
+                return error(401, "OAuthRequired", "Please log in to OpenProject via OAuth2 first");
             }
-            if (!isMember && !opUserId.isEmpty()) {
-                for (JsonObject p : client.listUserPrivateProjectsByAdmin(baseUrl, adminAuth, opUserId)) {
-                    if (projectId.equals(String.valueOf(p.getInt("id", 0)))) {
-                        isMember = true;
-                        break;
-                    }
+            boolean isMember = false;
+            for (JsonObject p : client.listUserProjects(baseUrl, OpenProjectClient.bearerHeader(tok.accessToken), true)) {
+                if (projectId.equals(String.valueOf(p.getInt("id", 0)))) {
+                    isMember = true;
+                    break;
                 }
             }
             if (!isMember) {
-                if (tok == null && opUserId.isEmpty()) {
-                    return error(401, "OAuthRequired", "Please log in to OpenProject via OAuth2 first");
-                }
                 return error(403, "ForbiddenError", "Project is not an active private project of the selected user");
             }
         }
@@ -1017,6 +1005,8 @@ public class OpenProjectPluginHandler implements PluginHandler {
         String nextBoardId = "";
         String nextBoardUrl = "";
         int recreatedWorkPackages = 0;
+        int failedWorkPackages = 0;
+        String recreateWarning = "";
         String boardName = cfg.getString("board_name", DEFAULT_BOARD_NAME);
 
         if (keepContinuing) {
@@ -1045,12 +1035,19 @@ public class OpenProjectPluginHandler implements PluginHandler {
             newProjectId = String.valueOf(copied.getInt("id", 0));
             newProjectIdent = copied.getString("identifier", origIdent);
 
-            // If user opted to keep work package titles, recreate non-routine items with ONLY subject + type + parent
+            // If user opted to keep work package titles, recreate non-routine items with ONLY subject + type + parent (+ required defaults)
             if (keepWorkPackages && !newProjectId.isEmpty()) {
                 try {
-                    recreatedWorkPackages = client.recreateWorkPackagesTitleOnly(baseUrl, adminAuth, projectId, newProjectId);
+                    Map<String, Object> wpStats = client.recreateWorkPackagesTitleOnly(baseUrl, adminAuth, projectId, newProjectId);
+                    recreatedWorkPackages = ((Number) wpStats.getOrDefault("created", 0)).intValue();
+                    failedWorkPackages = ((Number) wpStats.getOrDefault("failed", 0)).intValue();
+                    recreateWarning = String.valueOf(wpStats.getOrDefault("last_error", ""));
+                    log.info("Recreated clean work packages for renewed project {} ({}): source={}, skipped_routine={}, created={}, failed={}, last_error={}",
+                            newProjectId, origName, wpStats.get("source_total"), wpStats.get("skipped_routine"),
+                            recreatedWorkPackages, failedWorkPackages, recreateWarning);
                 } catch (Exception e) {
-                    log.warn("Could not recreate clean work package titles on renewed project {} ({}): {}", newProjectId, origName, e.getMessage());
+                    recreateWarning = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+                    log.warn("Could not recreate clean work package titles on renewed project {} ({}): {}", newProjectId, origName, recreateWarning);
                 }
             }
 
@@ -1136,6 +1133,8 @@ public class OpenProjectPluginHandler implements PluginHandler {
                 .add("keep_continuing", keepContinuing)
                 .add("keep_work_packages", keepWorkPackages)
                 .add("recreated_work_packages", recreatedWorkPackages)
+                .add("failed_work_packages", failedWorkPackages)
+                .add("recreate_warning", recreateWarning)
                 .add("new_project_id", newProjectId)
                 .add("new_project_name", keepContinuing ? origName : "")
                 .add("new_board_url", newBoardUrl)

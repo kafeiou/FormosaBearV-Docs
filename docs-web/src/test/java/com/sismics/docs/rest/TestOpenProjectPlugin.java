@@ -123,12 +123,31 @@ public class TestOpenProjectPlugin extends BaseJerseyTest {
                 }
                 sb.append("]}}");
                 writeJson(ex, 200, sb.toString());
+            } else if (path.endsWith("/work_packages/form") && "POST".equalsIgnoreCase(method)) {
+                String projId = path.split("/")[4];
+                if ("99".equals(projId)) {
+                    writeJson(ex, 200, "{\"_embedded\":{\"validationErrors\":{\"customField99\":{\"message\":\"Required\"}},"
+                            + "\"schema\":{\"customField99\":{\"type\":\"CustomOption\",\"location\":\"_links\","
+                            + "\"_embedded\":{\"allowedValues\":[{\"_links\":{\"self\":{\"href\":\"/api/v3/custom_options/501\"}}}]}}}}}");
+                } else {
+                    writeJson(ex, 200, "{\"_embedded\":{\"validationErrors\":{},\"schema\":{}}}");
+                }
             } else if (path.endsWith("/work_packages") && "POST".equalsIgnoreCase(method)) {
                 String projId = path.split("/")[4];
                 String body = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
                 int newId = wpIdSeq.incrementAndGet();
                 try (JsonReader r = Json.createReader(new StringReader(body))) {
                     JsonObject wp = r.readObject();
+                    if ("99".equals(projId)) {
+                        boolean hasRequiredCf = wp.containsKey("_links")
+                                && wp.getJsonObject("_links").containsKey("customField99")
+                                && "/api/v3/custom_options/501".equals(
+                                        wp.getJsonObject("_links").getJsonObject("customField99").getString("href", ""));
+                        if (!hasRequiredCf) {
+                            writeJson(ex, 422, "{\"_type\":\"Error\",\"message\":\"customField99 can't be blank\"}");
+                            return;
+                        }
+                    }
                     jakarta.json.JsonObjectBuilder withId = Json.createObjectBuilder().add("id", newId);
                     wp.forEach(withId::add);
                     JsonObject stored = withId.build();
@@ -525,6 +544,7 @@ public class TestOpenProjectPlugin extends BaseJerseyTest {
                     .post(Entity.entity("{\"project_id\":\"20\",\"keep_continuing\":true,\"keep_work_packages\":true}", MediaType.APPLICATION_JSON), JsonObject.class);
             Assert.assertEquals("99", userArchiveRes.getString("new_project_id"));
             Assert.assertEquals(2, userArchiveRes.getInt("recreated_work_packages"));
+            Assert.assertEquals(0, userArchiveRes.getInt("failed_work_packages"));
             Assert.assertTrue(userArchiveRes.getString("archived_project_name").startsWith("archive_"));
             Assert.assertEquals(1, copiedProjects.size());
             Assert.assertFalse("Clean copy MUST always send copyWorkPackages=false so no dropdown custom fields leak",
@@ -558,19 +578,22 @@ public class TestOpenProjectPlugin extends BaseJerseyTest {
                     .post(Entity.entity("{\"project_id\":\"888\",\"keep_continuing\":false}", MediaType.APPLICATION_JSON));
             Assert.assertEquals(Response.Status.BAD_REQUEST.getStatusCode(), inactiveArchive.getStatus());
 
-            // Group-inherited private project (#22) must succeed via group membership fallback even without OAuth token
-            JsonObject groupArchiveRes = target().path("/plugin/" + OpenProjectPluginHandler.PLUGIN_ID + "/action/archive_project").request()
+            // Disconnecting OAuth2 must block user archive_project with 401 OAuthRequired
+            target().path("/plugin/" + OpenProjectPluginHandler.PLUGIN_ID + "/action/oauth_disconnect").request()
                     .cookie(TokenBasedSecurityFilter.COOKIE_NAME, memberToken)
-                    .post(Entity.entity("{\"project_id\":\"22\",\"archive_name\":\"archive_2026_group\",\"keep_continuing\":false}", MediaType.APPLICATION_JSON), JsonObject.class);
-            Assert.assertEquals("archive_2026_group", groupArchiveRes.getString("archived_project_name"));
+                    .post(Entity.entity("{}", MediaType.APPLICATION_JSON));
+            Response noOAuthArchive = target().path("/plugin/" + OpenProjectPluginHandler.PLUGIN_ID + "/action/archive_project").request()
+                    .cookie(TokenBasedSecurityFilter.COOKIE_NAME, memberToken)
+                    .post(Entity.entity("{\"project_id\":\"20\",\"keep_continuing\":false}", MediaType.APPLICATION_JSON));
+            Assert.assertEquals(Response.Status.UNAUTHORIZED.getStatusCode(), noOAuthArchive.getStatus());
 
-            // Admin lists op_lazy's private projects and performs rename-only archive on #21
+            // Admin lists op_lazy's private projects (including group-inherited #22) and performs rename-only archive on #21 WITHOUT OAuth2
             JsonObject adminLazyProjs = target().path("/plugin/" + OpenProjectPluginHandler.PLUGIN_ID + "/action/admin_user_projects")
                     .queryParam("userId", lazyUserId)
                     .request()
                     .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
                     .get(JsonObject.class);
-            Assert.assertTrue(adminLazyProjs.getJsonArray("projects").size() >= 1);
+            Assert.assertTrue(adminLazyProjs.getJsonArray("projects").size() >= 2);
 
             JsonObject adminArchiveRes = target().path("/plugin/" + OpenProjectPluginHandler.PLUGIN_ID + "/action/admin_archive_project").request()
                     .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
