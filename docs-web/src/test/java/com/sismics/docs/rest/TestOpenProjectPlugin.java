@@ -396,10 +396,14 @@ public class TestOpenProjectPlugin extends BaseJerseyTest {
             Assert.assertEquals(4, run2028Dec.getInt("created"));
             Assert.assertTrue("2028 board must exist", createdGrids.stream().anyMatch(g -> g.getString("name", "").contains("2028")));
             Assert.assertTrue("2029 next-year board must be pre-created during December", createdGrids.stream().anyMatch(g -> g.getString("name", "").contains("2029")));
-            Assert.assertTrue("2028 closed work packages view must be registered as Views::WorkPackagesTable", createdViews.stream().anyMatch(v ->
-                    "2028".equals(v.getString("name", "")) && v.getBoolean("public", false)));
+            Assert.assertTrue("2028 opened work packages view must be registered", createdViews.stream().anyMatch(v ->
+                    "2028 opened".equals(v.getString("name", "")) && v.getBoolean("public", false)));
+            Assert.assertTrue("2028 closed work packages view must be registered", createdViews.stream().anyMatch(v ->
+                    "2028 closed".equals(v.getString("name", "")) && v.getBoolean("public", false)));
+            Assert.assertTrue("2029 opened work packages view must be pre-created during December", createdViews.stream().anyMatch(v ->
+                    "2029 opened".equals(v.getString("name", "")) && v.getBoolean("public", false)));
             Assert.assertTrue("2029 closed work packages view must be pre-created during December", createdViews.stream().anyMatch(v ->
-                    "2029".equals(v.getString("name", "")) && v.getBoolean("public", false)));
+                    "2029 closed".equals(v.getString("name", "")) && v.getBoolean("public", false)));
 
             // 6b. Verify scheduler rule:
             // - op_lazy is in OpenProjectUsers but NEVER logged into OAuth2 -> scheduler MUST skip op_lazy completely

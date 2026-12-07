@@ -448,7 +448,12 @@ public class OpenProjectClient {
     private void ensureYearlyClosedWorkPackagesViewQuietly(String base, String adminAuthHeader,
                                                            String projectId, String projectSlug, int year) {
         try {
-            ensureYearlyClosedWorkPackagesView(base, adminAuthHeader, projectId, projectSlug, year);
+            ensureYearlyWorkPackagesView(base, adminAuthHeader, projectId, projectSlug, year, "o", "opened");
+        } catch (Exception ignored) {
+            // Do not fail board creation if opened view creation fails
+        }
+        try {
+            ensureYearlyWorkPackagesView(base, adminAuthHeader, projectId, projectSlug, year, "c", "closed");
         } catch (Exception ignored) {
             // Do not fail board creation if closed view creation fails
         }
@@ -456,18 +461,18 @@ public class OpenProjectClient {
 
     /**
      * Ensures a project-scoped public ({@code public=true, hidden=false}) Work Packages view named
-     * {@code String.valueOf(year)} (e.g. {@code "2026"}) exists for the given private project,
-     * filtering {@code status = c} (Closed) and {@code startDate} within {@code {year}-01-01 .. {year}-12-31}.
-     * Because the target project is private, only that project's members (employee & manager) can see this view.
+     * {@code "{year} {suffix}"} (e.g. {@code "2026 opened"} or {@code "2026 closed"}) exists for the given
+     * private project, filtering {@code status = statusOperator} ({@code "o"} or {@code "c"}) and
+     * {@code startDate} within {@code {year}-01-01 .. {year}-12-31}.
      */
-    public Map<String, Object> ensureYearlyClosedWorkPackagesView(String baseUrl, String adminAuthHeader,
-                                                                  String projectId, String projectIdentifier,
-                                                                  int year) throws Exception {
+    public Map<String, Object> ensureYearlyWorkPackagesView(String baseUrl, String adminAuthHeader,
+                                                            String projectId, String projectIdentifier,
+                                                            int year, String statusOperator, String suffix) throws Exception {
         String base = normalizeBaseUrl(baseUrl);
         String slug = !Strings.isNullOrEmpty(projectIdentifier) ? projectIdentifier : projectId;
-        String viewName = String.valueOf(year);
+        String viewName = year + " " + suffix;
 
-        // 1. Check if a Views::WorkPackagesTable with this year name already exists on the project
+        // 1. Check if a Views::WorkPackagesTable with this name already exists on the project
         String filters = "[{\"project\":{\"operator\":\"=\",\"values\":[\"" + escapeJsonStr(projectId) + "\"]}}]";
         JsonObject existing = getJson(base + "/api/v3/views?filters=" + enc(filters), adminAuthHeader);
         JsonArray elements = embeddedElements(existing);
@@ -488,7 +493,7 @@ public class OpenProjectClient {
             }
         }
 
-        // 2. Create project-scoped public closed work packages query for this year
+        // 2. Create project-scoped public work packages query for this year & status
         JsonObject queryPayload = Json.createObjectBuilder()
                 .add("name", viewName)
                 .add("public", true)
@@ -500,7 +505,7 @@ public class OpenProjectClient {
                         .add(Json.createObjectBuilder()
                                 .add("_links", Json.createObjectBuilder()
                                         .add("filter", Json.createObjectBuilder().add("href", "/api/v3/queries/filters/status"))
-                                        .add("operator", Json.createObjectBuilder().add("href", "/api/v3/queries/operators/c"))
+                                        .add("operator", Json.createObjectBuilder().add("href", "/api/v3/queries/operators/" + statusOperator))
                                         .add("values", Json.createArrayBuilder())))
                         .add(Json.createObjectBuilder()
                                 .add("_links", Json.createObjectBuilder()
