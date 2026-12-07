@@ -50,8 +50,6 @@
                  "personal_tpl_title":  "3. 我的個人例行清單",
                  "csv_toggle":  "進階選用：自訂日期 CSV 清單匯入",
                  "csv_hint":  "每行格式：任務名稱,起始日(YYYY-MM-DD),結束日(YYYY-MM-DD),週期(WEEKLY/MONTHLY/QUARTERLY/YEARLY),說明",
-                 "actions_title":  "4. 儲存設定與當期檢查",
-                 "save_and_board":  "儲存設定並建立 OpenProject 原生看板",
                  "preview_current":  "預覽今日當期項目",
                  "run_current":  "立即刷入當期",
                  "save_success":  "設定已儲存並完成 OpenProject 原生看板檢查！",
@@ -59,7 +57,14 @@
                  "schedule_info":  "每日自動背景排程時間：{{hour}}（若主機關機將自動補跑） · 上次自動執行日：{{last}}",
                  "run_done":  "執行完成：新增 {{created}} 筆、略過 {{skipped}} 筆、失敗 {{failed}} 筆",
                  "oauth_ever_connected":  "尚未重新登入 OAuth2（已授權，背景排程啟用中）",
-                 "oauth_never_connected":  "尚未 OAuth2 登入（背景排程未啟用）"
+                 "oauth_never_connected":  "尚未 OAuth2 登入（背景排程未啟用）",
+                 "save_and_board":  "儲存",
+                 "actions_title":  "3. 儲存與當期檢查",
+                 "clear_projects":  "清空已選專案",
+                 "saving":  "儲存中...",
+                 "saved_with_projects":  "已儲存成功（專案：{{projects}}，原生看板已就緒）",
+                 "saved_empty":  "已儲存成功（已清空選擇的專案）",
+                 "project_missing":  "已不存在"
              },
     "preview":  {
                     "col_project":  "專案",

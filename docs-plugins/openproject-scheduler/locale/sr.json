@@ -50,8 +50,6 @@
                  "personal_tpl_title":  "3. My Personal Routine List",
                  "csv_toggle":  "Advanced (Optional): Custom CSV Date List",
                  "csv_hint":  "One per line: Subject,StartDate(YYYY-MM-DD),DueDate(YYYY-MM-DD),Period(WEEKLY/MONTHLY/QUARTERLY/YEARLY),Description",
-                 "actions_title":  "4. Save \u0026 Current-Period Check",
-                 "save_and_board":  "Save \u0026 Provision OpenProject Board",
                  "preview_current":  "Preview Current Period",
                  "run_current":  "Push Current Period Now",
                  "save_success":  "Settings saved and OpenProject native board verified!",
@@ -59,7 +57,14 @@
                  "schedule_info":  "Daily background auto-push: {{hour}} (auto catch-up on reboot) · Last auto-run: {{last}}",
                  "run_done":  "Completed: {{created}} created, {{skipped}} skipped, {{failed}} failed",
                  "oauth_ever_connected":  "Нисте пријављени у овој сесији (OAuth2 овлашћен; позадинска синхронизација активна)",
-                 "oauth_never_connected":  "Никада није пријављен преко OAuth2 (позадинска синхронизација неактивна)"
+                 "oauth_never_connected":  "Никада није пријављен преко OAuth2 (позадинска синхронизација неактивна)",
+                 "save_and_board":  "Сачувај",
+                 "actions_title":  "3. Сачувај и провери период",
+                 "clear_projects":  "Очисти пројекте",
+                 "saving":  "Чување...",
+                 "saved_with_projects":  "Успешно сачувано (Пројекти: {{projects}}; табле спремне)",
+                 "saved_empty":  "Успешно сачувано (изабрани пројекти су очишћени)",
+                 "project_missing":  "Обрисано / Не постоји"
              },
     "preview":  {
                     "col_project":  "Project",

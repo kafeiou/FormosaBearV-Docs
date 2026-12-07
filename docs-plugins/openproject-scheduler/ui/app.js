@@ -190,20 +190,51 @@
 
   function renderSavedBoards() {
     const wrap = document.getElementById('savedBoardsWrap');
+    const clearBtn = document.getElementById('clearProjectsBtn');
     const list = Array.from(state.selectedProjectMap.values());
+    if (clearBtn) clearBtn.classList.toggle('hidden', list.length === 0);
     if (!list.length) {
       wrap.innerHTML = `<p class="subtitle">${escapeHtml(t('user.no_saved_projects'))}</p>`;
       return;
     }
-    wrap.innerHTML = list.map(p => `
+    const liveIds = state.oauthProjects.length ? new Set(state.oauthProjects.map(x => String(x.id))) : null;
+    wrap.innerHTML = list.map(p => {
+      const isMissing = liveIds && !liveIds.has(String(p.id));
+      return `
       <span class="board-chip">
         <strong>${escapeHtml(p.name || p.id)}</strong>
-        ${p.board_url ? `<a class="btn btn-secondary btn-sm" href="${escapeHtml(p.board_url)}" target="_blank" rel="noopener">${p.board_year ? `${escapeHtml(p.board_year)} ` : ''}${escapeHtml(t('user.open_board'))} ↗</a>` : ''}
-        ${p.next_board_url && p.next_board_year ? `<a class="btn btn-secondary btn-sm" href="${escapeHtml(p.next_board_url)}" target="_blank" rel="noopener">${escapeHtml(p.next_board_year)} ↗</a>` : ''}
+        ${isMissing ? `<span class="badge danger">${escapeHtml(t('user.project_missing'))}</span>` : ''}
+        ${!isMissing && p.board_url ? `<a class="btn btn-secondary btn-sm" href="${escapeHtml(p.board_url)}" target="_blank" rel="noopener">${p.board_year ? `${escapeHtml(p.board_year)} ` : ''}${escapeHtml(t('user.open_board'))} ↗</a>` : ''}
+        ${!isMissing && p.next_board_url && p.next_board_year ? `<a class="btn btn-secondary btn-sm" href="${escapeHtml(p.next_board_url)}" target="_blank" rel="noopener">${escapeHtml(p.next_board_year)} ↗</a>` : ''}
         ${p.board_warning ? `<span class="badge danger" title="${escapeHtml(p.board_warning)}">!</span>` : ''}
-      </span>
-    `).join('');
+        <button type="button" class="btn btn-danger btn-sm btn-remove-proj" data-id="${escapeHtml(p.id)}" title="${escapeHtml(t('common.delete'))}" style="padding:2px 7px; line-height:1;">×</button>
+      </span>`;
+    }).join('');
+
+    wrap.querySelectorAll('.btn-remove-proj').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        state.selectedProjectMap.delete(String(btn.dataset.id));
+        renderSavedBoards();
+        renderOAuthProjectPicker();
+        try {
+          await saveUserConfig({ silent: false, explicitClear: state.selectedProjectMap.size === 0 });
+        } catch (e) {
+          showAlert(e.message, 'error');
+        }
+      });
+    });
   }
+
+  document.getElementById('clearProjectsBtn').addEventListener('click', async () => {
+    state.selectedProjectMap.clear();
+    renderSavedBoards();
+    renderOAuthProjectPicker();
+    try {
+      await saveUserConfig({ silent: false, explicitClear: true });
+    } catch (e) {
+      showAlert(e.message, 'error');
+    }
+  });
 
   async function loadOAuthProjects(guideAfterLogin = false) {
     try {
@@ -225,6 +256,7 @@
           picker.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
       }
+      renderSavedBoards();
       renderOAuthProjectPicker();
     } catch (e) {
       showAlert(e.message, 'error');
@@ -252,7 +284,7 @@
       `;
     }).join('');
     box.querySelectorAll('.proj-chk').forEach(chk => {
-      chk.addEventListener('change', () => {
+      chk.addEventListener('change', async () => {
         const p = state.oauthProjects.find(x => String(x.id) === chk.value);
         if (!p) return;
         if (chk.checked) {
@@ -263,6 +295,11 @@
         }
         state.configDirty = true;
         renderSavedBoards();
+        try {
+          await saveUserConfig({ silent: false, explicitClear: state.selectedProjectMap.size === 0 });
+        } catch (e) {
+          showAlert(e.message, 'error');
+        }
       });
     });
   }
@@ -341,73 +378,52 @@
         });
       });
     }
-
-    const pBox = document.getElementById('userPersonalTemplatesList');
-    if (!state.personalTemplates.length) {
-      pBox.innerHTML = `<p class="subtitle">${escapeHtml(t('tpl.empty'))}</p>`;
-    } else {
-      pBox.innerHTML = state.personalTemplates.map(tpl => `
-        <div class="tpl-row">
-          <span>
-            <span class="badge">${escapeHtml(periodLabel(tpl.period_type))}</span>
-            <strong>${escapeHtml(tpl.custom_name || t('tpl.default_code'))}</strong>
-            ${tpl.description ? `<span class="subtitle"> — ${escapeHtml(tpl.description)}</span>` : ''}
-          </span>
-          <button type="button" class="btn btn-danger btn-sm btn-del-personal" data-id="${escapeHtml(tpl.id)}">${escapeHtml(t('common.delete'))}</button>
-        </div>
-      `).join('');
-      pBox.querySelectorAll('.btn-del-personal').forEach(btn => {
-        btn.addEventListener('click', async () => {
-          await api(`templates?id=${encodeURIComponent(btn.dataset.id)}`, { method: 'DELETE' });
-          await loadTemplates();
-        });
-      });
-    }
   }
 
-  document.getElementById('addPersonalTplBtn').addEventListener('click', async () => {
+  function setInlineSaveStatus(text, type) {
+    const el = document.getElementById('saveStatusInline');
+    if (!el) return;
+    el.textContent = text || '';
+    el.style.color = type === 'success' ? '#15803d' : type === 'error' ? '#b91c1c' : '#64748b';
+  }
+
+  async function saveUserConfig({ silent = false, explicitClear = false } = {}) {
+    setInlineSaveStatus(t('user.saving'), 'info');
     try {
-      await api('templates', {
+      const res = await api('save_user_config', {
         method: 'POST',
         body: JSON.stringify({
-          period_type: document.getElementById('personalPeriodType').value,
-          custom_name: document.getElementById('personalCustomName').value.trim(),
-          description: document.getElementById('personalDescription').value.trim(),
-          enabled: true
+          projects: Array.from(state.selectedProjectMap.values()),
+          opted_out_templates: Array.from(state.optedOutSet),
+          explicit_clear: !!explicitClear
         })
       });
-      document.getElementById('personalCustomName').value = '';
-      document.getElementById('personalDescription').value = '';
-      await loadTemplates();
-      showAlert(t('tpl.saved'), 'success');
-    } catch (e) {
-      showAlert(e.message, 'error');
-    }
-  });
+      state.selectedProjectMap.clear();
+      const savedList = (res.user_config && res.user_config.projects) || [];
+      savedList.forEach(p => state.selectedProjectMap.set(String(p.id), p));
+      state.configDirty = false;
+      renderSavedBoards();
+      renderOAuthProjectPicker();
 
-  async function saveUserConfig(silent = false) {
-    const res = await api('save_user_config', {
-      method: 'POST',
-      body: JSON.stringify({
-        projects: Array.from(state.selectedProjectMap.values()),
-        opted_out_templates: Array.from(state.optedOutSet)
-      })
-    });
-    state.selectedProjectMap.clear();
-    ((res.user_config && res.user_config.projects) || []).forEach(p => state.selectedProjectMap.set(String(p.id), p));
-    state.configDirty = false;
-    renderSavedBoards();
-    if (!silent) {
-      let msg = t('user.save_success');
+      const names = savedList.map(p => p.name || p.id).join('、');
+      let msg = names
+        ? t('user.saved_with_projects', { projects: names })
+        : t('user.saved_empty');
       if (res.auto_picked_latest) msg += ` (${t('user.auto_picked_notice')})`;
-      showAlert(msg, 'success');
+      setInlineSaveStatus(`✓ ${msg}`, 'success');
+      if (!silent) {
+        showAlert(msg, 'success');
+      }
+      return res;
+    } catch (e) {
+      setInlineSaveStatus(`✗ ${e.message}`, 'error');
+      throw e;
     }
-    return res;
   }
 
   document.getElementById('saveUserConfigBtn').addEventListener('click', async () => {
     try {
-      await saveUserConfig(false);
+      await saveUserConfig({ silent: false, explicitClear: state.selectedProjectMap.size === 0 });
     } catch (e) {
       showAlert(e.message, 'error');
     }
@@ -441,7 +457,7 @@
   document.getElementById('previewCurrentBtn').addEventListener('click', async () => {
     try {
       if (state.configDirty) {
-        await saveUserConfig(true);
+        await saveUserConfig({ silent: true, explicitClear: state.selectedProjectMap.size === 0 });
       }
       const res = await api('preview_current', { method: 'POST', body: '{}' });
       renderPreviewTable(res);
@@ -453,7 +469,7 @@
   document.getElementById('runCurrentBtn').addEventListener('click', async () => {
     try {
       if (state.configDirty) {
-        await saveUserConfig(true);
+        await saveUserConfig({ silent: true, explicitClear: state.selectedProjectMap.size === 0 });
       }
       const res = await api('run_current', { method: 'POST', body: '{}' });
       renderPreviewTable(res);
@@ -554,15 +570,8 @@
           <strong>${escapeHtml(tpl.custom_name || t('tpl.default_code'))}</strong>
           ${tpl.description ? `<span class="subtitle"> — ${escapeHtml(tpl.description)}</span>` : ''}
         </span>
-        <button type="button" class="btn btn-danger btn-sm btn-del-admin-tpl" data-id="${escapeHtml(tpl.id)}">${escapeHtml(t('common.delete'))}</button>
       </div>
     `).join('');
-    box.querySelectorAll('.btn-del-admin-tpl').forEach(btn => {
-      btn.addEventListener('click', async () => {
-        await api(`admin_templates?id=${encodeURIComponent(btn.dataset.id)}`, { method: 'DELETE' });
-        await loadTemplates();
-      });
-    });
   }
 
   document.getElementById('copyRedirectUriBtn').addEventListener('click', () => {
@@ -617,26 +626,6 @@
       });
       showAlert(t('admin.auth_saved', { matched: res.matched_count, total: res.total_members }), 'success');
       await loadAdminTab();
-    } catch (e) {
-      showAlert(e.message, 'error');
-    }
-  });
-
-  document.getElementById('addAdminTplBtn').addEventListener('click', async () => {
-    try {
-      await api('admin_templates', {
-        method: 'POST',
-        body: JSON.stringify({
-          period_type: document.getElementById('adminPeriodType').value,
-          custom_name: document.getElementById('adminCustomName').value.trim(),
-          description: document.getElementById('adminDescription').value.trim(),
-          enabled: true
-        })
-      });
-      document.getElementById('adminCustomName').value = '';
-      document.getElementById('adminDescription').value = '';
-      await loadTemplates();
-      showAlert(t('tpl.saved'), 'success');
     } catch (e) {
       showAlert(e.message, 'error');
     }

@@ -456,9 +456,10 @@ public class OpenProjectPluginHandler implements PluginHandler {
             }
         }
 
+        boolean explicitClear = body.getBoolean("explicit_clear", false);
         boolean autoPickedLatest = false;
-        // Auto-select most recently created private project if user did not pick any
-        if (selectedProjects.isEmpty()) {
+        // Auto-select most recently created private project if user did not pick any (unless explicitly clearing)
+        if (selectedProjects.isEmpty() && !explicitClear) {
             EphemeralOAuthToken tok = getValidUserOAuthToken(ctx.getUserId());
             if (tok != null && !baseUrl.isEmpty()) {
                 List<JsonObject> privProjects = client.listUserProjects(baseUrl, OpenProjectClient.bearerHeader(tok.accessToken), true);

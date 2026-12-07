@@ -50,8 +50,6 @@
                  "personal_tpl_title":  "3. My Personal Routine List",
                  "csv_toggle":  "Advanced (Optional): Custom CSV Date List",
                  "csv_hint":  "One per line: Subject,StartDate(YYYY-MM-DD),DueDate(YYYY-MM-DD),Period(WEEKLY/MONTHLY/QUARTERLY/YEARLY),Description",
-                 "actions_title":  "4. Save \u0026 Current-Period Check",
-                 "save_and_board":  "Save \u0026 Provision OpenProject Board",
                  "preview_current":  "Preview Current Period",
                  "run_current":  "Push Current Period Now",
                  "save_success":  "Settings saved and OpenProject native board verified!",
@@ -59,7 +57,14 @@
                  "schedule_info":  "Daily background auto-push: {{hour}} (auto catch-up on reboot) · Last auto-run: {{last}}",
                  "run_done":  "Completed: {{created}} created, {{skipped}} skipped, {{failed}} failed",
                  "oauth_ever_connected":  "Chưa đăng nhập phiên này (đã ủy quyền OAuth2; đồng bộ nền đang bật)",
-                 "oauth_never_connected":  "Chưa từng đăng nhập OAuth2 (đồng bộ nền chưa bật)"
+                 "oauth_never_connected":  "Chưa từng đăng nhập OAuth2 (đồng bộ nền chưa bật)",
+                 "save_and_board":  "Lưu",
+                 "actions_title":  "3. Lưu \u0026 Kiểm tra kỳ hiện tại",
+                 "clear_projects":  "Xóa dự án đã chọn",
+                 "saving":  "Đang lưu...",
+                 "saved_with_projects":  "Đã lưu thành công (Dự án: {{projects}}; bảng đã sẵn sàng)",
+                 "saved_empty":  "Đã lưu thành công (đã xóa dự án đã chọn)",
+                 "project_missing":  "Không còn tồn tại"
              },
     "preview":  {
                     "col_project":  "Project",

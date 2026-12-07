@@ -40,6 +40,7 @@
               <span id="oauthStatusBadge" class="badge"></span>
               <button type="button" class="btn btn-primary btn-sm" id="oauthLoginBtn" data-i18n="user.oauth_login">使用 OpenProject 登入（OAuth2）</button>
               <button type="button" class="btn btn-secondary btn-sm hidden" id="refreshProjectsBtn" data-i18n="user.refresh_projects">重新刷出私人專案</button>
+              <button type="button" class="btn btn-danger btn-sm hidden" id="clearProjectsBtn" data-i18n="user.clear_projects">清空已選專案</button>
               <button type="button" class="btn btn-secondary btn-sm hidden" id="oauthLogoutBtn" data-i18n="user.oauth_logout">登出 OAuth2</button>
             </div>
           </div>
@@ -63,31 +64,13 @@
           <div id="userGroupTemplatesList" class="tpl-list"></div>
         </div>
 
-        <!-- Personal Templates & Optional CSV -->
-        <div class="panel-card" style="margin-bottom: 16px;">
-          <div class="panel-head">
-            <h2 data-i18n="user.personal_tpl_title">3. 我的個人例行清單</h2>
-          </div>
-          <div class="inline-form" style="margin-bottom: 12px;">
-            <select id="personalPeriodType">
-              <option value="WEEKLY" data-i18n="period.WEEKLY">每週 (W01~W53, 週一~週六)</option>
-              <option value="MONTHLY" data-i18n="period.MONTHLY">每月 (M01~M12, 到月底)</option>
-              <option value="QUARTERLY" data-i18n="period.QUARTERLY">每季 (Q01~Q04, 到季底)</option>
-              <option value="YEARLY" data-i18n="period.YEARLY">每年 (Y年份, 到年底)</option>
-            </select>
-            <input type="text" id="personalCustomName" data-i18n-placeholder="tpl.custom_name_ph" placeholder="自訂名稱（留空則用預設 W01/M01/Q01/Y2026）">
-            <input type="text" id="personalDescription" data-i18n-placeholder="tpl.desc_ph" placeholder="選填說明...">
-            <button type="button" class="btn btn-primary btn-sm" id="addPersonalTplBtn" data-i18n="tpl.add">＋ 新增</button>
-          </div>
-          <div id="userPersonalTemplatesList" class="tpl-list"></div>
-        </div>
-
         <!-- Save & Current-Period Preview / Run -->
         <div class="panel-card">
           <div class="panel-head">
-            <h2 data-i18n="user.actions_title">4. 儲存設定與當期檢查</h2>
+            <h2 data-i18n="user.actions_title">3. 儲存與當期檢查</h2>
             <div class="row-actions">
-              <button type="button" class="btn btn-primary" id="saveUserConfigBtn" data-i18n="user.save_and_board">儲存設定並建立 OpenProject 原生看板</button>
+              <span id="saveStatusInline" class="subtitle" style="margin-right: 4px;"></span>
+              <button type="button" class="btn btn-primary" id="saveUserConfigBtn" data-i18n="user.save_and_board">儲存</button>
               <button type="button" class="btn btn-secondary" id="previewCurrentBtn" data-i18n="user.preview_current">預覽今日當期項目</button>
               <button type="button" class="btn btn-success" id="runCurrentBtn" data-i18n="user.run_current">立即刷入當期</button>
             </div>
@@ -198,19 +181,8 @@
 
       <div class="panel-card">
         <div class="panel-head">
-          <h2 data-i18n="admin.shared_tpl_title">群組共用範本維護（自動指派給所有授權成員）</h2>
+          <h2 data-i18n="admin.shared_tpl_title">群組共用範本（預設 W / M / Q / Y）</h2>
           <button type="button" class="btn btn-success btn-sm" id="adminRunAllBtn" data-i18n="admin.run_all">立即對全體執行當期排程</button>
-        </div>
-        <div class="inline-form" style="margin-bottom: 12px;">
-          <select id="adminPeriodType">
-            <option value="WEEKLY" data-i18n="period.WEEKLY">每週 (W01~W53, 週一~週六)</option>
-            <option value="MONTHLY" data-i18n="period.MONTHLY">每月 (M01~M12, 到月底)</option>
-            <option value="QUARTERLY" data-i18n="period.QUARTERLY">每季 (Q01~Q04, 到季底)</option>
-            <option value="YEARLY" data-i18n="period.YEARLY">每年 (Y年份, 到年底)</option>
-          </select>
-          <input type="text" id="adminCustomName" data-i18n-placeholder="tpl.custom_name_ph" placeholder="自訂名稱（留空則用預設 W01/M01/Q01/Y2026）">
-          <input type="text" id="adminDescription" data-i18n-placeholder="tpl.desc_ph" placeholder="選填說明...">
-          <button type="button" class="btn btn-primary btn-sm" id="addAdminTplBtn" data-i18n="tpl.add">＋ 新增</button>
         </div>
         <div id="adminGroupTemplatesList" class="tpl-list"></div>
       </div>

@@ -50,8 +50,6 @@
                  "personal_tpl_title":  "3. My Personal Routine List",
                  "csv_toggle":  "Advanced (Optional): Custom CSV Date List",
                  "csv_hint":  "One per line: Subject,StartDate(YYYY-MM-DD),DueDate(YYYY-MM-DD),Period(WEEKLY/MONTHLY/QUARTERLY/YEARLY),Description",
-                 "actions_title":  "4. Save \u0026 Current-Period Check",
-                 "save_and_board":  "Save \u0026 Provision OpenProject Board",
                  "preview_current":  "Preview Current Period",
                  "run_current":  "Push Current Period Now",
                  "save_success":  "Settings saved and OpenProject native board verified!",
@@ -59,7 +57,14 @@
                  "schedule_info":  "Daily background auto-push: {{hour}} (auto catch-up on reboot) · Last auto-run: {{last}}",
                  "run_done":  "Completed: {{created}} created, {{skipped}} skipped, {{failed}} failed",
                  "oauth_ever_connected":  "Non connesso in questa sessione (OAuth2 autorizzato; sync automatico attivo)",
-                 "oauth_never_connected":  "Mai connesso tramite OAuth2 (sync automatico inattivo)"
+                 "oauth_never_connected":  "Mai connesso tramite OAuth2 (sync automatico inattivo)",
+                 "save_and_board":  "Salva",
+                 "actions_title":  "3. Salva e controlla periodo corrente",
+                 "clear_projects":  "Svuota progetti",
+                 "saving":  "Salvataggio...",
+                 "saved_with_projects":  "Salvato con successo (Progetti: {{projects}}; bacheche pronte)",
+                 "saved_empty":  "Salvato con successo (progetti selezionati rimossi)",
+                 "project_missing":  "Eliminato / Assente"
              },
     "preview":  {
                     "col_project":  "Project",

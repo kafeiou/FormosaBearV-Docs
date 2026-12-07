@@ -11,7 +11,9 @@
 ### 新增與優化 (Added & Improved)
 - **將「垃圾桶」移入「設定 → 個人設定」（`index.html`、`settings.html`、`app.js`、`trash.html`）**：
   - 將使用頻率較低的「垃圾桶」由頂部導覽列移至 **「設定 → 個人設定」**（位於「共用」正下方，`#/settings/trash`），讓頂部導覽列更精簡以容納官方外掛入口；同步對齊設定頁原生標頭版面，並保留舊網址 `#/trash` 自動導向 `#/settings/trash`。
-- **官方內建 OpenProject 例行任務排程與原生看板外掛（`openproject-scheduler` v1.0.1、`docs-plugins/openproject-scheduler/`、`OpenProjectPluginHandler.java`、`OpenProjectClient.java`、`PerennialCalendarGenerator.java`、`OpenProjectSchedulerService.java`、`PluginHandler.java`、`PluginResult.java`、`PluginResource.java`、`SettingsPlugins.js`、16 國語系與雙語說明文件）**：
+- **官方內建 OpenProject 例行任務排程與原生看板外掛（`openproject-scheduler` v1.0.2、`docs-plugins/openproject-scheduler/`、`OpenProjectPluginHandler.java`、`OpenProjectClient.java`、`PerennialCalendarGenerator.java`、`OpenProjectSchedulerService.java`、`PluginHandler.java`、`PluginResult.java`、`PluginResource.java`、`SettingsPlugins.js`、`index.html`、16 國語系與雙語說明文件）**：
+  - 修復主系統頂部導覽列同時啟用多個官方外掛時所有外掛頁籤一起反藍的 Bug（`index.html` 移除衝突之 `ui-sref-active="{ active: 'plugin' }"`，改由 `$state.is('plugin', { id: p.id })` 精準比對）。
+  - 升級 **OpenProject 例行任務排程外掛** 至 **v1.0.2**：為已選專案加上個別 `×` 移除與「清空已選專案」功能（後端支援 `explicit_clear` 真正清空，並自動標示 OpenProject 已刪除之無效專案為「已不存在」）；勾選／移除專案立即自動儲存並於按鈕旁清楚回報已儲存成功與生效專案名稱；按鈕精簡更名為「儲存」（同步 16 國語系）；移除「我的個人例行清單」與管理員額外新增／刪除範本表單（聚焦標準 W / M / Q / Y 四大週期）。
   - 完整實測驗證相容 **OpenProject 16.6.3**（API v3：`POST /api/v3/queries`、`POST /api/v3/grids`、`POST /api/v3/views/work_packages_table`、`GET /api/v3/views?pageSize=200`、`POST /api/v3/projects/{id}/work_packages`），並隨附雙語外掛說明文件（`README.md` / `README.zh-TW.md`），詳述 OAuth2 做法 A（推薦，Public + PKCE）與做法 B（Confidential + PKCE）設定注意事項，以及每位員工與主管共用單一私人專案之設計假設。
   - 擴充外掛平台核心：新增導覽列群組權限過濾（`PluginHandler.isVisibleTo`）、OAuth2 回呼 HTML 支援（`PluginResult.html`）以及停用徹底清空強化警告機制（`purge_on_disable: true` 搭配 16 國主語系紅色警告彈窗）。
   - 實作 **OpenProject 例行任務排程外掛（`v1.0.1`）**：最高管理員設定 OpenProject 網址、AES-256-GCM 加密儲存之 Admin API Token 與 OAuth2 Client（內建阻擋瀏覽器密碼自動填入防呆與即時已設定狀態徽章），透過單一授權群組 `OpenProjectUsers` 批次授權並依相同帳號（不分大小寫）自動預先綁定 OpenProject User ID；支援**群組共用範本**（預設自動套用，員工可個別取消）與**個人例行清單**並存。

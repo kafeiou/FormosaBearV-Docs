@@ -50,8 +50,6 @@
                  "personal_tpl_title":  "3. My Personal Routine List",
                  "csv_toggle":  "Advanced (Optional): Custom CSV Date List",
                  "csv_hint":  "One per line: Subject,StartDate(YYYY-MM-DD),DueDate(YYYY-MM-DD),Period(WEEKLY/MONTHLY/QUARTERLY/YEARLY),Description",
-                 "actions_title":  "4. Save \u0026 Current-Period Check",
-                 "save_and_board":  "Save \u0026 Provision OpenProject Board",
                  "preview_current":  "Preview Current Period",
                  "run_current":  "Push Current Period Now",
                  "save_success":  "Settings saved and OpenProject native board verified!",
@@ -59,7 +57,14 @@
                  "schedule_info":  "Daily background auto-push: {{hour}} (auto catch-up on reboot) · Last auto-run: {{last}}",
                  "run_done":  "Completed: {{created}} created, {{skipped}} skipped, {{failed}} failed",
                  "oauth_ever_connected":  "Jo i kyçur në këtë sesion (OAuth2 i autorizuar; sinkronizimi automatik aktiv)",
-                 "oauth_never_connected":  "Asnjëherë i kyçur me OAuth2 (sinkronizimi automatik joaktiv)"
+                 "oauth_never_connected":  "Asnjëherë i kyçur me OAuth2 (sinkronizimi automatik joaktiv)",
+                 "save_and_board":  "Ruaj",
+                 "actions_title":  "3. Ruaj dhe kontrollo periudhën",
+                 "clear_projects":  "Pastro projektet",
+                 "saving":  "Duke ruajtur...",
+                 "saved_with_projects":  "U ruajt me sukses (Projektet: {{projects}}; tabelat gati)",
+                 "saved_empty":  "U ruajt me sukses (projektet e zgjedhura u pastruan)",
+                 "project_missing":  "Fshirë / Mungon"
              },
     "preview":  {
                     "col_project":  "Project",

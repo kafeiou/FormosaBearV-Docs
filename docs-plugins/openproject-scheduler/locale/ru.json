@@ -50,8 +50,6 @@
                  "personal_tpl_title":  "3. My Personal Routine List",
                  "csv_toggle":  "Advanced (Optional): Custom CSV Date List",
                  "csv_hint":  "One per line: Subject,StartDate(YYYY-MM-DD),DueDate(YYYY-MM-DD),Period(WEEKLY/MONTHLY/QUARTERLY/YEARLY),Description",
-                 "actions_title":  "4. Save \u0026 Current-Period Check",
-                 "save_and_board":  "Save \u0026 Provision OpenProject Board",
                  "preview_current":  "Preview Current Period",
                  "run_current":  "Push Current Period Now",
                  "save_success":  "Settings saved and OpenProject native board verified!",
@@ -59,7 +57,14 @@
                  "schedule_info":  "Daily background auto-push: {{hour}} (auto catch-up on reboot) · Last auto-run: {{last}}",
                  "run_done":  "Completed: {{created}} created, {{skipped}} skipped, {{failed}} failed",
                  "oauth_ever_connected":  "Нет входа в этой сессии (OAuth2 авторизован; фоновая синхронизация активна)",
-                 "oauth_never_connected":  "Никогда не входил через OAuth2 (фоновая синхронизация неактивна)"
+                 "oauth_never_connected":  "Никогда не входил через OAuth2 (фоновая синхронизация неактивна)",
+                 "save_and_board":  "Сохранить",
+                 "actions_title":  "3. Сохранение и проверка периода",
+                 "clear_projects":  "Очистить проекты",
+                 "saving":  "Сохранение...",
+                 "saved_with_projects":  "Успешно сохранено (Проекты: {{projects}}; доски готовы)",
+                 "saved_empty":  "Успешно сохранено (выбранные проекты очищены)",
+                 "project_missing":  "Удалён / Не найден"
              },
     "preview":  {
                     "col_project":  "Project",

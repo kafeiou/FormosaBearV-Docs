@@ -442,6 +442,13 @@ public class TestOpenProjectPlugin extends BaseJerseyTest {
             Assert.assertEquals("21", lazyProjs.getJsonObject(0).getString("id"));
             Assert.assertTrue(lazyProjs.getJsonObject(0).getString("board_url").contains("/projects/lazy-newest/boards/"));
 
+            // 6c. Explicit clear of selected projects must persist empty list without re-auto-picking
+            JsonObject clearedCfg = target().path("/plugin/" + OpenProjectPluginHandler.PLUGIN_ID + "/action/save_user_config").request()
+                    .cookie(TokenBasedSecurityFilter.COOKIE_NAME, memberToken)
+                    .post(Entity.entity("{\"projects\":[],\"opted_out_templates\":[],\"explicit_clear\":true}", MediaType.APPLICATION_JSON), JsonObject.class);
+            Assert.assertFalse(clearedCfg.getBoolean("auto_picked_latest"));
+            Assert.assertEquals(0, clearedCfg.getJsonObject("user_config").getJsonArray("projects").size());
+
             // 7. Disable plugin -> full clean-slate purge (data + OpenProjectUsers group deleted)
             Response disableResp = target().path("/plugin/" + OpenProjectPluginHandler.PLUGIN_ID + "/disable").request()
                     .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)

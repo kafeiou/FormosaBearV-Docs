@@ -50,8 +50,6 @@
                  "personal_tpl_title":  "3. My Personal Routine List",
                  "csv_toggle":  "Advanced (Optional): Custom CSV Date List",
                  "csv_hint":  "One per line: Subject,StartDate(YYYY-MM-DD),DueDate(YYYY-MM-DD),Period(WEEKLY/MONTHLY/QUARTERLY/YEARLY),Description",
-                 "actions_title":  "4. Save \u0026 Current-Period Check",
-                 "save_and_board":  "Save \u0026 Provision OpenProject Board",
                  "preview_current":  "Preview Current Period",
                  "run_current":  "Push Current Period Now",
                  "save_success":  "Settings saved and OpenProject native board verified!",
@@ -59,7 +57,14 @@
                  "schedule_info":  "Daily background auto-push: {{hour}} (auto catch-up on reboot) · Last auto-run: {{last}}",
                  "run_done":  "Completed: {{created}} created, {{skipped}} skipped, {{failed}} failed",
                  "oauth_ever_connected":  "今回のセッションは未ログイン（OAuth2 認可済み・自動同期有効）",
-                 "oauth_never_connected":  "OAuth2 未ログイン（自動同期無効）"
+                 "oauth_never_connected":  "OAuth2 未ログイン（自動同期無効）",
+                 "save_and_board":  "保存",
+                 "actions_title":  "3. 保存と当期チェック",
+                 "clear_projects":  "選択プロジェクトをクリア",
+                 "saving":  "保存中...",
+                 "saved_with_projects":  "保存しました（プロジェクト：{{projects}}、ネイティブボード準備完了）",
+                 "saved_empty":  "保存しました（選択プロジェクトをクリアしました）",
+                 "project_missing":  "削除済み"
              },
     "preview":  {
                     "col_project":  "Project",
