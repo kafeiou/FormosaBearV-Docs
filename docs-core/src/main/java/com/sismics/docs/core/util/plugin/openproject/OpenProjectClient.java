@@ -465,25 +465,28 @@ public class OpenProjectClient {
         String slug = !Strings.isNullOrEmpty(projectIdentifier) ? projectIdentifier : projectId;
         String viewName = String.valueOf(year);
 
-        // 1. Check if a non-hidden view with this year name already exists on the project
+        // 1. Check if a Views::WorkPackagesTable with this year name already exists on the project
         String filters = "[{\"project\":{\"operator\":\"=\",\"values\":[\"" + escapeJsonStr(projectId) + "\"]}}]";
-        JsonObject existing = getJson(base + "/api/v3/queries?filters=" + enc(filters), adminAuthHeader);
+        JsonObject existing = getJson(base + "/api/v3/views?filters=" + enc(filters), adminAuthHeader);
         JsonArray elements = embeddedElements(existing);
         for (int i = 0; i < elements.size(); i++) {
-            JsonObject q = elements.getJsonObject(i);
-            boolean hidden = q.getBoolean("hidden", false);
-            String name = q.getString("name", "").trim();
-            if (!hidden && viewName.equals(name)) {
-                String qid = String.valueOf(q.getInt("id", 0));
+            JsonObject v = elements.getJsonObject(i);
+            String type = v.getString("_type", "");
+            String name = v.getString("name", "").trim();
+            if ("Views::WorkPackagesTable".equals(type) && viewName.equals(name)) {
+                String vid = String.valueOf(v.getInt("id", 0));
+                String qHref = v.containsKey("_links") && v.getJsonObject("_links").containsKey("query")
+                        ? v.getJsonObject("_links").getJsonObject("query").getString("href", "") : "";
+                String qid = qHref.contains("/") ? qHref.substring(qHref.lastIndexOf('/') + 1) : vid;
                 Map<String, Object> res = new LinkedHashMap<>();
-                res.put("view_id", qid);
+                res.put("view_id", vid);
                 res.put("view_url", base + "/projects/" + slug + "/work_packages?query_id=" + qid);
                 res.put("created", false);
                 return res;
             }
         }
 
-        // 2. Create project-scoped public closed work packages view for this year
+        // 2. Create project-scoped public closed work packages query for this year
         JsonObject queryPayload = Json.createObjectBuilder()
                 .add("name", viewName)
                 .add("public", true)
@@ -506,10 +509,20 @@ public class OpenProjectClient {
                                         .add(year + "-12-31"))))
                 .build();
 
-        JsonObject created = postJson(base + "/api/v3/queries", adminAuthHeader, queryPayload);
-        String qid = String.valueOf(created.getInt("id", 0));
+        JsonObject createdQuery = postJson(base + "/api/v3/queries", adminAuthHeader, queryPayload);
+        String qid = String.valueOf(createdQuery.getInt("id", 0));
+
+        // 3. Register the query as a visible WorkPackagesTable View so it appears in the left Work Packages menu
+        JsonObject viewPayload = Json.createObjectBuilder()
+                .add("_links", Json.createObjectBuilder()
+                        .add("query", Json.createObjectBuilder()
+                                .add("href", "/api/v3/queries/" + qid)))
+                .build();
+        JsonObject createdView = postJson(base + "/api/v3/views/work_packages_table", adminAuthHeader, viewPayload);
+        String vid = String.valueOf(createdView.getInt("id", 0));
+
         Map<String, Object> res = new LinkedHashMap<>();
-        res.put("view_id", qid);
+        res.put("view_id", vid);
         res.put("view_url", base + "/projects/" + slug + "/work_packages?query_id=" + qid);
         res.put("created", true);
         return res;

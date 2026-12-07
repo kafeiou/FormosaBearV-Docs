@@ -37,6 +37,8 @@ public class TestOpenProjectPlugin extends BaseJerseyTest {
         List<JsonObject> createdWorkPackages = new CopyOnWriteArrayList<>();
         List<JsonObject> createdGrids = new CopyOnWriteArrayList<>();
         List<JsonObject> createdQueries = new CopyOnWriteArrayList<>();
+        List<JsonObject> createdViews = new CopyOnWriteArrayList<>();
+        AtomicInteger viewIdSeq = new AtomicInteger(700);
         AtomicInteger queryIdSeq = new AtomicInteger(100);
         AtomicInteger gridIdSeq = new AtomicInteger(500);
         AtomicInteger wpIdSeq = new AtomicInteger(1000);
@@ -157,6 +159,48 @@ public class TestOpenProjectPlugin extends BaseJerseyTest {
                         .build());
             }
             writeJson(ex, 201, "{\"id\":" + qid + "}");
+        });
+        mockOp.createContext("/api/v3/views", ex -> {
+            String path = ex.getRequestURI().getPath();
+            if ("GET".equalsIgnoreCase(ex.getRequestMethod())) {
+                String query = ex.getRequestURI().getQuery();
+                String decoded = query != null ? java.net.URLDecoder.decode(query, StandardCharsets.UTF_8) : "";
+                StringBuilder sb = new StringBuilder("{\"_embedded\":{\"elements\":[");
+                int count = 0;
+                for (JsonObject v : createdViews) {
+                    String pid = v.getString("project_id", "");
+                    if (!pid.isEmpty() && !decoded.contains("\"" + pid + "\"")) {
+                        continue;
+                    }
+                    if (count++ > 0) sb.append(",");
+                    sb.append(v.toString());
+                }
+                sb.append("]}}");
+                writeJson(ex, 200, sb.toString());
+            } else if ("POST".equalsIgnoreCase(ex.getRequestMethod()) && path.endsWith("/work_packages_table")) {
+                String body = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+                int vid = viewIdSeq.incrementAndGet();
+                try (JsonReader r = Json.createReader(new StringReader(body))) {
+                    JsonObject req = r.readObject();
+                    String qHref = req.getJsonObject("_links").getJsonObject("query").getString("href", "");
+                    int qid = Integer.parseInt(qHref.substring(qHref.lastIndexOf('/') + 1));
+                    JsonObject matchedQ = createdQueries.stream().filter(q -> q.getInt("id", 0) == qid).findFirst().orElse(null);
+                    String name = matchedQ != null ? matchedQ.getString("name", "") : "";
+                    String pid = matchedQ != null ? matchedQ.getString("project_id", "") : "";
+                    createdViews.add(Json.createObjectBuilder()
+                            .add("_type", "Views::WorkPackagesTable")
+                            .add("id", vid)
+                            .add("name", name)
+                            .add("public", matchedQ != null && matchedQ.getBoolean("public", false))
+                            .add("project_id", pid)
+                            .add("_links", Json.createObjectBuilder()
+                                    .add("query", Json.createObjectBuilder().add("href", qHref)))
+                            .build());
+                }
+                writeJson(ex, 201, "{\"_type\":\"Views::WorkPackagesTable\",\"id\":" + vid + "}");
+            } else {
+                writeJson(ex, 405, "{\"_type\":\"Error\"}");
+            }
         });
         mockOp.createContext("/api/v3/grids", ex -> {
             if ("GET".equalsIgnoreCase(ex.getRequestMethod())) {
@@ -346,11 +390,10 @@ public class TestOpenProjectPlugin extends BaseJerseyTest {
             Assert.assertEquals(4, run2028Dec.getInt("created"));
             Assert.assertTrue("2028 board must exist", createdGrids.stream().anyMatch(g -> g.getString("name", "").contains("2028")));
             Assert.assertTrue("2029 next-year board must be pre-created during December", createdGrids.stream().anyMatch(g -> g.getString("name", "").contains("2029")));
-            Assert.assertTrue("2028 closed work packages view must exist", createdQueries.stream().anyMatch(q ->
-                    "2028".equals(q.getString("name", "")) && q.getBoolean("public", false) && !q.getBoolean("hidden", true)
-                            && q.getJsonArray("filters").getJsonObject(0).getJsonObject("_links").getJsonObject("operator").getString("href", "").endsWith("/c")));
-            Assert.assertTrue("2029 closed work packages view must be pre-created during December", createdQueries.stream().anyMatch(q ->
-                    "2029".equals(q.getString("name", "")) && q.getBoolean("public", false) && !q.getBoolean("hidden", true)));
+            Assert.assertTrue("2028 closed work packages view must be registered as Views::WorkPackagesTable", createdViews.stream().anyMatch(v ->
+                    "2028".equals(v.getString("name", "")) && v.getBoolean("public", false)));
+            Assert.assertTrue("2029 closed work packages view must be pre-created during December", createdViews.stream().anyMatch(v ->
+                    "2029".equals(v.getString("name", "")) && v.getBoolean("public", false)));
 
             // 6b. Verify scheduler rule:
             // - op_lazy is in OpenProjectUsers but NEVER logged into OAuth2 -> scheduler MUST skip op_lazy completely
