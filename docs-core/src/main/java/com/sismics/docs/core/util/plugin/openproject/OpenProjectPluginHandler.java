@@ -1009,24 +1009,32 @@ public class OpenProjectPluginHandler implements PluginHandler {
                 String nextBoardUrl = p.getString("next_board_url", "").trim();
                 int nextBoardYear = p.getInt("next_board_year", 0);
 
-                if (!pid.isEmpty() && (boardId.isEmpty() || boardYear != targetYear)) {
+                if (!pid.isEmpty()) {
                     try {
                         Map<String, Object> bRes = client.ensureNativeRoutineBoard(baseUrl, adminAuth, pid, ident, boardName, targetYear);
-                        boardId = String.valueOf(bRes.getOrDefault("board_id", ""));
-                        boardUrl = String.valueOf(bRes.getOrDefault("board_url", ""));
-                        boardYear = targetYear;
-                        userCfgDirty = true;
+                        String newBoardId = String.valueOf(bRes.getOrDefault("board_id", ""));
+                        String newBoardUrl = String.valueOf(bRes.getOrDefault("board_url", ""));
+                        if (!newBoardId.equals(boardId) || !newBoardUrl.equals(boardUrl) || boardYear != targetYear) {
+                            boardId = newBoardId;
+                            boardUrl = newBoardUrl;
+                            boardYear = targetYear;
+                            userCfgDirty = true;
+                        }
                     } catch (Exception e) {
                         log.warn("Auto-create native board ({}) failed during schedule for project {} ({}): {}", targetYear, pid, pname, e.getMessage());
                     }
                 }
-                if (!pid.isEmpty() && inDecember && (nextBoardId.isEmpty() || nextBoardYear != targetYear + 1)) {
+                if (!pid.isEmpty() && inDecember) {
                     try {
                         Map<String, Object> nbRes = client.ensureNativeRoutineBoard(baseUrl, adminAuth, pid, ident, boardName, targetYear + 1);
-                        nextBoardId = String.valueOf(nbRes.getOrDefault("board_id", ""));
-                        nextBoardUrl = String.valueOf(nbRes.getOrDefault("board_url", ""));
-                        nextBoardYear = targetYear + 1;
-                        userCfgDirty = true;
+                        String newNextId = String.valueOf(nbRes.getOrDefault("board_id", ""));
+                        String newNextUrl = String.valueOf(nbRes.getOrDefault("board_url", ""));
+                        if (!newNextId.equals(nextBoardId) || !newNextUrl.equals(nextBoardUrl) || nextBoardYear != targetYear + 1) {
+                            nextBoardId = newNextId;
+                            nextBoardUrl = newNextUrl;
+                            nextBoardYear = targetYear + 1;
+                            userCfgDirty = true;
+                        }
                     } catch (Exception e) {
                         log.warn("Pre-create next-year native board ({}) failed during schedule for project {} ({}): {}", targetYear + 1, pid, pname, e.getMessage());
                     }
