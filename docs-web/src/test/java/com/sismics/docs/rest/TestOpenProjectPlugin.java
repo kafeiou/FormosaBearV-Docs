@@ -102,12 +102,16 @@ public class TestOpenProjectPlugin extends BaseJerseyTest {
             } else if (path.endsWith("/work_packages") && "POST".equalsIgnoreCase(method)) {
                 String projId = path.split("/")[4];
                 String body = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+                int newId = wpIdSeq.incrementAndGet();
                 try (JsonReader r = Json.createReader(new StringReader(body))) {
                     JsonObject wp = r.readObject();
-                    createdWorkPackages.add(wp);
-                    createdWorkPackagesByProject.computeIfAbsent(projId, k -> new CopyOnWriteArrayList<>()).add(wp);
+                    jakarta.json.JsonObjectBuilder withId = Json.createObjectBuilder().add("id", newId);
+                    wp.forEach(withId::add);
+                    JsonObject stored = withId.build();
+                    createdWorkPackages.add(stored);
+                    createdWorkPackagesByProject.computeIfAbsent(projId, k -> new CopyOnWriteArrayList<>()).add(stored);
                 }
-                writeJson(ex, 201, "{\"id\":" + wpIdSeq.incrementAndGet() + "}");
+                writeJson(ex, 201, "{\"id\":" + newId + "}");
             } else if (path.endsWith("/copy") && "POST".equalsIgnoreCase(method)) {
                 String body = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
                 try (JsonReader r = Json.createReader(new StringReader(body))) {
@@ -465,16 +469,52 @@ public class TestOpenProjectPlugin extends BaseJerseyTest {
             Assert.assertEquals("21", lazyProjs.getJsonObject(0).getString("id"));
             Assert.assertTrue(lazyProjs.getJsonObject(0).getString("board_url").contains("/projects/lazy-newest/boards/"));
 
-            // 6c. Archive & Clean Renewal (User renews project #20; Admin archives #21 for op_lazy; non-member 403)
+            // 6c. Archive & Clean Renewal (User renews project #20 with keep_work_packages=true; Admin archives #21 for op_lazy; non-member 403)
+            // Seed two non-routine work packages (parent + child) with dirty dropdown customField63 & description on project #20
+            createdWorkPackagesByProject.computeIfAbsent("20", k -> new CopyOnWriteArrayList<>()).add(
+                    Json.createObjectBuilder()
+                            .add("id", 801)
+                            .add("subject", "Custom Parent Task")
+                            .add("customField63", "DirtyDropdownValue")
+                            .add("description", Json.createObjectBuilder().add("raw", "Old description"))
+                            .add("_links", Json.createObjectBuilder()
+                                    .add("type", Json.createObjectBuilder().add("href", "/api/v3/types/2")))
+                            .build());
+            createdWorkPackagesByProject.computeIfAbsent("20", k -> new CopyOnWriteArrayList<>()).add(
+                    Json.createObjectBuilder()
+                            .add("id", 802)
+                            .add("subject", "Custom Child Task")
+                            .add("customField75", "AnotherDirtyDropdown")
+                            .add("_links", Json.createObjectBuilder()
+                                    .add("type", Json.createObjectBuilder().add("href", "/api/v3/types/2"))
+                                    .add("parent", Json.createObjectBuilder().add("href", "/api/v3/work_packages/801")))
+                            .build());
+
             JsonObject userArchiveRes = target().path("/plugin/" + OpenProjectPluginHandler.PLUGIN_ID + "/action/archive_project").request()
                     .cookie(TokenBasedSecurityFilter.COOKIE_NAME, memberToken)
-                    .post(Entity.entity("{\"project_id\":\"20\",\"keep_continuing\":true,\"keep_work_packages\":false}", MediaType.APPLICATION_JSON), JsonObject.class);
+                    .post(Entity.entity("{\"project_id\":\"20\",\"keep_continuing\":true,\"keep_work_packages\":true}", MediaType.APPLICATION_JSON), JsonObject.class);
             Assert.assertEquals("99", userArchiveRes.getString("new_project_id"));
+            Assert.assertEquals(2, userArchiveRes.getInt("recreated_work_packages"));
             Assert.assertTrue(userArchiveRes.getString("archived_project_name").startsWith("archive_"));
             Assert.assertEquals(1, copiedProjects.size());
+            Assert.assertFalse("Clean copy MUST always send copyWorkPackages=false so no dropdown custom fields leak",
+                    copiedProjects.get(0).getJsonObject("_meta").getBoolean("copyWorkPackages"));
             Assert.assertFalse("Clean copy must NOT copy attachments", copiedProjects.get(0).getJsonObject("_meta").getBoolean("copyWorkPackageAttachments"));
             Assert.assertFalse("Clean copy must NOT copy old boards", copiedProjects.get(0).getJsonObject("_meta").getBoolean("copyBoards"));
             Assert.assertTrue("Archive PATCH must not set active=false", patchedProjects.stream().noneMatch(p -> p.containsKey("active") && !p.getBoolean("active", true)));
+
+            List<JsonObject> newProjWps = createdWorkPackagesByProject.getOrDefault("99", java.util.Collections.emptyList());
+            Assert.assertEquals("Only non-routine parent & child tasks must be recreated on new project", 2, newProjWps.size());
+            JsonObject recreatedParent = newProjWps.stream().filter(w -> "Custom Parent Task".equals(w.getString("subject", ""))).findFirst().orElse(null);
+            JsonObject recreatedChild = newProjWps.stream().filter(w -> "Custom Child Task".equals(w.getString("subject", ""))).findFirst().orElse(null);
+            Assert.assertNotNull("Parent task must be recreated", recreatedParent);
+            Assert.assertNotNull("Child task must be recreated", recreatedChild);
+            Assert.assertFalse("Recreated task must NOT carry customField63", recreatedParent.containsKey("customField63"));
+            Assert.assertFalse("Recreated task must NOT carry old description", recreatedParent.containsKey("description"));
+            Assert.assertFalse("Recreated child must NOT carry customField75", recreatedChild.containsKey("customField75"));
+            Assert.assertEquals("Recreated child must link to newly recreated parent ID",
+                    "/api/v3/work_packages/" + recreatedParent.getInt("id"),
+                    recreatedChild.getJsonObject("_links").getJsonObject("parent").getString("href"));
 
             // Unauthorized project archive must return 403
             Response unauthArchive = target().path("/plugin/" + OpenProjectPluginHandler.PLUGIN_ID + "/action/archive_project").request()

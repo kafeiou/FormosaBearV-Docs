@@ -29,6 +29,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * Pure Java 21 OpenProject API v3 client supporting:
@@ -44,6 +45,8 @@ import java.util.Set;
 public class OpenProjectClient {
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(10);
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(25);
+    private static final Pattern ROUTINE_SUBJECT_PREFIX = Pattern.compile(
+            "^(\\d{4}-(W\\d{2}|M\\d{2}|Q\\d{2})|Y\\d{4})\\b", Pattern.CASE_INSENSITIVE);
 
     private final HttpClient http;
 
@@ -335,6 +338,171 @@ public class OpenProjectClient {
             return getProject(base, adminAuthHeader, newIdentifier.trim());
         }
         throw new IllegalStateException("Project copy did not return the new project reference");
+    }
+
+    /**
+     * Lists all work packages (open and closed) in a project using {@code status=*}.
+     */
+    public List<JsonObject> listProjectWorkPackagesAllStatuses(String baseUrl, String authHeader, String projectId) throws Exception {
+        String base = normalizeBaseUrl(baseUrl);
+        List<JsonObject> result = new ArrayList<>();
+        int offset = 1;
+        int pageSize = 500;
+        String allStatusFilter = "[{\"status\":{\"operator\":\"*\",\"values\":[]}}]";
+        for (int guard = 0; guard < 20; guard++) {
+            String url = base + "/api/v3/projects/" + enc(projectId)
+                    + "/work_packages?filters=" + enc(allStatusFilter)
+                    + "&pageSize=" + pageSize + "&offset=" + offset;
+            JsonObject page = getJson(url, authHeader);
+            JsonArray elements = embeddedElements(page);
+            for (int i = 0; i < elements.size(); i++) {
+                result.add(elements.getJsonObject(i));
+            }
+            int total = page.getInt("total", elements.size());
+            if (elements.isEmpty() || (offset * pageSize) >= total) {
+                break;
+            }
+            offset++;
+        }
+        return result;
+    }
+
+    /**
+     * Recreates non-routine work packages from {@code sourceProjectId} into {@code targetProjectId}
+     * carrying ONLY {@code subject}, {@code _links.type}, and (when parent is also recreated) {@code _links.parent}.
+     * Zero custom fields, dropdowns, descriptions, dates, statuses, progress, attachments, or comments are copied.
+     *
+     * @return number of work packages recreated
+     */
+    public int recreateWorkPackagesTitleOnly(String baseUrl, String adminAuthHeader,
+                                             String sourceProjectId, String targetProjectId) throws Exception {
+        String base = normalizeBaseUrl(baseUrl);
+        List<JsonObject> sourceWps = listProjectWorkPackagesAllStatuses(base, adminAuthHeader, sourceProjectId);
+        if (sourceWps.isEmpty()) {
+            return 0;
+        }
+
+        JsonObject defaultType = resolveDefaultTaskType(base, adminAuthHeader, targetProjectId);
+        String defaultTypeHref = "/api/v3/types/" + defaultType.getInt("id", 1);
+
+        List<JsonObject> kept = new ArrayList<>();
+        Set<String> keptOldIds = new HashSet<>();
+        for (JsonObject wp : sourceWps) {
+            String subject = wp.getString("subject", "").trim();
+            if (subject.isEmpty() || ROUTINE_SUBJECT_PREFIX.matcher(subject).find()) {
+                continue;
+            }
+            kept.add(wp);
+            int id = wp.getInt("id", 0);
+            if (id > 0) {
+                keptOldIds.add(String.valueOf(id));
+            }
+        }
+        if (kept.isEmpty()) {
+            return 0;
+        }
+
+        Map<String, String> oldToNewId = new HashMap<>();
+        List<JsonObject> remaining = new ArrayList<>(kept);
+        int createdCount = 0;
+        String postUrl = base + "/api/v3/projects/" + enc(targetProjectId) + "/work_packages";
+
+        // Multi-pass topological creation so parents are created before children
+        while (!remaining.isEmpty()) {
+            List<JsonObject> nextRemaining = new ArrayList<>();
+            boolean madeProgress = false;
+            for (JsonObject wp : remaining) {
+                String parentOldId = extractLinkedId(wp, "parent");
+                boolean waitForParent = !parentOldId.isEmpty()
+                        && keptOldIds.contains(parentOldId)
+                        && !oldToNewId.containsKey(parentOldId);
+                if (waitForParent) {
+                    nextRemaining.add(wp);
+                    continue;
+                }
+                String newParentId = !parentOldId.isEmpty() ? oldToNewId.get(parentOldId) : null;
+                String newId = createCleanWorkPackageTitleOnly(postUrl, adminAuthHeader, wp, defaultTypeHref, newParentId);
+                if (!newId.isEmpty()) {
+                    createdCount++;
+                    int oldId = wp.getInt("id", 0);
+                    if (oldId > 0) {
+                        oldToNewId.put(String.valueOf(oldId), newId);
+                    }
+                }
+                madeProgress = true;
+            }
+            if (!madeProgress) {
+                // Break any cycle / orphaned hierarchy by creating remaining items at root level
+                for (JsonObject wp : nextRemaining) {
+                    String newId = createCleanWorkPackageTitleOnly(postUrl, adminAuthHeader, wp, defaultTypeHref, null);
+                    if (!newId.isEmpty()) {
+                        createdCount++;
+                    }
+                }
+                break;
+            }
+            remaining = nextRemaining;
+        }
+        return createdCount;
+    }
+
+    private String createCleanWorkPackageTitleOnly(String postUrl, String adminAuthHeader, JsonObject sourceWp,
+                                                   String defaultTypeHref, String newParentId) {
+        String subject = sourceWp.getString("subject", "").trim();
+        String typeHref = extractLinkHref(sourceWp, "type");
+        if (typeHref.isEmpty()) {
+            typeHref = defaultTypeHref;
+        }
+        try {
+            JsonObject created = postJson(postUrl, adminAuthHeader, buildTitleOnlyWpPayload(subject, typeHref, newParentId));
+            int id = created.getInt("id", 0);
+            return id > 0 ? String.valueOf(id) : "";
+        } catch (Exception firstErr) {
+            // Retry with default type and without parent if original type or parent constraint failed
+            try {
+                JsonObject created = postJson(postUrl, adminAuthHeader, buildTitleOnlyWpPayload(subject, defaultTypeHref, null));
+                int id = created.getInt("id", 0);
+                return id > 0 ? String.valueOf(id) : "";
+            } catch (Exception ignored) {
+                return "";
+            }
+        }
+    }
+
+    private static JsonObject buildTitleOnlyWpPayload(String subject, String typeHref, String newParentId) {
+        JsonObjectBuilder links = Json.createObjectBuilder()
+                .add("type", Json.createObjectBuilder().add("href", typeHref));
+        if (!Strings.isNullOrEmpty(newParentId)) {
+            links.add("parent", Json.createObjectBuilder().add("href", "/api/v3/work_packages/" + newParentId));
+        }
+        return Json.createObjectBuilder()
+                .add("subject", subject)
+                .add("_links", links)
+                .build();
+    }
+
+    private static String extractLinkHref(JsonObject obj, String linkKey) {
+        if (obj == null || !obj.containsKey("_links") || obj.get("_links").getValueType() != JsonValue.ValueType.OBJECT) {
+            return "";
+        }
+        JsonObject links = obj.getJsonObject("_links");
+        if (!links.containsKey(linkKey) || links.get(linkKey).getValueType() != JsonValue.ValueType.OBJECT) {
+            return "";
+        }
+        JsonObject linkObj = links.getJsonObject(linkKey);
+        if (!linkObj.containsKey("href") || linkObj.get("href").getValueType() != JsonValue.ValueType.STRING) {
+            return "";
+        }
+        return linkObj.getString("href", "").trim();
+    }
+
+    private static String extractLinkedId(JsonObject obj, String linkKey) {
+        String href = extractLinkHref(obj, linkKey);
+        if (href.isEmpty()) {
+            return "";
+        }
+        int slash = href.lastIndexOf('/');
+        return slash >= 0 ? href.substring(slash + 1).trim() : "";
     }
 
     /**

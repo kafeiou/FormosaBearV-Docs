@@ -1004,6 +1004,7 @@ public class OpenProjectPluginHandler implements PluginHandler {
         String newBoardUrl = "";
         String nextBoardId = "";
         String nextBoardUrl = "";
+        int recreatedWorkPackages = 0;
         String boardName = cfg.getString("board_name", DEFAULT_BOARD_NAME);
 
         if (keepContinuing) {
@@ -1018,7 +1019,8 @@ public class OpenProjectPluginHandler implements PluginHandler {
 
             JsonObject copied;
             try {
-                copied = client.copyProjectClean(baseUrl, adminAuth, projectId, origName, origIdent, keepWorkPackages);
+                // Always copy with copyWorkPackages=false so no old dropdown custom fields, dates, or statuses leak
+                copied = client.copyProjectClean(baseUrl, adminAuth, projectId, origName, origIdent, false);
             } catch (Exception copyErr) {
                 // Roll back rename on copy failure so original project stays intact
                 try {
@@ -1030,6 +1032,15 @@ public class OpenProjectPluginHandler implements PluginHandler {
 
             newProjectId = String.valueOf(copied.getInt("id", 0));
             newProjectIdent = copied.getString("identifier", origIdent);
+
+            // If user opted to keep work package titles, recreate non-routine items with ONLY subject + type + parent
+            if (keepWorkPackages && !newProjectId.isEmpty()) {
+                try {
+                    recreatedWorkPackages = client.recreateWorkPackagesTitleOnly(baseUrl, adminAuth, projectId, newProjectId);
+                } catch (Exception e) {
+                    log.warn("Could not recreate clean work package titles on renewed project {} ({}): {}", newProjectId, origName, e.getMessage());
+                }
+            }
 
             // Provision fresh yearly board & opened/closed views on the new clean project
             try {
@@ -1112,6 +1123,7 @@ public class OpenProjectPluginHandler implements PluginHandler {
                 .add("archived_project_name", archiveName)
                 .add("keep_continuing", keepContinuing)
                 .add("keep_work_packages", keepWorkPackages)
+                .add("recreated_work_packages", recreatedWorkPackages)
                 .add("new_project_id", newProjectId)
                 .add("new_project_name", keepContinuing ? origName : "")
                 .add("new_board_url", newBoardUrl)
