@@ -15,7 +15,8 @@
     groupTemplates: [],
     personalTemplates: [],
     selectedProjectMap: new Map(), // id -> { id, identifier, name, board_id, board_url }
-    optedOutSet: new Set()
+    optedOutSet: new Set(),
+    configDirty: false
   };
 
   function detectLang() {
@@ -146,11 +147,7 @@
     const savedProjects = (me.user_config && me.user_config.projects) || [];
     savedProjects.forEach(p => state.selectedProjectMap.set(String(p.id), p));
     state.optedOutSet = new Set((me.user_config && me.user_config.opted_out_templates) || []);
-
-    const csvItems = (me.user_config && me.user_config.custom_csv_items) || [];
-    document.getElementById('customCsvTextarea').value = csvItems
-      .map(i => `${i.subject || ''},${i.start_date || ''},${i.due_date || ''},${i.period_type || 'MONTHLY'},${i.description || ''}`)
-      .join('\n');
+    state.configDirty = false;
 
     updateOAuthUI();
     renderSavedBoards();
@@ -221,6 +218,7 @@
           identifier: newest.identifier,
           name: newest.name
         });
+        state.configDirty = true;
         renderSavedBoards();
         if (guideAfterLogin) {
           showAlert(`${t('user.oauth_success')} ${t('user.auto_picked_notice')}「${newest.name}」— ${t('user.save_and_board')}`, 'success');
@@ -263,6 +261,7 @@
         } else {
           state.selectedProjectMap.delete(String(p.id));
         }
+        state.configDirty = true;
         renderSavedBoards();
       });
     });
@@ -337,6 +336,7 @@
         chk.addEventListener('change', () => {
           if (chk.checked) state.optedOutSet.delete(chk.value);
           else state.optedOutSet.add(chk.value);
+          state.configDirty = true;
           renderUserTemplates();
         });
       });
@@ -385,41 +385,29 @@
     }
   });
 
-  function parseCsvItems() {
-    const raw = document.getElementById('customCsvTextarea').value.trim();
-    if (!raw) return [];
-    const items = [];
-    for (const line of raw.split(/\r?\n/)) {
-      const cols = line.split(',').map(s => s.trim());
-      if (cols.length >= 3 && cols[0] && cols[1] && cols[2]) {
-        items.push({
-          subject: cols[0],
-          start_date: cols[1],
-          due_date: cols[2],
-          period_type: cols[3] || 'MONTHLY',
-          description: cols.slice(4).join(',')
-        });
-      }
+  async function saveUserConfig(silent = false) {
+    const res = await api('save_user_config', {
+      method: 'POST',
+      body: JSON.stringify({
+        projects: Array.from(state.selectedProjectMap.values()),
+        opted_out_templates: Array.from(state.optedOutSet)
+      })
+    });
+    state.selectedProjectMap.clear();
+    ((res.user_config && res.user_config.projects) || []).forEach(p => state.selectedProjectMap.set(String(p.id), p));
+    state.configDirty = false;
+    renderSavedBoards();
+    if (!silent) {
+      let msg = t('user.save_success');
+      if (res.auto_picked_latest) msg += ` (${t('user.auto_picked_notice')})`;
+      showAlert(msg, 'success');
     }
-    return items;
+    return res;
   }
 
   document.getElementById('saveUserConfigBtn').addEventListener('click', async () => {
     try {
-      const res = await api('save_user_config', {
-        method: 'POST',
-        body: JSON.stringify({
-          projects: Array.from(state.selectedProjectMap.values()),
-          opted_out_templates: Array.from(state.optedOutSet),
-          custom_csv_items: parseCsvItems()
-        })
-      });
-      state.selectedProjectMap.clear();
-      ((res.user_config && res.user_config.projects) || []).forEach(p => state.selectedProjectMap.set(String(p.id), p));
-      renderSavedBoards();
-      let msg = t('user.save_success');
-      if (res.auto_picked_latest) msg += ` (${t('user.auto_picked_notice')})`;
-      showAlert(msg, 'success');
+      await saveUserConfig(false);
     } catch (e) {
       showAlert(e.message, 'error');
     }
@@ -452,6 +440,9 @@
 
   document.getElementById('previewCurrentBtn').addEventListener('click', async () => {
     try {
+      if (state.configDirty) {
+        await saveUserConfig(true);
+      }
       const res = await api('preview_current', { method: 'POST', body: '{}' });
       renderPreviewTable(res);
     } catch (e) {
@@ -461,6 +452,9 @@
 
   document.getElementById('runCurrentBtn').addEventListener('click', async () => {
     try {
+      if (state.configDirty) {
+        await saveUserConfig(true);
+      }
       const res = await api('run_current', { method: 'POST', body: '{}' });
       renderPreviewTable(res);
       await loadMe();

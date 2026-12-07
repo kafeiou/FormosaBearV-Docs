@@ -532,9 +532,6 @@ public class OpenProjectPluginHandler implements PluginHandler {
         }
 
         Set<String> optedOut = jsonStringSet(body, "opted_out_templates");
-        JsonArray customCsv = body.containsKey("custom_csv_items") && body.get("custom_csv_items").getValueType() == JsonValue.ValueType.ARRAY
-                ? body.getJsonArray("custom_csv_items")
-                : Json.createArrayBuilder().build();
 
         JsonObject prevUserCfg = loadUserConfig(ctx.getUserId());
         boolean oauthEver = prevUserCfg.getBoolean("oauth_ever_logged_in", false)
@@ -543,7 +540,6 @@ public class OpenProjectPluginHandler implements PluginHandler {
         JsonObject saved = Json.createObjectBuilder()
                 .add("projects", projectsOut)
                 .add("opted_out_templates", toJsonArray(optedOut))
-                .add("custom_csv_items", customCsv)
                 .add("oauth_ever_logged_in", oauthEver)
                 .add("updated_at", System.currentTimeMillis())
                 .build();
@@ -1078,31 +1074,6 @@ public class OpenProjectPluginHandler implements PluginHandler {
                     tpl.getString("custom_name", ""),
                     tpl.getString("description", ""),
                     targetDate));
-        }
-
-        // Also include optional custom CSV items whose date range contains targetDate
-        if (userCfg.containsKey("custom_csv_items") && userCfg.get("custom_csv_items").getValueType() == JsonValue.ValueType.ARRAY) {
-            JsonArray csvItems = userCfg.getJsonArray("custom_csv_items");
-            for (int i = 0; i < csvItems.size(); i++) {
-                JsonObject item = csvItems.getJsonObject(i);
-                String subj = item.getString("subject", "").trim();
-                String sStr = item.getString("start_date", "").trim();
-                String dStr = item.getString("due_date", "").trim();
-                if (subj.isEmpty() || sStr.isEmpty() || dStr.isEmpty()) continue;
-                try {
-                    LocalDate s = LocalDate.parse(sStr);
-                    LocalDate d = LocalDate.parse(dStr);
-                    if (!targetDate.isBefore(s) && !targetDate.isAfter(d)) {
-                        String pType = PerennialCalendarGenerator.normalizePeriodType(item.getString("period_type", "MONTHLY"));
-                        String marker = PerennialCalendarGenerator.periodMarker(targetYear, pType);
-                        tasks.add(new PerennialCalendarGenerator.GeneratedTask(
-                                pType, "CUSTOM", subj,
-                                PerennialCalendarGenerator.buildDescriptionWithMarker(item.getString("description", ""), marker),
-                                s, d, marker));
-                    }
-                } catch (Exception ignored) {
-                }
-            }
         }
 
         int created = 0;
