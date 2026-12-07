@@ -536,11 +536,13 @@ public class OpenProjectPluginHandler implements PluginHandler {
         JsonObject prevUserCfg = loadUserConfig(ctx.getUserId());
         boolean oauthEver = prevUserCfg.getBoolean("oauth_ever_logged_in", false)
                 || getValidUserOAuthToken(ctx.getUserId()) != null;
+        Set<String> prevDispatched = jsonStringSet(prevUserCfg, "dispatched_keys");
 
         JsonObject saved = Json.createObjectBuilder()
                 .add("projects", projectsOut)
                 .add("opted_out_templates", toJsonArray(optedOut))
                 .add("oauth_ever_logged_in", oauthEver)
+                .add("dispatched_keys", toJsonArray(prevDispatched))
                 .add("updated_at", System.currentTimeMillis())
                 .build();
 
@@ -924,7 +926,8 @@ public class OpenProjectPluginHandler implements PluginHandler {
                     || "guest".equalsIgnoreCase(u.getUsername())) {
                 continue;
             }
-            JsonObject res = evaluateCurrentForUser(cfg, uid, u.getUsername(), targetDate, false);
+            boolean respectDispatched = "scheduled".equals(trigger);
+            JsonObject res = evaluateCurrentForUser(cfg, uid, u.getUsername(), targetDate, false, respectDispatched);
             totalCreated += res.getInt("created", 0);
             totalSkipped += res.getInt("skipped", 0);
             totalFailed += res.getInt("failed", 0);
@@ -950,6 +953,12 @@ public class OpenProjectPluginHandler implements PluginHandler {
 
     private JsonObject evaluateCurrentForUser(JsonObject cfg, String userId, String username,
                                               LocalDate targetDate, boolean dryRun) throws Exception {
+        return evaluateCurrentForUser(cfg, userId, username, targetDate, dryRun, false);
+    }
+
+    private JsonObject evaluateCurrentForUser(JsonObject cfg, String userId, String username,
+                                              LocalDate targetDate, boolean dryRun,
+                                              boolean respectDispatchedHistory) throws Exception {
         String baseUrl = cfg.getString("base_url", "").trim();
         String adminToken = PluginSecretCipher.decrypt(cfg.getString("admin_api_token_enc", ""));
         if (baseUrl.isEmpty() || adminToken.isEmpty()) {
@@ -1088,6 +1097,8 @@ public class OpenProjectPluginHandler implements PluginHandler {
         int skipped = 0;
         int failed = 0;
         JsonArrayBuilder itemsArr = Json.createArrayBuilder();
+        Set<String> dispatchedKeys = new LinkedHashSet<>(jsonStringSet(userCfg, "dispatched_keys"));
+        boolean dispatchedDirty = false;
 
         for (int pIdx = 0; pIdx < projects.size(); pIdx++) {
             JsonObject proj = projects.getJsonObject(pIdx);
@@ -1102,10 +1113,14 @@ public class OpenProjectPluginHandler implements PluginHandler {
 
             for (PerennialCalendarGenerator.GeneratedTask gt : tasks) {
                 String dedupKey = OpenProjectClient.buildDedupKey(gt.getSubject(), gt.getStartDate().getYear());
+                String dispatchedKey = pid + "|" + dedupKey;
                 String status;
                 String errMsg = "";
                 if (existingKeys.contains(dedupKey)) {
                     status = "SKIP_EXISTS";
+                    skipped++;
+                } else if (respectDispatchedHistory && dispatchedKeys.contains(dispatchedKey)) {
+                    status = "SKIP_DISPATCHED";
                     skipped++;
                 } else if (dryRun) {
                     status = "WILL_CREATE";
@@ -1115,6 +1130,9 @@ public class OpenProjectPluginHandler implements PluginHandler {
                         client.createWorkPackage(baseUrl, adminAuth, pid, typeHref,
                                 gt.getSubject(), gt.getDescription(), gt.getStartDate(), gt.getDueDate(), opUserId);
                         existingKeys.add(dedupKey);
+                        if (dispatchedKeys.add(dispatchedKey)) {
+                            dispatchedDirty = true;
+                        }
                         status = "CREATED";
                         created++;
                     } catch (Exception e) {
@@ -1137,6 +1155,28 @@ public class OpenProjectPluginHandler implements PluginHandler {
                         .add("status", status)
                         .add("error", errMsg));
             }
+        }
+
+        if (!dryRun && dispatchedDirty) {
+            int minKeepYear = targetYear - 1;
+            Set<String> pruned = new LinkedHashSet<>();
+            for (String k : dispatchedKeys) {
+                int lastBar = k.lastIndexOf('|');
+                int yr = 0;
+                if (lastBar >= 0 && lastBar + 1 < k.length()) {
+                    try {
+                        yr = Integer.parseInt(k.substring(lastBar + 1));
+                    } catch (NumberFormatException ignored) {
+                    }
+                }
+                if (yr == 0 || yr >= minKeepYear) {
+                    pruned.add(k);
+                }
+            }
+            JsonObject latestUcfg = loadUserConfig(userId);
+            JsonObjectBuilder upd = copyWithout(latestUcfg, "dispatched_keys", "updated_at");
+            upd.add("dispatched_keys", toJsonArray(pruned)).add("updated_at", System.currentTimeMillis());
+            new PluginDataDao().upsert(PLUGIN_ID, COLLECTION_USER_CONFIG, userId, userId, upd.build().toString());
         }
 
         return Json.createObjectBuilder()

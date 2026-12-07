@@ -474,7 +474,7 @@ public class OpenProjectClient {
 
         // 1. Check if a Views::WorkPackagesTable with this name already exists on the project
         String filters = "[{\"project\":{\"operator\":\"=\",\"values\":[\"" + escapeJsonStr(projectId) + "\"]}}]";
-        JsonObject existing = getJson(base + "/api/v3/views?filters=" + enc(filters), adminAuthHeader);
+        JsonObject existing = getJson(base + "/api/v3/views?filters=" + enc(filters) + "&pageSize=200", adminAuthHeader);
         JsonArray elements = embeddedElements(existing);
         for (int i = 0; i < elements.size(); i++) {
             JsonObject v = elements.getJsonObject(i);
