@@ -233,6 +233,8 @@ public class OpenProjectPluginHandler implements PluginHandler {
                 return isPost ? handlePreviewCurrent(ctx) : error(405, "MethodNotAllowed", "POST required");
             case "run_current":
                 return isPost ? handleRunCurrent(ctx) : error(405, "MethodNotAllowed", "POST required");
+            case "archive_project":
+                return isPost ? handleArchiveProject(ctx, false) : error(405, "MethodNotAllowed", "POST required");
             case "logs":
                 return handleListLogs(ctx, false);
 
@@ -243,6 +245,10 @@ public class OpenProjectPluginHandler implements PluginHandler {
                 return isPost ? handleAdminTestToken(ctx) : error(405, "MethodNotAllowed", "POST required");
             case "admin_auth_targets":
                 return isPost ? handleAdminSaveAuthTargets(ctx) : handleAdminGetAuthTargets(ctx);
+            case "admin_user_projects":
+                return handleAdminListUserProjects(ctx);
+            case "admin_archive_project":
+                return isPost ? handleArchiveProject(ctx, true) : error(405, "MethodNotAllowed", "POST required");
             case "admin_templates":
                 if (isPost) return handleSaveTemplate(ctx, true);
                 if (isDelete) return handleDeleteTemplate(ctx, true);
@@ -892,6 +898,237 @@ public class OpenProjectPluginHandler implements PluginHandler {
         LocalDate targetDate = parseDateOrToday(body.getString("date", ""));
         JsonObject summary = executeBatchForAllAuthorizedUsers(cfg, targetDate, "admin_manual", ctx.getUsername());
         return PluginResult.ok(summary);
+    }
+
+    private PluginResult handleAdminListUserProjects(PluginContext ctx) throws Exception {
+        JsonObject cfg = loadGlobalConfig();
+        String baseUrl = cfg.getString("base_url", "").trim();
+        String adminToken = PluginSecretCipher.decrypt(cfg.getString("admin_api_token_enc", ""));
+        if (baseUrl.isEmpty() || adminToken.isEmpty()) {
+            return error(400, "NotConfigured", "OpenProject URL and Admin API Token must be configured first");
+        }
+        String targetUserId = ctx.getQueryParams().getOrDefault("userId", "").trim();
+        if (targetUserId.isEmpty()) {
+            return error(400, "ValidationError", "userId is required");
+        }
+        JsonObject binding = getUserBinding(cfg, targetUserId);
+        String opUserId = binding != null ? binding.getString("op_user_id", "").trim() : "";
+        if (opUserId.isEmpty()) {
+            return error(400, "UnboundUser", "Selected user is not bound to an OpenProject account");
+        }
+        List<JsonObject> projects = client.listUserPrivateProjectsByAdmin(
+                baseUrl, OpenProjectClient.basicApiKeyHeader(adminToken), opUserId);
+        JsonArrayBuilder arr = Json.createArrayBuilder();
+        for (JsonObject p : projects) {
+            arr.add(Json.createObjectBuilder()
+                    .add("id", String.valueOf(p.getInt("id", 0)))
+                    .add("identifier", p.getString("identifier", ""))
+                    .add("name", p.getString("name", ""))
+                    .add("created_at", p.getString("createdAt", "")));
+        }
+        return PluginResult.ok(Json.createObjectBuilder().add("projects", arr).build());
+    }
+
+    private PluginResult handleArchiveProject(PluginContext ctx, boolean asAdmin) throws Exception {
+        JsonObject cfg = loadGlobalConfig();
+        String baseUrl = cfg.getString("base_url", "").trim();
+        String adminToken = PluginSecretCipher.decrypt(cfg.getString("admin_api_token_enc", ""));
+        if (baseUrl.isEmpty() || adminToken.isEmpty()) {
+            return error(400, "NotConfigured", "OpenProject URL and Admin API Token must be configured first");
+        }
+        String adminAuth = OpenProjectClient.basicApiKeyHeader(adminToken);
+
+        JsonObject body = parseJson(ctx.getRequestBody());
+        String projectId = body.getString("project_id", "").trim();
+        if (projectId.isEmpty()) {
+            return error(400, "ValidationError", "project_id is required");
+        }
+        String customArchiveName = body.getString("archive_name", "").trim();
+        boolean keepContinuing = body.getBoolean("keep_continuing", true);
+        boolean keepWorkPackages = body.getBoolean("keep_work_packages", false);
+
+        String targetUserId = asAdmin ? body.getString("target_user_id", "").trim() : ctx.getUserId();
+        if (targetUserId.isEmpty()) {
+            return error(400, "ValidationError", "target_user_id is required");
+        }
+        User targetUser = new UserDao().getById(targetUserId);
+        if (targetUser == null || targetUser.getDeleteDate() != null) {
+            return error(404, "UserNotFound", "Target user not found");
+        }
+        String targetUsername = targetUser.getUsername();
+
+        // Verify project membership for the target user (prevents non-admin privilege escalation)
+        JsonObject binding = getUserBinding(cfg, targetUserId);
+        String opUserId = binding != null ? binding.getString("op_user_id", "").trim() : "";
+        boolean isMember = false;
+        if (!asAdmin) {
+            EphemeralOAuthToken tok = getValidUserOAuthToken(ctx.getUserId());
+            if (tok != null) {
+                for (JsonObject p : client.listUserProjects(baseUrl, OpenProjectClient.bearerHeader(tok.accessToken), true)) {
+                    if (projectId.equals(String.valueOf(p.getInt("id", 0)))) {
+                        isMember = true;
+                        break;
+                    }
+                }
+            }
+        }
+        if (!isMember && !opUserId.isEmpty()) {
+            for (JsonObject p : client.listUserPrivateProjectsByAdmin(baseUrl, adminAuth, opUserId)) {
+                if (projectId.equals(String.valueOf(p.getInt("id", 0)))) {
+                    isMember = true;
+                    break;
+                }
+            }
+        }
+        if (!isMember) {
+            return error(403, "ForbiddenError", "Project is not an active private project of the selected user");
+        }
+
+        JsonObject origProj = client.getProject(baseUrl, adminAuth, projectId);
+        if (origProj.getBoolean("public", false)) {
+            return error(403, "ForbiddenError", "Only private projects can be archived by this plugin");
+        }
+        String origName = origProj.getString("name", "").trim();
+        String origIdent = origProj.getString("identifier", "").trim();
+        LocalDate today = LocalDate.now();
+        int currentYear = today.getYear();
+        boolean inDecember = today.getMonthValue() == 12;
+
+        String archiveName = customArchiveName.isEmpty()
+                ? ("archive_" + currentYear + "_" + origName)
+                : customArchiveName;
+
+        String newProjectId = "";
+        String newProjectIdent = "";
+        String newBoardId = "";
+        String newBoardUrl = "";
+        String nextBoardId = "";
+        String nextBoardUrl = "";
+        String boardName = cfg.getString("board_name", DEFAULT_BOARD_NAME);
+
+        if (keepContinuing) {
+            String archiveIdent = buildArchiveIdentifier(origIdent, currentYear, false);
+            try {
+                client.updateProject(baseUrl, adminAuth, projectId, archiveName, archiveIdent, null);
+            } catch (Exception firstErr) {
+                // Retry once with unique timestamp suffix if identifier collided
+                archiveIdent = buildArchiveIdentifier(origIdent, currentYear, true);
+                client.updateProject(baseUrl, adminAuth, projectId, archiveName, archiveIdent, null);
+            }
+
+            JsonObject copied;
+            try {
+                copied = client.copyProjectClean(baseUrl, adminAuth, projectId, origName, origIdent, keepWorkPackages);
+            } catch (Exception copyErr) {
+                // Roll back rename on copy failure so original project stays intact
+                try {
+                    client.updateProject(baseUrl, adminAuth, projectId, origName, origIdent, null);
+                } catch (Exception ignored) {
+                }
+                throw copyErr;
+            }
+
+            newProjectId = String.valueOf(copied.getInt("id", 0));
+            newProjectIdent = copied.getString("identifier", origIdent);
+
+            // Provision fresh yearly board & opened/closed views on the new clean project
+            try {
+                Map<String, Object> bRes = client.ensureNativeRoutineBoard(baseUrl, adminAuth, newProjectId, newProjectIdent, boardName, currentYear);
+                newBoardId = String.valueOf(bRes.getOrDefault("board_id", ""));
+                newBoardUrl = String.valueOf(bRes.getOrDefault("board_url", ""));
+            } catch (Exception e) {
+                log.warn("Could not provision board on renewed project {} ({}): {}", newProjectId, origName, e.getMessage());
+            }
+            if (inDecember) {
+                try {
+                    Map<String, Object> nbRes = client.ensureNativeRoutineBoard(baseUrl, adminAuth, newProjectId, newProjectIdent, boardName, currentYear + 1);
+                    nextBoardId = String.valueOf(nbRes.getOrDefault("board_id", ""));
+                    nextBoardUrl = String.valueOf(nbRes.getOrDefault("board_url", ""));
+                } catch (Exception e) {
+                    log.warn("Could not pre-create next-year board on renewed project {}: {}", newProjectId, e.getMessage());
+                }
+            }
+        } else {
+            // Rename-only archive (keep active=true so employees & managers can still browse history)
+            client.updateProject(baseUrl, adminAuth, projectId, archiveName, null, null);
+        }
+
+        // Update target user's user_config.projects (replace oldId with newProjectId, or remove oldId)
+        JsonObject userCfg = loadUserConfig(targetUserId);
+        JsonArrayBuilder updatedProjs = Json.createArrayBuilder();
+        boolean replaced = false;
+        if (userCfg.containsKey("projects") && userCfg.get("projects").getValueType() == JsonValue.ValueType.ARRAY) {
+            JsonArray existingProjs = userCfg.getJsonArray("projects");
+            for (int i = 0; i < existingProjs.size(); i++) {
+                JsonObject p = existingProjs.getJsonObject(i);
+                if (projectId.equals(p.getString("id", "").trim())) {
+                    if (keepContinuing && !newProjectId.isEmpty()) {
+                        updatedProjs.add(Json.createObjectBuilder()
+                                .add("id", newProjectId)
+                                .add("identifier", newProjectIdent)
+                                .add("name", origName)
+                                .add("board_id", newBoardId)
+                                .add("board_url", newBoardUrl)
+                                .add("board_year", newBoardId.isEmpty() ? 0 : currentYear)
+                                .add("next_board_id", nextBoardId)
+                                .add("next_board_url", nextBoardUrl)
+                                .add("next_board_year", nextBoardId.isEmpty() ? 0 : currentYear + 1)
+                                .add("board_warning", ""));
+                        replaced = true;
+                    }
+                    // else: omit old archived project from scheduler targets
+                } else {
+                    updatedProjs.add(p);
+                }
+            }
+        }
+        if (keepContinuing && !replaced && !newProjectId.isEmpty()) {
+            updatedProjs.add(Json.createObjectBuilder()
+                    .add("id", newProjectId)
+                    .add("identifier", newProjectIdent)
+                    .add("name", origName)
+                    .add("board_id", newBoardId)
+                    .add("board_url", newBoardUrl)
+                    .add("board_year", newBoardId.isEmpty() ? 0 : currentYear)
+                    .add("next_board_id", nextBoardId)
+                    .add("next_board_url", nextBoardUrl)
+                    .add("next_board_year", nextBoardId.isEmpty() ? 0 : currentYear + 1)
+                    .add("board_warning", ""));
+        }
+        JsonObjectBuilder newUcfg = copyWithout(userCfg, "projects", "updated_at");
+        newUcfg.add("projects", updatedProjs).add("updated_at", System.currentTimeMillis());
+        new PluginDataDao().upsert(PLUGIN_ID, COLLECTION_USER_CONFIG, targetUserId, ctx.getUserId(), newUcfg.build().toString());
+
+        JsonObject logSummary = Json.createObjectBuilder()
+                .add("created", keepContinuing ? 1 : 0)
+                .add("skipped", 0)
+                .add("failed", 0)
+                .build();
+        appendLogEntry(targetUserId, targetUsername, asAdmin ? "admin_archive" : "archive", today.toString(), logSummary);
+
+        return PluginResult.ok(Json.createObjectBuilder()
+                .add("status", "ok")
+                .add("archived_project_id", projectId)
+                .add("archived_project_name", archiveName)
+                .add("keep_continuing", keepContinuing)
+                .add("keep_work_packages", keepWorkPackages)
+                .add("new_project_id", newProjectId)
+                .add("new_project_name", keepContinuing ? origName : "")
+                .add("new_board_url", newBoardUrl)
+                .build());
+    }
+
+    private static String buildArchiveIdentifier(String origIdent, int year, boolean withSuffix) {
+        String clean = Strings.nullToEmpty(origIdent).toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_-]", "-");
+        if (clean.isEmpty()) {
+            clean = "project";
+        }
+        String suffix = withSuffix ? ("-" + (System.currentTimeMillis() % 100000L)) : "";
+        String candidate = "archive-" + year + "-" + clean + suffix;
+        if (candidate.length() > 95) {
+            candidate = candidate.substring(0, 95 - suffix.length()) + suffix;
+        }
+        return candidate;
     }
 
     // -------------------------------------------------------------------------

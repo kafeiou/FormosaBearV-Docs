@@ -114,5 +114,22 @@
                   "configured":  "Настроено",
                   "not_configured":  "Не задано",
                   "oauth_mode_hint":  "Совет по OAuth2: Вариант A (Рекомендуется, Public + PKCE) снимите «Конфиденциальный (Confidential)» в OpenProject и укажите только Client ID (Secret оставьте пустым); Вариант B (Confidential + PKCE) оставьте флаг и укажите Client Secret, скопированный при создании."
-              }
+              },
+    "archive":  {
+                    "hint":  "Archiving renames the original project (keeping it active and browsable, removed from scheduling). If \"Keep original project for continued use\" is checked, a brand-new clean project is copied (all comments, attachments, and old boards cleared) to take over scheduling.",
+                    "run_btn":  "Archive Project",
+                    "admin_title":  "Archive / Renew Project on Behalf of User",
+                    "user_title":  "4. Project Archive \u0026 Clean Renewal",
+                    "done_renew":  "Archive \u0026 renewal complete! Archived as \"{{archive}}\"; fresh project \"{{fresh}}\" is ready.",
+                    "keep_wp":  "Keep work package list structure (without any comments or attachments)",
+                    "confirm_only":  "Rename \"{{orig}}\" to \"{{archive}}\" (kept browsable) and remove it from scheduling?",
+                    "select_project":  "Select Private Project to Archive",
+                    "select_user":  "Select Authorized User",
+                    "no_projects":  "No private projects available",
+                    "archive_name":  "Archived Project Name",
+                    "done_only":  "Archive complete! Renamed to \"{{archive}}\" and removed from scheduling.",
+                    "keep_continuing":  "Keep original project for continued use (copy into a clean project with all comments \u0026 attachments cleared)",
+                    "confirm_renew":  "Rename \"{{orig}}\" to \"{{archive}}\" (kept browsable) and create a clean copy \"{{orig}}\" for continued use?",
+                    "no_bound_users":  "No bound OpenProject users available"
+                }
 }

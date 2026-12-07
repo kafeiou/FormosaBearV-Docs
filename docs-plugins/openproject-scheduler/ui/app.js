@@ -151,6 +151,7 @@
 
     updateOAuthUI();
     renderSavedBoards();
+    renderUserArchiveSelect();
     document.getElementById('scheduleInfoLine').textContent = t('user.schedule_info', {
       hour: String(me.schedule_hour).padStart(2, '0') + ':00',
       last: me.last_auto_run_date || '-'
@@ -258,6 +259,7 @@
       }
       renderSavedBoards();
       renderOAuthProjectPicker();
+      renderUserArchiveSelect();
     } catch (e) {
       showAlert(e.message, 'error');
     }
@@ -555,6 +557,8 @@
         </span>
       </label>
     `).join('');
+
+    renderAdminArchiveUsers(data.users || []);
   }
 
   function renderAdminTemplates() {
@@ -628,6 +632,203 @@
       await loadAdminTab();
     } catch (e) {
       showAlert(e.message, 'error');
+    }
+  });
+
+  // --- Project Archive & Clean Renewal (User & Admin) ---
+  function currentYearNum() {
+    if (state.me && state.me.today && state.me.today.length >= 4) {
+      return state.me.today.substring(0, 4);
+    }
+    return String(new Date().getFullYear());
+  }
+
+  function defaultArchiveName(projName) {
+    return projName ? `archive_${currentYearNum()}_${projName}` : '';
+  }
+
+  function renderUserArchiveSelect() {
+    const sel = document.getElementById('userArchiveProjectSelect');
+    const nameInput = document.getElementById('userArchiveNameInput');
+    if (!sel) return;
+    const source = state.oauthProjects.length
+      ? state.oauthProjects
+      : Array.from(state.selectedProjectMap.values());
+    if (!source.length) {
+      sel.innerHTML = `<option value="">${escapeHtml(t('archive.no_projects'))}</option>`;
+      if (nameInput) nameInput.value = '';
+      return;
+    }
+    const prevVal = sel.value;
+    sel.innerHTML = source.map(p =>
+      `<option value="${escapeHtml(p.id)}" data-name="${escapeHtml(p.name || p.id)}">${escapeHtml(p.name || p.id)} (${escapeHtml(p.identifier || p.id)})</option>`
+    ).join('');
+    if (prevVal && source.some(p => String(p.id) === prevVal)) {
+      sel.value = prevVal;
+    }
+    const chosen = sel.options[sel.selectedIndex];
+    if (nameInput && chosen) {
+      nameInput.value = defaultArchiveName(chosen.dataset.name || '');
+    }
+  }
+
+  document.getElementById('userArchiveProjectSelect').addEventListener('change', () => {
+    const sel = document.getElementById('userArchiveProjectSelect');
+    const chosen = sel.options[sel.selectedIndex];
+    document.getElementById('userArchiveNameInput').value = chosen ? defaultArchiveName(chosen.dataset.name || '') : '';
+  });
+
+  document.getElementById('userArchiveKeepContinuing').addEventListener('change', (ev) => {
+    const checked = ev.target.checked;
+    document.getElementById('userArchiveKeepWpWrap').classList.toggle('hidden', !checked);
+    if (!checked) document.getElementById('userArchiveKeepWp').checked = false;
+  });
+
+  document.getElementById('userArchiveBtn').addEventListener('click', async () => {
+    const sel = document.getElementById('userArchiveProjectSelect');
+    const projectId = sel.value;
+    if (!projectId) {
+      showAlert(t('archive.no_projects'), 'error');
+      return;
+    }
+    const origName = (sel.options[sel.selectedIndex] && sel.options[sel.selectedIndex].dataset.name) || projectId;
+    const archiveName = document.getElementById('userArchiveNameInput').value.trim() || defaultArchiveName(origName);
+    const keepContinuing = document.getElementById('userArchiveKeepContinuing').checked;
+    const keepWp = keepContinuing && document.getElementById('userArchiveKeepWp').checked;
+    const confirmMsg = keepContinuing
+      ? t('archive.confirm_renew', { orig: origName, archive: archiveName })
+      : t('archive.confirm_only', { orig: origName, archive: archiveName });
+    if (!window.confirm(confirmMsg)) return;
+
+    const btn = document.getElementById('userArchiveBtn');
+    btn.disabled = true;
+    try {
+      const res = await api('archive_project', {
+        method: 'POST',
+        body: JSON.stringify({
+          project_id: projectId,
+          archive_name: archiveName,
+          keep_continuing: keepContinuing,
+          keep_work_packages: keepWp
+        })
+      });
+      const msg = res.keep_continuing
+        ? t('archive.done_renew', { archive: res.archived_project_name, fresh: res.new_project_name })
+        : t('archive.done_only', { archive: res.archived_project_name });
+      showAlert(msg, 'success');
+      await loadMe();
+      if (state.me && state.me.oauth_connected) {
+        await loadOAuthProjects(false);
+      }
+    } catch (e) {
+      showAlert(e.message, 'error');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  let adminArchiveProjectsCache = [];
+  function renderAdminArchiveUsers(users) {
+    const sel = document.getElementById('adminArchiveUserSelect');
+    if (!sel) return;
+    const boundUsers = users.filter(u => u.op_user_id);
+    if (!boundUsers.length) {
+      sel.innerHTML = `<option value="">${escapeHtml(t('archive.no_bound_users'))}</option>`;
+      document.getElementById('adminArchiveProjectSelect').innerHTML = '';
+      document.getElementById('adminArchiveNameInput').value = '';
+      return;
+    }
+    const prev = sel.value;
+    sel.innerHTML = boundUsers.map(u =>
+      `<option value="${escapeHtml(u.id)}">${escapeHtml(u.name || u.username)} (${escapeHtml(u.username)} · OP #${escapeHtml(u.op_user_id)})</option>`
+    ).join('');
+    if (prev && boundUsers.some(u => String(u.id) === prev)) {
+      sel.value = prev;
+    }
+    loadAdminArchiveProjects();
+  }
+
+  async function loadAdminArchiveProjects() {
+    const userId = document.getElementById('adminArchiveUserSelect').value;
+    const pSel = document.getElementById('adminArchiveProjectSelect');
+    const nameInput = document.getElementById('adminArchiveNameInput');
+    if (!userId) {
+      pSel.innerHTML = '';
+      nameInput.value = '';
+      return;
+    }
+    try {
+      const data = await api(`admin_user_projects?userId=${encodeURIComponent(userId)}`);
+      adminArchiveProjectsCache = data.projects || [];
+      if (!adminArchiveProjectsCache.length) {
+        pSel.innerHTML = `<option value="">${escapeHtml(t('archive.no_projects'))}</option>`;
+        nameInput.value = '';
+        return;
+      }
+      pSel.innerHTML = adminArchiveProjectsCache.map(p =>
+        `<option value="${escapeHtml(p.id)}" data-name="${escapeHtml(p.name || p.id)}">${escapeHtml(p.name || p.id)} (${escapeHtml(p.identifier || p.id)})</option>`
+      ).join('');
+      const chosen = pSel.options[pSel.selectedIndex];
+      nameInput.value = chosen ? defaultArchiveName(chosen.dataset.name || '') : '';
+    } catch (e) {
+      pSel.innerHTML = `<option value="">${escapeHtml(e.message)}</option>`;
+      nameInput.value = '';
+    }
+  }
+
+  document.getElementById('adminArchiveUserSelect').addEventListener('change', loadAdminArchiveProjects);
+  document.getElementById('adminArchiveProjectSelect').addEventListener('change', () => {
+    const pSel = document.getElementById('adminArchiveProjectSelect');
+    const chosen = pSel.options[pSel.selectedIndex];
+    document.getElementById('adminArchiveNameInput').value = chosen ? defaultArchiveName(chosen.dataset.name || '') : '';
+  });
+
+  document.getElementById('adminArchiveKeepContinuing').addEventListener('change', (ev) => {
+    const checked = ev.target.checked;
+    document.getElementById('adminArchiveKeepWpWrap').classList.toggle('hidden', !checked);
+    if (!checked) document.getElementById('adminArchiveKeepWp').checked = false;
+  });
+
+  document.getElementById('adminArchiveBtn').addEventListener('click', async () => {
+    const targetUserId = document.getElementById('adminArchiveUserSelect').value;
+    const pSel = document.getElementById('adminArchiveProjectSelect');
+    const projectId = pSel.value;
+    if (!targetUserId || !projectId) {
+      showAlert(t('archive.no_projects'), 'error');
+      return;
+    }
+    const origName = (pSel.options[pSel.selectedIndex] && pSel.options[pSel.selectedIndex].dataset.name) || projectId;
+    const archiveName = document.getElementById('adminArchiveNameInput').value.trim() || defaultArchiveName(origName);
+    const keepContinuing = document.getElementById('adminArchiveKeepContinuing').checked;
+    const keepWp = keepContinuing && document.getElementById('adminArchiveKeepWp').checked;
+    const confirmMsg = keepContinuing
+      ? t('archive.confirm_renew', { orig: origName, archive: archiveName })
+      : t('archive.confirm_only', { orig: origName, archive: archiveName });
+    if (!window.confirm(confirmMsg)) return;
+
+    const btn = document.getElementById('adminArchiveBtn');
+    btn.disabled = true;
+    try {
+      const res = await api('admin_archive_project', {
+        method: 'POST',
+        body: JSON.stringify({
+          target_user_id: targetUserId,
+          project_id: projectId,
+          archive_name: archiveName,
+          keep_continuing: keepContinuing,
+          keep_work_packages: keepWp
+        })
+      });
+      const msg = res.keep_continuing
+        ? t('archive.done_renew', { archive: res.archived_project_name, fresh: res.new_project_name })
+        : t('archive.done_only', { archive: res.archived_project_name });
+      showAlert(msg, 'success');
+      await loadAdminArchiveProjects();
+      await loadMe();
+    } catch (e) {
+      showAlert(e.message, 'error');
+    } finally {
+      btn.disabled = false;
     }
   });
 

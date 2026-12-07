@@ -38,6 +38,8 @@ public class TestOpenProjectPlugin extends BaseJerseyTest {
         List<JsonObject> createdGrids = new CopyOnWriteArrayList<>();
         List<JsonObject> createdQueries = new CopyOnWriteArrayList<>();
         List<JsonObject> createdViews = new CopyOnWriteArrayList<>();
+        List<JsonObject> patchedProjects = new CopyOnWriteArrayList<>();
+        List<JsonObject> copiedProjects = new CopyOnWriteArrayList<>();
         AtomicInteger viewIdSeq = new AtomicInteger(700);
         AtomicInteger queryIdSeq = new AtomicInteger(100);
         AtomicInteger gridIdSeq = new AtomicInteger(500);
@@ -106,10 +108,28 @@ public class TestOpenProjectPlugin extends BaseJerseyTest {
                     createdWorkPackagesByProject.computeIfAbsent(projId, k -> new CopyOnWriteArrayList<>()).add(wp);
                 }
                 writeJson(ex, 201, "{\"id\":" + wpIdSeq.incrementAndGet() + "}");
+            } else if (path.endsWith("/copy") && "POST".equalsIgnoreCase(method)) {
+                String body = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+                try (JsonReader r = Json.createReader(new StringReader(body))) {
+                    JsonObject req = r.readObject();
+                    copiedProjects.add(req);
+                }
+                writeJson(ex, 202, "{\"_type\":\"JobStatus\",\"jobId\":\"copy-job-1\",\"status\":\"in_queue\",\"_links\":{\"self\":{\"href\":\"/api/v3/job_statuses/copy-job-1\"}}}");
+            } else if ("PATCH".equalsIgnoreCase(method) && path.startsWith("/api/v3/projects/")) {
+                String body = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+                try (JsonReader r = Json.createReader(new StringReader(body))) {
+                    JsonObject req = r.readObject();
+                    patchedProjects.add(req);
+                    writeJson(ex, 200, "{\"id\":20,\"name\":\"" + req.getString("name", "") + "\",\"active\":true,\"public\":false}");
+                }
             } else if (path.equals("/api/v3/projects/10")) {
                 writeJson(ex, 200, "{\"id\":10,\"identifier\":\"older-priv\",\"name\":\"Older Private\",\"active\":true,\"public\":false,\"createdAt\":\"2025-01-01T00:00:00Z\"}");
+            } else if (path.equals("/api/v3/projects/20")) {
+                writeJson(ex, 200, "{\"id\":20,\"identifier\":\"newest-priv\",\"name\":\"Newest Private\",\"active\":true,\"public\":false,\"createdAt\":\"2026-01-02T00:00:00Z\"}");
             } else if (path.equals("/api/v3/projects/21")) {
                 writeJson(ex, 200, "{\"id\":21,\"identifier\":\"lazy-newest\",\"name\":\"Lazy Newest Private\",\"active\":true,\"public\":false,\"createdAt\":\"2026-02-01T00:00:00Z\"}");
+            } else if (path.equals("/api/v3/projects/newest-priv")) {
+                writeJson(ex, 200, "{\"id\":99,\"identifier\":\"newest-priv\",\"name\":\"Newest Private\",\"active\":true,\"public\":false,\"createdAt\":\"2026-12-07T00:00:00Z\"}");
             } else {
                 // List projects: 2 private projects + 1 public project
                 writeJson(ex, 200, "{\"total\":3,\"_embedded\":{\"elements\":["
@@ -118,6 +138,9 @@ public class TestOpenProjectPlugin extends BaseJerseyTest {
                         + "{\"id\":30,\"identifier\":\"public-proj\",\"name\":\"Public Project\",\"public\":true,\"createdAt\":\"2026-01-03T00:00:00Z\"}"
                         + "]}}");
             }
+        });
+        mockOp.createContext("/api/v3/job_statuses", ex -> {
+            writeJson(ex, 200, "{\"_type\":\"JobStatus\",\"jobId\":\"copy-job-1\",\"status\":\"success\",\"payload\":{\"redirect\":\"/projects/newest-priv\"}}");
         });
         mockOp.createContext("/api/v3/queries", ex -> {
             if ("GET".equalsIgnoreCase(ex.getRequestMethod())) {
@@ -442,7 +465,38 @@ public class TestOpenProjectPlugin extends BaseJerseyTest {
             Assert.assertEquals("21", lazyProjs.getJsonObject(0).getString("id"));
             Assert.assertTrue(lazyProjs.getJsonObject(0).getString("board_url").contains("/projects/lazy-newest/boards/"));
 
-            // 6c. Explicit clear of selected projects must persist empty list without re-auto-picking
+            // 6c. Archive & Clean Renewal (User renews project #20; Admin archives #21 for op_lazy; non-member 403)
+            JsonObject userArchiveRes = target().path("/plugin/" + OpenProjectPluginHandler.PLUGIN_ID + "/action/archive_project").request()
+                    .cookie(TokenBasedSecurityFilter.COOKIE_NAME, memberToken)
+                    .post(Entity.entity("{\"project_id\":\"20\",\"keep_continuing\":true,\"keep_work_packages\":false}", MediaType.APPLICATION_JSON), JsonObject.class);
+            Assert.assertEquals("99", userArchiveRes.getString("new_project_id"));
+            Assert.assertTrue(userArchiveRes.getString("archived_project_name").startsWith("archive_"));
+            Assert.assertEquals(1, copiedProjects.size());
+            Assert.assertFalse("Clean copy must NOT copy attachments", copiedProjects.get(0).getJsonObject("_meta").getBoolean("copyWorkPackageAttachments"));
+            Assert.assertFalse("Clean copy must NOT copy old boards", copiedProjects.get(0).getJsonObject("_meta").getBoolean("copyBoards"));
+            Assert.assertTrue("Archive PATCH must not set active=false", patchedProjects.stream().noneMatch(p -> p.containsKey("active") && !p.getBoolean("active", true)));
+
+            // Unauthorized project archive must return 403
+            Response unauthArchive = target().path("/plugin/" + OpenProjectPluginHandler.PLUGIN_ID + "/action/archive_project").request()
+                    .cookie(TokenBasedSecurityFilter.COOKIE_NAME, memberToken)
+                    .post(Entity.entity("{\"project_id\":\"999\",\"keep_continuing\":false}", MediaType.APPLICATION_JSON));
+            Assert.assertEquals(Response.Status.FORBIDDEN.getStatusCode(), unauthArchive.getStatus());
+
+            // Admin lists op_lazy's private projects and performs rename-only archive on #21
+            JsonObject adminLazyProjs = target().path("/plugin/" + OpenProjectPluginHandler.PLUGIN_ID + "/action/admin_user_projects")
+                    .queryParam("userId", lazyUserId)
+                    .request()
+                    .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                    .get(JsonObject.class);
+            Assert.assertTrue(adminLazyProjs.getJsonArray("projects").size() >= 1);
+
+            JsonObject adminArchiveRes = target().path("/plugin/" + OpenProjectPluginHandler.PLUGIN_ID + "/action/admin_archive_project").request()
+                    .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                    .post(Entity.entity("{\"target_user_id\":\"" + lazyUserId + "\",\"project_id\":\"21\",\"archive_name\":\"archive_2026_custom\",\"keep_continuing\":false}", MediaType.APPLICATION_JSON), JsonObject.class);
+            Assert.assertEquals("archive_2026_custom", adminArchiveRes.getString("archived_project_name"));
+            Assert.assertEquals("", adminArchiveRes.getString("new_project_id"));
+
+            // 6d. Explicit clear of selected projects must persist empty list without re-auto-picking
             JsonObject clearedCfg = target().path("/plugin/" + OpenProjectPluginHandler.PLUGIN_ID + "/action/save_user_config").request()
                     .cookie(TokenBasedSecurityFilter.COOKIE_NAME, memberToken)
                     .post(Entity.entity("{\"projects\":[],\"opted_out_templates\":[],\"explicit_clear\":true}", MediaType.APPLICATION_JSON), JsonObject.class);

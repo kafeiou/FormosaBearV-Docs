@@ -114,5 +114,22 @@
                   "configured":  "Đã cấu hình",
                   "not_configured":  "Chưa thiết lập",
                   "oauth_mode_hint":  "Mẹo cấu hình OAuth2: Cách A (Khuyên dùng, Public + PKCE) bỏ chọn \"Confidential\" trong OpenProject và chỉ nhập Client ID (để trống Secret); Cách B (Confidential + PKCE) giữ chọn \"Confidential\" và nhập Client Secret đã sao chép khi tạo."
-              }
+              },
+    "archive":  {
+                    "hint":  "Lưu trữ sẽ đổi tên dự án gốc (vẫn giữ trạng thái xem được, không đồng bộ mới). Nếu chọn tiếp tục sử dụng, hệ thống sẽ sao chép thành dự án mới sạch sẽ (xóa bình luận, tệp đính kèm và bảng cũ).",
+                    "run_btn":  "Thực hiện lưu trữ",
+                    "admin_title":  "Lưu trữ / Làm mới dự án thay người dùng",
+                    "user_title":  "4. Lưu trữ \u0026 Làm mới dự án",
+                    "done_renew":  "Hoàn tất! Đã đổi tên thành \"{{archive}}\"; dự án mới \"{{fresh}}\" đã sẵn sàng.",
+                    "keep_wp":  "Giữ lại danh sách công việc (không kèm bình luận hay tệp đính kèm)",
+                    "confirm_only":  "Đổi tên \"{{orig}}\" thành \"{{archive}}\" và gỡ khỏi lịch đồng bộ?",
+                    "select_project":  "Chọn dự án riêng tư",
+                    "select_user":  "Chọn người dùng",
+                    "no_projects":  "Không có dự án riêng tư",
+                    "archive_name":  "Tên dự án sau khi lưu trữ",
+                    "done_only":  "Hoàn tất! Đã đổi tên thành \"{{archive}}\" và gỡ khỏi lịch đồng bộ.",
+                    "keep_continuing":  "Giữ dự án để tiếp tục sử dụng (tạo bản sao sạch, xóa bình luận \u0026 tệp đính kèm)",
+                    "confirm_renew":  "Đổi tên \"{{orig}}\" thành \"{{archive}}\" và tạo bản sao sạch \"{{orig}}\" để tiếp tục sử dụng?",
+                    "no_bound_users":  "Không có người dùng đã liên kết OpenProject"
+                }
 }

@@ -222,6 +222,122 @@ public class OpenProjectClient {
     }
 
     /**
+     * Fetches a single project by numeric ID or identifier.
+     */
+    public JsonObject getProject(String baseUrl, String authHeader, String projectIdOrIdent) throws Exception {
+        return getJson(normalizeBaseUrl(baseUrl) + "/api/v3/projects/" + enc(projectIdOrIdent), authHeader);
+    }
+
+    /**
+     * Updates a project's name and/or identifier (keeping {@code active} untouched unless explicitly provided).
+     */
+    public JsonObject updateProject(String baseUrl, String adminAuthHeader, String projectId,
+                                    String newName, String newIdentifier, Boolean active) throws Exception {
+        JsonObjectBuilder payload = Json.createObjectBuilder();
+        if (!Strings.isNullOrEmpty(newName)) {
+            payload.add("name", newName.trim());
+        }
+        if (!Strings.isNullOrEmpty(newIdentifier)) {
+            payload.add("identifier", newIdentifier.trim());
+        }
+        if (active != null) {
+            payload.add("active", active);
+        }
+        return patchJson(normalizeBaseUrl(baseUrl) + "/api/v3/projects/" + enc(projectId), adminAuthHeader, payload.build());
+    }
+
+    /**
+     * Copies an OpenProject project into a brand-new clean project (keeping members/categories/phases,
+     * optionally copying work package structure without any comments/journals, and clearing attachments,
+     * old boards, old queries, wiki, forums, overview, file links, and notifications).
+     * Automatically polls OpenProject's async {@code JobStatus} until completion and returns the new project JSON.
+     */
+    public JsonObject copyProjectClean(String baseUrl, String adminAuthHeader, String sourceProjectId,
+                                       String newName, String newIdentifier, boolean copyWorkPackages) throws Exception {
+        String base = normalizeBaseUrl(baseUrl);
+        JsonObjectBuilder meta = Json.createObjectBuilder()
+                .add("copyMembers", true)
+                .add("copyCategories", true)
+                .add("copyPhases", true)
+                .add("copyVersions", false)
+                .add("copyWorkPackages", copyWorkPackages)
+                .add("copyWorkPackageAttachments", false)
+                .add("copyWorkPackageShares", false)
+                .add("copyBoards", false)
+                .add("copyQueries", false)
+                .add("copyWiki", false)
+                .add("copyWikiPageAttachments", false)
+                .add("copyForums", false)
+                .add("copyOverview", false)
+                .add("copyStorages", false)
+                .add("copyStorageProjectFolders", false)
+                .add("copyFileLinks", false)
+                .add("sendNotifications", false);
+
+        JsonObjectBuilder payload = Json.createObjectBuilder()
+                .add("name", newName.trim())
+                .add("public", false)
+                .add("_meta", meta);
+        if (!Strings.isNullOrEmpty(newIdentifier)) {
+            payload.add("identifier", newIdentifier.trim());
+        }
+
+        JsonObject resp = postJson(base + "/api/v3/projects/" + enc(sourceProjectId) + "/copy", adminAuthHeader, payload.build());
+        String respType = resp.getString("_type", "");
+        if ("Project".equals(respType) && resp.getInt("id", 0) > 0) {
+            return resp;
+        }
+
+        // OpenProject 12+ / 16 returns a JobStatus for async project copy
+        String jobHref = "";
+        if ("JobStatus".equals(respType)) {
+            String jobId = resp.getString("jobId", "");
+            if (!jobId.isEmpty()) {
+                jobHref = "/api/v3/job_statuses/" + jobId;
+            }
+        }
+        if (jobHref.isEmpty() && resp.containsKey("_links") && resp.getJsonObject("_links").containsKey("self")) {
+            String selfHref = resp.getJsonObject("_links").getJsonObject("self").getString("href", "");
+            if (selfHref.contains("/job_statuses/")) {
+                jobHref = selfHref;
+            }
+        }
+
+        if (!jobHref.isEmpty()) {
+            String jobUrl = jobHref.startsWith("http") ? jobHref : (base + jobHref);
+            for (int attempt = 0; attempt < 90; attempt++) {
+                JsonObject job = getJson(jobUrl, adminAuthHeader);
+                String status = job.getString("status", "").toLowerCase(Locale.ROOT);
+                if ("success".equals(status)) {
+                    // Extract created project from job.payload.redirect or fallback by identifier
+                    if (job.containsKey("payload") && job.get("payload").getValueType() == JsonValue.ValueType.OBJECT) {
+                        JsonObject jp = job.getJsonObject("payload");
+                        String redirect = jp.getString("redirect", "");
+                        if (redirect.contains("/projects/")) {
+                            String tail = redirect.substring(redirect.indexOf("/projects/") + "/projects/".length());
+                            int slash = tail.indexOf('/');
+                            String slug = slash >= 0 ? tail.substring(0, slash) : tail;
+                            if (!slug.isEmpty()) {
+                                return getProject(base, adminAuthHeader, slug);
+                            }
+                        }
+                    }
+                    break;
+                } else if ("failure".equals(status) || "error".equals(status) || "cancelled".equals(status)) {
+                    String msg = job.getString("message", "OpenProject project copy job failed");
+                    throw new IllegalStateException(msg);
+                }
+                Thread.sleep(500L);
+            }
+        }
+
+        if (!Strings.isNullOrEmpty(newIdentifier)) {
+            return getProject(base, adminAuthHeader, newIdentifier.trim());
+        }
+        throw new IllegalStateException("Project copy did not return the new project reference");
+    }
+
+    /**
      * Resolves the best default Task type for a project:
      * 1) isDefault == true, 2) name equalsIgnoreCase "Task" / "任務", 3) first available type.
      */

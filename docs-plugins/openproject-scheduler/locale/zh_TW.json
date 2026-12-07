@@ -114,5 +114,22 @@
                   "configured":  "已設定",
                   "not_configured":  "未設定",
                   "oauth_mode_hint":  "OAuth2 應用程式設定提示：做法 A（推薦，Public + PKCE）請在 OpenProject 取消勾選「機密的 (Confidential)」，此處僅填 Client ID（Secret 留空）；做法 B（Confidential + PKCE）勾選「機密的」並填入建立時複製的 Client Secret。"
-              }
+              },
+    "archive":  {
+                    "hint":  "封存會將原專案更名保留（維持可查閱狀態，不再刷入新任務）；若勾選「保留原專案繼續使用」，系統會以複製方式建立一個完全乾淨的新專案（清空所有留言、附件與舊看板）並自動接手排程。",
+                    "run_btn":  "執行封存",
+                    "admin_title":  "代使用者封存／翻新專案",
+                    "user_title":  "4. 專案封存與乾淨翻新",
+                    "done_renew":  "封存與翻新完成！舊專案已更名為「{{archive}}」，全新專案「{{fresh}}」已就緒並接手排程。",
+                    "keep_wp":  "保留原專案的工作項目清單（不含任何留言與附件）",
+                    "confirm_only":  "確定將「{{orig}}」更名封存為「{{archive}}」（維持可查閱）並移出排程清單嗎？",
+                    "select_project":  "選擇要封存的私人專案",
+                    "select_user":  "選擇授權使用者",
+                    "no_projects":  "尚無可封存的私人專案",
+                    "archive_name":  "封存後專案名稱",
+                    "done_only":  "封存完成！專案已更名為「{{archive}}」並移出排程清單。",
+                    "keep_continuing":  "保留原專案繼續使用（複製出乾淨新專案，清空所有留言與附件）",
+                    "confirm_renew":  "確定將「{{orig}}」更名封存為「{{archive}}」（維持可查閱），並複製出全新的乾淨專案「{{orig}}」繼續使用嗎？",
+                    "no_bound_users":  "尚無已綁定 OpenProject 的使用者"
+                }
 }

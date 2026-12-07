@@ -114,5 +114,22 @@
                   "configured":  "設定済み",
                   "not_configured":  "未設定",
                   "oauth_mode_hint":  "OAuth2 設定ヒント：方法 A（推奨・Public + PKCE）OpenProject で「機密 (Confidential)」のチェックを外し Client ID のみ入力（Secret は空欄）；方法 B（Confidential + PKCE）「機密」を有効にし作成時にコピーした Client Secret を入力してください。"
-              }
+              },
+    "archive":  {
+                    "hint":  "アーカイブでは元プロジェクトをリネームして閲覧可能なまま残し、自動同期から外します。「継続利用」をチェックするとコメント・添付・旧ボードを空にした新しいプロジェクトをコピー作成します。",
+                    "run_btn":  "アーカイブ実行",
+                    "admin_title":  "ユーザー代理アーカイブ／更新",
+                    "user_title":  "4. プロジェクトアーカイブと新規更新",
+                    "done_renew":  "完了しました！旧プロジェクトは「{{archive}}」となり、新規「{{fresh}}」が同期を引き継ぎました。",
+                    "keep_wp":  "作業項目リストを引き継ぐ（コメント・添付は含めない）",
+                    "confirm_only":  "「{{orig}}」を「{{archive}}」にリネームして自動同期から外しますか？",
+                    "select_project":  "アーカイブするプライベートプロジェクト",
+                    "select_user":  "対象ユーザーを選択",
+                    "no_projects":  "対象プロジェクトがありません",
+                    "archive_name":  "アーカイブ後のプロジェクト名",
+                    "done_only":  "完了しました！「{{archive}}」へリネームし、同期対象から除外しました。",
+                    "keep_continuing":  "元プロジェクトを継続利用（コメント・添付を消去したクリーンなコピーを作成）",
+                    "confirm_renew":  "「{{orig}}」を「{{archive}}」にリネームし、クリーンな新規プロジェクト「{{orig}}」を作成しますか？",
+                    "no_bound_users":  "連携済みユーザーがいません"
+                }
 }

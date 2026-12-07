@@ -92,6 +92,33 @@
             </table>
           </div>
         </div>
+
+        <!-- Project Archive & Clean Renewal -->
+        <div class="panel-card" style="margin-top: 16px;">
+          <div class="panel-head">
+            <h2 data-i18n="archive.user_title">4. 專案封存與乾淨翻新</h2>
+            <button type="button" class="btn btn-primary btn-sm" id="userArchiveBtn" data-i18n="archive.run_btn">執行封存</button>
+          </div>
+          <p class="subtitle" data-i18n="archive.hint">封存會將原專案更名保留（維持可查閱狀態，不再刷入新任務）；若勾選「保留原專案繼續使用」，系統會以複製方式建立一個完全乾淨的新專案（清空所有留言、附件與舊看板）並自動接手排程。</p>
+          <div class="form-grid" style="margin-top: 10px;">
+            <label><span data-i18n="archive.select_project">選擇要封存的私人專案</span>
+              <select id="userArchiveProjectSelect"></select>
+            </label>
+            <label><span data-i18n="archive.archive_name">封存後專案名稱</span>
+              <input type="text" id="userArchiveNameInput" autocomplete="off">
+            </label>
+          </div>
+          <div style="margin-top: 10px; display:flex; flex-direction:column; gap:6px;">
+            <label class="acl-item" style="margin:0;">
+              <input type="checkbox" id="userArchiveKeepContinuing" checked>
+              <span data-i18n="archive.keep_continuing">保留原專案繼續使用（複製出乾淨新專案，清空所有留言與附件）</span>
+            </label>
+            <label class="acl-item" id="userArchiveKeepWpWrap" style="margin:0; padding-left:22px;">
+              <input type="checkbox" id="userArchiveKeepWp">
+              <span data-i18n="archive.keep_wp">保留原專案的工作項目清單（不含任何留言與附件）</span>
+            </label>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -179,12 +206,41 @@
         </div>
       </div>
 
-      <div class="panel-card">
+      <div class="panel-card" style="margin-bottom: 16px;">
         <div class="panel-head">
           <h2 data-i18n="admin.shared_tpl_title">群組共用範本（預設 W / M / Q / Y）</h2>
           <button type="button" class="btn btn-success btn-sm" id="adminRunAllBtn" data-i18n="admin.run_all">立即對全體執行當期排程</button>
         </div>
         <div id="adminGroupTemplatesList" class="tpl-list"></div>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-head">
+          <h2 data-i18n="archive.admin_title">代使用者封存／翻新專案</h2>
+          <button type="button" class="btn btn-primary btn-sm" id="adminArchiveBtn" data-i18n="archive.run_btn">執行封存</button>
+        </div>
+        <p class="subtitle" data-i18n="archive.hint">封存會將原專案更名保留（維持可查閱狀態，不再刷入新任務）；若勾選「保留原專案繼續使用」，系統會以複製方式建立一個完全乾淨的新專案（清空所有留言、附件與舊看板）並自動接手排程。</p>
+        <div class="form-grid" style="margin-top: 10px;">
+          <label><span data-i18n="archive.select_user">選擇授權使用者</span>
+            <select id="adminArchiveUserSelect"></select>
+          </label>
+          <label><span data-i18n="archive.select_project">選擇要封存的私人專案</span>
+            <select id="adminArchiveProjectSelect"></select>
+          </label>
+          <label><span data-i18n="archive.archive_name">封存後專案名稱</span>
+            <input type="text" id="adminArchiveNameInput" autocomplete="off">
+          </label>
+        </div>
+        <div style="margin-top: 10px; display:flex; flex-direction:column; gap:6px;">
+          <label class="acl-item" style="margin:0;">
+            <input type="checkbox" id="adminArchiveKeepContinuing" checked>
+            <span data-i18n="archive.keep_continuing">保留原專案繼續使用（複製出乾淨新專案，清空所有留言與附件）</span>
+          </label>
+          <label class="acl-item" id="adminArchiveKeepWpWrap" style="margin:0; padding-left:22px;">
+            <input type="checkbox" id="adminArchiveKeepWp">
+            <span data-i18n="archive.keep_wp">保留原專案的工作項目清單（不含任何留言與附件）</span>
+          </label>
+        </div>
       </div>
     </section>
   </div>
