@@ -46,9 +46,11 @@ In OpenProject, go to **Administration → Authentication → OAuth applications
 
 - **Single Authorization Group (`OpenProjectUsers`)**: Enabling the plugin automatically creates the `OpenProjectUsers` group. Only members of `OpenProjectUsers` (and administrators) can see the plugin navigation entry and use the plugin.
 - **OAuth2 Login Gate (`oauth_ever_logged_in`)**: The daily background scheduler **never** processes employees who have never signed in via OAuth2. Only active `OpenProjectUsers` members who have completed OAuth2 login at least once are scheduled.
-- **Zero-Touch Project & Board Provisioning**:
+- **Zero-Touch Yearly Project & Board Provisioning (Board First → Tasks Second)**:
   - If an authorized user completes OAuth2 login without manually choosing a project, the scheduler automatically selects their **most recently created private project** (`public = false`, sorted by `createdAt DESC`).
-  - If the target project does not yet have the configured native Board (default: `年度例行清單看板`), the plugin automatically creates a **4-column open-only (`status = o`) Board** (`Weekly / Monthly / Quarterly / Yearly`) using `POST /api/v3/queries` + `POST /api/v3/grids`.
+  - Before creating any Work Package, the plugin ensures a **year-tagged 4-column open-only (`status = o`) native Board** exists (e.g. `2026 年度例行清單看板`, or `{year}` placeholder format) using `POST /api/v3/queries` + `POST /api/v3/grids` with year-scoped markers (`[OP-SCHED:{year}:WEEKLY|MONTHLY|QUARTERLY|YEARLY]`).
+  - **Automatic Next-Year Pre-Creation**: During **December (`12/01–12/31`)**, the plugin proactively pre-creates next year's Board (e.g. `2027 年度例行清單看板`) before Dec 31 so cross-year single-project workflows are ready ahead of Jan 1.
+  - **Closed Tasks Auto-Hide from Board**: Because all 4 board columns enforce `status = o` (open only), setting a task to **Closed** automatically removes it from the Board view while preserving the Work Package history in OpenProject.
 - **Perennial Calendar & Deduplication**:
   - Weekly (`W01`–`W52/W53`, Mon–Sat), Monthly (`M01`–`M12`, month-end), Quarterly (`Q01`–`Q04`, quarter-end), Yearly (`Y{year}`, Dec 31), with no workday shifting.
   - Deduplicates by `subject (case-insensitive) + startYear` before creating work packages.

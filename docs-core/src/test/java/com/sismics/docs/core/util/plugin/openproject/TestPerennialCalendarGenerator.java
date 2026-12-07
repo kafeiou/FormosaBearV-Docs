@@ -18,20 +18,22 @@ public class TestPerennialCalendarGenerator {
         LocalDate ref = LocalDate.of(2026, 1, 7);
 
         PerennialCalendarGenerator.GeneratedTask weekly = PerennialCalendarGenerator.generateCurrentPeriod("WEEKLY", "", "", ref);
-        Assert.assertEquals("W02", weekly.getSubject());
+        Assert.assertEquals("2026-W02", weekly.getSubject());
         Assert.assertEquals(LocalDate.of(2026, 1, 5), weekly.getStartDate());
         Assert.assertEquals(DayOfWeek.MONDAY, weekly.getStartDate().getDayOfWeek());
         Assert.assertEquals(LocalDate.of(2026, 1, 10), weekly.getDueDate());
         Assert.assertEquals(DayOfWeek.SATURDAY, weekly.getDueDate().getDayOfWeek());
-        Assert.assertTrue(weekly.getDescription().contains("[OP-SCHED:WEEKLY]"));
+        Assert.assertTrue(weekly.getDescription().contains("[OP-SCHED:2026:WEEKLY]"));
+        Assert.assertEquals("2026 年度例行清單看板", PerennialCalendarGenerator.formatYearlyBoardName("年度例行清單看板", 2026));
+        Assert.assertEquals("2027年 例行看板", PerennialCalendarGenerator.formatYearlyBoardName("{year}年 例行看板", 2027));
 
         PerennialCalendarGenerator.GeneratedTask monthly = PerennialCalendarGenerator.generateCurrentPeriod("MONTHLY", "備份檢查", "", ref);
-        Assert.assertEquals("M01 備份檢查", monthly.getSubject());
+        Assert.assertEquals("2026-M01 備份檢查", monthly.getSubject());
         Assert.assertEquals(LocalDate.of(2026, 1, 1), monthly.getStartDate());
         Assert.assertEquals(LocalDate.of(2026, 1, 31), monthly.getDueDate());
 
         PerennialCalendarGenerator.GeneratedTask quarterly = PerennialCalendarGenerator.generateCurrentPeriod("QUARTERLY", "", "", ref);
-        Assert.assertEquals("Q01", quarterly.getSubject());
+        Assert.assertEquals("2026-Q01", quarterly.getSubject());
         Assert.assertEquals(LocalDate.of(2026, 1, 1), quarterly.getStartDate());
         Assert.assertEquals(LocalDate.of(2026, 3, 31), quarterly.getDueDate());
 
@@ -46,8 +48,8 @@ public class TestPerennialCalendarGenerator {
         // 2026 has 53 ISO weeks
         List<PerennialCalendarGenerator.GeneratedTask> w2026 = PerennialCalendarGenerator.generateFullYear("WEEKLY", "", "", 2026);
         Assert.assertEquals(53, w2026.size());
-        Assert.assertEquals("W01", w2026.get(0).getSubject());
-        Assert.assertEquals("W53", w2026.get(52).getSubject());
+        Assert.assertEquals("2026-W01", w2026.get(0).getSubject());
+        Assert.assertEquals("2026-W53", w2026.get(52).getSubject());
         for (PerennialCalendarGenerator.GeneratedTask t : w2026) {
             Assert.assertEquals(DayOfWeek.MONDAY, t.getStartDate().getDayOfWeek());
             Assert.assertEquals(DayOfWeek.SATURDAY, t.getDueDate().getDayOfWeek());

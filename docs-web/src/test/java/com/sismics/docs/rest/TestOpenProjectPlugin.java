@@ -284,7 +284,9 @@ public class TestOpenProjectPlugin extends BaseJerseyTest {
             Assert.assertEquals(1, savedProjs.size());
             Assert.assertEquals("20", savedProjs.getJsonObject(0).getString("id"));
             Assert.assertTrue(savedProjs.getJsonObject(0).getString("board_url").contains("/projects/newest-priv/boards/"));
-            Assert.assertEquals(1, createdGrids.size());
+            int expectedInitialGrids = java.time.LocalDate.now().getMonthValue() == 12 ? 2 : 1;
+            Assert.assertEquals(expectedInitialGrids, createdGrids.size());
+            Assert.assertTrue(createdGrids.get(0).getString("name").contains(String.valueOf(java.time.LocalDate.now().getYear())));
 
             // 6. Run current period for 2026-01-07 (W02, M01, Q01, Y2026) -> 4 created, re-run -> 4 skipped, 2027 -> 4 created
             JsonObject run2026 = target().path("/plugin/" + OpenProjectPluginHandler.PLUGIN_ID + "/action/run_current").request()
@@ -302,11 +304,21 @@ public class TestOpenProjectPlugin extends BaseJerseyTest {
             Assert.assertEquals(0, rerun2026.getInt("created"));
             Assert.assertEquals(4, rerun2026.getInt("skipped"));
 
-            // Next year (2027-01-13 -> W02, M01, Q01, Y2027) must NOT collide with 2026
+            // Next year (2027-01-13 -> W02, M01, Q01, Y2027) must NOT collide with 2026 and must ensure 2027 board exists
             JsonObject run2027 = target().path("/plugin/" + OpenProjectPluginHandler.PLUGIN_ID + "/action/run_current").request()
                     .cookie(TokenBasedSecurityFilter.COOKIE_NAME, memberToken)
                     .post(Entity.entity("{\"date\":\"2027-01-13\"}", MediaType.APPLICATION_JSON), JsonObject.class);
             Assert.assertEquals(4, run2027.getInt("created"));
+            boolean has2027Board = createdGrids.stream().anyMatch(g -> g.getString("name", "").contains("2027"));
+            Assert.assertTrue("2027 yearly board must be created before/during 2027 task sync", has2027Board);
+
+            // December run (2028-12-15) must create BOTH 2028 board AND proactively pre-create 2029 board before Dec 31
+            JsonObject run2028Dec = target().path("/plugin/" + OpenProjectPluginHandler.PLUGIN_ID + "/action/run_current").request()
+                    .cookie(TokenBasedSecurityFilter.COOKIE_NAME, memberToken)
+                    .post(Entity.entity("{\"date\":\"2028-12-15\"}", MediaType.APPLICATION_JSON), JsonObject.class);
+            Assert.assertEquals(4, run2028Dec.getInt("created"));
+            Assert.assertTrue("2028 board must exist", createdGrids.stream().anyMatch(g -> g.getString("name", "").contains("2028")));
+            Assert.assertTrue("2029 next-year board must be pre-created during December", createdGrids.stream().anyMatch(g -> g.getString("name", "").contains("2029")));
 
             // 6b. Verify scheduler rule:
             // - op_lazy is in OpenProjectUsers but NEVER logged into OAuth2 -> scheduler MUST skip op_lazy completely

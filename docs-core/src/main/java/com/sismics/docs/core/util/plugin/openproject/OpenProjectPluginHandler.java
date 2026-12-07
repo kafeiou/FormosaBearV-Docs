@@ -474,7 +474,11 @@ public class OpenProjectPluginHandler implements PluginHandler {
             }
         }
 
-        // Provision/reuse native OpenProject 4-column open-only board for each chosen project via Admin API Token
+        // Provision/reuse year-scoped native OpenProject 4-column open-only board for each chosen project
+        // (and proactively pre-create next year's board during December before 12/31)
+        LocalDate today = LocalDate.now();
+        int currentYear = today.getYear();
+        boolean inDecember = today.getMonthValue() == 12;
         JsonArrayBuilder projectsOut = Json.createArrayBuilder();
         JsonArrayBuilder boardWarnings = Json.createArrayBuilder();
         String adminAuth = !adminToken.isEmpty() ? OpenProjectClient.basicApiKeyHeader(adminToken) : "";
@@ -485,17 +489,32 @@ public class OpenProjectPluginHandler implements PluginHandler {
             String pname = p.getString("name", pid).trim();
             String boardId = p.getString("board_id", "");
             String boardUrl = p.getString("board_url", "");
+            int boardYear = p.getInt("board_year", 0);
+            String nextBoardId = p.getString("next_board_id", "");
+            String nextBoardUrl = p.getString("next_board_url", "");
+            int nextBoardYear = p.getInt("next_board_year", 0);
             String boardWarn = "";
 
             if (!baseUrl.isEmpty() && !adminAuth.isEmpty()) {
                 try {
-                    Map<String, Object> bRes = client.ensureNativeRoutineBoard(baseUrl, adminAuth, pid, ident, boardName);
+                    Map<String, Object> bRes = client.ensureNativeRoutineBoard(baseUrl, adminAuth, pid, ident, boardName, currentYear);
                     boardId = String.valueOf(bRes.getOrDefault("board_id", ""));
                     boardUrl = String.valueOf(bRes.getOrDefault("board_url", ""));
+                    boardYear = currentYear;
                 } catch (Exception e) {
                     boardWarn = e.getMessage();
                     boardWarnings.add(pname + ": " + boardWarn);
-                    log.warn("Could not auto-create native board for project {} ({}): {}", pid, pname, e.getMessage());
+                    log.warn("Could not auto-create native board ({}) for project {} ({}): {}", currentYear, pid, pname, e.getMessage());
+                }
+                if (inDecember) {
+                    try {
+                        Map<String, Object> nbRes = client.ensureNativeRoutineBoard(baseUrl, adminAuth, pid, ident, boardName, currentYear + 1);
+                        nextBoardId = String.valueOf(nbRes.getOrDefault("board_id", ""));
+                        nextBoardUrl = String.valueOf(nbRes.getOrDefault("board_url", ""));
+                        nextBoardYear = currentYear + 1;
+                    } catch (Exception e) {
+                        log.warn("Could not pre-create next-year native board ({}) for project {} ({}): {}", currentYear + 1, pid, pname, e.getMessage());
+                    }
                 }
             }
 
@@ -505,6 +524,10 @@ public class OpenProjectPluginHandler implements PluginHandler {
                     .add("name", pname)
                     .add("board_id", boardId)
                     .add("board_url", boardUrl)
+                    .add("board_year", boardYear)
+                    .add("next_board_id", nextBoardId)
+                    .add("next_board_url", nextBoardUrl)
+                    .add("next_board_year", nextBoardYear)
                     .add("board_warning", boardWarn));
         }
 
@@ -972,7 +995,11 @@ public class OpenProjectPluginHandler implements PluginHandler {
             }
         }
 
-        // Auto-provision native 4-column open-only OpenProject Board if missing on any target project
+        // Auto-provision year-scoped native 4-column open-only OpenProject Board BEFORE creating any tasks:
+        // 1. Ensure current targetYear board exists (on-demand whenever missing or year changed)
+        // 2. During December (12/01~12/31), proactively pre-create (targetYear + 1) board before 12/31
+        int targetYear = targetDate.getYear();
+        boolean inDecember = targetDate.getMonthValue() == 12;
         if (!dryRun && !projectList.isEmpty()) {
             List<JsonObject> updatedProjects = new ArrayList<>();
             for (JsonObject p : projectList) {
@@ -981,14 +1008,31 @@ public class OpenProjectPluginHandler implements PluginHandler {
                 String pname = p.getString("name", pid);
                 String boardId = p.getString("board_id", "").trim();
                 String boardUrl = p.getString("board_url", "").trim();
-                if (!pid.isEmpty() && boardId.isEmpty()) {
+                int boardYear = p.getInt("board_year", 0);
+                String nextBoardId = p.getString("next_board_id", "").trim();
+                String nextBoardUrl = p.getString("next_board_url", "").trim();
+                int nextBoardYear = p.getInt("next_board_year", 0);
+
+                if (!pid.isEmpty() && (boardId.isEmpty() || boardYear != targetYear)) {
                     try {
-                        Map<String, Object> bRes = client.ensureNativeRoutineBoard(baseUrl, adminAuth, pid, ident, boardName);
+                        Map<String, Object> bRes = client.ensureNativeRoutineBoard(baseUrl, adminAuth, pid, ident, boardName, targetYear);
                         boardId = String.valueOf(bRes.getOrDefault("board_id", ""));
                         boardUrl = String.valueOf(bRes.getOrDefault("board_url", ""));
+                        boardYear = targetYear;
                         userCfgDirty = true;
                     } catch (Exception e) {
-                        log.warn("Auto-create native board failed during schedule for project {} ({}): {}", pid, pname, e.getMessage());
+                        log.warn("Auto-create native board ({}) failed during schedule for project {} ({}): {}", targetYear, pid, pname, e.getMessage());
+                    }
+                }
+                if (!pid.isEmpty() && inDecember && (nextBoardId.isEmpty() || nextBoardYear != targetYear + 1)) {
+                    try {
+                        Map<String, Object> nbRes = client.ensureNativeRoutineBoard(baseUrl, adminAuth, pid, ident, boardName, targetYear + 1);
+                        nextBoardId = String.valueOf(nbRes.getOrDefault("board_id", ""));
+                        nextBoardUrl = String.valueOf(nbRes.getOrDefault("board_url", ""));
+                        nextBoardYear = targetYear + 1;
+                        userCfgDirty = true;
+                    } catch (Exception e) {
+                        log.warn("Pre-create next-year native board ({}) failed during schedule for project {} ({}): {}", targetYear + 1, pid, pname, e.getMessage());
                     }
                 }
                 updatedProjects.add(Json.createObjectBuilder()
@@ -997,6 +1041,10 @@ public class OpenProjectPluginHandler implements PluginHandler {
                         .add("name", pname)
                         .add("board_id", boardId)
                         .add("board_url", boardUrl)
+                        .add("board_year", boardYear)
+                        .add("next_board_id", nextBoardId)
+                        .add("next_board_url", nextBoardUrl)
+                        .add("next_board_year", nextBoardYear)
                         .build());
             }
             projectList = updatedProjects;
@@ -1046,7 +1094,7 @@ public class OpenProjectPluginHandler implements PluginHandler {
                     LocalDate d = LocalDate.parse(dStr);
                     if (!targetDate.isBefore(s) && !targetDate.isAfter(d)) {
                         String pType = PerennialCalendarGenerator.normalizePeriodType(item.getString("period_type", "MONTHLY"));
-                        String marker = PerennialCalendarGenerator.periodMarker(pType);
+                        String marker = PerennialCalendarGenerator.periodMarker(targetYear, pType);
                         tasks.add(new PerennialCalendarGenerator.GeneratedTask(
                                 pType, "CUSTOM", subj,
                                 PerennialCalendarGenerator.buildDescriptionWithMarker(item.getString("description", ""), marker),

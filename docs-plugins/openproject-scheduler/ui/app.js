@@ -201,7 +201,8 @@
     wrap.innerHTML = list.map(p => `
       <span class="board-chip">
         <strong>${escapeHtml(p.name || p.id)}</strong>
-        ${p.board_url ? `<a class="btn btn-secondary btn-sm" href="${escapeHtml(p.board_url)}" target="_blank" rel="noopener">${escapeHtml(t('user.open_board'))} ↗</a>` : ''}
+        ${p.board_url ? `<a class="btn btn-secondary btn-sm" href="${escapeHtml(p.board_url)}" target="_blank" rel="noopener">${p.board_year ? `${escapeHtml(p.board_year)} ` : ''}${escapeHtml(t('user.open_board'))} ↗</a>` : ''}
+        ${p.next_board_url && p.next_board_year ? `<a class="btn btn-secondary btn-sm" href="${escapeHtml(p.next_board_url)}" target="_blank" rel="noopener">${escapeHtml(p.next_board_year)} ↗</a>` : ''}
         ${p.board_warning ? `<span class="badge danger" title="${escapeHtml(p.board_warning)}">!</span>` : ''}
       </span>
     `).join('');

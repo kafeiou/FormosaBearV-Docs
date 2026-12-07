@@ -320,24 +320,25 @@ public class OpenProjectClient {
     }
 
     /**
-     * Ensures a native 4-column OpenProject Board (Weekly / Monthly / Quarterly / Yearly, open-only {@code status='o'})
-     * exists for the given project. Reuses an existing board with the same name if already present.
+     * Ensures a year-scoped native 4-column OpenProject Board (Weekly / Monthly / Quarterly / Yearly,
+     * open-only {@code status='o'}) exists for the given project and year.
+     * Reuses an existing board with the same yearly name if already present.
      *
-     * @return map with {@code board_id}, {@code board_url}, {@code created} (true/false)
+     * @return map with {@code board_id}, {@code board_url}, {@code board_year}, {@code board_name}, {@code created}
      */
     public Map<String, Object> ensureNativeRoutineBoard(String baseUrl, String adminAuthHeader,
                                                         String projectId, String projectIdentifier,
-                                                        String boardName) throws Exception {
+                                                        String boardName, int year) throws Exception {
         String base = normalizeBaseUrl(baseUrl);
         String slug = !Strings.isNullOrEmpty(projectIdentifier) ? projectIdentifier : projectId;
         String scopePage = "/projects/" + slug + "/boards";
-        String targetBoardName = Strings.isNullOrEmpty(boardName) ? "年度例行清單看板" : boardName.trim();
+        String targetBoardName = PerennialCalendarGenerator.formatYearlyBoardName(boardName, year);
 
         String[][] cols = new String[][]{
-                {"每週 (W)", PerennialCalendarGenerator.periodMarker(PerennialCalendarGenerator.PERIOD_WEEKLY)},
-                {"每月 (M)", PerennialCalendarGenerator.periodMarker(PerennialCalendarGenerator.PERIOD_MONTHLY)},
-                {"每季 (Q)", PerennialCalendarGenerator.periodMarker(PerennialCalendarGenerator.PERIOD_QUARTERLY)},
-                {"每年 (Y)", PerennialCalendarGenerator.periodMarker(PerennialCalendarGenerator.PERIOD_YEARLY)}
+                {"每週 (W)", PerennialCalendarGenerator.periodMarker(year, PerennialCalendarGenerator.PERIOD_WEEKLY)},
+                {"每月 (M)", PerennialCalendarGenerator.periodMarker(year, PerennialCalendarGenerator.PERIOD_MONTHLY)},
+                {"每季 (Q)", PerennialCalendarGenerator.periodMarker(year, PerennialCalendarGenerator.PERIOD_QUARTERLY)},
+                {"每年 (Y)", PerennialCalendarGenerator.periodMarker(year, PerennialCalendarGenerator.PERIOD_YEARLY)}
         };
 
         // 1. Check if board already exists on this project
@@ -353,6 +354,8 @@ public class OpenProjectClient {
                 Map<String, Object> res = new LinkedHashMap<>();
                 res.put("board_id", gid);
                 res.put("board_url", base + "/projects/" + slug + "/boards/" + gid);
+                res.put("board_year", year);
+                res.put("board_name", targetBoardName);
                 res.put("created", false);
                 return res;
             }
@@ -416,6 +419,8 @@ public class OpenProjectClient {
         Map<String, Object> res = new LinkedHashMap<>();
         res.put("board_id", gridId);
         res.put("board_url", base + "/projects/" + slug + "/boards/" + gridId);
+        res.put("board_year", year);
+        res.put("board_name", targetBoardName);
         res.put("created", true);
         return res;
     }
