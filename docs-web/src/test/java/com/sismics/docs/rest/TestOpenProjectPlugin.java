@@ -36,6 +36,7 @@ public class TestOpenProjectPlugin extends BaseJerseyTest {
         Map<String, List<JsonObject>> createdWorkPackagesByProject = new java.util.concurrent.ConcurrentHashMap<>();
         List<JsonObject> createdWorkPackages = new CopyOnWriteArrayList<>();
         List<JsonObject> createdGrids = new CopyOnWriteArrayList<>();
+        List<JsonObject> createdQueries = new CopyOnWriteArrayList<>();
         AtomicInteger queryIdSeq = new AtomicInteger(100);
         AtomicInteger gridIdSeq = new AtomicInteger(500);
         AtomicInteger wpIdSeq = new AtomicInteger(1000);
@@ -111,11 +112,29 @@ public class TestOpenProjectPlugin extends BaseJerseyTest {
             }
         });
         mockOp.createContext("/api/v3/queries", ex -> {
+            if ("GET".equalsIgnoreCase(ex.getRequestMethod())) {
+                String query = ex.getRequestURI().getQuery();
+                String decoded = query != null ? java.net.URLDecoder.decode(query, StandardCharsets.UTF_8) : "";
+                StringBuilder sb = new StringBuilder("{\"_embedded\":{\"elements\":[");
+                int count = 0;
+                for (JsonObject q : createdQueries) {
+                    String pid = q.getString("project_id", "");
+                    if (!pid.isEmpty() && !decoded.contains("\"" + pid + "\"")) {
+                        continue;
+                    }
+                    if (count++ > 0) sb.append(",");
+                    sb.append(q.toString());
+                }
+                sb.append("]}}");
+                writeJson(ex, 200, sb.toString());
+                return;
+            }
             if (!"POST".equalsIgnoreCase(ex.getRequestMethod())) {
                 writeJson(ex, 405, "{\"_type\":\"Error\"}");
                 return;
             }
             String body = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+            int qid = queryIdSeq.incrementAndGet();
             try (JsonReader r = Json.createReader(new StringReader(body))) {
                 JsonObject q = r.readObject();
                 String projHref = q.containsKey("_links") && q.getJsonObject("_links").containsKey("project")
@@ -127,8 +146,16 @@ public class TestOpenProjectPlugin extends BaseJerseyTest {
                     writeJson(ex, 400, "{\"_type\":\"Error\",\"message\":\"Invalid query payload\"}");
                     return;
                 }
+                String pid = projHref.substring("/api/v3/projects/".length());
+                createdQueries.add(Json.createObjectBuilder()
+                        .add("id", qid)
+                        .add("name", q.getString("name", ""))
+                        .add("public", q.getBoolean("public", false))
+                        .add("hidden", q.getBoolean("hidden", false))
+                        .add("project_id", pid)
+                        .add("filters", q.getJsonArray("filters"))
+                        .build());
             }
-            int qid = queryIdSeq.incrementAndGet();
             writeJson(ex, 201, "{\"id\":" + qid + "}");
         });
         mockOp.createContext("/api/v3/grids", ex -> {
@@ -319,6 +346,11 @@ public class TestOpenProjectPlugin extends BaseJerseyTest {
             Assert.assertEquals(4, run2028Dec.getInt("created"));
             Assert.assertTrue("2028 board must exist", createdGrids.stream().anyMatch(g -> g.getString("name", "").contains("2028")));
             Assert.assertTrue("2029 next-year board must be pre-created during December", createdGrids.stream().anyMatch(g -> g.getString("name", "").contains("2029")));
+            Assert.assertTrue("2028 closed work packages view must exist", createdQueries.stream().anyMatch(q ->
+                    "2028".equals(q.getString("name", "")) && q.getBoolean("public", false) && !q.getBoolean("hidden", true)
+                            && q.getJsonArray("filters").getJsonObject(0).getJsonObject("_links").getJsonObject("operator").getString("href", "").endsWith("/c")));
+            Assert.assertTrue("2029 closed work packages view must be pre-created during December", createdQueries.stream().anyMatch(q ->
+                    "2029".equals(q.getString("name", "")) && q.getBoolean("public", false) && !q.getBoolean("hidden", true)));
 
             // 6b. Verify scheduler rule:
             // - op_lazy is in OpenProjectUsers but NEVER logged into OAuth2 -> scheduler MUST skip op_lazy completely

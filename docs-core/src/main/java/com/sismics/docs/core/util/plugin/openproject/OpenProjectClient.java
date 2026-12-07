@@ -351,6 +351,7 @@ public class OpenProjectClient {
             if (targetBoardName.equalsIgnoreCase(name)) {
                 String gid = String.valueOf(g.getInt("id", 0));
                 repairExistingBoardWidgetFiltersIfEmpty(base, adminAuthHeader, gid, g, cols);
+                ensureYearlyClosedWorkPackagesViewQuietly(base, adminAuthHeader, projectId, slug, year);
                 Map<String, Object> res = new LinkedHashMap<>();
                 res.put("board_id", gid);
                 res.put("board_url", base + "/projects/" + slug + "/boards/" + gid);
@@ -416,6 +417,8 @@ public class OpenProjectClient {
         JsonObject createdGrid = postJson(base + "/api/v3/grids", adminAuthHeader, gridPayload);
         String gridId = String.valueOf(createdGrid.getInt("id", 0));
 
+        ensureYearlyClosedWorkPackagesViewQuietly(base, adminAuthHeader, projectId, slug, year);
+
         Map<String, Object> res = new LinkedHashMap<>();
         res.put("board_id", gridId);
         res.put("board_url", base + "/projects/" + slug + "/boards/" + gridId);
@@ -438,6 +441,78 @@ public class OpenProjectClient {
             throw new IllegalStateException("OpenProject GET " + url + " failed (HTTP " + resp.statusCode() + "): " + truncate(resp.body(), 300));
         }
         return parseJsonObject(resp.body());
+    }
+
+    private void ensureYearlyClosedWorkPackagesViewQuietly(String base, String adminAuthHeader,
+                                                           String projectId, String projectSlug, int year) {
+        try {
+            ensureYearlyClosedWorkPackagesView(base, adminAuthHeader, projectId, projectSlug, year);
+        } catch (Exception ignored) {
+            // Do not fail board creation if closed view creation fails
+        }
+    }
+
+    /**
+     * Ensures a project-scoped public ({@code public=true, hidden=false}) Work Packages view named
+     * {@code String.valueOf(year)} (e.g. {@code "2026"}) exists for the given private project,
+     * filtering {@code status = c} (Closed) and {@code startDate} within {@code {year}-01-01 .. {year}-12-31}.
+     * Because the target project is private, only that project's members (employee & manager) can see this view.
+     */
+    public Map<String, Object> ensureYearlyClosedWorkPackagesView(String baseUrl, String adminAuthHeader,
+                                                                  String projectId, String projectIdentifier,
+                                                                  int year) throws Exception {
+        String base = normalizeBaseUrl(baseUrl);
+        String slug = !Strings.isNullOrEmpty(projectIdentifier) ? projectIdentifier : projectId;
+        String viewName = String.valueOf(year);
+
+        // 1. Check if a non-hidden view with this year name already exists on the project
+        String filters = "[{\"project\":{\"operator\":\"=\",\"values\":[\"" + escapeJsonStr(projectId) + "\"]}}]";
+        JsonObject existing = getJson(base + "/api/v3/queries?filters=" + enc(filters), adminAuthHeader);
+        JsonArray elements = embeddedElements(existing);
+        for (int i = 0; i < elements.size(); i++) {
+            JsonObject q = elements.getJsonObject(i);
+            boolean hidden = q.getBoolean("hidden", false);
+            String name = q.getString("name", "").trim();
+            if (!hidden && viewName.equals(name)) {
+                String qid = String.valueOf(q.getInt("id", 0));
+                Map<String, Object> res = new LinkedHashMap<>();
+                res.put("view_id", qid);
+                res.put("view_url", base + "/projects/" + slug + "/work_packages?query_id=" + qid);
+                res.put("created", false);
+                return res;
+            }
+        }
+
+        // 2. Create project-scoped public closed work packages view for this year
+        JsonObject queryPayload = Json.createObjectBuilder()
+                .add("name", viewName)
+                .add("public", true)
+                .add("hidden", false)
+                .add("_links", Json.createObjectBuilder()
+                        .add("project", Json.createObjectBuilder()
+                                .add("href", "/api/v3/projects/" + projectId)))
+                .add("filters", Json.createArrayBuilder()
+                        .add(Json.createObjectBuilder()
+                                .add("_links", Json.createObjectBuilder()
+                                        .add("filter", Json.createObjectBuilder().add("href", "/api/v3/queries/filters/status"))
+                                        .add("operator", Json.createObjectBuilder().add("href", "/api/v3/queries/operators/c"))
+                                        .add("values", Json.createArrayBuilder())))
+                        .add(Json.createObjectBuilder()
+                                .add("_links", Json.createObjectBuilder()
+                                        .add("filter", Json.createObjectBuilder().add("href", "/api/v3/queries/filters/startDate"))
+                                        .add("operator", Json.createObjectBuilder().add("href", "/api/v3/queries/operators/%3C%3Ed")))
+                                .add("values", Json.createArrayBuilder()
+                                        .add(year + "-01-01")
+                                        .add(year + "-12-31"))))
+                .build();
+
+        JsonObject created = postJson(base + "/api/v3/queries", adminAuthHeader, queryPayload);
+        String qid = String.valueOf(created.getInt("id", 0));
+        Map<String, Object> res = new LinkedHashMap<>();
+        res.put("view_id", qid);
+        res.put("view_url", base + "/projects/" + slug + "/work_packages?query_id=" + qid);
+        res.put("created", true);
+        return res;
     }
 
     private static JsonArray buildWidgetFilters(String marker) {
