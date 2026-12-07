@@ -256,9 +256,11 @@ public class OpenProjectClient {
         Set<String> keys = new HashSet<>();
         int offset = 1;
         int pageSize = 500;
+        String allStatusFilter = "[{\"status\":{\"operator\":\"*\",\"values\":[]}}]";
         for (int guard = 0; guard < 20; guard++) {
             String url = base + "/api/v3/projects/" + enc(projectId)
-                    + "/work_packages?pageSize=" + pageSize + "&offset=" + offset;
+                    + "/work_packages?filters=" + enc(allStatusFilter)
+                    + "&pageSize=" + pageSize + "&offset=" + offset;
             JsonObject page = getJson(url, authHeader);
             JsonArray elements = embeddedElements(page);
             for (int i = 0; i < elements.size(); i++) {
@@ -335,10 +337,10 @@ public class OpenProjectClient {
         String targetBoardName = PerennialCalendarGenerator.formatYearlyBoardName(boardName, year);
 
         String[][] cols = new String[][]{
-                {"每週 (W)", PerennialCalendarGenerator.periodMarker(year, PerennialCalendarGenerator.PERIOD_WEEKLY)},
-                {"每月 (M)", PerennialCalendarGenerator.periodMarker(year, PerennialCalendarGenerator.PERIOD_MONTHLY)},
-                {"每季 (Q)", PerennialCalendarGenerator.periodMarker(year, PerennialCalendarGenerator.PERIOD_QUARTERLY)},
-                {"每年 (Y)", PerennialCalendarGenerator.periodMarker(year, PerennialCalendarGenerator.PERIOD_YEARLY)}
+                {"每週 (W)", PerennialCalendarGenerator.subjectPrefix(year, PerennialCalendarGenerator.PERIOD_WEEKLY)},
+                {"每月 (M)", PerennialCalendarGenerator.subjectPrefix(year, PerennialCalendarGenerator.PERIOD_MONTHLY)},
+                {"每季 (Q)", PerennialCalendarGenerator.subjectPrefix(year, PerennialCalendarGenerator.PERIOD_QUARTERLY)},
+                {"每年 (Y)", PerennialCalendarGenerator.subjectPrefix(year, PerennialCalendarGenerator.PERIOD_YEARLY)}
         };
 
         // 1. Check if board already exists on this project
@@ -382,8 +384,8 @@ public class OpenProjectClient {
                                             .add("values", Json.createArrayBuilder())))
                             .add(Json.createObjectBuilder()
                                     .add("_links", Json.createObjectBuilder()
-                                            .add("filter", Json.createObjectBuilder().add("href", "/api/v3/queries/filters/search"))
-                                            .add("operator", Json.createObjectBuilder().add("href", "/api/v3/queries/operators/**")))
+                                            .add("filter", Json.createObjectBuilder().add("href", "/api/v3/queries/filters/subject"))
+                                            .add("operator", Json.createObjectBuilder().add("href", "/api/v3/queries/operators/~")))
                                     .add("values", Json.createArrayBuilder().add(marker))))
                     .build();
 
@@ -528,21 +530,22 @@ public class OpenProjectClient {
         return res;
     }
 
-    private static JsonArray buildWidgetFilters(String marker) {
+    private static JsonArray buildWidgetFilters(String subjectPrefix) {
         return Json.createArrayBuilder()
                 .add(Json.createObjectBuilder()
                         .add("status", Json.createObjectBuilder()
                                 .add("operator", "o")
                                 .add("values", Json.createArrayBuilder())))
                 .add(Json.createObjectBuilder()
-                        .add("search", Json.createObjectBuilder()
-                                .add("operator", "**")
-                                .add("values", Json.createArrayBuilder().add(marker))))
+                        .add("subject", Json.createObjectBuilder()
+                                .add("operator", "~")
+                                .add("values", Json.createArrayBuilder().add(subjectPrefix))))
                 .build();
     }
 
     /**
-     * Self-heals existing routine boards whose 4 period widgets were created with empty {@code options.filters: []}.
+     * Self-heals existing routine boards whose 4 period widgets have empty {@code options.filters: []}
+     * or legacy {@code search} filters instead of {@code subject ~ "{year}-W|M|Q|Y{year}"}.
      */
     private void repairExistingBoardWidgetFiltersIfEmpty(String base, String adminAuthHeader,
                                                          String gridId, JsonObject existingGrid,
@@ -559,9 +562,27 @@ public class OpenProjectClient {
             int startCol = w.getInt("startColumn", 0);
             JsonObject opts = w.containsKey("options") && w.get("options").getValueType() == JsonValue.ValueType.OBJECT
                     ? w.getJsonObject("options") : null;
-            boolean emptyFilters = opts != null && (!opts.containsKey("filters")
-                    || (opts.get("filters").getValueType() == JsonValue.ValueType.ARRAY && opts.getJsonArray("filters").isEmpty()));
-            if ("work_package_query".equals(ident) && startCol >= 1 && startCol <= cols.length && emptyFilters) {
+            boolean missingOrLegacyFilter = false;
+            if (opts != null) {
+                if (!opts.containsKey("filters") || opts.get("filters").getValueType() != JsonValue.ValueType.ARRAY
+                        || opts.getJsonArray("filters").isEmpty()) {
+                    missingOrLegacyFilter = true;
+                } else {
+                    JsonArray fl = opts.getJsonArray("filters");
+                    boolean hasSubject = false;
+                    for (int fIdx = 0; fIdx < fl.size(); fIdx++) {
+                        if (fl.get(fIdx).getValueType() == JsonValue.ValueType.OBJECT
+                                && fl.getJsonObject(fIdx).containsKey("subject")) {
+                            hasSubject = true;
+                            break;
+                        }
+                    }
+                    if (!hasSubject) {
+                        missingOrLegacyFilter = true;
+                    }
+                }
+            }
+            if ("work_package_query".equals(ident) && startCol >= 1 && startCol <= cols.length && missingOrLegacyFilter) {
                 needsRepair = true;
                 JsonObjectBuilder newOpts = Json.createObjectBuilder();
                 for (Map.Entry<String, JsonValue> e : opts.entrySet()) {

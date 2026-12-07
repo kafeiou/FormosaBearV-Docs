@@ -82,6 +82,12 @@ public class TestOpenProjectPlugin extends BaseJerseyTest {
             } else if (path.endsWith("/queries") && "POST".equalsIgnoreCase(method)) {
                 writeJson(ex, 404, "{\"_type\":\"Error\",\"message\":\"NotFound\"}");
             } else if (path.endsWith("/work_packages") && "GET".equalsIgnoreCase(method)) {
+                String qStr = ex.getRequestURI().getQuery();
+                String decodedQ = qStr != null ? java.net.URLDecoder.decode(qStr, StandardCharsets.UTF_8) : "";
+                if (!decodedQ.contains("\"operator\":\"*\"")) {
+                    writeJson(ex, 400, "{\"_type\":\"Error\",\"message\":\"Dedup query must include status=* to cover closed work packages\"}");
+                    return;
+                }
                 String projId = path.split("/")[4];
                 List<JsonObject> list = createdWorkPackagesByProject.getOrDefault(projId, java.util.Collections.emptyList());
                 StringBuilder sb = new StringBuilder("{\"total\":").append(list.size()).append(",\"_embedded\":{\"elements\":[");
@@ -231,8 +237,8 @@ public class TestOpenProjectPlugin extends BaseJerseyTest {
                         JsonObject opts = req.getJsonArray("widgets").getJsonObject(i).getJsonObject("options");
                         if (!opts.containsKey("filters") || opts.getJsonArray("filters").size() != 2
                                 || !opts.getJsonArray("filters").getJsonObject(0).containsKey("status")
-                                || !opts.getJsonArray("filters").getJsonObject(1).containsKey("search")) {
-                            writeJson(ex, 400, "{\"_type\":\"Error\",\"message\":\"Widget options.filters must include status and search\"}");
+                                || !opts.getJsonArray("filters").getJsonObject(1).containsKey("subject")) {
+                            writeJson(ex, 400, "{\"_type\":\"Error\",\"message\":\"Widget options.filters must include status and subject\"}");
                             return;
                         }
                     }

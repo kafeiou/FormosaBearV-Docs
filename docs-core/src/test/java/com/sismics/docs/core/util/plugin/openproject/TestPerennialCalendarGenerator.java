@@ -23,7 +23,11 @@ public class TestPerennialCalendarGenerator {
         Assert.assertEquals(DayOfWeek.MONDAY, weekly.getStartDate().getDayOfWeek());
         Assert.assertEquals(LocalDate.of(2026, 1, 10), weekly.getDueDate());
         Assert.assertEquals(DayOfWeek.SATURDAY, weekly.getDueDate().getDayOfWeek());
-        Assert.assertTrue(weekly.getDescription().contains("[OP-SCHED:2026:WEEKLY]"));
+        Assert.assertEquals("", weekly.getDescription());
+        Assert.assertEquals("2026-W", PerennialCalendarGenerator.subjectPrefix(2026, "WEEKLY"));
+        Assert.assertEquals("2026-M", PerennialCalendarGenerator.subjectPrefix(2026, "MONTHLY"));
+        Assert.assertEquals("2026-Q", PerennialCalendarGenerator.subjectPrefix(2026, "QUARTERLY"));
+        Assert.assertEquals("Y2026", PerennialCalendarGenerator.subjectPrefix(2026, "YEARLY"));
         Assert.assertEquals("2026 年度例行清單看板", PerennialCalendarGenerator.formatYearlyBoardName("年度例行清單看板", 2026));
         Assert.assertEquals("2027年 例行看板", PerennialCalendarGenerator.formatYearlyBoardName("{year}年 例行看板", 2027));
 

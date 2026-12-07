@@ -75,6 +75,25 @@ public final class PerennialCalendarGenerator {
     }
 
     /**
+     * Subject prefix used by native OpenProject Board column filters ({@code subject ~ prefix}),
+     * keeping work package descriptions completely clean without hidden markers.
+     */
+    public static String subjectPrefix(int year, String periodType) {
+        String norm = normalizePeriodType(periodType);
+        switch (norm) {
+            case PERIOD_WEEKLY:
+                return year + "-W";
+            case PERIOD_MONTHLY:
+                return year + "-M";
+            case PERIOD_QUARTERLY:
+                return year + "-Q";
+            case PERIOD_YEARLY:
+            default:
+                return "Y" + year;
+        }
+    }
+
+    /**
      * Formats the native OpenProject Board name with a 4-digit year prefix (or replaces {@code {year}}
      * if present in the configured base board name).
      */
@@ -171,9 +190,9 @@ public final class PerennialCalendarGenerator {
 
         String trimmedName = customName == null ? "" : customName.trim();
         String subject = trimmedName.isEmpty() ? code : (code + " " + trimmedName);
-        String marker = periodMarker(ref.getYear(), norm);
-        String desc = buildDescriptionWithMarker(customDescription, marker);
-        return new GeneratedTask(norm, code, subject, desc, start, due, marker);
+        String prefix = subjectPrefix(ref.getYear(), norm);
+        String desc = customDescription == null ? "" : customDescription.trim();
+        return new GeneratedTask(norm, code, subject, desc, start, due, prefix);
     }
 
     /**
@@ -185,8 +204,8 @@ public final class PerennialCalendarGenerator {
         String norm = normalizePeriodType(periodType);
         List<GeneratedTask> out = new ArrayList<>();
         String trimmedName = customName == null ? "" : customName.trim();
-        String marker = periodMarker(year, norm);
-        String desc = buildDescriptionWithMarker(customDescription, marker);
+        String marker = subjectPrefix(year, norm);
+        String desc = customDescription == null ? "" : customDescription.trim();
 
         switch (norm) {
             case PERIOD_WEEKLY: {
