@@ -132,6 +132,7 @@
                     "confirm_renew":  "Rename \"{{orig}}\" to \"{{archive}}\" (kept browsable) and create a clean copy \"{{orig}}\" for continued use?",
                     "no_bound_users":  "Δεν βρέθηκαν ενεργοί χρήστες OpenProject",
                     "oauth_required":  "Συνδεθείτε πρώτα με OpenProject OAuth2 παραπάνω",
-                    "recreated_suffix":  "(Αναδημιουργήθηκαν {{count}} καθαρά πακέτα εργασίας)"
+                    "recreated_suffix":  "(Αναδημιουργήθηκαν {{count}} καθαρά πακέτα εργασίας)",
+                    "failed_prefix":  "Αποτυχία αρχειοθέτησης: "
                 }
 }

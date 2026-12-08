@@ -132,6 +132,7 @@
                     "confirm_renew":  "Rename \"{{orig}}\" to \"{{archive}}\" (kept browsable) and create a clean copy \"{{orig}}\" for continued use?",
                     "no_bound_users":  "Активные пользователи OpenProject не найдены",
                     "oauth_required":  "Сначала войдите через OpenProject OAuth2 выше",
-                    "recreated_suffix":  "(Пересоздано {{count}} чистых пакетов работ)"
+                    "recreated_suffix":  "(Пересоздано {{count}} чистых пакетов работ)",
+                    "failed_prefix":  "Ошибка архивации: "
                 }
 }

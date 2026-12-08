@@ -132,6 +132,7 @@
                     "confirm_renew":  "确定将「{{orig}}」更名封存为「{{archive}}」（保持可查阅），并复制出全新干净项目「{{orig}}」继续使用吗？",
                     "no_bound_users":  "未找到未停用的 OpenProject 用户",
                     "oauth_required":  "请先在上方点击「使用 OpenProject OAuth2 登录」后再操作",
-                    "recreated_suffix":  "（已纯净重建 {{count}} 条工作项）"
+                    "recreated_suffix":  "（已纯净重建 {{count}} 条工作项）",
+                    "failed_prefix":  "归档失败："
                 }
 }

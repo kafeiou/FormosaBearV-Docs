@@ -132,6 +132,7 @@
                     "confirm_renew":  "Rename \"{{orig}}\" to \"{{archive}}\" (kept browsable) and create a clean copy \"{{orig}}\" for continued use?",
                     "no_bound_users":  "Nessun utente OpenProject attivo trovato",
                     "oauth_required":  "Accedi prima con OpenProject OAuth2 qui sopra",
-                    "recreated_suffix":  "({{count}} pacchetti di lavoro puliti ricreati)"
+                    "recreated_suffix":  "({{count}} pacchetti di lavoro puliti ricreati)",
+                    "failed_prefix":  "Archiviazione non riuscita: "
                 }
 }

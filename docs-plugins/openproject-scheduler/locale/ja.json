@@ -132,6 +132,7 @@
                     "confirm_renew":  "「{{orig}}」を「{{archive}}」にリネームし、クリーンな新規プロジェクト「{{orig}}」を作成しますか？",
                     "no_bound_users":  "有効な OpenProject ユーザーが見つかりません",
                     "oauth_required":  "先に上部から OpenProject OAuth2 でログインしてください",
-                    "recreated_suffix":  "（クリーンな作業パッケージを {{count}} 件再作成しました）"
+                    "recreated_suffix":  "（クリーンな作業パッケージを {{count}} 件再作成しました）",
+                    "failed_prefix":  "アーカイブに失敗しました："
                 }
 }

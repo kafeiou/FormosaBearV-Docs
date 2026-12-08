@@ -132,6 +132,7 @@
                     "confirm_renew":  "Rename \"{{orig}}\" to \"{{archive}}\" (kept browsable) and create a clean copy \"{{orig}}\" for continued use?",
                     "no_bound_users":  "Nuk u gjetën përdorues aktivë të OpenProject",
                     "oauth_required":  "Ju lutemi hyni fillimisht me OpenProject OAuth2 më sipër",
-                    "recreated_suffix":  "(U rikrijuan {{count}} paketa të pastra pune)"
+                    "recreated_suffix":  "(U rikrijuan {{count}} paketa të pastra pune)",
+                    "failed_prefix":  "Arkivimi dështoi: "
                 }
 }

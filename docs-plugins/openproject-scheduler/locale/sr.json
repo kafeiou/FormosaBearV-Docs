@@ -132,6 +132,7 @@
                     "confirm_renew":  "Rename \"{{orig}}\" to \"{{archive}}\" (kept browsable) and create a clean copy \"{{orig}}\" for continued use?",
                     "no_bound_users":  "Нису пронађени активни OpenProject корисници",
                     "oauth_required":  "Прво се пријавите путем OpenProject OAuth2 изнад",
-                    "recreated_suffix":  "(Поново креирано {{count}} чистих радних пакета)"
+                    "recreated_suffix":  "(Поново креирано {{count}} чистих радних пакета)",
+                    "failed_prefix":  "Архивирање није успело: "
                 }
 }

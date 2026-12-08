@@ -742,12 +742,15 @@
         }
       }
       showAlert(msg, res.failed_work_packages ? 'error' : 'success');
+      window.alert(msg);
       await loadMe();
       if (state.me && state.me.oauth_connected) {
         await loadOAuthProjects(false);
       }
     } catch (e) {
-      showAlert(e.message, 'error');
+      const failMsg = `${t('archive.failed_prefix')}${e.message}`;
+      showAlert(failMsg, 'error');
+      window.alert(failMsg);
     } finally {
       btn.disabled = false;
     }
@@ -871,10 +874,13 @@
         }
       }
       showAlert(msg, res.failed_work_packages ? 'error' : 'success');
+      window.alert(msg);
       await loadAdminArchiveProjects();
       await loadMe();
     } catch (e) {
-      showAlert(e.message, 'error');
+      const failMsg = `${t('archive.failed_prefix')}${e.message}`;
+      showAlert(failMsg, 'error');
+      window.alert(failMsg);
     } finally {
       btn.disabled = false;
     }

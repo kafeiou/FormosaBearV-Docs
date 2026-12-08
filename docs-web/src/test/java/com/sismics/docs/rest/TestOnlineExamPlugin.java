@@ -639,5 +639,38 @@ public class TestOnlineExamPlugin extends BaseJerseyTest {
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, outsiderToken)
                 .get();
         Assert.assertEquals(Response.Status.FORBIDDEN.getStatusCode(), outsiderInfoResp.getStatus());
+
+        // 12. Disabling online-exam must remove ExamTeachers & ExamStudents groups while preserving all exams & student attempts
+        Response disableExamResp = target().path("/plugin/online-exam/disable").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .post(null);
+        Assert.assertEquals(Response.Status.OK.getStatusCode(), disableExamResp.getStatus());
+
+        com.sismics.docs.core.util.TransactionUtil.handle(() -> {
+            com.sismics.docs.core.dao.GroupDao gDao = new com.sismics.docs.core.dao.GroupDao();
+            Assert.assertNull("ExamTeachers group must be removed on disable", gDao.getActiveByName("ExamTeachers"));
+            Assert.assertNull("ExamStudents group must be removed on disable", gDao.getActiveByName("ExamStudents"));
+            com.sismics.docs.core.dao.PluginDataDao pldDao = new com.sismics.docs.core.dao.PluginDataDao();
+            Assert.assertFalse("Exams must be preserved on disable", pldDao.findByCollection("online-exam", "exams").isEmpty());
+            Assert.assertFalse("Student attempts must be preserved on disable", pldDao.findByCollection("online-exam", "attempts").isEmpty());
+        });
+
+        // Re-enabling restores ExamTeachers & ExamStudents groups and preserves historical student scores
+        Response reenableExamResp = target().path("/plugin/online-exam/enable").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .post(null);
+        Assert.assertEquals(Response.Status.OK.getStatusCode(), reenableExamResp.getStatus());
+
+        com.sismics.docs.core.util.TransactionUtil.handle(() -> {
+            com.sismics.docs.core.dao.GroupDao gDao = new com.sismics.docs.core.dao.GroupDao();
+            Assert.assertNotNull("ExamTeachers group must be recreated on re-enable", gDao.getActiveByName("ExamTeachers"));
+            Assert.assertNotNull("ExamStudents group must be recreated on re-enable", gDao.getActiveByName("ExamStudents"));
+        });
+
+        JsonObject bobAttemptsAfterReenable = target().path("/plugin/online-exam/action/attempts").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, bobToken)
+                .get(JsonObject.class);
+        Assert.assertEquals("Bob's historical attempts must still be intact after disable & re-enable",
+                2, bobAttemptsAfterReenable.getJsonArray("attempts").size());
     }
 }

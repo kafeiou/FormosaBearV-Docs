@@ -132,6 +132,7 @@
                     "confirm_renew":  "Đổi tên \"{{orig}}\" thành \"{{archive}}\" và tạo bản sao sạch \"{{orig}}\" để tiếp tục sử dụng?",
                     "no_bound_users":  "Không tìm thấy người dùng OpenProject đang hoạt động",
                     "oauth_required":  "Vui lòng đăng nhập OpenProject OAuth2 ở phía trên trước",
-                    "recreated_suffix":  "(Đã tạo mới sạch {{count}} gói công việc)"
+                    "recreated_suffix":  "(Đã tạo mới sạch {{count}} gói công việc)",
+                    "failed_prefix":  "Lưu trữ thất bại: "
                 }
 }

@@ -232,10 +232,15 @@ public class ExamPluginHandler implements PluginHandler {
             studentsGroupId = studentsGroup.getId();
         }
 
-        // Authorize ExamTeachers group as subject teachers in plugin config
+        // Authorize ExamTeachers group as subject teachers in plugin config (pruning deleted group IDs)
         JsonObject teachersCfg = loadTeachersConfig();
         Set<String> teacherUsers = jsonStringSet(teachersCfg, "users");
-        Set<String> teacherGroups = jsonStringSet(teachersCfg, "groups");
+        Set<String> teacherGroups = new LinkedHashSet<>();
+        for (String gid : jsonStringSet(teachersCfg, "groups")) {
+            if (groupDao.getActiveById(gid) != null) {
+                teacherGroups.add(gid);
+            }
+        }
         teacherGroups.add(teachersGroupId);
         JsonObject updatedTeachersCfg = Json.createObjectBuilder()
                 .add("users", toJsonArray(teacherUsers))
@@ -278,7 +283,18 @@ public class ExamPluginHandler implements PluginHandler {
         // 3. Soft-delete root tag ("OnlineExamMaterials") if empty & childless
         deleteDemoTagIfEmpty(em, DEMO_ROOT_TAG_NAME, actorId);
 
-        // 4. Reset demo_seeded so re-enabling cleanly restores the demo tag & textbook
+        // 4. Soft-delete plugin-owned groups ("ExamTeachers", "ExamStudents") while keeping all exam & student attempt data intact
+        GroupDao groupDao = new GroupDao();
+        Group teachersGroup = groupDao.getActiveByName(DEMO_TEACHERS_GROUP);
+        if (teachersGroup != null) {
+            groupDao.delete(teachersGroup.getId(), actorId);
+        }
+        Group studentsGroup = groupDao.getActiveByName(DEMO_STUDENTS_GROUP);
+        if (studentsGroup != null) {
+            groupDao.delete(studentsGroup.getId(), actorId);
+        }
+
+        // 5. Reset demo_seeded so re-enabling cleanly restores the demo groups, tag & textbook
         new PluginDataDao().upsert(PLUGIN_ID, COLLECTION_CONFIG, KEY_DEMO_SEEDED, actorId, "false");
     }
 
