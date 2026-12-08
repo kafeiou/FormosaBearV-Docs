@@ -133,6 +133,9 @@
                     "no_bound_users":  "No active OpenProject users found",
                     "oauth_required":  "Please log in with OpenProject OAuth2 above first",
                     "recreated_suffix":  "(Recreated {{count}} clean work packages)",
-                    "failed_prefix":  "Archive failed: "
+                    "failed_prefix":  "Archive failed: ",
+                    "processing":  "Processing...",
+                    "processing_title":  "Archiving / renewing project, please wait...",
+                    "processing_hint":  "Copying project, clearing fields, and provisioning the yearly board. Please do not close this window."
                 }
 }

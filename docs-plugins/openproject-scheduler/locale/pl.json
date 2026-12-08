@@ -133,6 +133,9 @@
                     "no_bound_users":  "Nie znaleziono aktywnych użytkowników OpenProject",
                     "oauth_required":  "Najpierw zaloguj się powyżej przez OpenProject OAuth2",
                     "recreated_suffix":  "(Utworzono na nowo {{count}} czystych pakietów roboczych)",
-                    "failed_prefix":  "Archiwizacja nie powiodła się: "
+                    "failed_prefix":  "Archiwizacja nie powiodła się: ",
+                    "processing":  "Przetwarzanie...",
+                    "processing_title":  "Archiwizowanie / odnawianie projektu, proszę czekać...",
+                    "processing_hint":  "Kopiowanie projektu, czyszczenie pól i tworzenie tablicy rocznej. Proszę nie zamykać tego okna."
                 }
 }

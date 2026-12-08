@@ -704,6 +704,17 @@
     if (!checked) document.getElementById('userArchiveKeepWp').checked = false;
   });
 
+  function setArchiveLoading(btn, loading) {
+    const overlay = document.getElementById('archiveLoadingOverlay');
+    if (overlay) {
+      overlay.classList.toggle('hidden', !loading);
+    }
+    if (btn) {
+      btn.disabled = !!loading;
+      btn.textContent = loading ? t('archive.processing') : t('archive.run_btn');
+    }
+  }
+
   document.getElementById('userArchiveBtn').addEventListener('click', async () => {
     const sel = document.getElementById('userArchiveProjectSelect');
     const projectId = sel.value;
@@ -721,7 +732,8 @@
     if (!window.confirm(confirmMsg)) return;
 
     const btn = document.getElementById('userArchiveBtn');
-    btn.disabled = true;
+    setArchiveLoading(btn, true);
+    let alertMsg = '';
     try {
       const res = await api('archive_project', {
         method: 'POST',
@@ -742,7 +754,7 @@
         }
       }
       showAlert(msg, res.failed_work_packages ? 'error' : 'success');
-      window.alert(msg);
+      alertMsg = msg;
       await loadMe();
       if (state.me && state.me.oauth_connected) {
         await loadOAuthProjects(false);
@@ -750,9 +762,12 @@
     } catch (e) {
       const failMsg = `${t('archive.failed_prefix')}${e.message}`;
       showAlert(failMsg, 'error');
-      window.alert(failMsg);
+      alertMsg = failMsg;
     } finally {
-      btn.disabled = false;
+      setArchiveLoading(btn, false);
+    }
+    if (alertMsg) {
+      window.alert(alertMsg);
     }
   });
 
@@ -850,7 +865,8 @@
     if (!window.confirm(confirmMsg)) return;
 
     const btn = document.getElementById('adminArchiveBtn');
-    btn.disabled = true;
+    setArchiveLoading(btn, true);
+    let alertMsg = '';
     try {
       const res = await api('admin_archive_project', {
         method: 'POST',
@@ -874,15 +890,18 @@
         }
       }
       showAlert(msg, res.failed_work_packages ? 'error' : 'success');
-      window.alert(msg);
+      alertMsg = msg;
       await loadAdminArchiveProjects();
       await loadMe();
     } catch (e) {
       const failMsg = `${t('archive.failed_prefix')}${e.message}`;
       showAlert(failMsg, 'error');
-      window.alert(failMsg);
+      alertMsg = failMsg;
     } finally {
-      btn.disabled = false;
+      setArchiveLoading(btn, false);
+    }
+    if (alertMsg) {
+      window.alert(alertMsg);
     }
   });
 

@@ -133,6 +133,9 @@
                     "no_bound_users":  "Nessun utente OpenProject attivo trovato",
                     "oauth_required":  "Accedi prima con OpenProject OAuth2 qui sopra",
                     "recreated_suffix":  "({{count}} pacchetti di lavoro puliti ricreati)",
-                    "failed_prefix":  "Archiviazione non riuscita: "
+                    "failed_prefix":  "Archiviazione non riuscita: ",
+                    "processing":  "Elaborazione...",
+                    "processing_title":  "Archiviazione / rinnovo progetto in corso, attendere...",
+                    "processing_hint":  "Copia del progetto, pulizia dei campi e creazione della bacheca annuale. Non chiudere questa finestra."
                 }
 }

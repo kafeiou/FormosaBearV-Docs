@@ -133,6 +133,9 @@
                     "no_bound_users":  "Nenhum utilizador OpenProject ativo encontrado",
                     "oauth_required":  "Inicie sessão primeiro com OpenProject OAuth2 acima",
                     "recreated_suffix":  "({{count}} pacotes de trabalho limpos recriados)",
-                    "failed_prefix":  "Falha ao arquivar: "
+                    "failed_prefix":  "Falha ao arquivar: ",
+                    "processing":  "A processar...",
+                    "processing_title":  "A arquivar / renovar projeto, aguarde...",
+                    "processing_hint":  "A copiar o projeto, limpar campos e criar o quadro anual. Não feche esta janela."
                 }
 }

@@ -133,6 +133,9 @@
                     "no_bound_users":  "未找到未停用的 OpenProject 用户",
                     "oauth_required":  "请先在上方点击「使用 OpenProject OAuth2 登录」后再操作",
                     "recreated_suffix":  "（已纯净重建 {{count}} 条工作项）",
-                    "failed_prefix":  "归档失败："
+                    "failed_prefix":  "归档失败：",
+                    "processing":  "处理中...",
+                    "processing_title":  "正在执行项目归档／翻新，请稍候...",
+                    "processing_hint":  "系统正在复制项目、清空字段并创建新年度看板，请勿关闭此窗口。"
                 }
 }

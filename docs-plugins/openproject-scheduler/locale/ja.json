@@ -133,6 +133,9 @@
                     "no_bound_users":  "有効な OpenProject ユーザーが見つかりません",
                     "oauth_required":  "先に上部から OpenProject OAuth2 でログインしてください",
                     "recreated_suffix":  "（クリーンな作業パッケージを {{count}} 件再作成しました）",
-                    "failed_prefix":  "アーカイブに失敗しました："
+                    "failed_prefix":  "アーカイブに失敗しました：",
+                    "processing":  "処理中...",
+                    "processing_title":  "プロジェクトをアーカイブ／刷新しています。しばらくお待ちください...",
+                    "processing_hint":  "プロジェクトの複製・フィールド初期化・年間ボード作成を実行中です。このウィンドウを閉じないでください。"
                 }
 }

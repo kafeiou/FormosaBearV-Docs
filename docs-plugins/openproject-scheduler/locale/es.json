@@ -133,6 +133,9 @@
                     "no_bound_users":  "No se encontraron usuarios activos de OpenProject",
                     "oauth_required":  "Inicie sesión primero con OpenProject OAuth2 arriba",
                     "recreated_suffix":  "({{count}} paquetes de trabajo limpios recreados)",
-                    "failed_prefix":  "Error al archivar: "
+                    "failed_prefix":  "Error al archivar: ",
+                    "processing":  "Procesando...",
+                    "processing_title":  "Archivando / renovando proyecto, por favor espere...",
+                    "processing_hint":  "Copiando proyecto, limpiando campos y creando el tablero anual. No cierre esta ventana."
                 }
 }

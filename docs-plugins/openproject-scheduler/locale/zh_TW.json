@@ -133,6 +133,9 @@
                     "no_bound_users":  "查無非停用的 OpenProject 使用者",
                     "oauth_required":  "請先於上方點擊「使用 OpenProject OAuth2 登入」後再操作",
                     "recreated_suffix":  "（已純淨重建 {{count}} 筆工作項目）",
-                    "failed_prefix":  "封存失敗："
+                    "failed_prefix":  "封存失敗：",
+                    "processing":  "處理中...",
+                    "processing_title":  "正在執行專案封存／翻新，請稍候...",
+                    "processing_hint":  "系統正在複製專案、清空欄位並建立新年度看板，請勿關閉此視窗。"
                 }
 }

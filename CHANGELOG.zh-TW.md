@@ -11,7 +11,8 @@
 ### 新增與優化 (Added & Improved)
 - **將「垃圾桶」移入「設定 → 個人設定」（`index.html`、`settings.html`、`app.js`、`trash.html`）**：
   - 將使用頻率較低的「垃圾桶」由頂部導覽列移至 **「設定 → 個人設定」**（位於「共用」正下方，`#/settings/trash`），讓頂部導覽列更精簡以容納官方外掛入口；同步對齊設定頁原生標頭版面，並保留舊網址 `#/trash` 自動導向 `#/settings/trash`。
-- **官方內建 OpenProject 例行任務排程與原生看板外掛（`openproject-scheduler` v1.0.6、`docs-plugins/openproject-scheduler/`、`OpenProjectPluginHandler.java`、`OpenProjectClient.java`、`PerennialCalendarGenerator.java`、`OpenProjectSchedulerService.java`、`PluginHandler.java`、`PluginResult.java`、`PluginResource.java`、`SettingsPlugins.js`、`index.html`、16 國語系與雙語說明文件）**：
+- **官方內建 OpenProject 例行任務排程與原生看板外掛（`openproject-scheduler` v1.0.7、`docs-plugins/openproject-scheduler/`、`OpenProjectPluginHandler.java`、`OpenProjectClient.java`、`PerennialCalendarGenerator.java`、`OpenProjectSchedulerService.java`、`PluginHandler.java`、`PluginResult.java`、`PluginResource.java`、`SettingsPlugins.js`、`index.html`、16 國語系與雙語說明文件）**：
+  - 升級 **OpenProject 例行任務排程外掛** 至 **v1.0.7**：使用者端與管理員端執行專案封存／翻新期間，按鈕即時切換為「處理中...」並顯示置中半透明載入遮罩（旋轉 Spinner ＋ 請稍候提示，防止重複點擊），作業完成後自動關閉遮罩並隨即跳出結果視窗（同步更新 16 國語系）。
   - 升級 **OpenProject 例行任務排程外掛** 至 **v1.0.6**：使用者與管理員執行專案封存／翻新後，無論成功或失敗皆立即跳出視窗（`window.alert`）明確回報執行結果（封存專案名、翻新後新專案名、重建工作項目筆數或 16 國語系失敗原因），避免捲動頁面時漏看頂部提示。
   - 升級 **OpenProject 例行任務排程外掛** 至 **v1.0.5**：管理員後台「代使用者封存／翻新專案」新增 `GET admin_op_users`，改為直接列出 **OpenProject 所有非停用（非 `locked`）使用者**（即使尚未於 FormosaBearV-Docs 授權綁定亦可操作；若有綁定仍自動同步排程專案），並強化 `listUserPrivateProjectsByAdmin` 同時涵蓋 **OpenProject 群組（Group）成員**與 **OpenProject 系統管理員**權限。
   - 升級 **OpenProject 例行任務排程外掛** 至 **v1.0.4**：乾淨翻新改為**一律以 `copyWorkPackages: false`** 複製零殘留空白專案，勾選「保留原專案的工作項目清單」時改以逐筆重建非例行工作項目（自動略過舊年度 `YYYY-W/M/Q` 與 `Y{YYYY}` 例行任務，保留名稱、類型與父子階層，並加上 `?notify=false` 避免通知轟炸），透過 `POST /work_packages/form` 僅為必填欄位自動補齊預設值、確保所有選填下拉與自訂欄位 100% 清空並於前端顯示實際重建筆數；同步強制使用者端「**4. 專案封存與乾淨翻新**」須完成 OAuth2 登入才顯示專案並允許執行（未登入時清空選單與停用按鈕，後端回傳 `401`），管理員後台則維持免 OAuth2 登入。

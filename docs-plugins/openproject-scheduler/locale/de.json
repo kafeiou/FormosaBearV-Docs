@@ -133,6 +133,9 @@
                     "no_bound_users":  "Keine aktiven OpenProject-Benutzer gefunden",
                     "oauth_required":  "Bitte melden Sie sich oben zuerst per OpenProject OAuth2 an",
                     "recreated_suffix":  "({{count}} bereinigte Arbeitspakete neu erstellt)",
-                    "failed_prefix":  "Archivierung fehlgeschlagen: "
+                    "failed_prefix":  "Archivierung fehlgeschlagen: ",
+                    "processing":  "Wird verarbeitet...",
+                    "processing_title":  "Projekt wird archiviert / erneuert, bitte warten...",
+                    "processing_hint":  "Projekt wird kopiert, Felder werden geleert und das Jahresboard wird erstellt. Bitte schließen Sie dieses Fenster nicht."
                 }
 }

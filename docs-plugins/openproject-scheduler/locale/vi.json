@@ -133,6 +133,9 @@
                     "no_bound_users":  "Không tìm thấy người dùng OpenProject đang hoạt động",
                     "oauth_required":  "Vui lòng đăng nhập OpenProject OAuth2 ở phía trên trước",
                     "recreated_suffix":  "(Đã tạo mới sạch {{count}} gói công việc)",
-                    "failed_prefix":  "Lưu trữ thất bại: "
+                    "failed_prefix":  "Lưu trữ thất bại: ",
+                    "processing":  "Đang xử lý...",
+                    "processing_title":  "Đang lưu trữ / làm mới dự án, vui lòng đợi...",
+                    "processing_hint":  "Hệ thống đang sao chép dự án, xóa trường dữ liệu và tạo bảng năm mới. Vui lòng không đóng cửa sổ này."
                 }
 }

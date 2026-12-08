@@ -133,6 +133,9 @@
                     "no_bound_users":  "Aucun utilisateur OpenProject actif trouvé",
                     "oauth_required":  "Veuillez d\u0027abord vous connecter via OpenProject OAuth2 ci-dessus",
                     "recreated_suffix":  "({{count}} lots de travaux propres recréés)",
-                    "failed_prefix":  "Échec de l\u0027archivage : "
+                    "failed_prefix":  "Échec de l\u0027archivage : ",
+                    "processing":  "Traitement en cours...",
+                    "processing_title":  "Archivage / renouvellement du projet en cours, veuillez patienter...",
+                    "processing_hint":  "Copie du projet, réinitialisation des champs et création du tableau annuel. Veuillez ne pas fermer cette fenêtre."
                 }
 }

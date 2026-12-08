@@ -133,6 +133,9 @@
                     "no_bound_users":  "Nuk u gjetën përdorues aktivë të OpenProject",
                     "oauth_required":  "Ju lutemi hyni fillimisht me OpenProject OAuth2 më sipër",
                     "recreated_suffix":  "(U rikrijuan {{count}} paketa të pastra pune)",
-                    "failed_prefix":  "Arkivimi dështoi: "
+                    "failed_prefix":  "Arkivimi dështoi: ",
+                    "processing":  "Duke u përpunuar...",
+                    "processing_title":  "Duke arkivuar / rinovuar projektin, ju lutemi prisni...",
+                    "processing_hint":  "Duke kopjuar projektin, pastruar fushat dhe krijuar tabelën vjetore. Ju lutemi mos e mbyllni këtë dritare."
                 }
 }
