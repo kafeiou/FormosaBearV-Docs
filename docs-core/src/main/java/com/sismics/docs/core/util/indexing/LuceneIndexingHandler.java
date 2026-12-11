@@ -384,6 +384,7 @@ public class LuceneIndexingHandler implements IndexingHandler {
         }
 
         criteriaList.add("d.DOC_DELETEDATE_D is null");
+        criteriaList.add("d.DOC_WORKFLOWONLY_B = false");
 
         sb.append(" where ");
         sb.append(Joiner.on(" and ").join(criteriaList));

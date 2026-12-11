@@ -76,6 +76,9 @@ angular.module('docs').controller('Tag', function($scope, $rootScope, $state, $s
       }
     }
     $scope.loadTags();
+    if ($state.includes('tagadmin') && $scope.showTreeDocuments && userData && !userData.anonymous && userData.username !== 'guest') {
+      $scope.loadUntaggedDocuments(false);
+    }
   });
 
   $scope.addTagFormOpen = false;
@@ -205,6 +208,9 @@ angular.module('docs').controller('Tag', function($scope, $rootScope, $state, $s
   $scope.$on('tagBrowseDocumentDeleted', function() {
     $scope.browseLastDoc = null;
     $scope.loadTags();
+    if ($state.includes('tagadmin') && $scope.showTreeDocuments && userData && !userData.anonymous && userData.username !== 'guest') {
+      $scope.loadUntaggedDocuments(false);
+    }
   });
 
   /**
@@ -528,7 +534,7 @@ angular.module('docs').controller('Tag', function($scope, $rootScope, $state, $s
         $scope.tagDocs[t.id].loaded = false;
       }
     });
-    if ($scope.untaggedExpanded) {
+    if ($scope.untaggedExpanded || ($state.includes('tagadmin') && $scope.showTreeDocuments && $rootScope.userInfo && $rootScope.userInfo.username !== 'guest')) {
       $scope.loadUntaggedDocuments(false);
     } else if ($scope.untaggedDocs) {
       $scope.untaggedDocs.loaded = false;

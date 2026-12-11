@@ -1,5 +1,9 @@
 <div class="container-fluid" style="padding: 0 18px 24px;">
-  <div class="page-header" style="margin-top: 10px;">
+  <div class="page-header clearfix" style="margin-top: 10px;">
+    <button type="button" class="btn btn-primary pull-right" style="margin-top: 14px;" ng-click="openQuickStartModal()">
+      <span class="fas fa-plus"></span>
+      {{ 'workflow_center.btn_quick_start' | translate }}
+    </button>
     <h2>
       <span class="fas fa-random"></span>
       {{ 'workflow_center.title' | translate }}
@@ -70,22 +74,23 @@
     <table class="table table-hover table-striped">
       <thead>
         <tr>
-          <th>{{ 'workflow_center.col_document' | translate }}</th>
+          <th>{{ 'workflow_center.col_date' | translate }}</th>
           <th>{{ 'workflow_center.col_workflow' | translate }}</th>
+          <th>{{ 'workflow_center.col_document' | translate }}</th>
           <th ng-show="scope == 'pending'">{{ 'workflow_center.col_step' | translate }}</th>
           <th>{{ 'workflow_center.col_initiator' | translate }}</th>
           <th>{{ 'workflow_center.col_status' | translate }}</th>
-          <th>{{ 'workflow_center.col_date' | translate }}</th>
           <th style="width: 190px;">{{ 'workflow_center.col_actions' | translate }}</th>
         </tr>
       </thead>
       <tbody>
         <tr ng-repeat="it in items" ng-click="onRowClick(it)" style="cursor: pointer;">
-          <td><strong>{{ it.document_title }}</strong></td>
+          <td>{{ it.action_date | date: dateTimeFormat }}</td>
           <td>
             {{ it.route_name }}
             <span class="label label-info">v{{ it.route_version }}</span>
           </td>
+          <td><strong>{{ it.document_title }}</strong></td>
           <td ng-show="scope == 'pending'">{{ it.step_name }}</td>
           <td>{{ it.creator_name || it.creator_username || '-' }}</td>
           <td>
@@ -93,7 +98,6 @@
               {{ ('workflow_center.status_' + it.status.toLowerCase()) | translate }}
             </span>
           </td>
-          <td>{{ it.action_date | date: dateTimeFormat }}</td>
           <td>
             <button type="button" class="btn btn-xs btn-primary" ng-if="scope == 'pending'" ng-click="openDocument(it); $event.stopPropagation();">
               <span class="fas fa-gavel"></span>

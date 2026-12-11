@@ -109,6 +109,21 @@
             {{ 'workflow_type.' + document.route_step.type | translate }}
             <span class="label label-default"><acl data="document.route_step.target"></acl></span>
           </p>
+          <div ng-show="document.route_step.transitionable && document.route_step.allow_upload" style="margin-bottom: 10px;">
+            <button type="button" class="btn btn-info btn-sm btn-block"
+                    ngf-select="uploadStepFiles($files)" ngf-multiple="true" ng-disabled="stepUploading">
+              <span class="fas fa-circle-notch fa-spin" ng-show="stepUploading"></span>
+              <span class="fas fa-upload" ng-show="!stepUploading"></span>
+              {{ 'document.view.workflow_upload_file' | translate }}
+            </button>
+            <div class="text-warning small" ng-show="document.route_step.require_upload" style="margin-top: 4px;">
+              <span class="fas fa-exclamation-circle"></span>
+              {{ 'document.view.workflow_upload_required_hint' | translate }}
+            </div>
+          </div>
+          <div class="alert alert-danger small" ng-show="stepUploadError" style="padding: 6px 8px; margin-bottom: 8px;">
+            {{ stepUploadError }}
+          </div>
           <p ng-show="document.route_step.transitionable">
             <textarea ng-model="workflowComment" maxlength="500" class="form-control mb-10"
                       ng-attr-placeholder="{{ 'document.view.workflow_comment' | translate }}"></textarea>

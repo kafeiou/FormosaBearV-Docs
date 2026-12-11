@@ -372,6 +372,22 @@ public class DocumentDao {
     }
 
     /**
+     * Promotes a 0-file direct-workflow container into a visible document once a file is uploaded/attached.
+     *
+     * @param documentId Document ID
+     */
+    public void clearWorkflowOnly(String documentId) {
+        if (documentId == null) {
+            return;
+        }
+        EntityManager em = ThreadLocalContext.get().getEntityManager();
+        Query query = em.createNativeQuery("update T_DOCUMENT set DOC_WORKFLOWONLY_B = false, DOC_UPDATEDATE_D = :updateDate where DOC_ID_C = :id and DOC_WORKFLOWONLY_B = true");
+        query.setParameter("updateDate", new Date());
+        query.setParameter("id", documentId);
+        query.executeUpdate();
+    }
+
+    /**
      * Returns the number of documents.
      *
      * @return Number of documents

@@ -28,10 +28,12 @@ import com.sismics.docs.core.dao.AclDao;
 import com.sismics.docs.core.dao.DocumentDao;
 import com.sismics.docs.core.dao.FileDao;
 import com.sismics.docs.core.dao.GroupDao;
+import com.sismics.docs.core.dao.RouteStepDao;
 import com.sismics.docs.core.dao.UserDao;
 import com.sismics.docs.core.dao.criteria.GroupCriteria;
 import com.sismics.docs.core.dao.dto.DocumentDto;
 import com.sismics.docs.core.dao.dto.GroupDto;
+import com.sismics.docs.core.dao.dto.RouteStepDto;
 import com.sismics.docs.core.event.DocumentUpdatedAsyncEvent;
 import com.sismics.docs.core.event.FileDeletedAsyncEvent;
 import com.sismics.docs.core.event.FileUpdatedAsyncEvent;
@@ -136,7 +138,15 @@ public class FileResource extends BaseResource {
             documentId = null;
         } else {
             DocumentDao documentDao = new DocumentDao();
-            documentDto = documentDao.getDocument(documentId, PermType.WRITE, getTargetIdList(null));
+            List<String> targetIdList = getTargetIdList(null);
+            documentDto = documentDao.getDocument(documentId, PermType.WRITE, targetIdList);
+            if (documentDto == null) {
+                // Allow step-scoped file upload when the caller is the target of an active allow_upload step
+                RouteStepDto currentStep = new RouteStepDao().getCurrentStep(documentId);
+                if (currentStep != null && currentStep.isAllowUpload() && targetIdList.contains(currentStep.getTargetId())) {
+                    documentDto = documentDao.getDocument(documentId, PermType.READ, targetIdList);
+                }
+            }
             if (documentDto == null) {
                 throw new NotFoundException();
             }
@@ -163,6 +173,9 @@ public class FileResource extends BaseResource {
             }
             String fileId = FileUtil.createFile(name, previousFileId, unencryptedFile, fileSize, documentDto == null ?
                     defaultLanguage : documentDto.getLanguage(), principal.getId(), documentId);
+            if (documentId != null) {
+                new DocumentDao().clearWorkflowOnly(documentId);
+            }
 
             // Always return OK
             JsonObjectBuilder response = Json.createObjectBuilder()
@@ -268,6 +281,7 @@ public class FileResource extends BaseResource {
 
         file.setOrder(fileDao.getByDocumentId(principal.getId(), documentId).size());
         fileDao.update(file);
+        documentDao.clearWorkflowOnly(documentId);
         
         // Raise a new file updated event and document updated event (it wasn't sent during file creation)
         try {

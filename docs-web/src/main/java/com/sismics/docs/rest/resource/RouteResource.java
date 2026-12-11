@@ -8,19 +8,31 @@ import com.sismics.docs.core.dao.criteria.RouteStepCriteria;
 import com.sismics.docs.core.dao.dto.DocumentDto;
 import com.sismics.docs.core.dao.dto.RouteDto;
 import com.sismics.docs.core.dao.dto.RouteStepDto;
+import com.sismics.docs.core.event.DocumentCreatedAsyncEvent;
+import com.sismics.docs.core.event.DocumentUpdatedAsyncEvent;
+import com.sismics.docs.core.event.FileUpdatedAsyncEvent;
+import com.sismics.docs.core.model.jpa.Document;
 import com.sismics.docs.core.model.jpa.File;
 import com.sismics.docs.core.model.jpa.Route;
 import com.sismics.docs.core.model.jpa.RouteModel;
 import com.sismics.docs.core.model.jpa.RouteStep;
+import com.sismics.docs.core.model.jpa.User;
 import com.sismics.docs.core.service.WorkflowPdfExportService;
 import com.sismics.docs.core.util.ActionUtil;
+import com.sismics.docs.core.util.ConfigUtil;
+import com.sismics.docs.core.util.DirectoryUtil;
+import com.sismics.docs.core.util.DocumentUtil;
+import com.sismics.docs.core.util.EncryptionUtil;
+import com.sismics.docs.core.util.FileUtil;
 import com.sismics.docs.core.util.RoutingUtil;
 import com.sismics.docs.core.util.SecurityUtil;
 import com.sismics.docs.core.util.jpa.SortCriteria;
 import com.sismics.docs.rest.constant.BaseFunction;
 import com.sismics.rest.exception.ClientException;
 import com.sismics.rest.exception.ForbiddenClientException;
+import com.sismics.rest.exception.ServerException;
 import com.sismics.rest.util.ValidationUtil;
+import com.sismics.util.context.ThreadLocalContext;
 
 import jakarta.json.*;
 import jakarta.ws.rs.*;
@@ -32,13 +44,16 @@ import java.io.ByteArrayOutputStream;
 import java.io.StringReader;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Route REST resources.
@@ -68,10 +83,14 @@ public class RouteResource extends BaseResource {
     @POST
     @Path("start")
     public Response start(@FormParam("routeModelId") String routeModelId,
-                          @FormParam("documentId") String documentId) {
+                          @FormParam("documentId") String documentId,
+                          @FormParam("description") String description) {
         if (!authenticate()) {
             throw new ForbiddenClientException();
         }
+
+        // Validate required workflow initiation description
+        description = validateRequiredDescription(description);
 
         // Get the document
         AclDao aclDao = new AclDao();
@@ -97,15 +116,213 @@ public class RouteResource extends BaseResource {
             throw new ClientException("RunningRoute", "A running route already exists on this document");
         }
 
-        // Create the route (snapshotting the current RouteModel version)
+        RouteStepDto routeStepDto = startRouteOnDocument(routeModel, documentId, description);
+
+        JsonObjectBuilder step = routeStepDto.toJson();
+        step.add("transitionable", getTargetIdList(null).contains(routeStepDto.getTargetId()));
+        JsonObjectBuilder response = Json.createObjectBuilder()
+                .add("route_step", step);
+        return Response.ok().entity(response.build()).build();
+    }
+
+    /**
+     * Quick-start a workflow directly without pre-creating a document.
+     * Creates a Document container (0 files allowed), optionally binds tags and orphan files,
+     * and immediately starts the selected workflow model.
+     */
+    @POST
+    @Path("quick_start")
+    public Response quickStart(
+            @FormParam("routeModelId") String routeModelId,
+            @FormParam("title") String title,
+            @FormParam("description") String description,
+            @FormParam("tags") List<String> tagList,
+            @FormParam("files") List<String> fileIdList) {
+        if (!authenticate() || principal.isGuest() || "guest".equalsIgnoreCase(principal.getName())) {
+            throw new ForbiddenClientException();
+        }
+
+        // Validate input
+        ValidationUtil.validateRequired(routeModelId, "routeModelId");
+        title = ValidationUtil.validateLength(title, "title", 1, 100, false);
+        description = validateRequiredDescription(description);
+
+        // Verify route model exists and caller has READ permission
+        AclDao aclDao = new AclDao();
+        RouteModelDao routeModelDao = new RouteModelDao();
+        RouteModel routeModel = routeModelDao.getActiveById(routeModelId);
+        if (routeModel == null) {
+            throw new NotFoundException();
+        }
+        List<String> targetIdList = getTargetIdList(null);
+        if (!aclDao.checkPermission(routeModelId, PermType.READ, targetIdList)) {
+            throw new ForbiddenClientException();
+        }
+
+        // Validate optional tags (require WRITE permission on each specified tag)
+        Set<String> validTagIds = new HashSet<>();
+        if (tagList != null) {
+            TagDao tagDao = new TagDao();
+            for (String rawTagId : tagList) {
+                if (Strings.isNullOrEmpty(rawTagId)) {
+                    continue;
+                }
+                for (String part : rawTagId.split(",")) {
+                    String tid = part.trim();
+                    if (tid.isEmpty()) {
+                        continue;
+                    }
+                    if (tagDao.getById(tid) == null || !aclDao.checkPermission(tid, PermType.WRITE, targetIdList)) {
+                        throw new ForbiddenClientException();
+                    }
+                    validTagIds.add(tid);
+                }
+            }
+        }
+
+        // Resolve default language
+        String language = "eng";
+        try {
+            String cfgLang = ConfigUtil.getConfigStringValue(ConfigType.DEFAULT_LANGUAGE);
+            if (!Strings.isNullOrEmpty(cfgLang) && Constants.SUPPORTED_LANGUAGES.contains(cfgLang)) {
+                language = cfgLang;
+            }
+        } catch (IllegalStateException ignored) {
+        }
+
+        // Determine whether any initial files are provided
+        boolean hasInitialFiles = false;
+        if (fileIdList != null) {
+            for (String rawFileId : fileIdList) {
+                if (!Strings.isNullOrEmpty(rawFileId) && !rawFileId.replace(",", "").trim().isEmpty()) {
+                    hasInitialFiles = true;
+                    break;
+                }
+            }
+        }
+
+        // Create the Document container (workflow-only until a file is uploaded)
+        Document document = new Document();
+        document.setUserId(principal.getId());
+        document.setTitle(title);
+        document.setDescription(description);
+        document.setLanguage(language);
+        document.setWorkflowOnly(!hasInitialFiles);
+        document.setCreateDate(new Date());
+        document = DocumentUtil.createDocument(document, principal.getId());
+
+        // Bind optional tags ONLY when initial files are attached (0-file workflow containers cannot be tagged yet)
+        if (hasInitialFiles && !validTagIds.isEmpty()) {
+            new TagDao().updateTagList(document.getId(), validTagIds);
+        }
+
+        // Attach optional pre-uploaded orphan files
+        if (fileIdList != null && !fileIdList.isEmpty()) {
+            FileDao fileDao = new FileDao();
+            User user = new UserDao().getById(principal.getId());
+            int order = 0;
+            for (String rawFileId : fileIdList) {
+                if (Strings.isNullOrEmpty(rawFileId)) {
+                    continue;
+                }
+                for (String part : rawFileId.split(",")) {
+                    String fid = part.trim();
+                    if (fid.isEmpty()) {
+                        continue;
+                    }
+                    File file = fileDao.getFile(fid, principal.getId());
+                    if (file == null) {
+                        throw new NotFoundException();
+                    }
+                    if (file.getDocumentId() != null) {
+                        throw new ClientException("IllegalFile", "File not orphan: " + fid);
+                    }
+                    if (!ConfigUtil.isFileEncrypt()) {
+                        try {
+                            java.nio.file.Path oldDir = DirectoryUtil.getStorageDirectory(file);
+                            java.nio.file.Path filePath = oldDir.resolve(file.getName());
+                            java.nio.file.Path thumbPath = oldDir.resolve(file.getName() + "_thumb");
+                            java.nio.file.Path webPath = oldDir.resolve(file.getName() + "_web");
+                            file.setDocumentId(document.getId());
+                            java.nio.file.Path newDir = DirectoryUtil.getDocumentStorageDirectory(file);
+                            if (Files.exists(filePath)) filePath.toFile().renameTo(newDir.resolve(file.getName()).toFile());
+                            if (Files.exists(thumbPath)) thumbPath.toFile().renameTo(newDir.resolve(file.getName() + "_thumb").toFile());
+                            if (Files.exists(webPath)) webPath.toFile().renameTo(newDir.resolve(file.getName() + "_web").toFile());
+                            if (!oldDir.equals(newDir)) {
+                                Files.deleteIfExists(oldDir);
+                            }
+                        } catch (Exception e) {
+                            throw new ServerException("AttachError", "Error attaching file to document", e);
+                        }
+                    } else {
+                        file.setDocumentId(document.getId());
+                    }
+                    file.setOrder(order++);
+                    fileDao.update(file);
+
+                    try {
+                        java.nio.file.Path storedFile = DirectoryUtil.getStorageDirectory(file).resolve(file.getName());
+                        java.nio.file.Path unencryptedFile = EncryptionUtil.decryptFile(storedFile, user.getPrivateKey());
+                        FileUtil.startProcessingFile(fid);
+                        FileUpdatedAsyncEvent fileUpdatedAsyncEvent = new FileUpdatedAsyncEvent();
+                        fileUpdatedAsyncEvent.setUserId(principal.getId());
+                        fileUpdatedAsyncEvent.setLanguage(document.getLanguage());
+                        fileUpdatedAsyncEvent.setFileId(file.getId());
+                        fileUpdatedAsyncEvent.setUnencryptedFile(unencryptedFile);
+                        ThreadLocalContext.get().addAsyncEvent(fileUpdatedAsyncEvent);
+                    } catch (Exception e) {
+                        throw new ServerException("AttachError", "Error attaching file to document", e);
+                    }
+                }
+            }
+        }
+
+        // Raise document created event
+        DocumentCreatedAsyncEvent documentCreatedAsyncEvent = new DocumentCreatedAsyncEvent();
+        documentCreatedAsyncEvent.setUserId(principal.getId());
+        documentCreatedAsyncEvent.setDocumentId(document.getId());
+        ThreadLocalContext.get().addAsyncEvent(documentCreatedAsyncEvent);
+
+        // Start the route on this document
+        RouteStepDto routeStepDto = startRouteOnDocument(routeModel, document.getId(), description);
+
+        JsonObjectBuilder step = routeStepDto.toJson();
+        step.add("transitionable", targetIdList.contains(routeStepDto.getTargetId()));
+        JsonObjectBuilder response = Json.createObjectBuilder()
+                .add("document_id", document.getId())
+                .add("route_step", step);
+        return Response.ok().entity(response.build()).build();
+    }
+
+    /**
+     * Validates that a workflow initiation description (plain text or HTML from rich editor) is non-empty and within 4000 chars.
+     */
+    private static String validateRequiredDescription(String description) {
+        description = ValidationUtil.validateLength(description, "description", 1, 4000, false);
+        String plain = description
+                .replaceAll("(?i)<[^>]+>", " ")
+                .replace("&nbsp;", " ")
+                .trim();
+        if (plain.isEmpty()) {
+            throw new ClientException("ValidationError", "description must not be empty");
+        }
+        return description;
+    }
+
+    /**
+     * Snapshots a RouteModel onto a Document, initializes the first step's ACL, and optionally sends email.
+     */
+    private RouteStepDto startRouteOnDocument(RouteModel routeModel, String documentId, String description) {
+        RouteStepDao routeStepDao = new RouteStepDao();
         Route route = new Route()
                 .setDocumentId(documentId)
                 .setName(routeModel.getName())
-                .setVersion(routeModel.getVersion());
+                .setVersion(routeModel.getVersion())
+                .setDescription(description);
         RouteDao routeDao = new RouteDao();
         routeDao.create(route, principal.getId());
 
-        // Create the steps
+        // Create the steps (snapshotting allow_upload / require_upload flags)
         try (JsonReader reader = Json.createReader(new StringReader(routeModel.getSteps()))) {
             JsonArray stepsJson = reader.readArray();
             for (int order = 0; order < stepsJson.size(); order++) {
@@ -117,6 +334,8 @@ public class RouteResource extends BaseResource {
                 if (step.containsKey("transitions")) {
                     transitions = step.getJsonArray("transitions").toString();
                 }
+                boolean allowUpload = step.getBoolean("allow_upload", false);
+                boolean requireUpload = step.getBoolean("require_upload", false);
 
                 RouteStep routeStep = new RouteStep()
                         .setRouteId(route.getId())
@@ -124,6 +343,8 @@ public class RouteResource extends BaseResource {
                         .setOrder(order)
                         .setType(RouteStepType.valueOf(step.getString("type")))
                         .setTransitions(transitions)
+                        .setAllowUpload(allowUpload)
+                        .setRequireUpload(requireUpload)
                         .setTargetId(SecurityUtil.getTargetIdFromName(targetName, targetType));
 
                 if (routeStep.getTargetId() == null) {
@@ -134,16 +355,11 @@ public class RouteResource extends BaseResource {
             }
         }
 
-        // Intialize ACLs on the first step
+        // Initialize ACLs on the first step
         RouteStepDto routeStepDto = routeStepDao.getCurrentStep(documentId);
         RoutingUtil.updateAcl(documentId, routeStepDto, null, principal.getId());
         RoutingUtil.sendRouteStepEmail(documentId, routeStepDto);
-
-        JsonObjectBuilder step = routeStepDto.toJson();
-        step.add("transitionable", getTargetIdList(null).contains(routeStepDto.getTargetId()));
-        JsonObjectBuilder response = Json.createObjectBuilder()
-                .add("route_step", step);
-        return Response.ok().entity(response.build()).build();
+        return routeStepDto;
     }
 
     /**
@@ -200,6 +416,14 @@ public class RouteResource extends BaseResource {
                 || routeStepDto.getType() == RouteStepType.APPROVE
                 && routeStepTransition != RouteStepTransition.APPROVED && routeStepTransition != RouteStepTransition.REJECTED) {
             throw new ClientException("ValidationError", "Invalid transition for this route step type");
+        }
+
+        // Enforce mandatory file upload on non-rejection transitions when require_upload is enabled
+        if (routeStepDto.isRequireUpload() && routeStepTransition != RouteStepTransition.REJECTED) {
+            List<File> docFiles = new FileDao().getByDocumentId(null, documentId);
+            if (docFiles == null || docFiles.isEmpty()) {
+                throw new ClientException("UploadRequired", "At least one file must be uploaded before completing this step");
+            }
         }
 
         // Execute actions
@@ -302,6 +526,7 @@ public class RouteResource extends BaseResource {
                     .add("id", routeDto.getId())
                     .add("name", routeDto.getName())
                     .add("version", routeDto.getVersion())
+                    .add("description", Strings.nullToEmpty(routeDto.getDescription()))
                     .add("status", computeRouteStatus(routeStepDtoList))
                     .add("creator_username", Strings.nullToEmpty(routeDto.getCreatorUsername()))
                     .add("creator_name", Strings.nullToEmpty(routeDto.getCreatorName()))
@@ -458,6 +683,7 @@ public class RouteResource extends BaseResource {
                 .add("document_readable", docReadable)
                 .add("route_name", String.valueOf(header.get("route_name")))
                 .add("route_version", ((Number) header.get("route_version")).intValue())
+                .add("description", String.valueOf(header.get("description")))
                 .add("status", computeRouteStatus(stepList))
                 .add("create_date", ((Number) header.get("create_date")).longValue())
                 .add("creator_username", String.valueOf(header.get("creator_username")))
@@ -509,6 +735,7 @@ public class RouteResource extends BaseResource {
                     .setId(routeId.trim())
                     .setName(String.valueOf(header.get("route_name")))
                     .setVersion(((Number) header.get("route_version")).intValue())
+                    .setDescription(String.valueOf(header.get("description")))
                     .setCreateTimestamp(((Number) header.get("create_date")).longValue())
                     .setCreatorUsername(String.valueOf(header.get("creator_username")))
                     .setCreatorName(String.valueOf(header.get("creator_name")));

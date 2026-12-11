@@ -572,7 +572,7 @@ public class TagDao {
         Map<String, Object> parameterMap = new HashMap<>();
         StringBuilder sb = new StringBuilder("select distinct dt.DOT_IDTAG_C, dt.DOT_IDDOCUMENT_C ");
         sb.append(" from T_DOCUMENT_TAG dt ");
-        sb.append(" join T_DOCUMENT d on d.DOC_ID_C = dt.DOT_IDDOCUMENT_C and d.DOC_DELETEDATE_D is null ");
+        sb.append(" join T_DOCUMENT d on d.DOC_ID_C = dt.DOT_IDDOCUMENT_C and d.DOC_DELETEDATE_D is null and d.DOC_WORKFLOWONLY_B = false ");
         sb.append(" join T_TAG t on t.TAG_ID_C = dt.DOT_IDTAG_C and t.TAG_DELETEDATE_D is null ");
 
         List<String> criteriaList = new ArrayList<>();
@@ -829,7 +829,7 @@ public class TagDao {
         boolean tagReadable = !checkAcl || readableTagIds.contains(tagId);
 
         StringBuilder where = new StringBuilder(" from T_DOCUMENT_TAG dt ");
-        where.append(" join T_DOCUMENT d on d.DOC_ID_C = dt.DOT_IDDOCUMENT_C and d.DOC_DELETEDATE_D is null ");
+        where.append(" join T_DOCUMENT d on d.DOC_ID_C = dt.DOT_IDDOCUMENT_C and d.DOC_DELETEDATE_D is null and d.DOC_WORKFLOWONLY_B = false ");
         where.append(" left join T_USER u on u.USE_ID_C = d.DOC_IDUSER_C ");
         where.append(" where dt.DOT_IDTAG_C = :tagId and dt.DOT_DELETEDATE_D is null ");
         if (checkAcl && !tagReadable) {
@@ -878,7 +878,7 @@ public class TagDao {
 
         StringBuilder where = new StringBuilder(" from T_DOCUMENT d ");
         where.append(" left join T_USER u on u.USE_ID_C = d.DOC_IDUSER_C ");
-        where.append(" where d.DOC_DELETEDATE_D is null ");
+        where.append(" where d.DOC_DELETEDATE_D is null and d.DOC_WORKFLOWONLY_B = false ");
         where.append(" and not exists (select 1 from T_DOCUMENT_TAG dt join T_TAG t on t.TAG_ID_C = dt.DOT_IDTAG_C and t.TAG_DELETEDATE_D is null where dt.DOT_IDDOCUMENT_C = d.DOC_ID_C and dt.DOT_DELETEDATE_D is null) ");
         if (checkAcl) {
             where.append(" and exists (select 1 from T_ACL a where a.ACL_SOURCEID_C = d.DOC_ID_C and a.ACL_TARGETID_C in (:targetIdList) and a.ACL_PERM_C = 'READ' and a.ACL_DELETEDATE_D is null) ");

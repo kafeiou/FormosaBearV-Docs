@@ -4,6 +4,23 @@
  * Document view workflow controller.
  */
 angular.module('docs').controller('DocumentViewWorkflow', function ($scope, $rootScope, $stateParams, Restangular, $translate, $uibModal) {
+  $scope.workflowDescription = '';
+  $scope.expandedRoutes = {};
+
+  $scope.isDescriptionEmpty = function (html) {
+    if (!html) return true;
+    var plain = String(html).replace(/<[^>]+>/g, ' ').replace(/&nbsp;/gi, ' ').trim();
+    return plain.length === 0;
+  };
+
+  $scope.toggleRouteExpand = function (routeId) {
+    $scope.expandedRoutes[routeId] = !$scope.expandedRoutes[routeId];
+  };
+
+  $scope.isRouteExpanded = function (routeId) {
+    return !!$scope.expandedRoutes[routeId];
+  };
+
   /**
    * Load routes.
    */
@@ -19,10 +36,15 @@ angular.module('docs').controller('DocumentViewWorkflow', function ($scope, $roo
    * Start the selected workflow
    */
   $scope.startWorkflow = function () {
+    if ($scope.isDescriptionEmpty($scope.workflowDescription)) {
+      return;
+    }
     Restangular.one('route').post('start', {
       routeModelId: $scope.routemodel,
-      documentId: $stateParams.id
+      documentId: $stateParams.id,
+      description: $scope.workflowDescription
     }).then(function (data) {
+      $scope.workflowDescription = '';
       $scope.document.route_step = data.route_step;
       $scope.loadRoutes();
       $rootScope.$broadcast('workflow:updated');
@@ -71,14 +93,22 @@ angular.module('docs').controller('DocumentViewWorkflow', function ($scope, $roo
   };
 
   /**
-   * Export this document's complete workflow approval history (all rounds & comments) as PDF.
+   * Export this document's workflow approval history as PDF.
+   * When routeId is provided, exports only that single round; otherwise exports all rounds on this document.
    */
-  $scope.exportWorkflowPdf = function () {
+  $scope.exportWorkflowPdf = function (routeId, $event) {
+    if ($event) {
+      $event.stopPropagation();
+    }
     var lang = $translate.use() || 'en';
     var tz = new Date().getTimezoneOffset();
-    window.open('../api/route/export?documentId=' + encodeURIComponent($stateParams.id)
+    var url = '../api/route/export?documentId=' + encodeURIComponent($stateParams.id)
       + '&lang=' + encodeURIComponent(lang)
-      + '&tz_offset=' + encodeURIComponent(tz), '_blank');
+      + '&tz_offset=' + encodeURIComponent(tz);
+    if (routeId) {
+      url += '&routeId=' + encodeURIComponent(routeId);
+    }
+    window.open(url, '_blank');
   };
 
   $scope.routeStatusClass = function (status) {

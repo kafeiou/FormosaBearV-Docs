@@ -3,7 +3,7 @@
 /**
  * Document view controller.
  */
-angular.module('docs').controller('DocumentView', function ($scope, $rootScope, $state, $stateParams, $location, $dialog, $uibModal, Restangular, $translate) {
+angular.module('docs').controller('DocumentView', function ($scope, $rootScope, $state, $stateParams, $location, $dialog, $uibModal, Restangular, $translate, Upload) {
   // Load document data from server
   Restangular.one('document', $stateParams.id).get().then(function (data) {
     $scope.document = data;
@@ -177,9 +177,41 @@ angular.module('docs').controller('DocumentView', function ($scope, $rootScope, 
   };
 
   /**
+   * Upload files directly within an allow_upload workflow step.
+   */
+  $scope.stepUploading = false;
+  $scope.stepUploadError = '';
+  $scope.uploadStepFiles = function (files) {
+    if (!files || !files.length) {
+      return;
+    }
+    $scope.stepUploadError = '';
+    $scope.stepUploading = true;
+    var remaining = files.length;
+    _.each(files, function (file) {
+      Upload.upload({
+        method: 'PUT',
+        url: '../api/file',
+        data: { id: $stateParams.id },
+        file: file
+      }).then(function () {
+        $rootScope.$broadcast('document:files:updated');
+      }, function (err) {
+        $scope.stepUploadError = (err && err.data && err.data.message) || $translate.instant('document.view.workflow_upload_error');
+      })['finally'](function () {
+        remaining--;
+        if (remaining <= 0) {
+          $scope.stepUploading = false;
+        }
+      });
+    });
+  };
+
+  /**
    * Validate the workflow.
    */
   $scope.validateWorkflow = function (transition) {
+    $scope.stepUploadError = '';
     Restangular.one('route').post('validate', {
       documentId: $stateParams.id,
       transition: transition,
@@ -205,6 +237,12 @@ angular.module('docs').controller('DocumentView', function ($scope, $rootScope, 
         } else {
           $state.go('document.default');
         }
+      }
+    }, function (err) {
+      if (err && err.data && err.data.type === 'UploadRequired') {
+        $scope.stepUploadError = $translate.instant('document.view.workflow_upload_required_error');
+      } else if (err && err.data && err.data.message) {
+        $scope.stepUploadError = err.data.message;
       }
     });
   };

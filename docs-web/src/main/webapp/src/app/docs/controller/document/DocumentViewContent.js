@@ -74,6 +74,10 @@ angular.module('docs').controller('DocumentViewContent', function ($scope, $root
     stopProcessingPoll();
   });
 
+  $scope.$on('document:files:updated', function () {
+    $scope.loadFiles();
+  });
+
   /**
    * Watch for display mode change.
    */

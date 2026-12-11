@@ -1,6 +1,7 @@
 package com.sismics.docs.core.service;
 
 import com.google.common.base.Strings;
+import com.lowagie.text.Chunk;
 import com.lowagie.text.Element;
 import com.lowagie.text.Font;
 import com.lowagie.text.FontFactory;
@@ -144,6 +145,24 @@ public class WorkflowPdfExportService {
             banner.addCell(bCell);
             pdfDoc.add(banner);
 
+            String descPlain = htmlToPlainText(rec.route.getDescription());
+            if (!descPlain.isEmpty()) {
+                PdfPTable descTable = new PdfPTable(1);
+                descTable.setWidthPercentage(100f);
+                descTable.setSpacingAfter(4f);
+                Phrase descPhrase = new Phrase();
+                descPhrase.setLeading(14f);
+                descPhrase.add(new Chunk(l.get("description") + ":\n", tdBoldFont));
+                descPhrase.add(new Chunk(descPlain, tdFont));
+                PdfPCell descCell = new PdfPCell(descPhrase);
+                descCell.setBackgroundColor(new Color(248, 250, 252));
+                descCell.setBorderColor(new Color(203, 213, 225));
+                descCell.setPadding(6f);
+                descCell.setLeading(0f, 1.35f);
+                descTable.addCell(descCell);
+                pdfDoc.add(descTable);
+            }
+
             PdfPTable stepsTable = new PdfPTable(new float[]{0.6f, 2.0f, 1.1f, 1.5f, 1.5f, 1.2f, 1.7f, 2.9f});
             stepsTable.setWidthPercentage(100f);
             stepsTable.setSpacingAfter(10f);
@@ -252,12 +271,54 @@ public class WorkflowPdfExportService {
         return l.get("status_pending");
     }
 
+    /**
+     * Converts HTML (from rich-text editor) or plain text into clean multi-line plain text for PDF rendering,
+     * preserving paragraph breaks, line breaks, and bullet lists.
+     */
+    private static String htmlToPlainText(String raw) {
+        if (Strings.isNullOrEmpty(raw)) {
+            return "";
+        }
+        String s = raw.replace("\r\n", "\n").replace('\r', '\n');
+        s = s.replaceAll("(?i)<br\\s*/?>", "\n");
+        s = s.replaceAll("(?i)<li[^>]*>", "\n• ");
+        s = s.replaceAll("(?i)</(p|div|li|h[1-6]|tr|blockquote)>", "\n");
+        s = s.replaceAll("<[^>]+>", "");
+        s = s.replace("&nbsp;", " ")
+             .replace("&amp;", "&")
+             .replace("&lt;", "<")
+             .replace("&gt;", ">")
+             .replace("&quot;", "\"")
+             .replace("&#39;", "'")
+             .replace("&apos;", "'");
+        String[] lines = s.split("\n", -1);
+        StringBuilder sb = new StringBuilder();
+        int emptyStreak = 0;
+        for (String line : lines) {
+            String trimmed = line.replaceAll("[ \\t]+$", "");
+            if (trimmed.trim().isEmpty()) {
+                emptyStreak++;
+                if (sb.length() > 0 && emptyStreak <= 1) {
+                    sb.append('\n');
+                }
+            } else {
+                emptyStreak = 0;
+                if (sb.length() > 0 && sb.charAt(sb.length() - 1) != '\n') {
+                    sb.append('\n');
+                }
+                sb.append(trimmed);
+            }
+        }
+        return sb.toString().trim();
+    }
+
     private static Map<String, String> getLabels(String rawLang) {
         String lang = Strings.nullToEmpty(rawLang).trim().toLowerCase(Locale.ROOT).replace('-', '_');
         Map<String, String> m = new HashMap<>();
         if (lang.startsWith("zh_cn") || lang.equals("zh_hans")) {
             m.put("title", "文件签核流程记录表");
-            m.put("doc_title", "文件标题");
+            m.put("doc_title", "主题 / 文件");
+            m.put("description", "发起说明");
             m.put("doc_id", "文件编号");
             m.put("exported_at", "导出时间");
             m.put("exported_by", "导出人");
@@ -284,7 +345,8 @@ public class WorkflowPdfExportService {
             m.put("status_cancelled", "已取消");
         } else if (lang.startsWith("zh")) {
             m.put("title", "文件簽核流程紀錄表");
-            m.put("doc_title", "文件標題");
+            m.put("doc_title", "主旨 / 文件");
+            m.put("description", "發起說明");
             m.put("doc_id", "文件編號");
             m.put("exported_at", "匯出時間");
             m.put("exported_by", "匯出人");
@@ -338,7 +400,8 @@ public class WorkflowPdfExportService {
             m.put("status_cancelled", "キャンセル");
         } else {
             m.put("title", "Document Workflow Approval Record");
-            m.put("doc_title", "Document Title");
+            m.put("doc_title", "Subject / Document");
+            m.put("description", "Description");
             m.put("doc_id", "Document ID");
             m.put("exported_at", "Exported At");
             m.put("exported_by", "Exported By");

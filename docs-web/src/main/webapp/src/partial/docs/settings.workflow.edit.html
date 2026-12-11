@@ -95,6 +95,20 @@
                             ng-attr-placeholder="{{ 'settings.workflow.edit.name_placeholder' | translate }}"></textarea>
                 </div>
               </div>
+              <div class="row mt-10">
+                <div class="col-xs-12">
+                  <label class="checkbox-inline">
+                    <input type="checkbox" ng-model="step.allow_upload" ng-change="onAllowUploadChange(step)" />
+                    <span class="fas fa-upload"></span>
+                    {{ 'settings.workflow.edit.allow_upload' | translate }}
+                  </label>
+                  <label class="checkbox-inline" style="margin-left: 16px;" ng-class="{ 'text-muted': !step.allow_upload }">
+                    <input type="checkbox" ng-model="step.require_upload" ng-change="onRequireUploadChange(step)" />
+                    <span class="fas fa-exclamation-circle"></span>
+                    {{ 'settings.workflow.edit.require_upload' | translate }}
+                  </label>
+                </div>
+              </div>
             </div>
           </div>
           <div class="row mt-10">

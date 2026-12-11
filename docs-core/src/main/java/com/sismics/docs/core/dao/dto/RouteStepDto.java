@@ -72,6 +72,16 @@ public class RouteStepDto {
      */
     private String routeId;
 
+    /**
+     * Whether the step target is allowed to upload files during this step.
+     */
+    private boolean allowUpload;
+
+    /**
+     * Whether at least one file is required before completing this step.
+     */
+    private boolean requireUpload;
+
     public String getId() {
         return id;
     }
@@ -180,6 +190,24 @@ public class RouteStepDto {
         return this;
     }
 
+    public boolean isAllowUpload() {
+        return allowUpload;
+    }
+
+    public RouteStepDto setAllowUpload(boolean allowUpload) {
+        this.allowUpload = allowUpload;
+        return this;
+    }
+
+    public boolean isRequireUpload() {
+        return requireUpload;
+    }
+
+    public RouteStepDto setRequireUpload(boolean requireUpload) {
+        this.requireUpload = requireUpload;
+        return this;
+    }
+
     /**
      * Transform in JSON.
      *
@@ -196,6 +224,8 @@ public class RouteStepDto {
                         .add("id", getTargetId())
                         .add("name", JsonUtil.nullable(getTargetName()))
                         .add("type", getTargetType()))
-                .add("transition", JsonUtil.nullable(getTransition()));
+                .add("transition", JsonUtil.nullable(getTransition()))
+                .add("allow_upload", isAllowUpload())
+                .add("require_upload", isRequireUpload());
     }
 }

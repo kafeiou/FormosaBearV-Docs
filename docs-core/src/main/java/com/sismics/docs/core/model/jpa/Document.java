@@ -114,6 +114,12 @@ public class Document implements Loggable {
     private boolean allowDownload = false;
 
     /**
+     * Whether this document is a 0-file direct-workflow container hidden from document/tag listings until a file is uploaded.
+     */
+    @Column(name = "DOC_WORKFLOWONLY_B", nullable = false)
+    private boolean workflowOnly = false;
+
+    /**
      * Creation date.
      */
     @Column(name = "DOC_UPDATEDATE_D", nullable = false)
@@ -164,6 +170,14 @@ public class Document implements Loggable {
 
     public void setTitle(String title) {
         this.title = title;
+    }
+
+    public boolean isWorkflowOnly() {
+        return workflowOnly;
+    }
+
+    public void setWorkflowOnly(boolean workflowOnly) {
+        this.workflowOnly = workflowOnly;
     }
 
     public String getDescription() {

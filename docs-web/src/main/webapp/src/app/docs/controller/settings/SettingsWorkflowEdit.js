@@ -66,10 +66,24 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $dial
    */
   $scope.addStep = function () {
     var step = {
-      type: 'VALIDATE'
+      type: 'VALIDATE',
+      allow_upload: false,
+      require_upload: false
     };
     $scope.updateTransitions(step);
     $scope.workflow.steps.push(step);
+  };
+
+  $scope.onAllowUploadChange = function (step) {
+    if (!step.allow_upload) {
+      step.require_upload = false;
+    }
+  };
+
+  $scope.onRequireUploadChange = function (step) {
+    if (step.require_upload) {
+      step.allow_upload = true;
+    }
   };
 
   /**
@@ -88,6 +102,8 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $dial
     // Cleanup the workflow data
     var workflow = angular.copy($scope.workflow);
     _.each(workflow.steps, function (step) {
+      step.allow_upload = !!step.allow_upload;
+      step.require_upload = step.allow_upload && !!step.require_upload;
       _.each(step.transitions, function (transition) {
         delete transition.actionType;
       });
@@ -197,6 +213,8 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $dial
       $scope.workflow = data;
       $scope.workflow.steps = JSON.parse(data.steps);
       _.each($scope.workflow.steps, function (step) {
+        step.allow_upload = !!step.allow_upload;
+        step.require_upload = !!step.require_upload;
         if (!step.transitions) {
           // Patch for old route models
           $scope.updateTransitions(step);

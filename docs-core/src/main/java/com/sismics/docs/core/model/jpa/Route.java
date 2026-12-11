@@ -42,6 +42,12 @@ public class Route implements Loggable {
     private Integer version = 1;
 
     /**
+     * Initiation description (HTML/rich text supported).
+     */
+    @Column(name = "RTE_DESCRIPTION_C", length = 4000)
+    private String description;
+
+    /**
      * Creation date.
      */
     @Column(name = "RTE_CREATEDATE_D", nullable = false)
@@ -86,6 +92,15 @@ public class Route implements Loggable {
 
     public Route setVersion(Integer version) {
         this.version = version == null ? 1 : version;
+        return this;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public Route setDescription(String description) {
+        this.description = description;
         return this;
     }
 

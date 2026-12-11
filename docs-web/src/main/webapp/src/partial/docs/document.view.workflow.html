@@ -33,9 +33,18 @@
   </div>
 
   <div class="form-group">
+    <label for="inputWorkflowDescription" class="col-sm-3">
+      {{ 'workflow_center.quick_start_description' | translate }} <span class="text-danger">*</span>
+    </label>
+    <div class="col-sm-9">
+      <pell-editor id="inputWorkflowDescription" name="description" ng-model="workflowDescription" ng-maxlength="4000"></pell-editor>
+    </div>
+  </div>
+
+  <div class="form-group">
     <div class="col-sm-offset-3 col-sm-9">
       <button type="submit" class="btn btn-primary"
-              ng-disabled="!startWorkflowForm.$valid"
+              ng-disabled="!startWorkflowForm.$valid || isDescriptionEmpty(workflowDescription)"
               ng-click="startWorkflow()">
         {{ 'document.view.workflow.start_workflow_submit' | translate }}
       </button>
@@ -43,49 +52,67 @@
   </div>
 </form>
 
-<table class="table" ng-repeat="route in routes">
-  <caption>
-    <span translate="document.view.workflow.full_name"
-          translate-values="{ name: route.name, create_date: route.create_date }"></span>
+<div class="panel panel-default" ng-repeat="route in routes" style="margin-bottom: 10px;">
+  <div class="panel-heading clearfix" ng-click="toggleRouteExpand(route.id)" style="cursor: pointer; user-select: none;">
+    <button type="button" class="btn btn-xs btn-default pull-right" style="margin-left: 8px; margin-top: -2px;"
+            ng-if="userInfo.username != 'guest'"
+            ng-click="exportWorkflowPdf(route.id, $event)"
+            uib-tooltip="{{ 'workflow_center.btn_export_pdf' | translate }}">
+      <span class="fas fa-file-pdf text-danger"></span> PDF
+    </button>
+    <span class="fas" ng-class="isRouteExpanded(route.id) ? 'fa-caret-down' : 'fa-caret-right'" style="width: 14px; display: inline-block;"></span>
+    <strong translate="document.view.workflow.full_name"
+            translate-values="{ name: route.name, create_date: route.create_date }"></strong>
     <span class="label label-info" style="margin-left: 6px;">v{{ route.version || 1 }}</span>
     <span class="label" ng-class="routeStatusClass(route.status)" style="margin-left: 4px;" ng-show="route.status">
       {{ ('workflow_center.status_' + route.status.toLowerCase()) | translate }}
     </span>
-  </caption>
-  <thead>
-  <tr>
-    <th>Type</th>
-    <th>Name</th>
-    <th>For</th>
-    <th>Validation</th>
-  </tr>
-  </thead>
-  <tbody>
-  <tr ng-repeat="step in route.steps" ng-class="{
-          'bg-success': step.transition == 'VALIDATED' || step.transition == 'APPROVED',
-          'bg-danger': step.transition == 'REJECTED',
-          'active text-muted': step.transition == 'CANCELLED'
-      }">
-    <td>
-      <span class="fas fa-exchange-alt" ng-if="step.type == 'APPROVE'"></span>
-      <span class="fas fa-check-circle" ng-if="step.type == 'VALIDATE'"></span>
-      {{ 'workflow_type.' + step.type | translate }}
-    </td>
-    <td>{{ step.name }}</td>
-    <td>
-      <acl data="step.target"></acl>
-    </td>
-    <td>
-      <span ng-show="step.end_date">
-          {{ 'workflow_transition.' + step.transition | translate }}
-          {{ step.end_date | timeAgo: dateTimeFormat }}
-          by
-        <a href="#/user/{{ step.validator_username }}" class="label label-default">{{ step.validator_username }}</a>
-        <span ng-show="step.comment" class="text-">
-          <br/><em>{{ step.comment }}</em>
-        </span>
-      </span>
-    </td>
-  </tr>
-  </tbody>
-</table>
+    <span class="text-muted small pull-right" ng-if="route.creator_name || route.creator_username">
+      {{ route.creator_name || route.creator_username }}
+    </span>
+  </div>
+  <div class="panel-body" ng-if="isRouteExpanded(route.id)" style="padding: 10px 12px;">
+    <div class="well well-sm" ng-if="route.description" style="margin-bottom: 10px;">
+      <div class="text-muted small" style="margin-bottom: 4px;"><strong>{{ 'workflow_center.quick_start_description' | translate }}</strong></div>
+      <div ng-bind-html="route.description"></div>
+    </div>
+    <table class="table" style="margin-bottom: 0;">
+      <thead>
+      <tr>
+        <th>Type</th>
+        <th>Name</th>
+        <th>For</th>
+        <th>Validation</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr ng-repeat="step in route.steps" ng-class="{
+              'bg-success': step.transition == 'VALIDATED' || step.transition == 'APPROVED',
+              'bg-danger': step.transition == 'REJECTED',
+              'active text-muted': step.transition == 'CANCELLED'
+          }">
+        <td>
+          <span class="fas fa-exchange-alt" ng-if="step.type == 'APPROVE'"></span>
+          <span class="fas fa-check-circle" ng-if="step.type == 'VALIDATE'"></span>
+          {{ 'workflow_type.' + step.type | translate }}
+        </td>
+        <td>{{ step.name }}</td>
+        <td>
+          <acl data="step.target"></acl>
+        </td>
+        <td>
+          <span ng-show="step.end_date">
+              {{ 'workflow_transition.' + step.transition | translate }}
+              {{ step.end_date | timeAgo: dateTimeFormat }}
+              by
+            <a href="#/user/{{ step.validator_username }}" class="label label-default">{{ step.validator_username }}</a>
+            <span ng-show="step.comment" class="text-">
+              <br/><em>{{ step.comment }}</em>
+            </span>
+          </span>
+        </td>
+      </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

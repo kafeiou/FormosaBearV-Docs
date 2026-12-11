@@ -36,6 +36,11 @@ public class RouteDto {
      */
     private String creatorName;
 
+    /**
+     * Initiation description (HTML/rich text).
+     */
+    private String description;
+
     public String getId() {
         return id;
     }
@@ -87,6 +92,15 @@ public class RouteDto {
 
     public RouteDto setCreatorName(String creatorName) {
         this.creatorName = creatorName;
+        return this;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public RouteDto setDescription(String description) {
+        this.description = description;
         return this;
     }
 }

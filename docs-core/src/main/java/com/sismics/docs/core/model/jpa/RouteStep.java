@@ -79,6 +79,18 @@ public class RouteStep {
     private Integer order;
 
     /**
+     * Whether the step target is allowed to upload files during this step.
+     */
+    @Column(name = "RTP_ALLOWUPLOAD_B", nullable = false)
+    private boolean allowUpload;
+
+    /**
+     * Whether at least one file is required before completing this step (except rejection).
+     */
+    @Column(name = "RTP_REQUIREUPLOAD_B", nullable = false)
+    private boolean requireUpload;
+
+    /**
      * Creation date.
      */
     @Column(name = "RTP_CREATEDATE_D", nullable = false)
@@ -210,6 +222,24 @@ public class RouteStep {
 
     public RouteStep setTransitions(String transitions) {
         this.transitions = transitions;
+        return this;
+    }
+
+    public boolean isAllowUpload() {
+        return allowUpload;
+    }
+
+    public RouteStep setAllowUpload(boolean allowUpload) {
+        this.allowUpload = allowUpload;
+        return this;
+    }
+
+    public boolean isRequireUpload() {
+        return requireUpload;
+    }
+
+    public RouteStep setRequireUpload(boolean requireUpload) {
+        this.requireUpload = requireUpload;
         return this;
     }
 

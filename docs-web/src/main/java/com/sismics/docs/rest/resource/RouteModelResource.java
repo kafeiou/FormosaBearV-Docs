@@ -150,8 +150,34 @@ public class RouteModelResource extends BaseResource {
             }
             for (int i = 0; i < stepsJson.size(); i++) {
                 JsonObject step = stepsJson.getJsonObject(i);
-                if (step.size() != 4) {
+                for (String key : step.keySet()) {
+                    if (!"name".equals(key) && !"type".equals(key) && !"target".equals(key)
+                            && !"transitions".equals(key) && !"allow_upload".equals(key) && !"require_upload".equals(key)) {
+                        throw new ClientException("ValidationError", "Steps data not valid");
+                    }
+                }
+                if (!step.containsKey("name") || !step.containsKey("type")
+                        || !step.containsKey("target") || !step.containsKey("transitions")) {
                     throw new ClientException("ValidationError", "Steps data not valid");
+                }
+                boolean allowUpload = false;
+                boolean requireUpload = false;
+                if (step.containsKey("allow_upload")) {
+                    JsonValue val = step.get("allow_upload");
+                    if (val.getValueType() != JsonValue.ValueType.TRUE && val.getValueType() != JsonValue.ValueType.FALSE) {
+                        throw new ClientException("ValidationError", "step.allow_upload must be a boolean");
+                    }
+                    allowUpload = step.getBoolean("allow_upload");
+                }
+                if (step.containsKey("require_upload")) {
+                    JsonValue val = step.get("require_upload");
+                    if (val.getValueType() != JsonValue.ValueType.TRUE && val.getValueType() != JsonValue.ValueType.FALSE) {
+                        throw new ClientException("ValidationError", "step.require_upload must be a boolean");
+                    }
+                    requireUpload = step.getBoolean("require_upload");
+                }
+                if (requireUpload && !allowUpload) {
+                    throw new ClientException("ValidationError", "require_upload requires allow_upload to be enabled");
                 }
 
                 // Name

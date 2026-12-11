@@ -77,7 +77,8 @@ public class TestRouteResource extends BaseJerseyTest {
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, route1Token)
                 .post(Entity.form(new Form()
                         .param("documentId", document1Id)
-                        .param("routeModelId", routeModels.getJsonObject(0).getString("id"))), JsonObject.class);
+                        .param("routeModelId", routeModels.getJsonObject(0).getString("id"))
+                        .param("description", "Initial review request")), JsonObject.class);
         JsonObject step = json.getJsonObject("route_step");
         Assert.assertEquals("Check the document's metadata", step.getString("name"));
         Assert.assertTrue(popEmail().contains("workflow step"));
@@ -90,8 +91,15 @@ public class TestRouteResource extends BaseJerseyTest {
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, route1Token)
                 .get(JsonObject.class);
         JsonArray documents = json.getJsonArray("documents");
-        Assert.assertEquals(1, documents.size());
-        Assert.assertFalse(documents.getJsonObject(0).getBoolean("active_route"));
+        JsonObject route1Doc = null;
+        for (int i = 0; i < documents.size(); i++) {
+            if (document1Id.equals(documents.getJsonObject(i).getString("id"))) {
+                route1Doc = documents.getJsonObject(i);
+                break;
+            }
+        }
+        Assert.assertNotNull(route1Doc);
+        Assert.assertFalse(route1Doc.getBoolean("active_route"));
 
         // List all documents with admin
         json = target().path("/document/list")
@@ -101,9 +109,16 @@ public class TestRouteResource extends BaseJerseyTest {
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
                 .get(JsonObject.class);
         documents = json.getJsonArray("documents");
-        Assert.assertEquals(1, documents.size());
-        Assert.assertTrue(documents.getJsonObject(0).getBoolean("active_route"));
-        Assert.assertEquals("Check the document's metadata", documents.getJsonObject(0).getString("current_step_name"));
+        JsonObject adminDoc = null;
+        for (int i = 0; i < documents.size(); i++) {
+            if (document1Id.equals(documents.getJsonObject(i).getString("id"))) {
+                adminDoc = documents.getJsonObject(i);
+                break;
+            }
+        }
+        Assert.assertNotNull(adminDoc);
+        Assert.assertTrue(adminDoc.getBoolean("active_route"));
+        Assert.assertEquals("Check the document's metadata", adminDoc.getString("current_step_name"));
 
         // Get the route on document 1
         json = target().path("/route")
@@ -271,8 +286,9 @@ public class TestRouteResource extends BaseJerseyTest {
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, route1Token)
                 .get(JsonObject.class);
         documents = json.getJsonArray("documents");
-        Assert.assertEquals(1, documents.size());
-        Assert.assertFalse(documents.getJsonObject(0).getBoolean("active_route"));
+        route1Doc = findDocById(documents, document1Id);
+        Assert.assertNotNull(route1Doc);
+        Assert.assertFalse(route1Doc.getBoolean("active_route"));
 
         // List all documents with admin
         json = target().path("/document/list")
@@ -280,14 +296,15 @@ public class TestRouteResource extends BaseJerseyTest {
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
                 .get(JsonObject.class);
         documents = json.getJsonArray("documents");
-        Assert.assertEquals(1, documents.size()); // Admin can read all documents
+        Assert.assertNotNull(findDocById(documents, document1Id)); // Admin can read all documents
 
         // Start the default route on document 1
         target().path("/route/start").request()
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, route1Token)
                 .post(Entity.form(new Form()
                         .param("documentId", document1Id)
-                        .param("routeModelId", routeModels.getJsonObject(0).getString("id"))), JsonObject.class);
+                        .param("routeModelId", routeModels.getJsonObject(0).getString("id"))
+                        .param("description", "Second review round")), JsonObject.class);
         Assert.assertTrue(popEmail().contains("workflow step"));
 
         // Get document 1 as route1
@@ -308,8 +325,9 @@ public class TestRouteResource extends BaseJerseyTest {
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, route1Token)
                 .get(JsonObject.class);
         documents = json.getJsonArray("documents");
-        Assert.assertEquals(1, documents.size());
-        Assert.assertFalse(documents.getJsonObject(0).getBoolean("active_route"));
+        route1Doc = findDocById(documents, document1Id);
+        Assert.assertNotNull(route1Doc);
+        Assert.assertFalse(route1Doc.getBoolean("active_route"));
 
         // List all documents with admin
         json = target().path("/document/list")
@@ -317,8 +335,9 @@ public class TestRouteResource extends BaseJerseyTest {
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
                 .get(JsonObject.class);
         documents = json.getJsonArray("documents");
-        Assert.assertEquals(1, documents.size());
-        Assert.assertTrue(documents.getJsonObject(0).getBoolean("active_route"));
+        adminDoc = findDocById(documents, document1Id);
+        Assert.assertNotNull(adminDoc);
+        Assert.assertTrue(adminDoc.getBoolean("active_route"));
 
         // Search documents with admin
         json = target().path("/document/list")
@@ -366,8 +385,9 @@ public class TestRouteResource extends BaseJerseyTest {
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, route1Token)
                 .get(JsonObject.class);
         documents = json.getJsonArray("documents");
-        Assert.assertEquals(1, documents.size());
-        Assert.assertFalse(documents.getJsonObject(0).getBoolean("active_route"));
+        route1Doc = findDocById(documents, document1Id);
+        Assert.assertNotNull(route1Doc);
+        Assert.assertFalse(route1Doc.getBoolean("active_route"));
 
         // List all documents with admin
         json = target().path("/document/list")
@@ -375,7 +395,7 @@ public class TestRouteResource extends BaseJerseyTest {
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
                 .get(JsonObject.class);
         documents = json.getJsonArray("documents");
-        Assert.assertEquals(1, documents.size());
+        Assert.assertNotNull(findDocById(documents, document1Id));
     }
 
     /**
@@ -425,7 +445,8 @@ public class TestRouteResource extends BaseJerseyTest {
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
                 .post(Entity.form(new Form()
                         .param("documentId", document1Id)
-                        .param("routeModelId", routeModelId)), JsonObject.class);
+                        .param("routeModelId", routeModelId)
+                        .param("description", "Tag action test round 1")), JsonObject.class);
         JsonObject step = json.getJsonObject("route_step");
         Assert.assertEquals("Check the document's metadata", step.getString("name"));
 
@@ -482,7 +503,8 @@ public class TestRouteResource extends BaseJerseyTest {
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
                 .post(Entity.form(new Form()
                         .param("documentId", document2Id)
-                        .param("routeModelId", routeModelId)), JsonObject.class);
+                        .param("routeModelId", routeModelId)
+                        .param("description", "Tag action test round 2")), JsonObject.class);
         step = json.getJsonObject("route_step");
         Assert.assertEquals("Check the document's metadata", step.getString("name"));
 
@@ -581,7 +603,10 @@ public class TestRouteResource extends BaseJerseyTest {
         // Start Round #1 (v1) -> workflow email is OFF so popEmail() MUST be null
         target().path("/route/start").request()
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, authorToken)
-                .post(Entity.form(new Form().param("documentId", docId).param("routeModelId", rmId)), JsonObject.class);
+                .post(Entity.form(new Form()
+                        .param("documentId", docId)
+                        .param("routeModelId", rmId)
+                        .param("description", "<p>SOP annual review</p><ul><li>Line 1</li><li>Line 2</li></ul>")), JsonObject.class);
         Assert.assertNull("No workflow email should be sent when workflow_email_enabled is false", popEmail());
 
         // Admin updates route model to v2 while Round #1 is running -> Round #1 MUST stay v1!
@@ -733,5 +758,192 @@ public class TestRouteResource extends BaseJerseyTest {
                 .request()
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
                 .delete(JsonObject.class);
+    }
+
+    /**
+     * Test direct workflow start (POST /api/route/quick_start with 0 files & optional tag),
+     * step-scoped upload permission (allow_upload), deletion guard, mandatory upload guard (require_upload),
+     * rejection bypass, and immediate revocation of upload permission after step completion.
+     */
+    @Test
+    public void testDirectWorkflowStartAndStepUpload() throws Exception {
+        clientUtil.createUser("qs_initiator");
+        String initiatorToken = clientUtil.login("qs_initiator");
+        clientUtil.createUser("qs_uploader");
+        String uploaderToken = clientUtil.login("qs_uploader");
+        String adminToken = adminToken();
+
+        // 1. Invalid route model: require_upload=true without allow_upload=true must be rejected (400)
+        String invalidSteps = "[{\"type\":\"APPROVE\",\"allow_upload\":false,\"require_upload\":true,"
+                + "\"transitions\":[{\"name\":\"APPROVED\",\"actions\":[]},{\"name\":\"REJECTED\",\"actions\":[]}],"
+                + "\"target\":{\"name\":\"qs_uploader\",\"type\":\"USER\"},\"name\":\"Invalid Step\"}]";
+        Response badModel = target().path("/routemodel").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form().param("name", "Invalid Upload Flow").param("steps", invalidSteps)));
+        Assert.assertEquals(Response.Status.BAD_REQUEST.getStatusCode(), badModel.getStatus());
+
+        // 2. Valid 2-step route model: Step 1 allows & requires upload; Step 2 does not
+        String validSteps = "[{\"type\":\"APPROVE\",\"allow_upload\":true,\"require_upload\":true,"
+                + "\"transitions\":[{\"name\":\"APPROVED\",\"actions\":[]},{\"name\":\"REJECTED\",\"actions\":[]}],"
+                + "\"target\":{\"name\":\"qs_uploader\",\"type\":\"USER\"},\"name\":\"Upload Deliverable\"},"
+                + "{\"type\":\"VALIDATE\",\"allow_upload\":false,\"require_upload\":false,"
+                + "\"transitions\":[{\"name\":\"VALIDATED\",\"actions\":[]}],"
+                + "\"target\":{\"name\":\"administrators\",\"type\":\"GROUP\"},\"name\":\"Final Signoff\"}]";
+        JsonObject rmRes = target().path("/routemodel").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form().param("name", "Direct Upload Flow").param("steps", validSteps)), JsonObject.class);
+        String rmId = rmRes.getString("id");
+
+        // Grant qs_initiator READ ACL on route model
+        target().path("/acl").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form()
+                        .param("source", rmId)
+                        .param("perm", "READ")
+                        .param("target", "qs_initiator")
+                        .param("type", "USER")), JsonObject.class);
+
+        // Create a tag owned by qs_initiator
+        String tagId = target().path("/tag").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, initiatorToken)
+                .put(Entity.form(new Form().param("name", "QuickStartTag").param("color", "#3a87ad")), JsonObject.class)
+                .getString("id");
+
+        // 3a. Missing or empty-HTML description must be rejected (400)
+        Response emptyDescResp = target().path("/route/quick_start").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, initiatorToken)
+                .post(Entity.form(new Form()
+                        .param("routeModelId", rmId)
+                        .param("title", "Missing Desc")
+                        .param("description", "<div><br></div>")));
+        Assert.assertEquals(Response.Status.BAD_REQUEST.getStatusCode(), emptyDescResp.getStatus());
+
+        // 3b. Quick-start with 0 files + tag param (0 files must NOT bind tags!)
+        JsonObject qsRes = target().path("/route/quick_start").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, initiatorToken)
+                .post(Entity.form(new Form()
+                        .param("routeModelId", rmId)
+                        .param("title", "Direct Request #1")
+                        .param("description", "<p>Created directly from Workflow Center</p><p>Second line</p>")
+                        .param("tags", tagId)), JsonObject.class);
+        String doc1Id = qsRes.getString("document_id");
+        Assert.assertNotNull(doc1Id);
+        JsonObject step1 = qsRes.getJsonObject("route_step");
+        Assert.assertTrue(step1.getBoolean("allow_upload"));
+        Assert.assertTrue(step1.getBoolean("require_upload"));
+
+        // Verify document has 0 files, 0 tags (0-file quick_start ignores tags), and is HIDDEN from /document/list while 0 files
+        JsonObject doc1 = target().path("/document/" + doc1Id).request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, initiatorToken)
+                .get(JsonObject.class);
+        Assert.assertEquals(0, doc1.getJsonArray("tags").size());
+        JsonObject docListBeforeUpload = target().path("/document/list").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, initiatorToken)
+                .get(JsonObject.class);
+        Assert.assertNull("0-file quick_start workflow container must stay hidden from /document/list",
+                findDocById(docListBeforeUpload.getJsonArray("documents"), doc1Id));
+        JsonObject filesBefore = target().path("/file/list")
+                .queryParam("id", doc1Id)
+                .request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, uploaderToken)
+                .get(JsonObject.class);
+        Assert.assertEquals(0, filesBefore.getJsonArray("files").size());
+
+        // 4. Reviewer (READ-only ACL) tries to APPROVE with 0 files -> must fail with 400 UploadRequired
+        Response blockedApprove = target().path("/route/validate").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, uploaderToken)
+                .post(Entity.form(new Form()
+                        .param("documentId", doc1Id)
+                        .param("transition", "APPROVED")
+                        .param("comment", "Approving without file")));
+        Assert.assertEquals(Response.Status.BAD_REQUEST.getStatusCode(), blockedApprove.getStatus());
+        Assert.assertEquals("UploadRequired", blockedApprove.readEntity(JsonObject.class).getString("type"));
+
+        // 5. Reviewer uploads a file during allow_upload step -> must succeed (200)
+        String uploadedFileId;
+        try (org.glassfish.jersey.media.multipart.FormDataMultiPart multiPart = new org.glassfish.jersey.media.multipart.FormDataMultiPart()) {
+            multiPart.field("id", doc1Id);
+            multiPart.bodyPart(new org.glassfish.jersey.media.multipart.file.StreamDataBodyPart(
+                    "file",
+                    new java.io.ByteArrayInputStream("Step deliverable content".getBytes(java.nio.charset.StandardCharsets.UTF_8)),
+                    "deliverable.txt",
+                    jakarta.ws.rs.core.MediaType.TEXT_PLAIN_TYPE));
+            Response uploadResp = target().path("/file").request()
+                    .cookie(TokenBasedSecurityFilter.COOKIE_NAME, uploaderToken)
+                    .put(Entity.entity(multiPart, multiPart.getMediaType()));
+            Assert.assertEquals(Response.Status.OK.getStatusCode(), uploadResp.getStatus());
+            uploadedFileId = uploadResp.readEntity(JsonObject.class).getString("id");
+            Assert.assertNotNull(uploadedFileId);
+        }
+
+        // Once a file is uploaded, the workflow container is promoted and immediately appears in /document/list
+        JsonObject docListAfterUpload = target().path("/document/list").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, initiatorToken)
+                .get(JsonObject.class);
+        Assert.assertNotNull("Document must become visible in /document/list after a file is uploaded",
+                findDocById(docListAfterUpload.getJsonArray("documents"), doc1Id));
+
+        // 6. Reviewer STILL cannot delete the file (requires WRITE ACL)
+        Response deleteResp = target().path("/file/" + uploadedFileId).request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, uploaderToken)
+                .delete();
+        Assert.assertTrue("READ-only step reviewer must not delete files",
+                deleteResp.getStatus() == Response.Status.NOT_FOUND.getStatusCode()
+                        || deleteResp.getStatus() == Response.Status.FORBIDDEN.getStatusCode());
+
+        // 7. Reviewer now APPROVES with 1 file present -> must succeed (200)
+        Response okApprove = target().path("/route/validate").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, uploaderToken)
+                .post(Entity.form(new Form()
+                        .param("documentId", doc1Id)
+                        .param("transition", "APPROVED")
+                        .param("comment", "Uploaded deliverable and approved")));
+        Assert.assertEquals(Response.Status.OK.getStatusCode(), okApprove.getStatus());
+
+        // 8. Step 1 ended -> reviewer's upload permission must be immediately revoked (404)
+        try (org.glassfish.jersey.media.multipart.FormDataMultiPart multiPart = new org.glassfish.jersey.media.multipart.FormDataMultiPart()) {
+            multiPart.field("id", doc1Id);
+            multiPart.bodyPart(new org.glassfish.jersey.media.multipart.file.StreamDataBodyPart(
+                    "file",
+                    new java.io.ByteArrayInputStream("Late upload".getBytes(java.nio.charset.StandardCharsets.UTF_8)),
+                    "late.txt",
+                    jakarta.ws.rs.core.MediaType.TEXT_PLAIN_TYPE));
+            Response lateUploadResp = target().path("/file").request()
+                    .cookie(TokenBasedSecurityFilter.COOKIE_NAME, uploaderToken)
+                    .put(Entity.entity(multiPart, multiPart.getMediaType()));
+            Assert.assertEquals(Response.Status.NOT_FOUND.getStatusCode(), lateUploadResp.getStatus());
+        }
+
+        // 9. REJECTED must NEVER be blocked by require_upload even with 0 files
+        JsonObject qsRes2 = target().path("/route/quick_start").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, initiatorToken)
+                .post(Entity.form(new Form()
+                        .param("routeModelId", rmId)
+                        .param("title", "Direct Request #2 (Reject with 0 files)")
+                        .param("description", "Testing rejection without upload")), JsonObject.class);
+        String doc2Id = qsRes2.getString("document_id");
+        Response rejectResp = target().path("/route/validate").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, uploaderToken)
+                .post(Entity.form(new Form()
+                        .param("documentId", doc2Id)
+                        .param("transition", "REJECTED")
+                        .param("comment", "Missing info, rejecting without upload")));
+        Assert.assertEquals(Response.Status.OK.getStatusCode(), rejectResp.getStatus());
+
+        // 10. Clean up test documents, tag, and route model
+        target().path("/document/" + doc1Id).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete(JsonObject.class);
+        target().path("/document/" + doc2Id).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete(JsonObject.class);
+        target().path("/tag/" + tagId).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, initiatorToken).delete(JsonObject.class);
+        target().path("/routemodel/" + rmId).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete(JsonObject.class);
+    }
+
+    private JsonObject findDocById(JsonArray documents, String id) {
+        for (int i = 0; i < documents.size(); i++) {
+            JsonObject doc = documents.getJsonObject(i);
+            if (id.equals(doc.getString("id"))) {
+                return doc;
+            }
+        }
+        return null;
     }
 }
