@@ -60,6 +60,7 @@
     <script src="app/docs/controller/ModalImport.js" type="text/javascript"></script>
     <script src="app/docs/controller/PasswordReset.js" type="text/javascript"></script>
     <script src="app/docs/controller/Navigation.js" type="text/javascript"></script>
+    <script src="app/docs/controller/Workflow.js" type="text/javascript"></script>
     <script src="app/docs/controller/Footer.js" type="text/javascript"></script>
     <script src="app/docs/controller/document/Document.js" type="text/javascript"></script>
     <script src="app/docs/controller/document/DocumentDefault.js" type="text/javascript"></script>
@@ -151,6 +152,12 @@
           </li>
           <li ui-sref-active="{ active: 'document.**' }">
             <a href="#/document"><span class="fas fa-search"></span> {{ 'index.nav_documents' | translate }}</a>
+          </li>
+          <li ui-sref-active="{ active: 'workflow' }" ng-show="userInfo.username != 'guest'">
+            <a href="#/workflow">
+              <span class="fas fa-random"></span> {{ 'index.nav_workflow' | translate }}
+              <span class="badge" style="background-color: #d9534f; margin-left: 4px;" ng-show="pendingWorkflowCount > 0">{{ pendingWorkflowCount }}</span>
+            </a>
           </li>
           <li ui-sref-active="{ active: 'user.**', active2: 'group.**' }">
             <a href="#/user"><span class="fas fa-user"></span> {{ 'index.nav_users_groups' | translate }}</a>

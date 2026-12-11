@@ -9,6 +9,12 @@
 ## [v3.03-SNAPSHOT]（未發布）
 
 ### 新增與優化 (Added & Improved)
+- **工作流程中心、流程範本版號、不可變簽核歷史區、簽核流程 PDF 匯出與 Email 通知開關（`dbupdate-048-0.sql`、`RouteModel.java`、`Route.java`、`RouteStepTransition.java`、`RouteDao.java`、`RouteResource.java`、`WorkflowPdfExportService.java`、`RoutingUtil.java`、`AppResource.java`、`Workflow.js`、`workflow.html`、`Navigation.js`、`DocumentViewWorkflow.js`、`index.html`、`settings.config.html`、16 國語系）**：
+  - 新增**工作流程範本版號控管**（`RTM_VERSION_N` / `RTE_VERSION_N`，DB 版本升至 `48`）：每次修改流程範本自動遞增版號（`v1 → v2`），啟動流程時快照步驟與版號，確保進行中的流程不受後續範本修改影響。
+  - 建立**不可變簽核歷史區**：取消進行中流程（支援選填取消原因）或於 `APPROVE` 關卡按下「駁回（`REJECTED`）」時，皆立即中止本輪並將後續未跑關卡標記為 `CANCELLED` 永久凍結進歷史區（不再軟刪除抹除紀錄與留言）；已結束／已取消輪次不可刪除重跑，文件可於補件後發起全新一輪（Round #2、#3…）。
+  - 頂部導覽列新增**「工作流程」**入口（`#/workflow`）與即時**紅色待審數字徽章**（登入、審查／取消後立即刷新，並搭配每 60 秒背景輕量輪詢，`guest` 隱藏）；全新**工作流程中心**提供「待我審查」、「我發起的」、「我審查過的」及管理員專屬「全部流程」四大頁籤，支援**單日／日期區間查詢**與關鍵字篩選（`GET /api/route/summary`、`GET /api/route/list`）。
+  - 新增**簽核流程 PDF 匯出**（`GET /api/route/export?documentId=...`，採用 OpenPDF ＋ 內建 `Noto Sans CJK TC` 字型，依使用者語系呈現）：頁首附上文件標題與目前附件檔名及版本標籤（`version_label`），依序完整印出歷次輪次（進行中／已完成／已駁回／已取消）、範本版號、每關簽核人、時間、結果與完整多行留言；文件「工作流程」分頁與工作流程中心皆可一鍵下載。
+  - 於「設定 → 郵件伺服器（SMTP）」新增系統級**「啟用工作流程 Email 通知」開關**（`ConfigType.WORKFLOW_EMAIL_ENABLED`，**預設關閉**），徹底避免大量簽核造成信件轟炸；已通過 `TestRouteResource`、`TestRouteModelResource` 與 `TestAppResource` 全部 18 項整合測試。
 - **將「垃圾桶」移入「設定 → 個人設定」（`index.html`、`settings.html`、`app.js`、`trash.html`）**：
   - 將使用頻率較低的「垃圾桶」由頂部導覽列移至 **「設定 → 個人設定」**（位於「共用」正下方，`#/settings/trash`），讓頂部導覽列更精簡以容納官方外掛入口；同步對齊設定頁原生標頭版面，並保留舊網址 `#/trash` 自動導向 `#/settings/trash`。
 - **官方內建 OpenProject 例行任務排程與原生看板外掛（`openproject-scheduler` v1.0.7、`docs-plugins/openproject-scheduler/`、`OpenProjectPluginHandler.java`、`OpenProjectClient.java`、`PerennialCalendarGenerator.java`、`OpenProjectSchedulerService.java`、`PluginHandler.java`、`PluginResult.java`、`PluginResource.java`、`SettingsPlugins.js`、`index.html`、16 國語系與雙語說明文件）**：

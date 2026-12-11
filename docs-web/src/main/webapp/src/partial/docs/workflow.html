@@ -1,0 +1,127 @@
+<div class="container-fluid" style="padding: 0 18px 24px;">
+  <div class="page-header" style="margin-top: 10px;">
+    <h2>
+      <span class="fas fa-random"></span>
+      {{ 'workflow_center.title' | translate }}
+    </h2>
+  </div>
+
+  <ul class="nav nav-tabs" style="margin-bottom: 16px;">
+    <li ng-class="{ active: scope == 'pending' }">
+      <a href="" ng-click="selectScope('pending')">
+        <span class="fas fa-inbox"></span>
+        {{ 'workflow_center.tab_pending' | translate }}
+        <span class="badge" style="background-color: #d9534f;" ng-show="$root.pendingWorkflowCount > 0">{{ $root.pendingWorkflowCount }}</span>
+      </a>
+    </li>
+    <li ng-class="{ active: scope == 'initiated' }">
+      <a href="" ng-click="selectScope('initiated')">
+        <span class="fas fa-paper-plane"></span>
+        {{ 'workflow_center.tab_initiated' | translate }}
+      </a>
+    </li>
+    <li ng-class="{ active: scope == 'reviewed' }">
+      <a href="" ng-click="selectScope('reviewed')">
+        <span class="fas fa-check-double"></span>
+        {{ 'workflow_center.tab_reviewed' | translate }}
+      </a>
+    </li>
+    <li ng-if="isAdmin()" ng-class="{ active: scope == 'all' }">
+      <a href="" ng-click="selectScope('all')">
+        <span class="fas fa-shield-alt"></span>
+        {{ 'workflow_center.tab_all' | translate }}
+      </a>
+    </li>
+  </ul>
+
+  <form class="form-inline well well-sm" ng-submit="search()" style="margin-bottom: 16px;">
+    <div class="form-group" style="margin-right: 10px; margin-bottom: 6px;">
+      <label for="wfDateFrom" style="margin-right: 6px;">{{ 'workflow_center.date_from' | translate }}</label>
+      <input type="date" id="wfDateFrom" class="form-control input-sm" ng-model="dateFrom" />
+    </div>
+    <div class="form-group" style="margin-right: 10px; margin-bottom: 6px;">
+      <label for="wfDateTo" style="margin-right: 6px;">{{ 'workflow_center.date_to' | translate }}</label>
+      <input type="date" id="wfDateTo" class="form-control input-sm" ng-model="dateTo" />
+    </div>
+    <div class="form-group" style="margin-right: 10px; margin-bottom: 6px;">
+      <input type="text" class="form-control input-sm" style="min-width: 220px;"
+             ng-model="keyword" ng-attr-placeholder="{{ 'workflow_center.keyword_placeholder' | translate }}" />
+    </div>
+    <button type="submit" class="btn btn-primary btn-sm" style="margin-right: 6px; margin-bottom: 6px;">
+      <span class="fas fa-search"></span> {{ 'workflow_center.search' | translate }}
+    </button>
+    <button type="button" class="btn btn-default btn-sm" ng-click="clearFilters()" style="margin-bottom: 6px;">
+      {{ 'workflow_center.clear' | translate }}
+    </button>
+    <span class="text-muted small" style="margin-left: 10px;">{{ 'workflow_center.date_hint' | translate }}</span>
+  </form>
+
+  <div class="alert alert-danger" ng-show="errorMsg">{{ errorMsg }}</div>
+
+  <div class="text-center" ng-show="loading" style="padding: 30px 0;">
+    <span class="fas fa-circle-notch fa-spin fa-2x text-muted"></span>
+  </div>
+
+  <div class="alert alert-info" ng-show="!loading && items.length == 0">
+    {{ 'workflow_center.empty' | translate }}
+  </div>
+
+  <div class="table-responsive" ng-show="!loading && items.length > 0">
+    <table class="table table-hover table-striped">
+      <thead>
+        <tr>
+          <th>{{ 'workflow_center.col_document' | translate }}</th>
+          <th>{{ 'workflow_center.col_workflow' | translate }}</th>
+          <th>{{ 'workflow_center.col_step' | translate }}</th>
+          <th>{{ 'workflow_center.col_initiator' | translate }}</th>
+          <th>{{ 'workflow_center.col_status' | translate }}</th>
+          <th ng-show="scope == 'reviewed'">{{ 'workflow_center.col_comment' | translate }}</th>
+          <th>{{ 'workflow_center.col_date' | translate }}</th>
+          <th style="width: 170px;">{{ 'workflow_center.col_actions' | translate }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr ng-repeat="it in items" ng-click="openDocument(it)" style="cursor: pointer;">
+          <td><strong>{{ it.document_title }}</strong></td>
+          <td>
+            {{ it.route_name }}
+            <span class="label label-info">v{{ it.route_version }}</span>
+          </td>
+          <td>{{ it.step_name }}</td>
+          <td>{{ it.creator_name || it.creator_username || '-' }}</td>
+          <td>
+            <span class="label" ng-class="statusBadgeClass(it.status)">
+              {{ ('workflow_center.status_' + it.status.toLowerCase()) | translate }}
+            </span>
+          </td>
+          <td ng-show="scope == 'reviewed'" style="max-width: 260px; white-space: pre-wrap;">{{ it.comment || '-' }}</td>
+          <td>{{ it.action_date | date: dateTimeFormat }}</td>
+          <td>
+            <button type="button" class="btn btn-xs btn-primary" ng-click="openDocument(it); $event.stopPropagation();">
+              <span class="fas" ng-class="scope == 'pending' ? 'fa-gavel' : 'fa-eye'"></span>
+              {{ (scope == 'pending' ? 'workflow_center.btn_review' : 'workflow_center.btn_view') | translate }}
+            </button>
+            <button type="button" class="btn btn-xs btn-default" ng-click="exportPdf(it, $event)"
+                    uib-tooltip="{{ 'workflow_center.btn_export_pdf' | translate }}">
+              <span class="fas fa-file-pdf text-danger"></span> PDF
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="clearfix" ng-show="total > limit">
+      <div class="pull-left text-muted small" style="margin-top: 6px;">
+        {{ offset + 1 }} - {{ (offset + items.length) }} / {{ total }}
+      </div>
+      <div class="pull-right">
+        <button type="button" class="btn btn-default btn-sm" ng-disabled="offset <= 0" ng-click="prevPage()">
+          &laquo;
+        </button>
+        <button type="button" class="btn btn-default btn-sm" ng-disabled="offset + limit >= total" ng-click="nextPage()">
+          &raquo;
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

@@ -38,6 +38,9 @@ public class RouteModelDao {
         // Create the route model
         EntityManager em = ThreadLocalContext.get().getEntityManager();
         routeModel.setCreateDate(new Date());
+        if (routeModel.getVersion() == null || routeModel.getVersion() < 1) {
+            routeModel.setVersion(1);
+        }
         em.persist(routeModel);
 
         // Create audit log
@@ -61,9 +64,10 @@ public class RouteModelDao {
         q.setParameter("id", routeModel.getId());
         RouteModel routeModelDb = (RouteModel) q.getSingleResult();
 
-        // Update the route model
+        // Update the route model and increment version number
         routeModelDb.setName(routeModel.getName());
         routeModelDb.setSteps(routeModel.getSteps());
+        routeModelDb.setVersion(routeModelDb.getVersion() + 1);
 
         // Create audit log
         AuditLogUtil.create(routeModelDb, AuditLogType.UPDATE, userId);
@@ -133,7 +137,7 @@ public class RouteModelDao {
         Map<String, Object> parameterMap = new HashMap<String, Object>();
         List<String> criteriaList = new ArrayList<>();
 
-        StringBuilder sb = new StringBuilder("select rm.RTM_ID_C c0, rm.RTM_NAME_C c1, rm.RTM_CREATEDATE_D c2");
+        StringBuilder sb = new StringBuilder("select rm.RTM_ID_C c0, rm.RTM_NAME_C c1, rm.RTM_CREATEDATE_D c2, rm.RTM_VERSION_N c3");
         sb.append(" from T_ROUTE_MODEL rm ");
 
         // Add search criterias
@@ -161,6 +165,8 @@ public class RouteModelDao {
             dto.setId((String) o[i++]);
             dto.setName((String) o[i++]);
             dto.setCreateTimestamp(((Timestamp) o[i++]).getTime());
+            Number ver = (Number) o[i++];
+            dto.setVersion(ver == null ? 1 : ver.intValue());
             dtoList.add(dto);
         }
         return dtoList;

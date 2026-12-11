@@ -36,6 +36,12 @@ public class RouteModel implements Loggable {
     private String steps;
 
     /**
+     * Model version number (starts at 1, increments on each update).
+     */
+    @Column(name = "RTM_VERSION_N", nullable = false)
+    private Integer version = 1;
+
+    /**
      * Creation date.
      */
     @Column(name = "RTM_CREATEDATE_D", nullable = false)
@@ -71,6 +77,15 @@ public class RouteModel implements Loggable {
 
     public RouteModel setSteps(String steps) {
         this.steps = steps;
+        return this;
+    }
+
+    public Integer getVersion() {
+        return version == null ? 1 : version;
+    }
+
+    public RouteModel setVersion(Integer version) {
+        this.version = version == null ? 1 : version;
         return this;
     }
 

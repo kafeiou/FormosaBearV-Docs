@@ -681,6 +681,8 @@ public class AppResource extends BaseResource {
         } else {
             response.add("security", securityConfig.getValue());
         }
+        Config wfEmailConfig = configDao.getById(ConfigType.WORKFLOW_EMAIL_ENABLED);
+        response.add("workflow_email_enabled", wfEmailConfig != null && "true".equalsIgnoreCase(wfEmailConfig.getValue()));
 
         return Response.ok().entity(response.build()).build();
     }
@@ -716,7 +718,8 @@ public class AppResource extends BaseResource {
                                @FormParam("password") String password,
                                @FormParam("from") String from,
                                @FormParam("from_name") String fromName,
-                               @FormParam("security") String security) {
+                               @FormParam("security") String security,
+                               @FormParam("workflow_email_enabled") Boolean workflowEmailEnabled) {
         if (!authenticate()) {
             throw new ForbiddenClientException();
         }
@@ -755,6 +758,9 @@ public class AppResource extends BaseResource {
         }
         if (!Strings.isNullOrEmpty(security)) {
             configDao.update(ConfigType.SMTP_SECURITY, security.trim().toUpperCase());
+        }
+        if (workflowEmailEnabled != null) {
+            configDao.update(ConfigType.WORKFLOW_EMAIL_ENABLED, String.valueOf(workflowEmailEnabled));
         }
 
         return Response.ok().build();

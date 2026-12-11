@@ -68,6 +68,7 @@ public class RouteModelResource extends BaseResource {
             routeModels.add(Json.createObjectBuilder()
                     .add("id", routeModelDto.getId())
                     .add("name", routeModelDto.getName())
+                    .add("version", routeModelDto.getVersion())
                     .add("create_date", routeModelDto.getCreateTimestamp()));
         }
 
@@ -300,12 +301,13 @@ public class RouteModelResource extends BaseResource {
         }
 
         // Update the route model
-        routeModelDao.update(routeModel.setName(name)
+        RouteModel updated = routeModelDao.update(routeModel.setName(name)
                 .setSteps(steps), principal.getId());
 
         // Always return OK
         JsonObjectBuilder response = Json.createObjectBuilder()
-                .add("status", "ok");
+                .add("status", "ok")
+                .add("version", updated.getVersion());
         return Response.ok().entity(response.build()).build();
     }
 
@@ -386,6 +388,7 @@ public class RouteModelResource extends BaseResource {
         JsonObjectBuilder response = Json.createObjectBuilder()
                 .add("id", routeModel.getId())
                 .add("name", routeModel.getName())
+                .add("version", routeModel.getVersion())
                 .add("create_date", routeModel.getCreateDate().getTime())
                 .add("steps", routeModel.getSteps());
 

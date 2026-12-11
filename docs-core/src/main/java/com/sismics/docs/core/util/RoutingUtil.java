@@ -3,8 +3,10 @@ package com.sismics.docs.core.util;
 import com.google.common.collect.Lists;
 import com.sismics.docs.core.constant.AclTargetType;
 import com.sismics.docs.core.constant.AclType;
+import com.sismics.docs.core.constant.ConfigType;
 import com.sismics.docs.core.constant.PermType;
 import com.sismics.docs.core.dao.AclDao;
+import com.sismics.docs.core.dao.ConfigDao;
 import com.sismics.docs.core.dao.DocumentDao;
 import com.sismics.docs.core.dao.RouteModelDao;
 import com.sismics.docs.core.dao.UserDao;
@@ -15,6 +17,7 @@ import com.sismics.docs.core.event.DocumentUpdatedAsyncEvent;
 import com.sismics.docs.core.event.RouteStepValidateEvent;
 import com.sismics.docs.core.model.context.AppContext;
 import com.sismics.docs.core.model.jpa.Acl;
+import com.sismics.docs.core.model.jpa.Config;
 import com.sismics.docs.core.model.jpa.Document;
 import com.sismics.docs.core.model.jpa.RouteModel;
 import com.sismics.util.context.ThreadLocalContext;
@@ -72,6 +75,10 @@ public class RoutingUtil {
      * @param routeStepDto Route step DTO
      */
     public static void sendRouteStepEmail(String documentId, RouteStepDto routeStepDto) {
+        Config wfEmailCfg = new ConfigDao().getById(ConfigType.WORKFLOW_EMAIL_ENABLED);
+        if (wfEmailCfg == null || !"true".equalsIgnoreCase(wfEmailCfg.getValue())) {
+            return;
+        }
         DocumentDao documentDao = new DocumentDao();
         Document document = documentDao.getById(documentId);
 

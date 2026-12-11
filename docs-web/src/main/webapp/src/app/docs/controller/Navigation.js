@@ -3,8 +3,43 @@
 /**
  * Navigation controller.
  */
-angular.module('docs').controller('Navigation', function($scope, $state, $stateParams, $rootScope, User, Restangular, $dialog, $translate, $uibModal) {
+angular.module('docs').controller('Navigation', function($scope, $state, $stateParams, $rootScope, User, Restangular, $dialog, $translate, $uibModal, $interval) {
   var encryptPromptShown = false;
+  var workflowPollTimer = null;
+  $rootScope.pendingWorkflowCount = 0;
+
+  var refreshPendingWorkflowCount = function(userData) {
+    var u = userData || $rootScope.userInfo;
+    if (!u || u.anonymous || u.username === 'guest') {
+      $rootScope.pendingWorkflowCount = 0;
+      return;
+    }
+    Restangular.one('route/summary').get().then(function(res) {
+      $rootScope.pendingWorkflowCount = (res && res.pending_count) ? res.pending_count : 0;
+    }, function() {
+      // Ignore transient network errors
+    });
+  };
+
+  var startWorkflowPolling = function() {
+    if (workflowPollTimer) {
+      return;
+    }
+    workflowPollTimer = $interval(function() {
+      refreshPendingWorkflowCount($rootScope.userInfo);
+    }, 60000);
+  };
+
+  $rootScope.$on('workflow:updated', function() {
+    refreshPendingWorkflowCount($rootScope.userInfo);
+  });
+
+  $scope.$on('$destroy', function() {
+    if (workflowPollTimer) {
+      $interval.cancel(workflowPollTimer);
+      workflowPollTimer = null;
+    }
+  });
 
   var checkFirstTimeFileEncrypt = function(userData) {
     if (encryptPromptShown || !userData || userData.anonymous) {
@@ -74,6 +109,10 @@ angular.module('docs').controller('Navigation', function($scope, $state, $stateP
     }
     $rootScope.canManageTags = canManage;
     checkFirstTimeFileEncrypt(userData);
+    refreshPendingWorkflowCount(userData);
+    if (userData && !userData.anonymous && userData.username !== 'guest') {
+      startWorkflowPolling();
+    }
   };
 
   $rootScope.$watch('userInfo', function(newVal) {

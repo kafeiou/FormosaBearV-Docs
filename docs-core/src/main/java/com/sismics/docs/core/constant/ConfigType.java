@@ -84,6 +84,10 @@ public enum ConfigType {
     SMTP_USERNAME,
     SMTP_PASSWORD,
     SMTP_SECURITY,
+    /**
+     * Whether workflow step notification emails are enabled (default false).
+     */
+    WORKFLOW_EMAIL_ENABLED,
 
     /**
      * Inbox scanning configuration.

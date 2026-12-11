@@ -19,5 +19,10 @@ public enum RouteStepTransition {
     /**
      * Route step validated.
      */
-    VALIDATED
+    VALIDATED,
+
+    /**
+     * Route step cancelled (route cancelled or terminated after a previous step rejection).
+     */
+    CANCELLED
 }

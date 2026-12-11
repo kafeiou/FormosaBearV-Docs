@@ -1,7 +1,9 @@
 package com.sismics.docs.core.dao;
 
 import com.google.common.base.Joiner;
+import com.google.common.base.Strings;
 import com.sismics.docs.core.constant.AuditLogType;
+import com.sismics.docs.core.constant.RouteStepTransition;
 import com.sismics.docs.core.dao.criteria.RouteCriteria;
 import com.sismics.docs.core.dao.dto.RouteDto;
 import com.sismics.docs.core.model.jpa.Route;
@@ -12,6 +14,7 @@ import com.sismics.docs.core.util.jpa.SortCriteria;
 import com.sismics.util.context.ThreadLocalContext;
 
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.Query;
 import java.sql.Timestamp;
 import java.util.*;
 
@@ -35,6 +38,9 @@ public class RouteDao {
         // Create the route
         EntityManager em = ThreadLocalContext.get().getEntityManager();
         route.setCreateDate(new Date());
+        if (route.getVersion() == null || route.getVersion() < 1) {
+            route.setVersion(1);
+        }
         em.persist(route);
 
         // Create audit log
@@ -54,8 +60,12 @@ public class RouteDao {
         Map<String, Object> parameterMap = new HashMap<String, Object>();
         List<String> criteriaList = new ArrayList<>();
 
-        StringBuilder sb = new StringBuilder("select r.RTE_ID_C c0, r.RTE_NAME_C c1, r.RTE_CREATEDATE_D c2");
+        StringBuilder sb = new StringBuilder(
+                "select r.RTE_ID_C c0, r.RTE_NAME_C c1, r.RTE_CREATEDATE_D c2, r.RTE_VERSION_N c3, "
+                        + "uc.USE_USERNAME_C, uc.USE_NAME_C");
         sb.append(" from T_ROUTE r ");
+        sb.append(" left join T_AUDIT_LOG al on al.LOG_IDENTITY_C = r.RTE_ID_C and al.LOG_CLASSENTITY_C = 'Route' and al.LOG_TYPE_C = 'CREATE' ");
+        sb.append(" left join T_USER uc on uc.USE_ID_C = al.LOG_IDUSER_C ");
 
         // Add search criterias
         if (criteria.getDocumentId() != null) {
@@ -72,17 +82,265 @@ public class RouteDao {
         @SuppressWarnings("unchecked")
         List<Object[]> l = QueryUtil.getNativeQuery(queryParam).getResultList();
 
-        // Assemble results
-        List<RouteDto> dtoList = new ArrayList<>();
+        // Assemble results (deduplicate by routeId in case multiple audit logs exist)
+        Map<String, RouteDto> seen = new LinkedHashMap<>();
         for (Object[] o : l) {
             int i = 0;
+            String id = (String) o[i++];
+            if (seen.containsKey(id)) {
+                continue;
+            }
             RouteDto dto = new RouteDto();
-            dto.setId((String) o[i++]);
+            dto.setId(id);
             dto.setName((String) o[i++]);
             dto.setCreateTimestamp(((Timestamp) o[i++]).getTime());
-            dtoList.add(dto);
+            Number ver = (Number) o[i++];
+            dto.setVersion(ver == null ? 1 : ver.intValue());
+            dto.setCreatorUsername((String) o[i++]);
+            dto.setCreatorName((String) o[i++]);
+            seen.put(id, dto);
         }
-        return dtoList;
+        return new ArrayList<>(seen.values());
+    }
+
+    /**
+     * Cancels an active route without deleting it, freezing the current and all remaining steps as CANCELLED
+     * so the route remains permanently in the immutable workflow history.
+     *
+     * @param routeId Route ID
+     * @param currentStepId Current active route step ID
+     * @param comment Optional cancellation reason
+     * @param userId Actor user ID
+     */
+    public void cancelRoute(String routeId, String currentStepId, String comment, String userId) {
+        EntityManager em = ThreadLocalContext.get().getEntityManager();
+        Date now = new Date();
+
+        if (!Strings.isNullOrEmpty(currentStepId)) {
+            em.createNativeQuery(
+                    "update T_ROUTE_STEP set RTP_ENDDATE_D = :endDate, RTP_TRANSITION_C = :transition, "
+                            + "RTP_COMMENT_C = :comment, RTP_IDVALIDATORUSER_C = :userId "
+                            + "where RTP_ID_C = :stepId and RTP_ENDDATE_D is null and RTP_DELETEDATE_D is null")
+                    .setParameter("endDate", now)
+                    .setParameter("transition", RouteStepTransition.CANCELLED.name())
+                    .setParameter("comment", Strings.emptyToNull(comment))
+                    .setParameter("userId", userId)
+                    .setParameter("stepId", currentStepId)
+                    .executeUpdate();
+        }
+
+        em.createNativeQuery(
+                "update T_ROUTE_STEP set RTP_ENDDATE_D = :endDate, RTP_TRANSITION_C = :transition "
+                        + "where RTP_IDROUTE_C = :routeId and RTP_ENDDATE_D is null and RTP_DELETEDATE_D is null")
+                .setParameter("endDate", now)
+                .setParameter("transition", RouteStepTransition.CANCELLED.name())
+                .setParameter("routeId", routeId)
+                .executeUpdate();
+
+        Route route = em.find(Route.class, routeId);
+        if (route != null) {
+            AuditLogUtil.create(route, AuditLogType.UPDATE, userId);
+        }
+    }
+
+    /**
+     * Counts the number of active routes whose current step targets any ID in {@code targetIdList}.
+     *
+     * @param targetIdList User and group target IDs
+     * @return Pending review count
+     */
+    public long countPendingRoutes(List<String> targetIdList) {
+        if (targetIdList == null || targetIdList.isEmpty()) {
+            return 0L;
+        }
+        EntityManager em = ThreadLocalContext.get().getEntityManager();
+        Query q = em.createNativeQuery(
+                "select count(distinct r.RTE_ID_C) "
+                        + "from T_ROUTE r "
+                        + "join T_DOCUMENT d on d.DOC_ID_C = r.RTE_IDDOCUMENT_C and d.DOC_DELETEDATE_D is null "
+                        + "join T_ROUTE_STEP rs on rs.RTP_IDROUTE_C = r.RTE_ID_C and rs.RTP_ENDDATE_D is null and rs.RTP_DELETEDATE_D is null "
+                        + "where r.RTE_DELETEDATE_D is null "
+                        + "and rs.RTP_ORDER_N = (select min(rs2.RTP_ORDER_N) from T_ROUTE_STEP rs2 "
+                        + "    where rs2.RTP_IDROUTE_C = r.RTE_ID_C and rs2.RTP_ENDDATE_D is null and rs2.RTP_DELETEDATE_D is null) "
+                        + "and rs.RTP_IDTARGET_C in (:targetIdList)");
+        q.setParameter("targetIdList", targetIdList);
+        Number count = (Number) q.getSingleResult();
+        return count == null ? 0L : count.longValue();
+    }
+
+    /**
+     * Queries workflow center items for the given scope ({@code pending}, {@code initiated}, {@code reviewed}, {@code all}).
+     *
+     * @return Map containing {@code total} (int) and {@code items} (List of Map)
+     */
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> findWorkflowItems(String scope, String userId, List<String> targetIdList,
+                                                 Date dateFrom, Date dateTo, String keyword,
+                                                 int offset, int limit) {
+        EntityManager em = ThreadLocalContext.get().getEntityManager();
+        Map<String, Object> params = new HashMap<>();
+        List<String> where = new ArrayList<>();
+        String sql;
+
+        boolean hasKeyword = !Strings.isNullOrEmpty(keyword);
+        String kwLower = hasKeyword ? ("%" + keyword.trim().toLowerCase(Locale.ROOT) + "%") : null;
+
+        if ("reviewed".equals(scope)) {
+            sql = "select r.RTE_ID_C, d.DOC_ID_C, d.DOC_TITLE_C, r.RTE_NAME_C, r.RTE_VERSION_N, "
+                    + "rs.RTP_NAME_C, rs.RTP_TYPE_C, rs.RTP_TRANSITION_C, rs.RTP_COMMENT_C, "
+                    + "rs.RTP_ENDDATE_D, r.RTE_CREATEDATE_D, uc.USE_USERNAME_C, uc.USE_NAME_C "
+                    + "from T_ROUTE_STEP rs "
+                    + "join T_ROUTE r on r.RTE_ID_C = rs.RTP_IDROUTE_C and r.RTE_DELETEDATE_D is null "
+                    + "join T_DOCUMENT d on d.DOC_ID_C = r.RTE_IDDOCUMENT_C and d.DOC_DELETEDATE_D is null "
+                    + "left join T_AUDIT_LOG al on al.LOG_IDENTITY_C = r.RTE_ID_C and al.LOG_CLASSENTITY_C = 'Route' and al.LOG_TYPE_C = 'CREATE' "
+                    + "left join T_USER uc on uc.USE_ID_C = al.LOG_IDUSER_C ";
+            where.add("rs.RTP_DELETEDATE_D is null");
+            where.add("rs.RTP_ENDDATE_D is not null");
+            where.add("rs.RTP_IDVALIDATORUSER_C = :userId");
+            params.put("userId", userId);
+            if (dateFrom != null) {
+                where.add("rs.RTP_ENDDATE_D >= :dateFrom");
+                params.put("dateFrom", dateFrom);
+            }
+            if (dateTo != null) {
+                where.add("rs.RTP_ENDDATE_D <= :dateTo");
+                params.put("dateTo", dateTo);
+            }
+            if (hasKeyword) {
+                where.add("(lower(d.DOC_TITLE_C) like :kw or lower(r.RTE_NAME_C) like :kw)");
+                params.put("kw", kwLower);
+            }
+            sql += " where " + Joiner.on(" and ").join(where) + " order by rs.RTP_ENDDATE_D desc";
+        } else if ("pending".equals(scope)) {
+            if (targetIdList == null || targetIdList.isEmpty()) {
+                Map<String, Object> empty = new HashMap<>();
+                empty.put("total", 0);
+                empty.put("items", Collections.emptyList());
+                return empty;
+            }
+            sql = "select r.RTE_ID_C, d.DOC_ID_C, d.DOC_TITLE_C, r.RTE_NAME_C, r.RTE_VERSION_N, "
+                    + "rs.RTP_NAME_C, rs.RTP_TYPE_C, 'PENDING', '', "
+                    + "r.RTE_CREATEDATE_D, r.RTE_CREATEDATE_D, uc.USE_USERNAME_C, uc.USE_NAME_C "
+                    + "from T_ROUTE r "
+                    + "join T_DOCUMENT d on d.DOC_ID_C = r.RTE_IDDOCUMENT_C and d.DOC_DELETEDATE_D is null "
+                    + "join T_ROUTE_STEP rs on rs.RTP_IDROUTE_C = r.RTE_ID_C and rs.RTP_ENDDATE_D is null and rs.RTP_DELETEDATE_D is null "
+                    + "left join T_AUDIT_LOG al on al.LOG_IDENTITY_C = r.RTE_ID_C and al.LOG_CLASSENTITY_C = 'Route' and al.LOG_TYPE_C = 'CREATE' "
+                    + "left join T_USER uc on uc.USE_ID_C = al.LOG_IDUSER_C ";
+            where.add("r.RTE_DELETEDATE_D is null");
+            where.add("rs.RTP_ORDER_N = (select min(rs2.RTP_ORDER_N) from T_ROUTE_STEP rs2 "
+                    + "where rs2.RTP_IDROUTE_C = r.RTE_ID_C and rs2.RTP_ENDDATE_D is null and rs2.RTP_DELETEDATE_D is null)");
+            where.add("rs.RTP_IDTARGET_C in (:targetIdList)");
+            params.put("targetIdList", targetIdList);
+            if (dateFrom != null) {
+                where.add("r.RTE_CREATEDATE_D >= :dateFrom");
+                params.put("dateFrom", dateFrom);
+            }
+            if (dateTo != null) {
+                where.add("r.RTE_CREATEDATE_D <= :dateTo");
+                params.put("dateTo", dateTo);
+            }
+            if (hasKeyword) {
+                where.add("(lower(d.DOC_TITLE_C) like :kw or lower(r.RTE_NAME_C) like :kw)");
+                params.put("kw", kwLower);
+            }
+            sql += " where " + Joiner.on(" and ").join(where) + " order by r.RTE_CREATEDATE_D desc";
+        } else {
+            // "initiated" or "all" (admin)
+            sql = "select r.RTE_ID_C, d.DOC_ID_C, d.DOC_TITLE_C, r.RTE_NAME_C, r.RTE_VERSION_N, "
+                    + "coalesce("
+                    + "  (select rs1.RTP_NAME_C from T_ROUTE_STEP rs1 where rs1.RTP_IDROUTE_C = r.RTE_ID_C and rs1.RTP_ENDDATE_D is null and rs1.RTP_DELETEDATE_D is null "
+                    + "   and rs1.RTP_ORDER_N = (select min(rs2.RTP_ORDER_N) from T_ROUTE_STEP rs2 where rs2.RTP_IDROUTE_C = r.RTE_ID_C and rs2.RTP_ENDDATE_D is null and rs2.RTP_DELETEDATE_D is null)), "
+                    + "  (select rs3.RTP_NAME_C from T_ROUTE_STEP rs3 where rs3.RTP_IDROUTE_C = r.RTE_ID_C and rs3.RTP_DELETEDATE_D is null "
+                    + "   and rs3.RTP_ORDER_N = (select max(rs4.RTP_ORDER_N) from T_ROUTE_STEP rs4 where rs4.RTP_IDROUTE_C = r.RTE_ID_C and rs4.RTP_DELETEDATE_D is null))"
+                    + "), "
+                    + "'', "
+                    + "case "
+                    + "  when exists (select 1 from T_ROUTE_STEP rs5 where rs5.RTP_IDROUTE_C = r.RTE_ID_C and rs5.RTP_ENDDATE_D is null and rs5.RTP_DELETEDATE_D is null) then 'PENDING' "
+                    + "  when exists (select 1 from T_ROUTE_STEP rs6 where rs6.RTP_IDROUTE_C = r.RTE_ID_C and rs6.RTP_TRANSITION_C = 'REJECTED' and rs6.RTP_DELETEDATE_D is null) then 'REJECTED' "
+                    + "  when exists (select 1 from T_ROUTE_STEP rs7 where rs7.RTP_IDROUTE_C = r.RTE_ID_C and rs7.RTP_TRANSITION_C = 'CANCELLED' and rs7.RTP_DELETEDATE_D is null) then 'CANCELLED' "
+                    + "  else 'COMPLETED' end, "
+                    + "'', "
+                    + "r.RTE_CREATEDATE_D, r.RTE_CREATEDATE_D, uc.USE_USERNAME_C, uc.USE_NAME_C "
+                    + "from T_ROUTE r "
+                    + "join T_DOCUMENT d on d.DOC_ID_C = r.RTE_IDDOCUMENT_C and d.DOC_DELETEDATE_D is null "
+                    + "left join T_AUDIT_LOG al on al.LOG_IDENTITY_C = r.RTE_ID_C and al.LOG_CLASSENTITY_C = 'Route' and al.LOG_TYPE_C = 'CREATE' "
+                    + "left join T_USER uc on uc.USE_ID_C = al.LOG_IDUSER_C ";
+            where.add("r.RTE_DELETEDATE_D is null");
+            if ("initiated".equals(scope)) {
+                where.add("al.LOG_IDUSER_C = :userId");
+                params.put("userId", userId);
+            }
+            if (dateFrom != null) {
+                where.add("r.RTE_CREATEDATE_D >= :dateFrom");
+                params.put("dateFrom", dateFrom);
+            }
+            if (dateTo != null) {
+                where.add("r.RTE_CREATEDATE_D <= :dateTo");
+                params.put("dateTo", dateTo);
+            }
+            if (hasKeyword) {
+                where.add("(lower(d.DOC_TITLE_C) like :kw or lower(r.RTE_NAME_C) like :kw)");
+                params.put("kw", kwLower);
+            }
+            sql += " where " + Joiner.on(" and ").join(where) + " order by r.RTE_CREATEDATE_D desc";
+        }
+
+        Query q = em.createNativeQuery(sql);
+        for (Map.Entry<String, Object> e : params.entrySet()) {
+            q.setParameter(e.getKey(), e.getValue());
+        }
+        List<Object[]> rows = q.getResultList();
+
+        // Deduplicate by (routeId + stepName + actionDate) in case of duplicate audit rows
+        List<Map<String, Object>> allItems = new ArrayList<>();
+        Set<String> seenKeys = new HashSet<>();
+        for (Object[] o : rows) {
+            int i = 0;
+            String routeId = (String) o[i++];
+            String docId = (String) o[i++];
+            String docTitle = (String) o[i++];
+            String routeName = (String) o[i++];
+            Number ver = (Number) o[i++];
+            String stepName = (String) o[i++];
+            String stepType = (String) o[i++];
+            String status = (String) o[i++];
+            String comment = (String) o[i++];
+            Timestamp actionTs = (Timestamp) o[i++];
+            Timestamp createTs = (Timestamp) o[i++];
+            String creatorUsername = (String) o[i++];
+            String creatorName = (String) o[i++];
+
+            String dedupKey = "reviewed".equals(scope)
+                    ? (routeId + "|" + stepName + "|" + (actionTs == null ? 0L : actionTs.getTime()))
+                    : routeId;
+            if (!seenKeys.add(dedupKey)) {
+                continue;
+            }
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("route_id", routeId);
+            item.put("document_id", docId);
+            item.put("document_title", Strings.nullToEmpty(docTitle));
+            item.put("route_name", Strings.nullToEmpty(routeName));
+            item.put("route_version", ver == null ? 1 : ver.intValue());
+            item.put("step_name", Strings.nullToEmpty(stepName));
+            item.put("step_type", Strings.nullToEmpty(stepType));
+            item.put("status", Strings.nullToEmpty(status));
+            item.put("comment", Strings.nullToEmpty(comment));
+            item.put("action_date", actionTs == null ? 0L : actionTs.getTime());
+            item.put("create_date", createTs == null ? 0L : createTs.getTime());
+            item.put("creator_username", Strings.nullToEmpty(creatorUsername));
+            item.put("creator_name", Strings.nullToEmpty(creatorName));
+            allItems.add(item);
+        }
+
+        int total = allItems.size();
+        int fromIdx = Math.max(0, Math.min(offset, total));
+        int toIdx = Math.max(fromIdx, Math.min(fromIdx + Math.max(1, limit), total));
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("total", total);
+        result.put("items", allItems.subList(fromIdx, toIdx));
+        return result;
     }
 
     /**

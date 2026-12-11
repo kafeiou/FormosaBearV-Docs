@@ -1,9 +1,13 @@
-<p class="well-sm pull-right" ng-show="document.route_step && document.writable">
-  <span class="btn btn-danger" ng-click="cancelWorkflow()">
-    <span class="fas fa-trash"></span>
+<div class="well-sm pull-right">
+  <button type="button" class="btn btn-default" ng-show="routes && routes.length > 0 && userInfo.username != 'guest'" ng-click="exportWorkflowPdf()" style="margin-right: 6px;">
+    <span class="fas fa-file-pdf text-danger"></span>
+    {{ 'document.view.workflow.export_pdf' | translate }}
+  </button>
+  <span class="btn btn-danger" ng-show="document.route_step && document.writable" ng-click="cancelWorkflow()">
+    <span class="fas fa-ban"></span>
     {{ 'document.view.workflow.cancel_workflow' | translate }}
   </span>
-</p>
+</div>
 <p class="well-sm">{{ 'document.view.workflow.message' | translate }}</p>
 
 <p class="well-sm text-danger" ng-show="!document.route_step && routemodels.length == 0">
@@ -20,7 +24,7 @@
     </label>
     <div class="col-sm-6">
       <select required class="form-control" id="inputRouteModel" name="routemodel" ng-model="routemodel">
-        <option ng-repeat="routemodel in routemodels" value="{{ routemodel.id }}">{{ routemodel.name }}</option>
+        <option ng-repeat="routemodel in routemodels" value="{{ routemodel.id }}">{{ routemodel.name }} (v{{ routemodel.version || 1 }})</option>
       </select>
     </div>
     <div class="col-sm-3">
@@ -40,8 +44,14 @@
 </form>
 
 <table class="table" ng-repeat="route in routes">
-  <caption translate="document.view.workflow.full_name"
-           translate-values="{ name: route.name, create_date: route.create_date }"></caption>
+  <caption>
+    <span translate="document.view.workflow.full_name"
+          translate-values="{ name: route.name, create_date: route.create_date }"></span>
+    <span class="label label-info" style="margin-left: 6px;">v{{ route.version || 1 }}</span>
+    <span class="label" ng-class="routeStatusClass(route.status)" style="margin-left: 4px;" ng-show="route.status">
+      {{ ('workflow_center.status_' + route.status.toLowerCase()) | translate }}
+    </span>
+  </caption>
   <thead>
   <tr>
     <th>Type</th>
@@ -53,7 +63,8 @@
   <tbody>
   <tr ng-repeat="step in route.steps" ng-class="{
           'bg-success': step.transition == 'VALIDATED' || step.transition == 'APPROVED',
-          'bg-danger': step.transition == 'REJECTED'
+          'bg-danger': step.transition == 'REJECTED',
+          'active text-muted': step.transition == 'CANCELLED'
       }">
     <td>
       <span class="fas fa-exchange-alt" ng-if="step.type == 'APPROVE'"></span>

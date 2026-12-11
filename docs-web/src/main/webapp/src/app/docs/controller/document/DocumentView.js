@@ -186,6 +186,7 @@ angular.module('docs').controller('DocumentView', function ($scope, $rootScope, 
       comment: $scope.workflowComment
     }).then(function (data) {
       $scope.workflowComment = '';
+      $rootScope.$broadcast('workflow:updated');
       var title = $translate.instant('document.view.workflow_validated_title');
       var msg = $translate.instant('document.view.workflow_validated_message');
       var btns = [{result: 'ok', label: $translate.instant('ok'), cssClass: 'btn-primary'}];

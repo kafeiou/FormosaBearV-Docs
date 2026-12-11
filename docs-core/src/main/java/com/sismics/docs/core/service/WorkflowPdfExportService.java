@@ -1,0 +1,369 @@
+package com.sismics.docs.core.service;
+
+import com.google.common.base.Strings;
+import com.lowagie.text.Element;
+import com.lowagie.text.Font;
+import com.lowagie.text.FontFactory;
+import com.lowagie.text.PageSize;
+import com.lowagie.text.Paragraph;
+import com.lowagie.text.Phrase;
+import com.lowagie.text.pdf.BaseFont;
+import com.lowagie.text.pdf.PdfPCell;
+import com.lowagie.text.pdf.PdfPTable;
+import com.lowagie.text.pdf.PdfWriter;
+import com.sismics.docs.core.constant.RouteStepType;
+import com.sismics.docs.core.dao.dto.DocumentDto;
+import com.sismics.docs.core.dao.dto.RouteDto;
+import com.sismics.docs.core.dao.dto.RouteStepDto;
+import com.sismics.docs.core.model.jpa.File;
+import com.sismics.docs.core.util.PdfUtil;
+
+import java.awt.Color;
+import java.io.OutputStream;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.TimeZone;
+
+/**
+ * Generates an immutable audit-ready PDF summarizing a document's workflow rounds,
+ * model versions, attached file versions, step decisions, and full reviewer comments.
+ */
+public class WorkflowPdfExportService {
+
+    public static class RoundRecord {
+        public final int roundNumber;
+        public final RouteDto route;
+        public final String status;
+        public final List<RouteStepDto> steps;
+
+        public RoundRecord(int roundNumber, RouteDto route, String status, List<RouteStepDto> steps) {
+            this.roundNumber = roundNumber;
+            this.route = route;
+            this.status = status;
+            this.steps = steps;
+        }
+    }
+
+    public void exportPdf(DocumentDto document,
+                          List<File> files,
+                          List<RoundRecord> rounds,
+                          String exportedBy,
+                          String lang,
+                          Integer tzOffsetMinutes,
+                          OutputStream out) throws Exception {
+        PdfUtil.registerFonts();
+        Map<String, String> l = getLabels(lang);
+
+        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm");
+        if (tzOffsetMinutes != null) {
+            // JS getTimezoneOffset() is minutes behind UTC (e.g. -480 for UTC+8)
+            int offsetMs = -tzOffsetMinutes * 60 * 1000;
+            TimeZone tz = TimeZone.getTimeZone("GMT");
+            tz.setRawOffset(offsetMs);
+            sdf.setTimeZone(tz);
+        }
+
+        Font titleFont = FontFactory.getFont(PdfUtil.BUNDLED_CJK_FONT_FAMILY, BaseFont.IDENTITY_H, BaseFont.EMBEDDED, 16f, Font.BOLD, new Color(30, 58, 95));
+        Font sectionFont = FontFactory.getFont(PdfUtil.BUNDLED_CJK_FONT_FAMILY, BaseFont.IDENTITY_H, BaseFont.EMBEDDED, 11f, Font.BOLD, Color.WHITE);
+        Font metaLabelFont = FontFactory.getFont(PdfUtil.BUNDLED_CJK_FONT_FAMILY, BaseFont.IDENTITY_H, BaseFont.EMBEDDED, 9f, Font.BOLD, new Color(51, 65, 85));
+        Font metaValFont = FontFactory.getFont(PdfUtil.BUNDLED_CJK_FONT_FAMILY, BaseFont.IDENTITY_H, BaseFont.EMBEDDED, 9f, Font.NORMAL, new Color(15, 23, 42));
+        Font thFont = FontFactory.getFont(PdfUtil.BUNDLED_CJK_FONT_FAMILY, BaseFont.IDENTITY_H, BaseFont.EMBEDDED, 8.5f, Font.BOLD, new Color(30, 41, 59));
+        Font tdFont = FontFactory.getFont(PdfUtil.BUNDLED_CJK_FONT_FAMILY, BaseFont.IDENTITY_H, BaseFont.EMBEDDED, 8.5f, Font.NORMAL, new Color(30, 41, 59));
+        Font tdBoldFont = FontFactory.getFont(PdfUtil.BUNDLED_CJK_FONT_FAMILY, BaseFont.IDENTITY_H, BaseFont.EMBEDDED, 8.5f, Font.BOLD, new Color(30, 41, 59));
+
+        com.lowagie.text.Document pdfDoc = new com.lowagie.text.Document(PageSize.A4, 28f, 28f, 30f, 30f);
+        PdfWriter.getInstance(pdfDoc, out);
+        pdfDoc.open();
+
+        // Title
+        Paragraph title = new Paragraph(l.get("title"), titleFont);
+        title.setSpacingAfter(10f);
+        pdfDoc.add(title);
+
+        // Document metadata table
+        PdfPTable metaTable = new PdfPTable(new float[]{1.8f, 4.2f, 1.8f, 3.2f});
+        metaTable.setWidthPercentage(100f);
+        metaTable.setSpacingAfter(10f);
+        addMetaRow(metaTable, l.get("doc_title"), Strings.nullToEmpty(document.getTitle()),
+                l.get("exported_at"), sdf.format(new Date()), metaLabelFont, metaValFont);
+        addMetaRow(metaTable, l.get("doc_id"), Strings.nullToEmpty(document.getId()),
+                l.get("exported_by"), Strings.nullToEmpty(exportedBy), metaLabelFont, metaValFont);
+
+        // Attached files & version labels
+        StringBuilder fileSummary = new StringBuilder();
+        if (files != null && !files.isEmpty()) {
+            for (int i = 0; i < files.size(); i++) {
+                File f = files.get(i);
+                if (i > 0) fileSummary.append("\n");
+                fileSummary.append(Strings.nullToEmpty(f.getName()));
+                if (!Strings.isNullOrEmpty(f.getVersionLabel())) {
+                    fileSummary.append(" [").append(f.getVersionLabel()).append("]");
+                } else if (f.getVersion() != null) {
+                    fileSummary.append(" [v").append(f.getVersion() + 1).append("]");
+                }
+            }
+        } else {
+            fileSummary.append("-");
+        }
+        PdfPCell flLabel = new PdfPCell(new Phrase(l.get("files"), metaLabelFont));
+        flLabel.setBackgroundColor(new Color(241, 245, 249));
+        flLabel.setPadding(5f);
+        flLabel.setBorderColor(new Color(203, 213, 225));
+        metaTable.addCell(flLabel);
+
+        PdfPCell flVal = new PdfPCell(new Phrase(fileSummary.toString(), metaValFont));
+        flVal.setColspan(3);
+        flVal.setPadding(5f);
+        flVal.setBorderColor(new Color(203, 213, 225));
+        metaTable.addCell(flVal);
+        pdfDoc.add(metaTable);
+
+        // Each workflow round
+        for (RoundRecord rec : rounds) {
+            String creatorDisplay = formatUser(rec.route.getCreatorName(), rec.route.getCreatorUsername());
+            String roundHeaderText = String.format("#%d  %s (v%d)   |   %s: %s   |   %s: %s   |   %s: %s",
+                    rec.roundNumber,
+                    Strings.nullToEmpty(rec.route.getName()),
+                    rec.route.getVersion(),
+                    l.get("status"), translateStatus(l, rec.status),
+                    l.get("initiator"), creatorDisplay,
+                    l.get("started_at"), sdf.format(new Date(rec.route.getCreateTimestamp())));
+
+            PdfPTable banner = new PdfPTable(1);
+            banner.setWidthPercentage(100f);
+            banner.setSpacingBefore(6f);
+            banner.setSpacingAfter(0f);
+            PdfPCell bCell = new PdfPCell(new Phrase(roundHeaderText, sectionFont));
+            bCell.setBackgroundColor(bannerColor(rec.status));
+            bCell.setPadding(6f);
+            bCell.setBorderColor(bannerColor(rec.status));
+            banner.addCell(bCell);
+            pdfDoc.add(banner);
+
+            PdfPTable stepsTable = new PdfPTable(new float[]{0.6f, 2.0f, 1.1f, 1.5f, 1.5f, 1.2f, 1.7f, 2.9f});
+            stepsTable.setWidthPercentage(100f);
+            stepsTable.setSpacingAfter(10f);
+
+            String[] headers = new String[]{
+                    "#", l.get("col_step"), l.get("col_type"), l.get("col_target"),
+                    l.get("col_validator"), l.get("col_result"), l.get("col_date"), l.get("col_comment")
+            };
+            for (String h : headers) {
+                PdfPCell hc = new PdfPCell(new Phrase(h, thFont));
+                hc.setBackgroundColor(new Color(241, 245, 249));
+                hc.setPadding(5f);
+                hc.setBorderColor(new Color(203, 213, 225));
+                hc.setHorizontalAlignment(Element.ALIGN_LEFT);
+                stepsTable.addCell(hc);
+            }
+
+            int idx = 1;
+            for (RouteStepDto step : rec.steps) {
+                addCell(stepsTable, String.valueOf(idx++), tdFont, Element.ALIGN_CENTER);
+                addCell(stepsTable, Strings.nullToEmpty(step.getName()), tdBoldFont, Element.ALIGN_LEFT);
+                addCell(stepsTable, translateStepType(l, step.getType()), tdFont, Element.ALIGN_LEFT);
+                addCell(stepsTable, Strings.nullToEmpty(step.getTargetName()), tdFont, Element.ALIGN_LEFT);
+                addCell(stepsTable, Strings.isNullOrEmpty(step.getValidatorUserName()) ? "-" : step.getValidatorUserName(), tdFont, Element.ALIGN_LEFT);
+                String resText = Strings.isNullOrEmpty(step.getTransition())
+                        ? l.get("status_pending")
+                        : translateTransition(l, step.getTransition());
+                addCell(stepsTable, resText, tdBoldFont, Element.ALIGN_LEFT);
+                String endText = step.getEndDateTimestamp() == null ? "-" : sdf.format(new Date(step.getEndDateTimestamp()));
+                addCell(stepsTable, endText, tdFont, Element.ALIGN_LEFT);
+                addCell(stepsTable, Strings.isNullOrEmpty(step.getComment()) ? "-" : step.getComment(), tdFont, Element.ALIGN_LEFT);
+            }
+            pdfDoc.add(stepsTable);
+        }
+
+        pdfDoc.close();
+    }
+
+    private static void addMetaRow(PdfPTable table, String l1, String v1, String l2, String v2, Font lf, Font vf) {
+        PdfPCell c1 = new PdfPCell(new Phrase(l1, lf));
+        c1.setBackgroundColor(new Color(241, 245, 249));
+        c1.setPadding(5f);
+        c1.setBorderColor(new Color(203, 213, 225));
+        table.addCell(c1);
+
+        PdfPCell c2 = new PdfPCell(new Phrase(v1, vf));
+        c2.setPadding(5f);
+        c2.setBorderColor(new Color(203, 213, 225));
+        table.addCell(c2);
+
+        PdfPCell c3 = new PdfPCell(new Phrase(l2, lf));
+        c3.setBackgroundColor(new Color(241, 245, 249));
+        c3.setPadding(5f);
+        c3.setBorderColor(new Color(203, 213, 225));
+        table.addCell(c3);
+
+        PdfPCell c4 = new PdfPCell(new Phrase(v2, vf));
+        c4.setPadding(5f);
+        c4.setBorderColor(new Color(203, 213, 225));
+        table.addCell(c4);
+    }
+
+    private static void addCell(PdfPTable table, String text, Font font, int align) {
+        PdfPCell cell = new PdfPCell(new Phrase(text, font));
+        cell.setPadding(5f);
+        cell.setBorderColor(new Color(203, 213, 225));
+        cell.setHorizontalAlignment(align);
+        cell.setVerticalAlignment(Element.ALIGN_TOP);
+        table.addCell(cell);
+    }
+
+    private static Color bannerColor(String status) {
+        if ("COMPLETED".equalsIgnoreCase(status)) return new Color(21, 128, 61);
+        if ("REJECTED".equalsIgnoreCase(status)) return new Color(185, 28, 28);
+        if ("CANCELLED".equalsIgnoreCase(status)) return new Color(100, 116, 139);
+        return new Color(30, 64, 175);
+    }
+
+    private static String formatUser(String name, String username) {
+        if (!Strings.isNullOrEmpty(name) && !Strings.isNullOrEmpty(username) && !name.equals(username)) {
+            return name + " (" + username + ")";
+        }
+        if (!Strings.isNullOrEmpty(username)) return username;
+        if (!Strings.isNullOrEmpty(name)) return name;
+        return "-";
+    }
+
+    private static String translateStepType(Map<String, String> l, RouteStepType type) {
+        if (type == RouteStepType.APPROVE) return l.get("type_approve");
+        if (type == RouteStepType.VALIDATE) return l.get("type_validate");
+        return type == null ? "-" : type.name();
+    }
+
+    private static String translateTransition(Map<String, String> l, String transition) {
+        if ("APPROVED".equalsIgnoreCase(transition)) return l.get("tr_approved");
+        if ("REJECTED".equalsIgnoreCase(transition)) return l.get("tr_rejected");
+        if ("VALIDATED".equalsIgnoreCase(transition)) return l.get("tr_validated");
+        if ("CANCELLED".equalsIgnoreCase(transition)) return l.get("tr_cancelled");
+        return transition;
+    }
+
+    private static String translateStatus(Map<String, String> l, String status) {
+        if ("COMPLETED".equalsIgnoreCase(status)) return l.get("status_completed");
+        if ("REJECTED".equalsIgnoreCase(status)) return l.get("status_rejected");
+        if ("CANCELLED".equalsIgnoreCase(status)) return l.get("status_cancelled");
+        return l.get("status_pending");
+    }
+
+    private static Map<String, String> getLabels(String rawLang) {
+        String lang = Strings.nullToEmpty(rawLang).trim().toLowerCase(Locale.ROOT).replace('-', '_');
+        Map<String, String> m = new HashMap<>();
+        if (lang.startsWith("zh_cn") || lang.equals("zh_hans")) {
+            m.put("title", "文件签核流程记录表");
+            m.put("doc_title", "文件标题");
+            m.put("doc_id", "文件编号");
+            m.put("exported_at", "导出时间");
+            m.put("exported_by", "导出人");
+            m.put("files", "附件与版本");
+            m.put("status", "状态");
+            m.put("initiator", "发起人");
+            m.put("started_at", "发起时间");
+            m.put("col_step", "关卡名称");
+            m.put("col_type", "类型");
+            m.put("col_target", "指派对象");
+            m.put("col_validator", "实际签核人");
+            m.put("col_result", "结果");
+            m.put("col_date", "签核时间");
+            m.put("col_comment", "签核留言");
+            m.put("type_approve", "核准");
+            m.put("type_validate", "验证");
+            m.put("tr_approved", "已核准");
+            m.put("tr_rejected", "已驳回");
+            m.put("tr_validated", "已验证");
+            m.put("tr_cancelled", "已取消");
+            m.put("status_pending", "进行中");
+            m.put("status_completed", "已完成");
+            m.put("status_rejected", "已驳回");
+            m.put("status_cancelled", "已取消");
+        } else if (lang.startsWith("zh")) {
+            m.put("title", "文件簽核流程紀錄表");
+            m.put("doc_title", "文件標題");
+            m.put("doc_id", "文件編號");
+            m.put("exported_at", "匯出時間");
+            m.put("exported_by", "匯出人");
+            m.put("files", "附件與版本");
+            m.put("status", "狀態");
+            m.put("initiator", "發起人");
+            m.put("started_at", "發起時間");
+            m.put("col_step", "關卡名稱");
+            m.put("col_type", "類型");
+            m.put("col_target", "指派對象");
+            m.put("col_validator", "實際簽核人");
+            m.put("col_result", "結果");
+            m.put("col_date", "簽核時間");
+            m.put("col_comment", "簽核留言");
+            m.put("type_approve", "核准");
+            m.put("type_validate", "驗證");
+            m.put("tr_approved", "已核准");
+            m.put("tr_rejected", "已駁回");
+            m.put("tr_validated", "已驗證");
+            m.put("tr_cancelled", "已取消");
+            m.put("status_pending", "進行中");
+            m.put("status_completed", "已完成");
+            m.put("status_rejected", "已駁回");
+            m.put("status_cancelled", "已取消");
+        } else if (lang.startsWith("ja")) {
+            m.put("title", "文書承認ワークフロー履歴書");
+            m.put("doc_title", "文書タイトル");
+            m.put("doc_id", "文書 ID");
+            m.put("exported_at", "出力日時");
+            m.put("exported_by", "出力者");
+            m.put("files", "添付ファイルと版数");
+            m.put("status", "状態");
+            m.put("initiator", "起票者");
+            m.put("started_at", "開始日時");
+            m.put("col_step", "ステップ");
+            m.put("col_type", "種別");
+            m.put("col_target", "担当者");
+            m.put("col_validator", "承認者");
+            m.put("col_result", "結果");
+            m.put("col_date", "処理日時");
+            m.put("col_comment", "コメント");
+            m.put("type_approve", "承認");
+            m.put("type_validate", "確認");
+            m.put("tr_approved", "承認済");
+            m.put("tr_rejected", "却下");
+            m.put("tr_validated", "確認済");
+            m.put("tr_cancelled", "キャンセル");
+            m.put("status_pending", "進行中");
+            m.put("status_completed", "完了");
+            m.put("status_rejected", "却下");
+            m.put("status_cancelled", "キャンセル");
+        } else {
+            m.put("title", "Document Workflow Approval Record");
+            m.put("doc_title", "Document Title");
+            m.put("doc_id", "Document ID");
+            m.put("exported_at", "Exported At");
+            m.put("exported_by", "Exported By");
+            m.put("files", "Files & Versions");
+            m.put("status", "Status");
+            m.put("initiator", "Initiator");
+            m.put("started_at", "Started At");
+            m.put("col_step", "Step");
+            m.put("col_type", "Type");
+            m.put("col_target", "Assigned To");
+            m.put("col_validator", "Reviewer");
+            m.put("col_result", "Result");
+            m.put("col_date", "Date");
+            m.put("col_comment", "Comment");
+            m.put("type_approve", "Approve");
+            m.put("type_validate", "Validate");
+            m.put("tr_approved", "Approved");
+            m.put("tr_rejected", "Rejected");
+            m.put("tr_validated", "Validated");
+            m.put("tr_cancelled", "Cancelled");
+            m.put("status_pending", "In Progress");
+            m.put("status_completed", "Completed");
+            m.put("status_rejected", "Rejected");
+            m.put("status_cancelled", "Cancelled");
+        }
+        return m;
+    }
+}

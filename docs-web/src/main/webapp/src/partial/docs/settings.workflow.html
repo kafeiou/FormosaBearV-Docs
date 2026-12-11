@@ -15,7 +15,7 @@
       <tbody>
         <tr ng-repeat="workflow in workflows | orderBy: 'name'" ng-click="editWorkflow(workflow)"
             ng-class="{ active: $stateParams.id == workflow.id }">
-          <td>{{ workflow.name }}</td>
+          <td>{{ workflow.name }} <span class="label label-info">v{{ workflow.version || 1 }}</span></td>
           <td>{{ workflow.create_date | date: dateFormat }}</td>
         </tr>
       </tbody>

@@ -244,6 +244,15 @@ angular.module('docs',
         }
       }
     })
+    .state('workflow', {
+      url: '/workflow',
+      views: {
+        'page': {
+          templateUrl: 'partial/docs/workflow.html',
+          controller: 'Workflow'
+        }
+      }
+    })
     .state('settings', {
       url: '/settings',
       abstract: true,

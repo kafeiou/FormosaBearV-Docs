@@ -151,4 +151,20 @@ public class RouteStepDao {
         q.setParameter("id", id);
         q.executeUpdate();
     }
+
+    /**
+     * Marks all remaining unended steps of a route as CANCELLED (used when a step is rejected or route is cancelled).
+     *
+     * @param routeId Route ID
+     */
+    public void cancelRemainingSteps(String routeId) {
+        EntityManager em = ThreadLocalContext.get().getEntityManager();
+        em.createNativeQuery(
+                "update T_ROUTE_STEP set RTP_ENDDATE_D = :endDate, RTP_TRANSITION_C = :transition "
+                        + "where RTP_IDROUTE_C = :routeId and RTP_ENDDATE_D is null and RTP_DELETEDATE_D is null")
+                .setParameter("endDate", new Date())
+                .setParameter("transition", RouteStepTransition.CANCELLED.name())
+                .setParameter("routeId", routeId)
+                .executeUpdate();
+    }
 }

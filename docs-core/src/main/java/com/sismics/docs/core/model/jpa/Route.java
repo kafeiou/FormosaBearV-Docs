@@ -36,6 +36,12 @@ public class Route implements Loggable {
     private String name;
 
     /**
+     * Snapshot version number of the RouteModel used when this route was started.
+     */
+    @Column(name = "RTE_VERSION_N", nullable = false)
+    private Integer version = 1;
+
+    /**
      * Creation date.
      */
     @Column(name = "RTE_CREATEDATE_D", nullable = false)
@@ -71,6 +77,15 @@ public class Route implements Loggable {
 
     public Route setName(String name) {
         this.name = name;
+        return this;
+    }
+
+    public Integer getVersion() {
+        return version == null ? 1 : version;
+    }
+
+    public Route setVersion(Integer version) {
+        this.version = version == null ? 1 : version;
         return this;
     }
 

@@ -21,6 +21,11 @@ public class RouteModelDto {
      */
     private Long createTimestamp;
 
+    /**
+     * Version number.
+     */
+    private Integer version = 1;
+
     public String getId() {
         return id;
     }
@@ -45,6 +50,15 @@ public class RouteModelDto {
 
     public RouteModelDto setCreateTimestamp(Long createTimestamp) {
         this.createTimestamp = createTimestamp;
+        return this;
+    }
+
+    public Integer getVersion() {
+        return version == null ? 1 : version;
+    }
+
+    public RouteModelDto setVersion(Integer version) {
+        this.version = version == null ? 1 : version;
         return this;
     }
 }

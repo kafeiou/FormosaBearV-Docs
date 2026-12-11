@@ -29,13 +29,20 @@ public class TestRouteResource extends BaseJerseyTest {
         // Login admin
         String adminToken = adminToken();
 
-        // Change SMTP configuration to target Wiser
+        // Verify workflow_email_enabled defaults to false, then enable it for SMTP delivery test
+        JsonObject smtpBefore = target().path("/app/config_smtp").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .get(JsonObject.class);
+        Assert.assertFalse(smtpBefore.getBoolean("workflow_email_enabled"));
+
+        // Change SMTP configuration to target Wiser and enable workflow emails
         target().path("/app/config_smtp").request()
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
                 .post(Entity.form(new Form()
                         .param("hostname", "localhost")
                         .param("port", "2500")
                         .param("from", "contact@sismicsdocs.com")
+                        .param("workflow_email_enabled", "true")
                 ), JsonObject.class);
 
         // Add an ACL READ for route1 with admin on the default workflow
@@ -322,12 +329,25 @@ public class TestRouteResource extends BaseJerseyTest {
         documents = json.getJsonArray("documents");
         Assert.assertEquals(1, documents.size());
 
-        // Cancel the route on document 1
+        // Cancel the route on document 1 (with optional reason -> frozen in immutable history)
         target().path("/route")
                 .queryParam("documentId", document1Id)
+                .queryParam("comment", "Need revision before approval")
                 .request()
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, route1Token)
                 .delete(JsonObject.class);
+
+        // Verify cancelled route remains permanently in immutable history (2 rounds total: #1 COMPLETED, #2 CANCELLED)
+        json = target().path("/route")
+                .queryParam("documentId", document1Id)
+                .request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, route1Token)
+                .get(JsonObject.class);
+        routes = json.getJsonArray("routes");
+        Assert.assertEquals(2, routes.size());
+        Assert.assertEquals("CANCELLED", routes.getJsonObject(0).getString("status"));
+        Assert.assertEquals("Need revision before approval",
+                routes.getJsonObject(0).getJsonArray("steps").getJsonObject(0).getString("comment"));
 
         // Get document 1 as route1
         json = target().path("/document/" + document1Id).request()
@@ -466,34 +486,33 @@ public class TestRouteResource extends BaseJerseyTest {
         step = json.getJsonObject("route_step");
         Assert.assertEquals("Check the document's metadata", step.getString("name"));
 
-        // Validate the current step with admin
-        target().path("/route/validate").request()
+        // Reject step 1 -> immediately terminates & freezes this round (step 2 becomes CANCELLED, no further transition)
+        JsonObject rejectRes = target().path("/route/validate").request()
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
                 .post(Entity.form(new Form()
                         .param("documentId", document2Id)
-                        .param("transition", "REJECTED")), JsonObject.class);
+                        .param("transition", "REJECTED")
+                        .param("comment", "Missing appendix")), JsonObject.class);
+        Assert.assertFalse("Rejected round must immediately terminate without next route_step", rejectRes.containsKey("route_step"));
 
-        // Check tags on document 2
+        // Check tags on document 2 (tagPendingId remains because step 2 was never executed)
         json = target().path("/document/" + document2Id).request()
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
                 .get(JsonObject.class);
         tags = json.getJsonArray("tags");
         Assert.assertEquals(1, tags.size());
         Assert.assertEquals(tagPendingId, tags.getJsonObject(0).getString("id"));
+        Assert.assertFalse(json.containsKey("route_step"));
 
-        // Validate the current step with admin
-        target().path("/route/validate").request()
-                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
-                .post(Entity.form(new Form()
-                        .param("documentId", document2Id)
-                        .param("transition", "VALIDATED")), JsonObject.class);
-
-        // Check tags on document 2
-        json = target().path("/document/" + document2Id).request()
+        // Verify route history shows REJECTED round with step 2 marked CANCELLED
+        JsonObject doc2Routes = target().path("/route")
+                .queryParam("documentId", document2Id)
+                .request()
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
                 .get(JsonObject.class);
-        tags = json.getJsonArray("tags");
-        Assert.assertEquals(0, tags.size());
+        Assert.assertEquals("REJECTED", doc2Routes.getJsonArray("routes").getJsonObject(0).getString("status"));
+        Assert.assertEquals("CANCELLED", doc2Routes.getJsonArray("routes").getJsonObject(0)
+                .getJsonArray("steps").getJsonObject(1).getString("transition"));
 
         // Delete the documents
         target().path("/document/" + document1Id)
@@ -507,6 +526,170 @@ public class TestRouteResource extends BaseJerseyTest {
 
         // Delete the route model
         target().path("/routemodel/" + routeModelId)
+                .request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .delete(JsonObject.class);
+    }
+
+    /**
+     * Test Workflow Center APIs (summary, list with date filters, admin all scope),
+     * RouteModel version snapshotting, workflow email toggle OFF, and PDF export.
+     */
+    @Test
+    public void testWorkflowCenterVersioningAndPdfExport() throws Exception {
+        clientUtil.createUser("wf_author");
+        String authorToken = clientUtil.login("wf_author");
+        clientUtil.createUser("wf_reviewer");
+        String reviewerToken = clientUtil.login("wf_reviewer");
+        clientUtil.createUser("wf_outsider");
+        String outsiderToken = clientUtil.login("wf_outsider");
+        String adminToken = adminToken();
+
+        // Ensure workflow email notifications are disabled (default OFF)
+        target().path("/app/config_smtp").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .post(Entity.form(new Form()
+                        .param("hostname", "localhost")
+                        .param("port", "2500")
+                        .param("from", "contact@sismicsdocs.com")
+                        .param("workflow_email_enabled", "false")
+                ), JsonObject.class);
+
+        // Create a 2-step workflow model (v1)
+        String stepsV1 = "[{\"type\":\"VALIDATE\",\"transitions\":[{\"name\":\"VALIDATED\",\"actions\":[]}],\"target\":{\"name\":\"wf_reviewer\",\"type\":\"USER\"},\"name\":\"Initial Check\"},"
+                + "{\"type\":\"APPROVE\",\"transitions\":[{\"name\":\"APPROVED\",\"actions\":[]},{\"name\":\"REJECTED\",\"actions\":[]}],\"target\":{\"name\":\"administrators\",\"type\":\"GROUP\"},\"name\":\"Final Approval\"}]";
+        JsonObject rmRes = target().path("/routemodel").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form().param("name", "SOP Audit Flow").param("steps", stepsV1)), JsonObject.class);
+        String rmId = rmRes.getString("id");
+
+        // Grant wf_author READ ACL on the route model
+        target().path("/acl").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form()
+                        .param("source", rmId)
+                        .param("perm", "READ")
+                        .param("target", "wf_author")
+                        .param("type", "USER")), JsonObject.class);
+
+        // Create document by wf_author
+        String docId = target().path("/document").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, authorToken)
+                .put(Entity.form(new Form().param("title", "SOP-2026 Quality Manual").param("language", "eng")), JsonObject.class)
+                .getString("id");
+
+        // Start Round #1 (v1) -> workflow email is OFF so popEmail() MUST be null
+        target().path("/route/start").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, authorToken)
+                .post(Entity.form(new Form().param("documentId", docId).param("routeModelId", rmId)), JsonObject.class);
+        Assert.assertNull("No workflow email should be sent when workflow_email_enabled is false", popEmail());
+
+        // Admin updates route model to v2 while Round #1 is running -> Round #1 MUST stay v1!
+        JsonObject updRm = target().path("/routemodel/" + rmId).request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .post(Entity.form(new Form().param("name", "SOP Audit Flow").param("steps", stepsV1)), JsonObject.class);
+        Assert.assertEquals(2, updRm.getInt("version"));
+
+        // Reviewer sees pending_count == 1 in /route/summary and 1 item in /route/list?scope=pending
+        JsonObject summary = target().path("/route/summary").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, reviewerToken)
+                .get(JsonObject.class);
+        Assert.assertEquals(1, summary.getInt("pending_count"));
+
+        String todayStr = java.time.LocalDate.now().toString();
+        JsonObject pendingList = target().path("/route/list")
+                .queryParam("scope", "pending")
+                .queryParam("dateFrom", todayStr)
+                .queryParam("q", "Quality")
+                .request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, reviewerToken)
+                .get(JsonObject.class);
+        Assert.assertEquals(1, pendingList.getInt("total"));
+        Assert.assertEquals(1, pendingList.getJsonArray("items").getJsonObject(0).getInt("route_version"));
+
+        // Non-admin calling scope=all must receive 403
+        Response nonAdminAll = target().path("/route/list")
+                .queryParam("scope", "all")
+                .request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, authorToken)
+                .get();
+        Assert.assertEquals(Response.Status.FORBIDDEN.getStatusCode(), nonAdminAll.getStatus());
+
+        // Invalid date range (dateFrom > dateTo) must receive 400
+        Response badRange = target().path("/route/list")
+                .queryParam("scope", "initiated")
+                .queryParam("dateFrom", "2026-12-31")
+                .queryParam("dateTo", "2026-01-01")
+                .request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, authorToken)
+                .get();
+        Assert.assertEquals(Response.Status.BAD_REQUEST.getStatusCode(), badRange.getStatus());
+
+        // Reviewer validates step 1 with comment -> summary drops to 0, reviewed list has 1 item
+        target().path("/route/validate").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, reviewerToken)
+                .post(Entity.form(new Form()
+                        .param("documentId", docId)
+                        .param("transition", "VALIDATED")
+                        .param("comment", "Checked and looks good")), JsonObject.class);
+
+        JsonObject summaryAfter = target().path("/route/summary").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, reviewerToken)
+                .get(JsonObject.class);
+        Assert.assertEquals(0, summaryAfter.getInt("pending_count"));
+
+        JsonObject reviewedList = target().path("/route/list")
+                .queryParam("scope", "reviewed")
+                .queryParam("dateFrom", todayStr)
+                .queryParam("dateTo", todayStr)
+                .request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, reviewerToken)
+                .get(JsonObject.class);
+        Assert.assertEquals(1, reviewedList.getInt("total"));
+        Assert.assertEquals("Checked and looks good", reviewedList.getJsonArray("items").getJsonObject(0).getString("comment"));
+
+        // Author sees initiated list (1 item) & Admin sees all list (>= 1 item)
+        JsonObject initiatedList = target().path("/route/list")
+                .queryParam("scope", "initiated")
+                .request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, authorToken)
+                .get(JsonObject.class);
+        Assert.assertEquals(1, initiatedList.getInt("total"));
+
+        JsonObject adminAllList = target().path("/route/list")
+                .queryParam("scope", "all")
+                .queryParam("q", "SOP Audit")
+                .request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .get(JsonObject.class);
+        Assert.assertTrue(adminAllList.getInt("total") >= 1);
+
+        // Export workflow PDF as author -> valid PDF starting with %PDF-
+        Response pdfResp = target().path("/route/export")
+                .queryParam("documentId", docId)
+                .queryParam("lang", "zh_TW")
+                .request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, authorToken)
+                .get();
+        Assert.assertEquals(Response.Status.OK.getStatusCode(), pdfResp.getStatus());
+        byte[] pdfBytes = pdfResp.readEntity(byte[].class);
+        Assert.assertTrue("Exported PDF must be non-empty", pdfBytes.length > 500);
+        Assert.assertEquals("%PDF-", new String(pdfBytes, 0, 5, java.nio.charset.StandardCharsets.US_ASCII));
+
+        // Outsider without READ permission cannot export PDF (404)
+        Response outsiderPdf = target().path("/route/export")
+                .queryParam("documentId", docId)
+                .request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, outsiderToken)
+                .get();
+        Assert.assertEquals(Response.Status.NOT_FOUND.getStatusCode(), outsiderPdf.getStatus());
+
+        // Clean up test document & route model so sibling tests start with a clean admin document list
+        target().path("/document/" + docId)
+                .request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .delete(JsonObject.class);
+        target().path("/routemodel/" + rmId)
                 .request()
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
                 .delete(JsonObject.class);
