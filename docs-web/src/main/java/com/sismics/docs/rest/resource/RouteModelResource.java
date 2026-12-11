@@ -13,6 +13,7 @@ import com.sismics.docs.core.model.jpa.Group;
 import com.sismics.docs.core.model.jpa.RouteModel;
 import com.sismics.docs.core.model.jpa.User;
 import com.sismics.docs.core.util.ActionUtil;
+import com.sismics.docs.core.util.WorkflowFormUtil;
 import com.sismics.docs.core.util.jpa.SortCriteria;
 import com.sismics.docs.rest.constant.BaseFunction;
 import com.sismics.rest.exception.ClientException;
@@ -69,7 +70,8 @@ public class RouteModelResource extends BaseResource {
                     .add("id", routeModelDto.getId())
                     .add("name", routeModelDto.getName())
                     .add("version", routeModelDto.getVersion())
-                    .add("create_date", routeModelDto.getCreateTimestamp()));
+                    .add("create_date", routeModelDto.getCreateTimestamp())
+                    .add("form_fields", WorkflowFormUtil.parseArrayOrEmpty(routeModelDto.getFormFields())));
         }
 
         JsonObjectBuilder response = Json.createObjectBuilder()
@@ -94,7 +96,9 @@ public class RouteModelResource extends BaseResource {
      * @return Response
      */
     @PUT
-    public Response add(@FormParam("name") String name, @FormParam("steps") String steps) {
+    public Response add(@FormParam("name") String name,
+                        @FormParam("steps") String steps,
+                        @FormParam("form_fields") String formFields) {
         if (!authenticate()) {
             throw new ForbiddenClientException();
         }
@@ -104,12 +108,19 @@ public class RouteModelResource extends BaseResource {
         name = ValidationUtil.validateLength(name, "name", 1, 50, false);
         steps = ValidationUtil.validateLength(steps, "steps", 1, 5000, false);
         validateRouteModelSteps(steps);
+        String normalizedFormFields;
+        try {
+            normalizedFormFields = WorkflowFormUtil.validateAndNormalizeFieldsJson(formFields);
+        } catch (IllegalArgumentException e) {
+            throw new ClientException("ValidationError", e.getMessage());
+        }
 
         // Create the route model
         RouteModelDao routeModelDao = new RouteModelDao();
         String id = routeModelDao.create(new RouteModel()
                 .setName(name)
-                .setSteps(steps), principal.getId());
+                .setSteps(steps)
+                .setFormFields(normalizedFormFields), principal.getId());
 
         // Create read ACL
         AclDao aclDao = new AclDao();
@@ -152,13 +163,24 @@ public class RouteModelResource extends BaseResource {
                 JsonObject step = stepsJson.getJsonObject(i);
                 for (String key : step.keySet()) {
                     if (!"name".equals(key) && !"type".equals(key) && !"target".equals(key)
-                            && !"transitions".equals(key) && !"allow_upload".equals(key) && !"require_upload".equals(key)) {
+                            && !"transitions".equals(key) && !"allow_upload".equals(key)
+                            && !"require_upload".equals(key) && !"form_fields".equals(key)) {
                         throw new ClientException("ValidationError", "Steps data not valid");
                     }
                 }
                 if (!step.containsKey("name") || !step.containsKey("type")
                         || !step.containsKey("target") || !step.containsKey("transitions")) {
                     throw new ClientException("ValidationError", "Steps data not valid");
+                }
+                if (step.containsKey("form_fields") && !step.isNull("form_fields")) {
+                    if (step.get("form_fields").getValueType() != JsonValue.ValueType.ARRAY) {
+                        throw new ClientException("ValidationError", "step.form_fields must be a JSON array");
+                    }
+                    try {
+                        WorkflowFormUtil.validateAndNormalizeFieldsArray(step.getJsonArray("form_fields"));
+                    } catch (IllegalArgumentException e) {
+                        throw new ClientException("ValidationError", e.getMessage());
+                    }
                 }
                 boolean allowUpload = false;
                 boolean requireUpload = false;
@@ -308,7 +330,8 @@ public class RouteModelResource extends BaseResource {
     @Path("{id: [a-z0-9\\-]+}")
     public Response update(@PathParam("id") String id,
                            @FormParam("name") String name,
-                           @FormParam("steps") String steps) {
+                           @FormParam("steps") String steps,
+                           @FormParam("form_fields") String formFields) {
         if (!authenticate()) {
             throw new ForbiddenClientException();
         }
@@ -318,6 +341,12 @@ public class RouteModelResource extends BaseResource {
         name = ValidationUtil.validateLength(name, "name", 1, 50, false);
         steps = ValidationUtil.validateLength(steps, "steps", 1, 5000, false);
         validateRouteModelSteps(steps);
+        String normalizedFormFields;
+        try {
+            normalizedFormFields = WorkflowFormUtil.validateAndNormalizeFieldsJson(formFields);
+        } catch (IllegalArgumentException e) {
+            throw new ClientException("ValidationError", e.getMessage());
+        }
 
         // Get the route model
         RouteModelDao routeModelDao = new RouteModelDao();
@@ -328,7 +357,8 @@ public class RouteModelResource extends BaseResource {
 
         // Update the route model
         RouteModel updated = routeModelDao.update(routeModel.setName(name)
-                .setSteps(steps), principal.getId());
+                .setSteps(steps)
+                .setFormFields(normalizedFormFields), principal.getId());
 
         // Always return OK
         JsonObjectBuilder response = Json.createObjectBuilder()
@@ -416,7 +446,8 @@ public class RouteModelResource extends BaseResource {
                 .add("name", routeModel.getName())
                 .add("version", routeModel.getVersion())
                 .add("create_date", routeModel.getCreateDate().getTime())
-                .add("steps", routeModel.getSteps());
+                .add("steps", routeModel.getSteps())
+                .add("form_fields", WorkflowFormUtil.parseArrayOrEmpty(routeModel.getFormFields()));
 
         // Add ACL
         AclUtil.addAcls(response, id, getTargetIdList(null));

@@ -48,6 +48,24 @@ public class Route implements Loggable {
     private String description;
 
     /**
+     * Source RouteModel ID (for structured querying even if model is renamed).
+     */
+    @Column(name = "RTE_IDROUTEMODEL_C", length = 36)
+    private String routeModelId;
+
+    /**
+     * Snapshotted initiation form fields JSON definition.
+     */
+    @Column(name = "RTE_FORMFIELDS_C", length = 8000)
+    private String formFields;
+
+    /**
+     * Submitted initiation form data JSON.
+     */
+    @Column(name = "RTE_FORMDATA_C", length = 8000)
+    private String formData;
+
+    /**
      * Creation date.
      */
     @Column(name = "RTE_CREATEDATE_D", nullable = false)
@@ -101,6 +119,33 @@ public class Route implements Loggable {
 
     public Route setDescription(String description) {
         this.description = description;
+        return this;
+    }
+
+    public String getRouteModelId() {
+        return routeModelId;
+    }
+
+    public Route setRouteModelId(String routeModelId) {
+        this.routeModelId = routeModelId;
+        return this;
+    }
+
+    public String getFormFields() {
+        return formFields;
+    }
+
+    public Route setFormFields(String formFields) {
+        this.formFields = formFields;
+        return this;
+    }
+
+    public String getFormData() {
+        return formData;
+    }
+
+    public Route setFormData(String formData) {
+        this.formData = formData;
         return this;
     }
 

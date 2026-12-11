@@ -62,7 +62,7 @@ public class TestRouteResource extends BaseJerseyTest {
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, route1Token)
                 .get(JsonObject.class);
         JsonArray routeModels = json.getJsonArray("routemodels");
-        Assert.assertEquals(1, routeModels.size());
+        Assert.assertEquals(2, routeModels.size());
 
         // Create a document
         json = target().path("/document").request()
@@ -77,7 +77,7 @@ public class TestRouteResource extends BaseJerseyTest {
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, route1Token)
                 .post(Entity.form(new Form()
                         .param("documentId", document1Id)
-                        .param("routeModelId", routeModels.getJsonObject(0).getString("id"))
+                        .param("routeModelId", "default-document-review")
                         .param("description", "Initial review request")), JsonObject.class);
         JsonObject step = json.getJsonObject("route_step");
         Assert.assertEquals("Check the document's metadata", step.getString("name"));
@@ -303,7 +303,7 @@ public class TestRouteResource extends BaseJerseyTest {
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, route1Token)
                 .post(Entity.form(new Form()
                         .param("documentId", document1Id)
-                        .param("routeModelId", routeModels.getJsonObject(0).getString("id"))
+                        .param("routeModelId", "default-document-review")
                         .param("description", "Second review round")), JsonObject.class);
         Assert.assertTrue(popEmail().contains("workflow step"));
 
@@ -934,6 +934,158 @@ public class TestRouteResource extends BaseJerseyTest {
         target().path("/document/" + doc1Id).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete(JsonObject.class);
         target().path("/document/" + doc2Id).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete(JsonObject.class);
         target().path("/tag/" + tagId).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, initiatorToken).delete(JsonObject.class);
+        target().path("/routemodel/" + rmId).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete(JsonObject.class);
+    }
+
+    /**
+     * Test dynamic workflow form fields (initiation + step forms), conditional description requirement,
+     * DATE_RANGE validation (end >= start), rejection bypass on required step fields,
+     * structured GET /api/route/records JSON query API, and PDF export.
+     */
+    @Test
+    public void testWorkflowDynamicFormFieldsAndRecordsApi() throws Exception {
+        clientUtil.createUser("form_initiator");
+        String initiatorToken = clientUtil.login("form_initiator");
+        clientUtil.createUser("form_approver");
+        String approverToken = clientUtil.login("form_approver");
+        String adminToken = adminToken();
+
+        String initFields = "["
+                + "{\"key\":\"leave_type\",\"type\":\"SELECT\",\"label\":\"Leave Type\",\"required\":true,\"options\":[\"Annual\",\"Sick\",\"Personal\"]},"
+                + "{\"key\":\"leave_dates\",\"type\":\"DATE_RANGE\",\"label\":\"Leave Dates\",\"required\":true},"
+                + "{\"key\":\"amount\",\"type\":\"NUMBER\",\"label\":\"Allowance\",\"required\":false,\"unit\":\"USD\",\"min\":0}"
+                + "]";
+        String stepsJson = "[{"
+                + "\"type\":\"APPROVE\","
+                + "\"allow_upload\":false,\"require_upload\":false,"
+                + "\"form_fields\":["
+                + "  {\"key\":\"hr_check\",\"type\":\"CHECKBOX\",\"label\":\"HR Verified\",\"required\":true},"
+                + "  {\"key\":\"hr_note\",\"type\":\"TEXT\",\"label\":\"HR Note\",\"required\":false}"
+                + "],"
+                + "\"transitions\":[{\"name\":\"APPROVED\",\"actions\":[]},{\"name\":\"REJECTED\",\"actions\":[]}],"
+                + "\"target\":{\"name\":\"form_approver\",\"type\":\"USER\"},"
+                + "\"name\":\"HR Approval\""
+                + "}]";
+
+        JsonObject rmRes = target().path("/routemodel").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form()
+                        .param("name", "Leave Request Form")
+                        .param("steps", stepsJson)
+                        .param("form_fields", initFields)), JsonObject.class);
+        String rmId = rmRes.getString("id");
+
+        // Grant form_initiator READ ACL on route model
+        target().path("/acl").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form()
+                        .param("source", rmId)
+                        .param("perm", "READ")
+                        .param("target", "form_initiator")
+                        .param("type", "USER")), JsonObject.class);
+
+        // Verify GET /routemodel returns form_fields
+        JsonObject rmGet = target().path("/routemodel/" + rmId).request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .get(JsonObject.class);
+        Assert.assertEquals(3, rmGet.getJsonArray("form_fields").size());
+
+        // 1. DATE_RANGE with end < start must fail (400)
+        Response badRange = target().path("/route/quick_start").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, initiatorToken)
+                .post(Entity.form(new Form()
+                        .param("routeModelId", rmId)
+                        .param("title", "Bad Date Range")
+                        .param("formData", "{\"leave_type\":\"Annual\",\"leave_dates\":{\"start\":\"2026-12-20\",\"end\":\"2026-12-15\"}}")));
+        Assert.assertEquals(Response.Status.BAD_REQUEST.getStatusCode(), badRange.getStatus());
+
+        // 2. Valid formData with EMPTY description (conditional required!) must succeed (200)
+        JsonObject qsOk = target().path("/route/quick_start").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, initiatorToken)
+                .post(Entity.form(new Form()
+                        .param("routeModelId", rmId)
+                        .param("title", "December Annual Leave")
+                        .param("formData", "{\"leave_type\":\"Annual\",\"leave_dates\":{\"start\":\"2026-12-15\",\"end\":\"2026-12-18\"},\"amount\":250}")), JsonObject.class);
+        String doc1Id = qsOk.getString("document_id");
+        Assert.assertNotNull(doc1Id);
+        Assert.assertEquals(2, qsOk.getJsonObject("route_step").getJsonArray("form_fields").size());
+
+        // 3. Approver tries APPROVED without required hr_check -> 400
+        Response missingStepField = target().path("/route/validate").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, approverToken)
+                .post(Entity.form(new Form()
+                        .param("documentId", doc1Id)
+                        .param("transition", "APPROVED")
+                        .param("comment", "Approved")));
+        Assert.assertEquals(Response.Status.BAD_REQUEST.getStatusCode(), missingStepField.getStatus());
+
+        // 4. Approver submits APPROVED with valid step formData -> 200
+        Response okApprove = target().path("/route/validate").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, approverToken)
+                .post(Entity.form(new Form()
+                        .param("documentId", doc1Id)
+                        .param("transition", "APPROVED")
+                        .param("comment", "Enjoy your leave")
+                        .param("formData", "{\"hr_check\":true,\"hr_note\":\"Balance OK\"}")));
+        Assert.assertEquals(Response.Status.OK.getStatusCode(), okApprove.getStatus());
+
+        // 5. Query GET /api/route/records by routeModelId + fieldKey + fieldValue
+        JsonObject recordsResp = target().path("/route/records")
+                .queryParam("routeModelId", rmId)
+                .queryParam("status", "COMPLETED")
+                .queryParam("fieldKey", "leave_type")
+                .queryParam("fieldValue", "Annual")
+                .request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, initiatorToken)
+                .get(JsonObject.class);
+        Assert.assertEquals(1, recordsResp.getInt("total"));
+        JsonObject rec = recordsResp.getJsonArray("records").getJsonObject(0);
+        Assert.assertEquals("Annual", rec.getJsonObject("form_data").getString("leave_type"));
+        Assert.assertEquals("2026-12-15", rec.getJsonObject("form_data").getJsonObject("leave_dates").getString("start"));
+        Assert.assertEquals("2026-12-18", rec.getJsonObject("form_data").getJsonObject("leave_dates").getString("end"));
+        Assert.assertTrue(rec.getJsonArray("steps").getJsonObject(0).getJsonObject("form_data").getBoolean("hr_check"));
+        Assert.assertEquals("Balance OK", rec.getJsonArray("steps").getJsonObject(0).getJsonObject("form_data").getString("hr_note"));
+
+        // 5b. Verify Authorization: Bearer <token> header works on GET /api/route/records without Cookie
+        JsonObject bearerRecords = target().path("/route/records")
+                .queryParam("routeModelId", rmId)
+                .queryParam("fieldKey", "leave_type")
+                .queryParam("fieldValue", "Annual")
+                .request()
+                .header("Authorization", "Bearer " + initiatorToken)
+                .get(JsonObject.class);
+        Assert.assertEquals(1, bearerRecords.getInt("total"));
+
+        // 6. Export PDF with form data -> valid %PDF-
+        Response pdfResp = target().path("/route/export")
+                .queryParam("documentId", doc1Id)
+                .queryParam("lang", "zh_TW")
+                .request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, initiatorToken)
+                .get();
+        Assert.assertEquals(Response.Status.OK.getStatusCode(), pdfResp.getStatus());
+        byte[] pdfBytes = pdfResp.readEntity(byte[].class);
+        Assert.assertEquals("%PDF-", new String(pdfBytes, 0, 5, java.nio.charset.StandardCharsets.US_ASCII));
+
+        // 7. REJECTED must NEVER be blocked by required step form fields
+        JsonObject qs2 = target().path("/route/quick_start").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, initiatorToken)
+                .post(Entity.form(new Form()
+                        .param("routeModelId", rmId)
+                        .param("title", "Leave To Reject")
+                        .param("formData", "{\"leave_type\":\"Sick\",\"leave_dates\":{\"start\":\"2026-12-21\",\"end\":\"2026-12-21\"}}")), JsonObject.class);
+        String doc2Id = qs2.getString("document_id");
+        Response rejectOk = target().path("/route/validate").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, approverToken)
+                .post(Entity.form(new Form()
+                        .param("documentId", doc2Id)
+                        .param("transition", "REJECTED")
+                        .param("comment", "Needs certificate")));
+        Assert.assertEquals(Response.Status.OK.getStatusCode(), rejectOk.getStatus());
+
+        // 8. Clean up
+        target().path("/document/" + doc1Id).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete(JsonObject.class);
+        target().path("/document/" + doc2Id).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete(JsonObject.class);
         target().path("/routemodel/" + rmId).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete(JsonObject.class);
     }
 

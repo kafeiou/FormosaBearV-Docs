@@ -3,7 +3,7 @@
 /**
  * Workflow Center controller (#/workflow).
  */
-angular.module('docs').controller('Workflow', function ($scope, $rootScope, $state, Restangular, $translate, $uibModal, Upload) {
+angular.module('docs').controller('Workflow', function ($scope, $rootScope, $state, Restangular, $translate, $uibModal, Upload, WorkflowFormService) {
   $scope.scope = 'pending';
   $scope.dateFrom = '';
   $scope.dateTo = '';
@@ -126,8 +126,9 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
         + '      <label>{{ "workflow_center.quick_start_doc_title" | translate }} <span class="text-danger">*</span></label>'
         + '      <input type="text" class="form-control" ng-model="form.title" required maxlength="100" ng-attr-placeholder="{{ \'workflow_center.quick_start_doc_title_placeholder\' | translate }}" />'
         + '    </div>'
+        + '    <workflow-form-renderer fields="selectedModelFields" data="formData" readonly="false"></workflow-form-renderer>'
         + '    <div class="form-group">'
-        + '      <label>{{ "workflow_center.quick_start_description" | translate }} <span class="text-danger">*</span></label>'
+        + '      <label>{{ "workflow_center.quick_start_description" | translate }} <span class="text-danger" ng-if="selectedModelFields.length === 0">*</span></label>'
         + '      <pell-editor ng-model="form.description" ng-maxlength="4000"></pell-editor>'
         + '    </div>'
         + '    <div class="form-group">'
@@ -164,7 +165,7 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
         + '  </div>'
         + '  <div class="modal-footer">'
         + '    <button type="button" class="btn btn-default" ng-click="close()" ng-disabled="submitting">{{ "cancel" | translate }}</button>'
-        + '    <button type="submit" class="btn btn-primary" ng-disabled="qsForm.$invalid || isDescriptionEmpty(form.description) || uploading || submitting">'
+        + '    <button type="submit" class="btn btn-primary" ng-disabled="qsForm.$invalid || (selectedModelFields.length === 0 && isDescriptionEmpty(form.description)) || uploading || submitting">'
         + '      <span class="fas fa-circle-notch fa-spin" ng-show="submitting"></span> '
         + '      {{ "workflow_center.quick_start_submit" | translate }}'
         + '    </button>'
@@ -173,12 +174,20 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
       controller: ['$scope', '$uibModalInstance', function ($mScope, $uibModalInstance) {
         $mScope.form = { routeModelId: '', title: '', description: '' };
         $mScope.routeModels = [];
+        $mScope.selectedModelFields = [];
+        $mScope.formData = {};
         $mScope.availableTags = [];
         $mScope.selectedTagIds = [];
         $mScope.uploadedFiles = [];
         $mScope.uploading = false;
         $mScope.submitting = false;
         $mScope.error = '';
+
+        $mScope.$watch('form.routeModelId', function (newId) {
+          var found = _.findWhere($mScope.routeModels, { id: newId });
+          $mScope.selectedModelFields = (found && found.form_fields) ? angular.copy(found.form_fields) : [];
+          $mScope.formData = {};
+        });
 
         Restangular.one('routemodel').get({ sort_column: 1, asc: true }).then(function (data) {
           $mScope.routeModels = data.routemodels || [];
@@ -240,14 +249,25 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
         };
 
         $mScope.submit = function () {
-          if (!$mScope.form.routeModelId || !$mScope.form.title || $mScope.isDescriptionEmpty($mScope.form.description)) return;
+          if (!$mScope.form.routeModelId || !$mScope.form.title) return;
+          if ($mScope.selectedModelFields.length === 0 && $mScope.isDescriptionEmpty($mScope.form.description)) return;
+          var formErr = WorkflowFormService.validateClient($mScope.selectedModelFields, $mScope.formData);
+          if (formErr) {
+            $mScope.error = formErr;
+            return;
+          }
           $mScope.error = '';
           $mScope.submitting = true;
           var payload = {
             routeModelId: $mScope.form.routeModelId,
-            title: $mScope.form.title.trim(),
-            description: $mScope.form.description
+            title: $mScope.form.title.trim()
           };
+          if ($mScope.form.description && !$mScope.isDescriptionEmpty($mScope.form.description)) {
+            payload.description = $mScope.form.description;
+          }
+          if ($mScope.selectedModelFields.length > 0) {
+            payload.formData = WorkflowFormService.serializeData($mScope.selectedModelFields, $mScope.formData);
+          }
           if ($mScope.uploadedFiles.length > 0) {
             payload.files = _.pluck($mScope.uploadedFiles, 'id').join(',');
             if ($mScope.selectedTagIds.length > 0) {
@@ -304,6 +324,7 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
         + '      <div class="text-muted small" style="margin-bottom: 4px;"><strong>{{ "workflow_center.quick_start_description" | translate }}</strong></div>'
         + '      <div ng-bind-html="detail.description"></div>'
         + '    </div>'
+        + '    <workflow-form-renderer ng-if="detail.form_fields && detail.form_fields.length > 0" fields="detail.form_fields" data="detail.form_data" readonly="true"></workflow-form-renderer>'
         + '    <div class="table-responsive">'
         + '      <table class="table table-bordered table-condensed">'
         + '        <thead><tr>'
@@ -323,7 +344,11 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
         + '            <td>{{ s.validator_username || "-" }}</td>'
         + '            <td><span class="label" ng-class="statusBadgeClass(s.transition || \'PENDING\')">{{ ("workflow_center.status_" + (s.transition || "PENDING").toLowerCase()) | translate }}</span></td>'
         + '            <td>{{ s.end_date ? (s.end_date | date: dateTimeFormat) : "-" }}</td>'
-        + '            <td style="white-space: pre-wrap;">{{ s.comment || "-" }}</td>'
+        + '            <td style="white-space: pre-wrap;">'
+        + '              <div ng-if="s.comment">{{ s.comment }}</div>'
+        + '              <workflow-form-renderer ng-if="s.end_date && s.form_fields && s.form_fields.length > 0" fields="s.form_fields" data="s.form_data" readonly="true"></workflow-form-renderer>'
+        + '              <span ng-if="!s.comment && (!s.end_date || !s.form_fields || s.form_fields.length === 0)">-</span>'
+        + '            </td>'
         + '          </tr>'
         + '        </tbody>'
         + '      </table>'

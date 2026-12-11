@@ -62,7 +62,7 @@ public class RouteDao {
 
         StringBuilder sb = new StringBuilder(
                 "select r.RTE_ID_C c0, r.RTE_NAME_C c1, r.RTE_CREATEDATE_D c2, r.RTE_VERSION_N c3, "
-                        + "uc.USE_USERNAME_C, uc.USE_NAME_C, r.RTE_DESCRIPTION_C");
+                        + "uc.USE_USERNAME_C, uc.USE_NAME_C, r.RTE_DESCRIPTION_C, r.RTE_IDROUTEMODEL_C, r.RTE_FORMFIELDS_C, r.RTE_FORMDATA_C");
         sb.append(" from T_ROUTE r ");
         sb.append(" left join T_AUDIT_LOG al on al.LOG_IDENTITY_C = r.RTE_ID_C and al.LOG_CLASSENTITY_C = 'Route' and al.LOG_TYPE_C = 'CREATE' ");
         sb.append(" left join T_USER uc on uc.USE_ID_C = al.LOG_IDUSER_C ");
@@ -98,7 +98,10 @@ public class RouteDao {
             dto.setVersion(ver == null ? 1 : ver.intValue());
             dto.setCreatorUsername((String) o[i++]);
             dto.setCreatorName((String) o[i++]);
-            dto.setDescription((String) o[i]);
+            dto.setDescription((String) o[i++]);
+            dto.setRouteModelId((String) o[i++]);
+            dto.setFormFields((String) o[i++]);
+            dto.setFormData((String) o[i]);
             seen.put(id, dto);
         }
         return new ArrayList<>(seen.values());
@@ -360,7 +363,8 @@ public class RouteDao {
         EntityManager em = ThreadLocalContext.get().getEntityManager();
         List<Object[]> rows = em.createNativeQuery(
                 "select r.RTE_ID_C, r.RTE_IDDOCUMENT_C, d.DOC_TITLE_C, r.RTE_NAME_C, r.RTE_VERSION_N, r.RTE_CREATEDATE_D, "
-                        + "al.LOG_IDUSER_C, uc.USE_USERNAME_C, uc.USE_NAME_C, r.RTE_DESCRIPTION_C "
+                        + "al.LOG_IDUSER_C, uc.USE_USERNAME_C, uc.USE_NAME_C, r.RTE_DESCRIPTION_C, "
+                        + "r.RTE_IDROUTEMODEL_C, r.RTE_FORMFIELDS_C, r.RTE_FORMDATA_C "
                         + "from T_ROUTE r "
                         + "join T_DOCUMENT d on d.DOC_ID_C = r.RTE_IDDOCUMENT_C and d.DOC_DELETEDATE_D is null "
                         + "left join T_AUDIT_LOG al on al.LOG_IDENTITY_C = r.RTE_ID_C and al.LOG_CLASSENTITY_C = 'Route' and al.LOG_TYPE_C = 'CREATE' "
@@ -385,7 +389,10 @@ public class RouteDao {
         m.put("creator_user_id", Strings.nullToEmpty((String) o[i++]));
         m.put("creator_username", Strings.nullToEmpty((String) o[i++]));
         m.put("creator_name", Strings.nullToEmpty((String) o[i++]));
-        m.put("description", Strings.nullToEmpty((String) o[i]));
+        m.put("description", Strings.nullToEmpty((String) o[i++]));
+        m.put("route_model_id", Strings.nullToEmpty((String) o[i++]));
+        m.put("form_fields", (String) o[i++]);
+        m.put("form_data", (String) o[i]);
         return m;
     }
 
@@ -430,6 +437,77 @@ public class RouteDao {
             }
         }
         return false;
+    }
+
+    /**
+     * Queries structured workflow records (initiation metadata + form_fields + form_data)
+     * with optional filtering by routeModelId, date range, and permission scope.
+     */
+    @SuppressWarnings("unchecked")
+    public List<Map<String, Object>> findRouteRecords(String routeModelId, Date fromDate, Date toDate,
+                                                      String userId, List<String> targetIdList, boolean isAdmin) {
+        EntityManager em = ThreadLocalContext.get().getEntityManager();
+        StringBuilder sb = new StringBuilder(
+                "select r.RTE_ID_C, r.RTE_IDROUTEMODEL_C, r.RTE_IDDOCUMENT_C, d.DOC_TITLE_C, "
+                        + "r.RTE_NAME_C, r.RTE_VERSION_N, r.RTE_CREATEDATE_D, r.RTE_DESCRIPTION_C, "
+                        + "r.RTE_FORMFIELDS_C, r.RTE_FORMDATA_C, uc.USE_USERNAME_C, uc.USE_NAME_C "
+                        + "from T_ROUTE r "
+                        + "join T_DOCUMENT d on d.DOC_ID_C = r.RTE_IDDOCUMENT_C and d.DOC_DELETEDATE_D is null "
+                        + "left join T_AUDIT_LOG al on al.LOG_IDENTITY_C = r.RTE_ID_C and al.LOG_CLASSENTITY_C = 'Route' and al.LOG_TYPE_C = 'CREATE' "
+                        + "left join T_USER uc on uc.USE_ID_C = al.LOG_IDUSER_C "
+                        + "where r.RTE_DELETEDATE_D is null ");
+        Map<String, Object> params = new HashMap<>();
+        if (!Strings.isNullOrEmpty(routeModelId)) {
+            sb.append(" and r.RTE_IDROUTEMODEL_C = :routeModelId ");
+            params.put("routeModelId", routeModelId);
+        }
+        if (fromDate != null) {
+            sb.append(" and r.RTE_CREATEDATE_D >= :fromDate ");
+            params.put("fromDate", fromDate);
+        }
+        if (toDate != null) {
+            sb.append(" and r.RTE_CREATEDATE_D < :toDate ");
+            params.put("toDate", toDate);
+        }
+        sb.append(" order by r.RTE_CREATEDATE_D desc");
+
+        Query q = em.createNativeQuery(sb.toString());
+        for (Map.Entry<String, Object> e : params.entrySet()) {
+            q.setParameter(e.getKey(), e.getValue());
+        }
+        List<Object[]> rows = q.getResultList();
+        AclDao aclDao = new AclDao();
+        Map<String, Map<String, Object>> dedup = new LinkedHashMap<>();
+        for (Object[] o : rows) {
+            String rid = (String) o[0];
+            if (dedup.containsKey(rid)) {
+                continue;
+            }
+            String docId = (String) o[2];
+            if (!isAdmin) {
+                boolean readable = aclDao.checkPermission(docId, com.sismics.docs.core.constant.PermType.READ, targetIdList);
+                if (!readable && !isRouteParticipant(rid, userId, targetIdList)) {
+                    continue;
+                }
+            }
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("route_id", rid);
+            m.put("route_model_id", Strings.nullToEmpty((String) o[1]));
+            m.put("document_id", docId);
+            m.put("subject", Strings.nullToEmpty((String) o[3]));
+            m.put("route_name", Strings.nullToEmpty((String) o[4]));
+            Number ver = (Number) o[5];
+            m.put("route_version", ver == null ? 1 : ver.intValue());
+            Timestamp ts = (Timestamp) o[6];
+            m.put("create_date", ts == null ? 0L : ts.getTime());
+            m.put("description", Strings.nullToEmpty((String) o[7]));
+            m.put("form_fields", (String) o[8]);
+            m.put("form_data", (String) o[9]);
+            m.put("creator_username", Strings.nullToEmpty((String) o[10]));
+            m.put("creator_name", Strings.nullToEmpty((String) o[11]));
+            dedup.put(rid, m);
+        }
+        return new ArrayList<>(dedup.values());
     }
 
     /**

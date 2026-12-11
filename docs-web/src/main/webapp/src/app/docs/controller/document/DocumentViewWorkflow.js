@@ -3,9 +3,19 @@
 /**
  * Document view workflow controller.
  */
-angular.module('docs').controller('DocumentViewWorkflow', function ($scope, $rootScope, $stateParams, Restangular, $translate, $uibModal) {
+angular.module('docs').controller('DocumentViewWorkflow', function ($scope, $rootScope, $stateParams, Restangular, $translate, $uibModal, WorkflowFormService) {
   $scope.workflowDescription = '';
+  $scope.selectedModelFields = [];
+  $scope.initFormData = {};
+  $scope.startError = '';
   $scope.expandedRoutes = {};
+
+  $scope.$watch('routemodel', function (newId) {
+    var found = _.findWhere($scope.routemodels || [], { id: newId });
+    $scope.selectedModelFields = (found && found.form_fields) ? angular.copy(found.form_fields) : [];
+    $scope.initFormData = {};
+    $scope.startError = '';
+  });
 
   $scope.isDescriptionEmpty = function (html) {
     if (!html) return true;
@@ -36,18 +46,33 @@ angular.module('docs').controller('DocumentViewWorkflow', function ($scope, $roo
    * Start the selected workflow
    */
   $scope.startWorkflow = function () {
-    if ($scope.isDescriptionEmpty($scope.workflowDescription)) {
+    $scope.startError = '';
+    if ($scope.selectedModelFields.length === 0 && $scope.isDescriptionEmpty($scope.workflowDescription)) {
       return;
     }
-    Restangular.one('route').post('start', {
+    var formErr = WorkflowFormService.validateClient($scope.selectedModelFields, $scope.initFormData);
+    if (formErr) {
+      $scope.startError = formErr;
+      return;
+    }
+    var payload = {
       routeModelId: $scope.routemodel,
-      documentId: $stateParams.id,
-      description: $scope.workflowDescription
-    }).then(function (data) {
+      documentId: $stateParams.id
+    };
+    if ($scope.workflowDescription && !$scope.isDescriptionEmpty($scope.workflowDescription)) {
+      payload.description = $scope.workflowDescription;
+    }
+    if ($scope.selectedModelFields.length > 0) {
+      payload.formData = WorkflowFormService.serializeData($scope.selectedModelFields, $scope.initFormData);
+    }
+    Restangular.one('route').post('start', payload).then(function (data) {
       $scope.workflowDescription = '';
+      $scope.initFormData = {};
       $scope.document.route_step = data.route_step;
       $scope.loadRoutes();
       $rootScope.$broadcast('workflow:updated');
+    }, function (err) {
+      $scope.startError = (err && err.data && err.data.message) || $translate.instant('workflow_center.quick_start_error');
     });
   };
 

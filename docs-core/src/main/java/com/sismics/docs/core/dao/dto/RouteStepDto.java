@@ -82,6 +82,16 @@ public class RouteStepDto {
      */
     private boolean requireUpload;
 
+    /**
+     * Snapshotted step form fields JSON definition.
+     */
+    private String formFields;
+
+    /**
+     * Submitted step form data JSON.
+     */
+    private String formData;
+
     public String getId() {
         return id;
     }
@@ -208,13 +218,31 @@ public class RouteStepDto {
         return this;
     }
 
+    public String getFormFields() {
+        return formFields;
+    }
+
+    public RouteStepDto setFormFields(String formFields) {
+        this.formFields = formFields;
+        return this;
+    }
+
+    public String getFormData() {
+        return formData;
+    }
+
+    public RouteStepDto setFormData(String formData) {
+        this.formData = formData;
+        return this;
+    }
+
     /**
      * Transform in JSON.
      *
      * @return JSON object builder
      */
     public JsonObjectBuilder toJson() {
-        return Json.createObjectBuilder()
+        JsonObjectBuilder b = Json.createObjectBuilder()
                 .add("name", getName())
                 .add("type", getType().name())
                 .add("comment", JsonUtil.nullable(getComment()))
@@ -227,5 +255,24 @@ public class RouteStepDto {
                 .add("transition", JsonUtil.nullable(getTransition()))
                 .add("allow_upload", isAllowUpload())
                 .add("require_upload", isRequireUpload());
+        if (getFormFields() != null && !getFormFields().trim().isEmpty()) {
+            try (jakarta.json.JsonReader r = Json.createReader(new java.io.StringReader(getFormFields()))) {
+                b.add("form_fields", r.readArray());
+            } catch (Exception ignored) {
+                b.add("form_fields", Json.createArrayBuilder());
+            }
+        } else {
+            b.add("form_fields", Json.createArrayBuilder());
+        }
+        if (getFormData() != null && !getFormData().trim().isEmpty()) {
+            try (jakarta.json.JsonReader r = Json.createReader(new java.io.StringReader(getFormData()))) {
+                b.add("form_data", r.readObject());
+            } catch (Exception ignored) {
+                b.add("form_data", Json.createObjectBuilder());
+            }
+        } else {
+            b.add("form_data", Json.createObjectBuilder());
+        }
+        return b;
     }
 }

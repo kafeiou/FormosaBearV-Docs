@@ -36,7 +36,7 @@ public class TestRouteModelResource extends BaseJerseyTest {
                         .param("color", "#ff0000")), JsonObject.class);
         String tagRouteId = json.getString("id");
 
-        // Get all route models with admin
+        // Get all route models with admin (default-document-review + default-leave-request)
         json = target().path("/routemodel")
                 .queryParam("sort_column", "2")
                 .queryParam("asc", "false")
@@ -44,7 +44,7 @@ public class TestRouteModelResource extends BaseJerseyTest {
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
                 .get(JsonObject.class);
         JsonArray routeModels = json.getJsonArray("routemodels");
-        Assert.assertEquals(1, routeModels.size());
+        Assert.assertEquals(2, routeModels.size());
 
         // Create a route model without actions
         json = target().path("/routemodel").request()
@@ -62,11 +62,11 @@ public class TestRouteModelResource extends BaseJerseyTest {
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
                 .get(JsonObject.class);
         routeModels = json.getJsonArray("routemodels");
-        Assert.assertEquals(2, routeModels.size());
+        Assert.assertEquals(3, routeModels.size());
         Assert.assertEquals(routeModelId, routeModels.getJsonObject(0).getString("id"));
         Assert.assertEquals("Workflow validation 1", routeModels.getJsonObject(0).getString("name"));
 
-        // Get all route models with routeModel1
+        // Get all route models with routeModel1 (sees default-leave-request via public READ ACL)
         json = target().path("/routemodel")
                 .queryParam("sort_column", "2")
                 .queryParam("asc", "false")
@@ -74,7 +74,8 @@ public class TestRouteModelResource extends BaseJerseyTest {
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, routeModel1Token)
                 .get(JsonObject.class);
         routeModels = json.getJsonArray("routemodels");
-        Assert.assertEquals(0, routeModels.size());
+        Assert.assertEquals(1, routeModels.size());
+        Assert.assertEquals("default-leave-request", routeModels.getJsonObject(0).getString("id"));
 
         // Add an ACL READ for routeModel1 with admin
         target().path("/acl").request()
@@ -85,7 +86,7 @@ public class TestRouteModelResource extends BaseJerseyTest {
                         .param("target", "routeModel1")
                         .param("type", "USER")), JsonObject.class);
 
-        // Get all route models with routeModel1
+        // Get all route models with routeModel1 (default-leave-request + routeModelId)
         json = target().path("/routemodel")
                 .queryParam("sort_column", "2")
                 .queryParam("asc", "false")
@@ -93,7 +94,7 @@ public class TestRouteModelResource extends BaseJerseyTest {
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, routeModel1Token)
                 .get(JsonObject.class);
         routeModels = json.getJsonArray("routemodels");
-        Assert.assertEquals(1, routeModels.size());
+        Assert.assertEquals(2, routeModels.size());
 
         // Get the route model
         json = target().path("/routemodel/" + routeModelId)
@@ -136,7 +137,7 @@ public class TestRouteModelResource extends BaseJerseyTest {
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
                 .get(JsonObject.class);
         routeModels = json.getJsonArray("routemodels");
-        Assert.assertEquals(1, routeModels.size());
+        Assert.assertEquals(2, routeModels.size());
 
         // Deletes routeModel1 user
         target().path("/user/routeModel1").request()

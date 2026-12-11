@@ -26,6 +26,7 @@ import com.sismics.docs.core.util.EncryptionUtil;
 import com.sismics.docs.core.util.FileUtil;
 import com.sismics.docs.core.util.RoutingUtil;
 import com.sismics.docs.core.util.SecurityUtil;
+import com.sismics.docs.core.util.WorkflowFormUtil;
 import com.sismics.docs.core.util.jpa.SortCriteria;
 import com.sismics.docs.rest.constant.BaseFunction;
 import com.sismics.rest.exception.ClientException;
@@ -84,13 +85,11 @@ public class RouteResource extends BaseResource {
     @Path("start")
     public Response start(@FormParam("routeModelId") String routeModelId,
                           @FormParam("documentId") String documentId,
-                          @FormParam("description") String description) {
+                          @FormParam("description") String description,
+                          @FormParam("formData") String formData) {
         if (!authenticate()) {
             throw new ForbiddenClientException();
         }
-
-        // Validate required workflow initiation description
-        description = validateRequiredDescription(description);
 
         // Get the document
         AclDao aclDao = new AclDao();
@@ -105,9 +104,27 @@ public class RouteResource extends BaseResource {
             throw new NotFoundException();
         }
 
-        // Check permission on this route model
-        if (!aclDao.checkPermission(routeModelId, PermType.READ, getTargetIdList(null))) {
+        // Check permission on this route model (READ ACL on 'guest' grants access to all logged-in users)
+        List<String> modelTargets = new ArrayList<>(getTargetIdList(null));
+        if (!modelTargets.contains("guest")) {
+            modelTargets.add("guest");
+        }
+        if (!aclDao.checkPermission(routeModelId, PermType.READ, modelTargets)) {
             throw new ForbiddenClientException();
+        }
+
+        // Conditional description required: optional when the workflow model defines custom initiation form fields
+        boolean hasInitFields = WorkflowFormUtil.hasFormFields(routeModel.getFormFields());
+        if (hasInitFields) {
+            description = ValidationUtil.validateLength(description, "description", 0, 4000, true);
+        } else {
+            description = validateRequiredDescription(description);
+        }
+        String normalizedFormData;
+        try {
+            normalizedFormData = WorkflowFormUtil.validateAndNormalizeFormData(routeModel.getFormFields(), formData, true);
+        } catch (IllegalArgumentException e) {
+            throw new ClientException("ValidationError", e.getMessage());
         }
 
         // Avoid creating 2 running routes on the same document
@@ -116,7 +133,7 @@ public class RouteResource extends BaseResource {
             throw new ClientException("RunningRoute", "A running route already exists on this document");
         }
 
-        RouteStepDto routeStepDto = startRouteOnDocument(routeModel, documentId, description);
+        RouteStepDto routeStepDto = startRouteOnDocument(routeModel, documentId, description, normalizedFormData);
 
         JsonObjectBuilder step = routeStepDto.toJson();
         step.add("transitionable", getTargetIdList(null).contains(routeStepDto.getTargetId()));
@@ -137,7 +154,8 @@ public class RouteResource extends BaseResource {
             @FormParam("title") String title,
             @FormParam("description") String description,
             @FormParam("tags") List<String> tagList,
-            @FormParam("files") List<String> fileIdList) {
+            @FormParam("files") List<String> fileIdList,
+            @FormParam("formData") String formData) {
         if (!authenticate() || principal.isGuest() || "guest".equalsIgnoreCase(principal.getName())) {
             throw new ForbiddenClientException();
         }
@@ -145,7 +163,6 @@ public class RouteResource extends BaseResource {
         // Validate input
         ValidationUtil.validateRequired(routeModelId, "routeModelId");
         title = ValidationUtil.validateLength(title, "title", 1, 100, false);
-        description = validateRequiredDescription(description);
 
         // Verify route model exists and caller has READ permission
         AclDao aclDao = new AclDao();
@@ -155,8 +172,26 @@ public class RouteResource extends BaseResource {
             throw new NotFoundException();
         }
         List<String> targetIdList = getTargetIdList(null);
-        if (!aclDao.checkPermission(routeModelId, PermType.READ, targetIdList)) {
+        List<String> modelTargets = new ArrayList<>(targetIdList);
+        if (!modelTargets.contains("guest")) {
+            modelTargets.add("guest");
+        }
+        if (!aclDao.checkPermission(routeModelId, PermType.READ, modelTargets)) {
             throw new ForbiddenClientException();
+        }
+
+        // Conditional description required: optional when the workflow model defines custom initiation form fields
+        boolean hasInitFields = WorkflowFormUtil.hasFormFields(routeModel.getFormFields());
+        if (hasInitFields) {
+            description = ValidationUtil.validateLength(description, "description", 0, 4000, true);
+        } else {
+            description = validateRequiredDescription(description);
+        }
+        String normalizedFormData;
+        try {
+            normalizedFormData = WorkflowFormUtil.validateAndNormalizeFormData(routeModel.getFormFields(), formData, true);
+        } catch (IllegalArgumentException e) {
+            throw new ClientException("ValidationError", e.getMessage());
         }
 
         // Validate optional tags (require WRITE permission on each specified tag)
@@ -284,7 +319,7 @@ public class RouteResource extends BaseResource {
         ThreadLocalContext.get().addAsyncEvent(documentCreatedAsyncEvent);
 
         // Start the route on this document
-        RouteStepDto routeStepDto = startRouteOnDocument(routeModel, document.getId(), description);
+        RouteStepDto routeStepDto = startRouteOnDocument(routeModel, document.getId(), description, normalizedFormData);
 
         JsonObjectBuilder step = routeStepDto.toJson();
         step.add("transitionable", targetIdList.contains(routeStepDto.getTargetId()));
@@ -312,17 +347,20 @@ public class RouteResource extends BaseResource {
     /**
      * Snapshots a RouteModel onto a Document, initializes the first step's ACL, and optionally sends email.
      */
-    private RouteStepDto startRouteOnDocument(RouteModel routeModel, String documentId, String description) {
+    private RouteStepDto startRouteOnDocument(RouteModel routeModel, String documentId, String description, String formData) {
         RouteStepDao routeStepDao = new RouteStepDao();
         Route route = new Route()
                 .setDocumentId(documentId)
+                .setRouteModelId(routeModel.getId())
                 .setName(routeModel.getName())
                 .setVersion(routeModel.getVersion())
-                .setDescription(description);
+                .setDescription(description)
+                .setFormFields(routeModel.getFormFields())
+                .setFormData(formData);
         RouteDao routeDao = new RouteDao();
         routeDao.create(route, principal.getId());
 
-        // Create the steps (snapshotting allow_upload / require_upload flags)
+        // Create the steps (snapshotting allow_upload / require_upload / form_fields)
         try (JsonReader reader = Json.createReader(new StringReader(routeModel.getSteps()))) {
             JsonArray stepsJson = reader.readArray();
             for (int order = 0; order < stepsJson.size(); order++) {
@@ -336,6 +374,13 @@ public class RouteResource extends BaseResource {
                 }
                 boolean allowUpload = step.getBoolean("allow_upload", false);
                 boolean requireUpload = step.getBoolean("require_upload", false);
+                String stepFormFields = null;
+                if (step.containsKey("form_fields") && !step.isNull("form_fields") && step.get("form_fields").getValueType() == JsonValue.ValueType.ARRAY) {
+                    JsonArray ffArr = step.getJsonArray("form_fields");
+                    if (!ffArr.isEmpty()) {
+                        stepFormFields = WorkflowFormUtil.validateAndNormalizeFieldsArray(ffArr).toString();
+                    }
+                }
 
                 RouteStep routeStep = new RouteStep()
                         .setRouteId(route.getId())
@@ -345,6 +390,7 @@ public class RouteResource extends BaseResource {
                         .setTransitions(transitions)
                         .setAllowUpload(allowUpload)
                         .setRequireUpload(requireUpload)
+                        .setFormFields(stepFormFields)
                         .setTargetId(SecurityUtil.getTargetIdFromName(targetName, targetType));
 
                 if (routeStep.getTargetId() == null) {
@@ -383,7 +429,8 @@ public class RouteResource extends BaseResource {
     @Path("validate")
     public Response validate(@FormParam("documentId") String documentId,
                              @FormParam("transition") String transitionStr,
-                             @FormParam("comment") String comment) {
+                             @FormParam("comment") String comment,
+                             @FormParam("formData") String formData) {
         if (!authenticate()) {
             throw new ForbiddenClientException();
         }
@@ -426,6 +473,15 @@ public class RouteResource extends BaseResource {
             }
         }
 
+        // Validate step-scoped form data (REJECTED never blocks required fields)
+        String normalizedStepFormData;
+        try {
+            normalizedStepFormData = WorkflowFormUtil.validateAndNormalizeFormData(
+                    routeStepDto.getFormFields(), formData, routeStepTransition != RouteStepTransition.REJECTED);
+        } catch (IllegalArgumentException e) {
+            throw new ClientException("ValidationError", e.getMessage());
+        }
+
         // Execute actions
         if (routeStepDto.getTransitions() != null) {
             try (JsonReader reader = Json.createReader(new StringReader(routeStepDto.getTransitions()))) {
@@ -447,7 +503,7 @@ public class RouteResource extends BaseResource {
         }
 
         // Validate the step; if REJECTED, immediately terminate and freeze remaining steps as CANCELLED
-        routeStepDao.endRouteStep(routeStepDto.getId(), routeStepTransition, comment, principal.getId());
+        routeStepDao.endRouteStep(routeStepDto.getId(), routeStepTransition, comment, principal.getId(), normalizedStepFormData);
         if (routeStepTransition == RouteStepTransition.REJECTED) {
             routeStepDao.cancelRemainingSteps(routeStepDto.getRouteId());
         }
@@ -524,9 +580,12 @@ public class RouteResource extends BaseResource {
 
             routes.add(Json.createObjectBuilder()
                     .add("id", routeDto.getId())
+                    .add("route_model_id", Strings.nullToEmpty(routeDto.getRouteModelId()))
                     .add("name", routeDto.getName())
                     .add("version", routeDto.getVersion())
                     .add("description", Strings.nullToEmpty(routeDto.getDescription()))
+                    .add("form_fields", WorkflowFormUtil.parseArrayOrEmpty(routeDto.getFormFields()))
+                    .add("form_data", WorkflowFormUtil.parseObjectOrEmpty(routeDto.getFormData()))
                     .add("status", computeRouteStatus(routeStepDtoList))
                     .add("creator_username", Strings.nullToEmpty(routeDto.getCreatorUsername()))
                     .add("creator_name", Strings.nullToEmpty(routeDto.getCreatorName()))
@@ -678,18 +737,170 @@ public class RouteResource extends BaseResource {
 
         return Response.ok().entity(Json.createObjectBuilder()
                 .add("route_id", String.valueOf(header.get("route_id")))
+                .add("route_model_id", String.valueOf(header.get("route_model_id")))
                 .add("document_id", documentId)
                 .add("document_title", String.valueOf(header.get("document_title")))
                 .add("document_readable", docReadable)
                 .add("route_name", String.valueOf(header.get("route_name")))
                 .add("route_version", ((Number) header.get("route_version")).intValue())
                 .add("description", String.valueOf(header.get("description")))
+                .add("form_fields", WorkflowFormUtil.parseArrayOrEmpty((String) header.get("form_fields")))
+                .add("form_data", WorkflowFormUtil.parseObjectOrEmpty((String) header.get("form_data")))
                 .add("status", computeRouteStatus(stepList))
                 .add("create_date", ((Number) header.get("create_date")).longValue())
                 .add("creator_username", String.valueOf(header.get("creator_username")))
                 .add("creator_name", String.valueOf(header.get("creator_name")))
                 .add("steps", stepsArr)
                 .build()).build();
+    }
+
+    /**
+     * Structured JSON query API listing workflow submissions, initiation form data, and step form data.
+     * Supports filtering by routeModelId, status, dateFrom/dateTo, keyword (q), and fieldKey + fieldValue.
+     */
+    @GET
+    @Path("records")
+    public Response records(@QueryParam("routeModelId") String routeModelId,
+                            @QueryParam("status") String statusFilter,
+                            @QueryParam("dateFrom") String dateFromStr,
+                            @QueryParam("dateTo") String dateToStr,
+                            @QueryParam("tz_offset") Integer tzOffset,
+                            @QueryParam("q") String keyword,
+                            @QueryParam("fieldKey") String fieldKey,
+                            @QueryParam("fieldValue") String fieldValue,
+                            @QueryParam("offset") Integer offset,
+                            @QueryParam("limit") Integer limit) {
+        if (!authenticate() || principal.isGuest() || "guest".equalsIgnoreCase(principal.getName())) {
+            throw new ForbiddenClientException();
+        }
+
+        LocalDate dateFrom = parseIsoDate(dateFromStr, "dateFrom");
+        LocalDate dateTo = parseIsoDate(dateToStr, "dateTo");
+        if (dateFrom != null && dateTo != null && dateFrom.isAfter(dateTo)) {
+            throw new ClientException("ValidationError", "dateFrom cannot be after dateTo");
+        }
+        int tzMin = (tzOffset != null && Math.abs(tzOffset) <= 1440) ? tzOffset : 0;
+        ZoneOffset zoneOffset = ZoneOffset.ofTotalSeconds(-tzMin * 60);
+        Date fromUtc = null;
+        Date toUtc = null;
+        if (dateFrom != null && dateTo == null) {
+            fromUtc = Date.from(dateFrom.atStartOfDay().toInstant(zoneOffset));
+            toUtc = Date.from(dateFrom.plusDays(1).atStartOfDay().toInstant(zoneOffset));
+        } else if (dateFrom == null && dateTo != null) {
+            fromUtc = Date.from(dateTo.atStartOfDay().toInstant(zoneOffset));
+            toUtc = Date.from(dateTo.plusDays(1).atStartOfDay().toInstant(zoneOffset));
+        } else if (dateFrom != null) {
+            fromUtc = Date.from(dateFrom.atStartOfDay().toInstant(zoneOffset));
+            toUtc = Date.from(dateTo.plusDays(1).atStartOfDay().toInstant(zoneOffset));
+        }
+
+        int safeOffset = (offset == null || offset < 0) ? 0 : offset;
+        int safeLimit = (limit == null || limit <= 0) ? 50 : Math.min(limit, 200);
+        String kwLower = Strings.nullToEmpty(keyword).trim().toLowerCase(java.util.Locale.ROOT);
+        String fk = Strings.nullToEmpty(fieldKey).trim();
+        String fvLower = Strings.nullToEmpty(fieldValue).trim().toLowerCase(java.util.Locale.ROOT);
+        String statusUpper = Strings.nullToEmpty(statusFilter).trim().toUpperCase(java.util.Locale.ROOT);
+
+        RouteDao routeDao = new RouteDao();
+        RouteStepDao routeStepDao = new RouteStepDao();
+        List<Map<String, Object>> candidates = routeDao.findRouteRecords(
+                routeModelId, fromUtc, toUtc, principal.getId(), getTargetIdList(null), hasBaseFunction(BaseFunction.ADMIN));
+
+        List<JsonObject> matched = new ArrayList<>();
+        for (Map<String, Object> rec : candidates) {
+            String rid = String.valueOf(rec.get("route_id"));
+            List<RouteStepDto> stepList = routeStepDao.findByCriteria(
+                    new RouteStepCriteria().setRouteId(rid), new SortCriteria(6, true));
+            String status = computeRouteStatus(stepList);
+            if (!statusUpper.isEmpty() && !statusUpper.equals(status)) {
+                continue;
+            }
+
+            JsonArray formFields = WorkflowFormUtil.parseArrayOrEmpty((String) rec.get("form_fields"));
+            JsonObject formData = WorkflowFormUtil.parseObjectOrEmpty((String) rec.get("form_data"));
+
+            // Filter by fieldKey + fieldValue across initiation form_data and step form_data
+            if (!fk.isEmpty()) {
+                boolean fieldMatched = matchesFieldFilter(formData, fk, fvLower);
+                if (!fieldMatched) {
+                    for (RouteStepDto st : stepList) {
+                        if (matchesFieldFilter(WorkflowFormUtil.parseObjectOrEmpty(st.getFormData()), fk, fvLower)) {
+                            fieldMatched = true;
+                            break;
+                        }
+                    }
+                }
+                if (!fieldMatched) {
+                    continue;
+                }
+            }
+
+            // Keyword filter across subject, route_name, description, creator, and form_data JSON
+            if (!kwLower.isEmpty()) {
+                StringBuilder hay = new StringBuilder();
+                hay.append(rec.get("subject")).append(' ')
+                   .append(rec.get("route_name")).append(' ')
+                   .append(rec.get("description")).append(' ')
+                   .append(rec.get("creator_username")).append(' ')
+                   .append(rec.get("creator_name")).append(' ')
+                   .append(formData.toString());
+                for (RouteStepDto st : stepList) {
+                    if (st.getFormData() != null) hay.append(' ').append(st.getFormData());
+                    if (st.getComment() != null) hay.append(' ').append(st.getComment());
+                }
+                if (!hay.toString().toLowerCase(java.util.Locale.ROOT).contains(kwLower)) {
+                    continue;
+                }
+            }
+
+            JsonArrayBuilder stepsArr = Json.createArrayBuilder();
+            for (RouteStepDto st : stepList) {
+                stepsArr.add(st.toJson());
+            }
+            matched.add(Json.createObjectBuilder()
+                    .add("route_id", rid)
+                    .add("route_model_id", String.valueOf(rec.get("route_model_id")))
+                    .add("route_name", String.valueOf(rec.get("route_name")))
+                    .add("route_version", ((Number) rec.get("route_version")).intValue())
+                    .add("status", status)
+                    .add("document_id", String.valueOf(rec.get("document_id")))
+                    .add("subject", String.valueOf(rec.get("subject")))
+                    .add("description", String.valueOf(rec.get("description")))
+                    .add("creator_username", String.valueOf(rec.get("creator_username")))
+                    .add("creator_name", String.valueOf(rec.get("creator_name")))
+                    .add("create_date", ((Number) rec.get("create_date")).longValue())
+                    .add("form_fields", formFields)
+                    .add("form_data", formData)
+                    .add("steps", stepsArr)
+                    .build());
+        }
+
+        int total = matched.size();
+        int fromIdx = Math.min(safeOffset, total);
+        int toIdx = Math.min(fromIdx + safeLimit, total);
+        JsonArrayBuilder recordsArr = Json.createArrayBuilder();
+        for (int i = fromIdx; i < toIdx; i++) {
+            recordsArr.add(matched.get(i));
+        }
+
+        return Response.ok().entity(Json.createObjectBuilder()
+                .add("total", total)
+                .add("records", recordsArr)
+                .build()).build();
+    }
+
+    private static boolean matchesFieldFilter(JsonObject data, String fieldKey, String fieldValueLower) {
+        if (data == null || !data.containsKey(fieldKey) || data.isNull(fieldKey)) {
+            return false;
+        }
+        if (fieldValueLower.isEmpty()) {
+            return true;
+        }
+        JsonValue v = data.get(fieldKey);
+        String text = v.getValueType() == JsonValue.ValueType.STRING
+                ? ((JsonString) v).getString()
+                : v.toString();
+        return text.toLowerCase(java.util.Locale.ROOT).contains(fieldValueLower);
     }
 
     /**
@@ -733,9 +944,12 @@ public class RouteResource extends BaseResource {
 
             RouteDto single = new RouteDto()
                     .setId(routeId.trim())
+                    .setRouteModelId(String.valueOf(header.get("route_model_id")))
                     .setName(String.valueOf(header.get("route_name")))
                     .setVersion(((Number) header.get("route_version")).intValue())
                     .setDescription(String.valueOf(header.get("description")))
+                    .setFormFields((String) header.get("form_fields"))
+                    .setFormData((String) header.get("form_data"))
                     .setCreateTimestamp(((Number) header.get("create_date")).longValue())
                     .setCreatorUsername(String.valueOf(header.get("creator_username")))
                     .setCreatorName(String.valueOf(header.get("creator_name")));

@@ -91,6 +91,18 @@ public class RouteStep {
     private boolean requireUpload;
 
     /**
+     * Snapshotted step form fields JSON definition.
+     */
+    @Column(name = "RTP_FORMFIELDS_C", length = 8000)
+    private String formFields;
+
+    /**
+     * Submitted step form data JSON.
+     */
+    @Column(name = "RTP_FORMDATA_C", length = 8000)
+    private String formData;
+
+    /**
      * Creation date.
      */
     @Column(name = "RTP_CREATEDATE_D", nullable = false)
@@ -240,6 +252,24 @@ public class RouteStep {
 
     public RouteStep setRequireUpload(boolean requireUpload) {
         this.requireUpload = requireUpload;
+        return this;
+    }
+
+    public String getFormFields() {
+        return formFields;
+    }
+
+    public RouteStep setFormFields(String formFields) {
+        this.formFields = formFields;
+        return this;
+    }
+
+    public String getFormData() {
+        return formData;
+    }
+
+    public RouteStep setFormData(String formData) {
+        this.formData = formData;
         return this;
     }
 

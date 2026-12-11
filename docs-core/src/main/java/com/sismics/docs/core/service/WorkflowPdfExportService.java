@@ -18,6 +18,10 @@ import com.sismics.docs.core.dao.dto.RouteDto;
 import com.sismics.docs.core.dao.dto.RouteStepDto;
 import com.sismics.docs.core.model.jpa.File;
 import com.sismics.docs.core.util.PdfUtil;
+import com.sismics.docs.core.util.WorkflowFormUtil;
+
+import jakarta.json.JsonArray;
+import jakarta.json.JsonObject;
 
 import java.awt.Color;
 import java.io.OutputStream;
@@ -163,6 +167,34 @@ public class WorkflowPdfExportService {
                 pdfDoc.add(descTable);
             }
 
+            // Render initiation form fields & values if present
+            JsonArray initFields = WorkflowFormUtil.parseArrayOrEmpty(rec.route.getFormFields());
+            JsonObject initData = WorkflowFormUtil.parseObjectOrEmpty(rec.route.getFormData());
+            if (!initFields.isEmpty()) {
+                PdfPTable formTable = new PdfPTable(new float[]{2.5f, 7.5f});
+                formTable.setWidthPercentage(100f);
+                formTable.setSpacingAfter(4f);
+                for (int fi = 0; fi < initFields.size(); fi++) {
+                    JsonObject fDef = initFields.getJsonObject(fi);
+                    String fKey = fDef.getString("key", "");
+                    String fLabel = fDef.getString("label", fKey);
+                    String fVal = WorkflowFormUtil.formatFieldValue(fDef, initData.get(fKey), lang);
+
+                    PdfPCell lc = new PdfPCell(new Phrase(fLabel, tdBoldFont));
+                    lc.setBackgroundColor(new Color(241, 245, 249));
+                    lc.setBorderColor(new Color(203, 213, 225));
+                    lc.setPadding(5f);
+                    formTable.addCell(lc);
+
+                    PdfPCell vc = new PdfPCell(new Phrase(fVal, tdFont));
+                    vc.setBorderColor(new Color(203, 213, 225));
+                    vc.setPadding(5f);
+                    vc.setLeading(0f, 1.3f);
+                    formTable.addCell(vc);
+                }
+                pdfDoc.add(formTable);
+            }
+
             PdfPTable stepsTable = new PdfPTable(new float[]{0.6f, 2.0f, 1.1f, 1.5f, 1.5f, 1.2f, 1.7f, 2.9f});
             stepsTable.setWidthPercentage(100f);
             stepsTable.setSpacingAfter(10f);
@@ -193,7 +225,29 @@ public class WorkflowPdfExportService {
                 addCell(stepsTable, resText, tdBoldFont, Element.ALIGN_LEFT);
                 String endText = step.getEndDateTimestamp() == null ? "-" : sdf.format(new Date(step.getEndDateTimestamp()));
                 addCell(stepsTable, endText, tdFont, Element.ALIGN_LEFT);
-                addCell(stepsTable, Strings.isNullOrEmpty(step.getComment()) ? "-" : step.getComment(), tdFont, Element.ALIGN_LEFT);
+
+                // Combine step comment + any submitted step form fields
+                StringBuilder commentAndForm = new StringBuilder();
+                if (!Strings.isNullOrEmpty(step.getComment())) {
+                    commentAndForm.append(step.getComment());
+                }
+                JsonArray sFields = WorkflowFormUtil.parseArrayOrEmpty(step.getFormFields());
+                JsonObject sData = WorkflowFormUtil.parseObjectOrEmpty(step.getFormData());
+                if (!sFields.isEmpty() && !sData.isEmpty()) {
+                    for (int fi = 0; fi < sFields.size(); fi++) {
+                        JsonObject fDef = sFields.getJsonObject(fi);
+                        String fKey = fDef.getString("key", "");
+                        if (sData.containsKey(fKey) && !sData.isNull(fKey)) {
+                            if (commentAndForm.length() > 0) {
+                                commentAndForm.append("\n");
+                            }
+                            commentAndForm.append(fDef.getString("label", fKey))
+                                    .append(": ")
+                                    .append(WorkflowFormUtil.formatFieldValue(fDef, sData.get(fKey), lang));
+                        }
+                    }
+                }
+                addCell(stepsTable, commentAndForm.length() == 0 ? "-" : commentAndForm.toString(), tdFont, Element.ALIGN_LEFT);
             }
             pdfDoc.add(stepsTable);
         }

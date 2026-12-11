@@ -68,7 +68,8 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $dial
     var step = {
       type: 'VALIDATE',
       allow_upload: false,
-      require_upload: false
+      require_upload: false,
+      form_fields: []
     };
     $scope.updateTransitions(step);
     $scope.workflow.steps.push(step);
@@ -99,11 +100,23 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $dial
   $scope.edit = function () {
     var promise = null;
 
+    var cleanFields = function (list) {
+      var res = [];
+      _.each(list || [], function (f) {
+        var copy = angular.copy(f);
+        delete copy._optionsText;
+        res.push(copy);
+      });
+      return res;
+    };
+
     // Cleanup the workflow data
     var workflow = angular.copy($scope.workflow);
+    workflow.form_fields = JSON.stringify(cleanFields(workflow.form_fields));
     _.each(workflow.steps, function (step) {
       step.allow_upload = !!step.allow_upload;
       step.require_upload = step.allow_upload && !!step.require_upload;
+      step.form_fields = cleanFields(step.form_fields);
       _.each(step.transitions, function (transition) {
         delete transition.actionType;
       });
@@ -211,10 +224,12 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $dial
   if ($scope.isEdit()) {
     Restangular.one('routemodel', $stateParams.id).get().then(function (data) {
       $scope.workflow = data;
+      $scope.workflow.form_fields = data.form_fields || [];
       $scope.workflow.steps = JSON.parse(data.steps);
       _.each($scope.workflow.steps, function (step) {
         step.allow_upload = !!step.allow_upload;
         step.require_upload = !!step.require_upload;
+        step.form_fields = step.form_fields || [];
         if (!step.transitions) {
           // Patch for old route models
           $scope.updateTransitions(step);
@@ -223,6 +238,7 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $dial
     });
   } else {
     $scope.workflow = {
+      form_fields: [],
       steps: []
     };
     $scope.addStep();

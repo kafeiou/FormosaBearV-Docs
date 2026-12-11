@@ -35,12 +35,13 @@ public class TokenBasedSecurityFilter extends SecurityFilter {
     private static final int TOKEN_SESSION_LIFETIME = 3600 * 24;
 
     /**
-     * Extracts and returns an authentication token from a cookie list.
+     * Extracts and returns an authentication token from cookies or Authorization: Bearer header.
      *
-     * @param cookies Cookie list
+     * @param request HTTP servlet request
      * @return nullable auth token
      */
-    private String extractAuthToken(Cookie[] cookies) {
+    private String extractAuthToken(HttpServletRequest request) {
+        Cookie[] cookies = request.getCookies();
         if (cookies != null) {
             for (Cookie cookie : cookies) {
                 if (COOKIE_NAME.equals(cookie.getName()) && !cookie.getValue().isEmpty()) {
@@ -48,7 +49,13 @@ public class TokenBasedSecurityFilter extends SecurityFilter {
                 }
             }
         }
-
+        String authHeader = request.getHeader("Authorization");
+        if (authHeader != null && authHeader.regionMatches(true, 0, "Bearer ", 0, 7)) {
+            String bearer = authHeader.substring(7).trim();
+            if (!bearer.isEmpty()) {
+                return bearer;
+            }
+        }
         return null;
     }
 
@@ -86,8 +93,8 @@ public class TokenBasedSecurityFilter extends SecurityFilter {
 
     @Override
     protected User authenticate(HttpServletRequest request) {
-        // Get the value of the client authentication token
-        String authTokenId = extractAuthToken(request.getCookies());
+        // Get the value of the client authentication token (Cookie or Authorization: Bearer)
+        String authTokenId = extractAuthToken(request);
         if (authTokenId == null) {
             return null;
         }

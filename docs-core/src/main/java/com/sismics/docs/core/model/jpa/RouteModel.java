@@ -36,6 +36,12 @@ public class RouteModel implements Loggable {
     private String steps;
 
     /**
+     * Initiation form fields JSON definition (optional).
+     */
+    @Column(name = "RTM_FORMFIELDS_C", length = 8000)
+    private String formFields;
+
+    /**
      * Model version number (starts at 1, increments on each update).
      */
     @Column(name = "RTM_VERSION_N", nullable = false)
@@ -77,6 +83,15 @@ public class RouteModel implements Loggable {
 
     public RouteModel setSteps(String steps) {
         this.steps = steps;
+        return this;
+    }
+
+    public String getFormFields() {
+        return formFields;
+    }
+
+    public RouteModel setFormFields(String formFields) {
+        this.formFields = formFields;
         return this;
     }
 

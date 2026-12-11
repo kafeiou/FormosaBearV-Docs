@@ -26,6 +26,11 @@ public class RouteModelDto {
      */
     private Integer version = 1;
 
+    /**
+     * Initiation form fields JSON definition.
+     */
+    private String formFields;
+
     public String getId() {
         return id;
     }
@@ -59,6 +64,15 @@ public class RouteModelDto {
 
     public RouteModelDto setVersion(Integer version) {
         this.version = version == null ? 1 : version;
+        return this;
+    }
+
+    public String getFormFields() {
+        return formFields;
+    }
+
+    public RouteModelDto setFormFields(String formFields) {
+        this.formFields = formFields;
         return this;
     }
 }

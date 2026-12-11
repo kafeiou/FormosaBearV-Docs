@@ -67,6 +67,7 @@ public class RouteModelDao {
         // Update the route model and increment version number
         routeModelDb.setName(routeModel.getName());
         routeModelDb.setSteps(routeModel.getSteps());
+        routeModelDb.setFormFields(routeModel.getFormFields());
         routeModelDb.setVersion(routeModelDb.getVersion() + 1);
 
         // Create audit log
@@ -137,14 +138,18 @@ public class RouteModelDao {
         Map<String, Object> parameterMap = new HashMap<String, Object>();
         List<String> criteriaList = new ArrayList<>();
 
-        StringBuilder sb = new StringBuilder("select rm.RTM_ID_C c0, rm.RTM_NAME_C c1, rm.RTM_CREATEDATE_D c2, rm.RTM_VERSION_N c3");
+        StringBuilder sb = new StringBuilder("select rm.RTM_ID_C c0, rm.RTM_NAME_C c1, rm.RTM_CREATEDATE_D c2, rm.RTM_VERSION_N c3, rm.RTM_FORMFIELDS_C");
         sb.append(" from T_ROUTE_MODEL rm ");
 
-        // Add search criterias
+        // Add search criterias (READ ACL on 'guest' makes a workflow model accessible to all logged-in users)
         if (criteria.getTargetIdList() != null && !SecurityUtil.skipAclCheck(criteria.getTargetIdList())) {
+            List<String> effectiveTargets = new ArrayList<>(criteria.getTargetIdList());
+            if (!effectiveTargets.contains("guest")) {
+                effectiveTargets.add("guest");
+            }
             sb.append(" left join T_ACL a on a.ACL_TARGETID_C in (:targetIdList) and a.ACL_SOURCEID_C = rm.RTM_ID_C and a.ACL_PERM_C = 'READ' and a.ACL_DELETEDATE_D is null ");
             criteriaList.add("a.ACL_ID_C is not null");
-            parameterMap.put("targetIdList", criteria.getTargetIdList());
+            parameterMap.put("targetIdList", effectiveTargets);
         }
 
         criteriaList.add("rm.RTM_DELETEDATE_D is null");
@@ -167,6 +172,7 @@ public class RouteModelDao {
             dto.setCreateTimestamp(((Timestamp) o[i++]).getTime());
             Number ver = (Number) o[i++];
             dto.setVersion(ver == null ? 1 : ver.intValue());
+            dto.setFormFields((String) o[i]);
             dtoList.add(dto);
         }
         return dtoList;

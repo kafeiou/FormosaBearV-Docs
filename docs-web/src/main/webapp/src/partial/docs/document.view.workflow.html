@@ -32,9 +32,17 @@
     </div>
   </div>
 
+  <div class="alert alert-danger" ng-show="startError">{{ startError }}</div>
+
+  <div class="form-group" ng-if="selectedModelFields && selectedModelFields.length > 0">
+    <div class="col-sm-offset-3 col-sm-9">
+      <workflow-form-renderer fields="selectedModelFields" data="initFormData" readonly="false"></workflow-form-renderer>
+    </div>
+  </div>
+
   <div class="form-group">
     <label for="inputWorkflowDescription" class="col-sm-3">
-      {{ 'workflow_center.quick_start_description' | translate }} <span class="text-danger">*</span>
+      {{ 'workflow_center.quick_start_description' | translate }} <span class="text-danger" ng-if="selectedModelFields.length === 0">*</span>
     </label>
     <div class="col-sm-9">
       <pell-editor id="inputWorkflowDescription" name="description" ng-model="workflowDescription" ng-maxlength="4000"></pell-editor>
@@ -44,7 +52,7 @@
   <div class="form-group">
     <div class="col-sm-offset-3 col-sm-9">
       <button type="submit" class="btn btn-primary"
-              ng-disabled="!startWorkflowForm.$valid || isDescriptionEmpty(workflowDescription)"
+              ng-disabled="!startWorkflowForm.$valid || (selectedModelFields.length === 0 && isDescriptionEmpty(workflowDescription))"
               ng-click="startWorkflow()">
         {{ 'document.view.workflow.start_workflow_submit' | translate }}
       </button>
@@ -76,6 +84,7 @@
       <div class="text-muted small" style="margin-bottom: 4px;"><strong>{{ 'workflow_center.quick_start_description' | translate }}</strong></div>
       <div ng-bind-html="route.description"></div>
     </div>
+    <workflow-form-renderer ng-if="route.form_fields && route.form_fields.length > 0" fields="route.form_fields" data="route.form_data" readonly="true"></workflow-form-renderer>
     <table class="table" style="margin-bottom: 0;">
       <thead>
       <tr>
@@ -109,6 +118,9 @@
             <span ng-show="step.comment" class="text-">
               <br/><em>{{ step.comment }}</em>
             </span>
+            <div ng-if="step.form_fields && step.form_fields.length > 0" style="margin-top: 6px;">
+              <workflow-form-renderer fields="step.form_fields" data="step.form_data" readonly="true"></workflow-form-renderer>
+            </div>
           </span>
         </td>
       </tr>

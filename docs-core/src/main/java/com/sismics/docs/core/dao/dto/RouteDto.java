@@ -41,6 +41,21 @@ public class RouteDto {
      */
     private String description;
 
+    /**
+     * Source RouteModel ID.
+     */
+    private String routeModelId;
+
+    /**
+     * Snapshotted initiation form fields JSON definition.
+     */
+    private String formFields;
+
+    /**
+     * Submitted initiation form data JSON.
+     */
+    private String formData;
+
     public String getId() {
         return id;
     }
@@ -101,6 +116,33 @@ public class RouteDto {
 
     public RouteDto setDescription(String description) {
         this.description = description;
+        return this;
+    }
+
+    public String getRouteModelId() {
+        return routeModelId;
+    }
+
+    public RouteDto setRouteModelId(String routeModelId) {
+        this.routeModelId = routeModelId;
+        return this;
+    }
+
+    public String getFormFields() {
+        return formFields;
+    }
+
+    public RouteDto setFormFields(String formFields) {
+        this.formFields = formFields;
+        return this;
+    }
+
+    public String getFormData() {
+        return formData;
+    }
+
+    public RouteDto setFormData(String formData) {
+        this.formData = formData;
         return this;
     }
 }

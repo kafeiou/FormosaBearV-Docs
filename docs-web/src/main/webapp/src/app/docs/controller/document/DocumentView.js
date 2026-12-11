@@ -3,11 +3,15 @@
 /**
  * Document view controller.
  */
-angular.module('docs').controller('DocumentView', function ($scope, $rootScope, $state, $stateParams, $location, $dialog, $uibModal, Restangular, $translate, Upload) {
+angular.module('docs').controller('DocumentView', function ($scope, $rootScope, $state, $stateParams, $location, $dialog, $uibModal, Restangular, $translate, Upload, WorkflowFormService) {
   // Load document data from server
   Restangular.one('document', $stateParams.id).get().then(function (data) {
     $scope.document = data;
     $rootScope.currentDocument = data;
+    if (data && data.route_step && $state.current && $state.current.name && /\.content$/.test($state.current.name)) {
+      var wfState = $state.current.name.replace(/\.content$/, '.workflow');
+      $state.go(wfState, $stateParams, { location: 'replace' });
+    }
   }, function (response) {
     $scope.error = response;
   });
@@ -207,17 +211,32 @@ angular.module('docs').controller('DocumentView', function ($scope, $rootScope, 
     });
   };
 
+  $scope.stepFormData = {};
+
   /**
    * Validate the workflow.
    */
   $scope.validateWorkflow = function (transition) {
     $scope.stepUploadError = '';
-    Restangular.one('route').post('validate', {
+    var stepFields = ($scope.document && $scope.document.route_step && $scope.document.route_step.form_fields) || [];
+    if (transition !== 'REJECTED' && stepFields.length > 0) {
+      var formErr = WorkflowFormService.validateClient(stepFields, $scope.stepFormData);
+      if (formErr) {
+        $scope.stepUploadError = formErr;
+        return;
+      }
+    }
+    var payload = {
       documentId: $stateParams.id,
       transition: transition,
       comment: $scope.workflowComment
-    }).then(function (data) {
+    };
+    if (stepFields.length > 0) {
+      payload.formData = WorkflowFormService.serializeData(stepFields, $scope.stepFormData);
+    }
+    Restangular.one('route').post('validate', payload).then(function (data) {
       $scope.workflowComment = '';
+      $scope.stepFormData = {};
       $rootScope.$broadcast('workflow:updated');
       var title = $translate.instant('document.view.workflow_validated_title');
       var msg = $translate.instant('document.view.workflow_validated_message');

@@ -68,7 +68,7 @@ public class RouteStepDao {
         Map<String, Object> parameterMap = new HashMap<>();
         List<String> criteriaList = new ArrayList<>();
 
-        StringBuilder sb = new StringBuilder("select rs.RTP_ID_C, rs.RTP_NAME_C c0, rs.RTP_TYPE_C c1, rs.RTP_TRANSITION_C c2, rs.RTP_COMMENT_C c3, rs.RTP_IDTARGET_C c4, u.USE_USERNAME_C as targetUsername, g.GRP_NAME_C, rs.RTP_ENDDATE_D c5, uv.USE_USERNAME_C as validatorUsername, rs.RTP_IDROUTE_C, rs.RTP_TRANSITIONS_C, rs.RTP_ORDER_N c6, rs.RTP_ALLOWUPLOAD_B, rs.RTP_REQUIREUPLOAD_B")
+        StringBuilder sb = new StringBuilder("select rs.RTP_ID_C, rs.RTP_NAME_C c0, rs.RTP_TYPE_C c1, rs.RTP_TRANSITION_C c2, rs.RTP_COMMENT_C c3, rs.RTP_IDTARGET_C c4, u.USE_USERNAME_C as targetUsername, g.GRP_NAME_C, rs.RTP_ENDDATE_D c5, uv.USE_USERNAME_C as validatorUsername, rs.RTP_IDROUTE_C, rs.RTP_TRANSITIONS_C, rs.RTP_ORDER_N c6, rs.RTP_ALLOWUPLOAD_B, rs.RTP_REQUIREUPLOAD_B, rs.RTP_FORMFIELDS_C, rs.RTP_FORMDATA_C")
             .append(" from T_ROUTE_STEP rs ")
             .append(" join T_ROUTE r on r.RTE_ID_C = rs.RTP_IDROUTE_C ")
             .append(" left join T_USER uv on uv.USE_ID_C = rs.RTP_IDVALIDATORUSER_C ")
@@ -126,7 +126,9 @@ public class RouteStepDao {
             dto.setTransitions((String) o[i++]);
             i++; // skip RTP_ORDER_N
             dto.setAllowUpload(Boolean.TRUE.equals(o[i++]));
-            dto.setRequireUpload(Boolean.TRUE.equals(o[i]));
+            dto.setRequireUpload(Boolean.TRUE.equals(o[i++]));
+            dto.setFormFields((String) o[i++]);
+            dto.setFormData((String) o[i]);
             dtoList.add(dto);
         }
         return dtoList;
@@ -141,8 +143,15 @@ public class RouteStepDao {
      * @param validatorUserId Validator user ID
      */
     public void endRouteStep(String id, RouteStepTransition transition, String comment, String validatorUserId) {
+        endRouteStep(id, transition, comment, validatorUserId, null);
+    }
+
+    /**
+     * End a route step with optional submitted step form data JSON.
+     */
+    public void endRouteStep(String id, RouteStepTransition transition, String comment, String validatorUserId, String formData) {
         StringBuilder sb = new StringBuilder("update T_ROUTE_STEP r ");
-        sb.append(" set RTP_ENDDATE_D = :endDate, RTP_TRANSITION_C = :transition, RTP_COMMENT_C = :comment, RTP_IDVALIDATORUSER_C = :validatorUserId ");
+        sb.append(" set RTP_ENDDATE_D = :endDate, RTP_TRANSITION_C = :transition, RTP_COMMENT_C = :comment, RTP_IDVALIDATORUSER_C = :validatorUserId, RTP_FORMDATA_C = :formData ");
         sb.append(" where r.RTP_ID_C = :id");
 
         EntityManager em = ThreadLocalContext.get().getEntityManager();
@@ -151,6 +160,7 @@ public class RouteStepDao {
         q.setParameter("transition", transition.name());
         q.setParameter("comment", comment);
         q.setParameter("validatorUserId", validatorUserId);
+        q.setParameter("formData", formData);
         q.setParameter("id", id);
         q.executeUpdate();
     }

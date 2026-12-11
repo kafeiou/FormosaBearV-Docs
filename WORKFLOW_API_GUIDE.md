@@ -1,0 +1,251 @@
+[ English ](WORKFLOW_API_GUIDE.md) | [ 繁體中文 ](WORKFLOW_API_GUIDE.zh-TW.md)
+
+# Workflow Data Access Guide (REST API & Database SQL)
+
+Using the built-in English **`Leave Request` (`default-leave-request`)** workflow as a concrete end-to-end example, this guide explains how external systems, BI/reporting tools, or automation scripts can query workflow submissions, dynamic form values, and approval histories via the **REST API (JSON)** or **direct SQL queries**.
+
+---
+
+## 1. Built-in Example Workflow (`default-leave-request`)
+
+Starting in DB v50, FormosaBearV-Docs seeds a ready-to-use **`Leave Request`** workflow model (with default `READ` access for all authenticated users; admins can customize assignees or permissions in **Settings → Workflows**):
+
+- **Model ID (`routeModelId`)**: `default-leave-request`
+- **Model Name (`route_name`)**: `Leave Request`
+- **Initiation Form Fields (`T_ROUTE.RTE_FORMDATA_C`)**:
+  | Field Key (`key`) | Type | Label | Required | Example Value |
+  |---|---|---|---|---|
+  | `leave_type` | `SELECT` | `Leave Type` | Yes | `"Annual Leave"` (`Annual Leave`, `Sick Leave`, `Personal Leave`, `Official Leave`, `Marriage Leave`, `Bereavement Leave`) |
+  | `leave_period` | `DATETIME_RANGE` | `Leave Period` | Yes | `{"start":"2026-12-15T09:00","end":"2026-12-18T17:00"}` |
+  | `deputy` | `USER_PICKER` | `Deputy` | Yes | `"bob"` (active system username) |
+- **Approval Steps (`T_ROUTE_STEP`)**:
+  1. **Step 1: `Manager Approval`** (`APPROVE`, `allow_upload: true` for supporting documents)
+  2. **Step 2: `HR Confirmation`** (`VALIDATE`, step form fields: required `hr_verified` checkbox + optional `hr_note` text)
+
+---
+
+## 2. Accessing via REST API (Recommended)
+
+### 2.1 Authentication (`Authorization: Bearer` or `Cookie`)
+
+All workflow APIs require authentication (`guest` is forbidden):
+- **Step 1: Sign in to obtain a long-lived token** (`remember=true` issues a 20-year token):
+  ```bash
+  curl -i -X POST "https://<your-host>/api/user/login" \
+    -d "username=<your-account>&password=<your-password>&remember=true"
+  ```
+  Extract `<TOKEN>` from `Set-Cookie: auth_token=<TOKEN>; ...`.
+- **Step 2: Send the token on API calls (either method works)**:
+  - **Standard Header (Recommended)**: `Authorization: Bearer <TOKEN>`
+  - **Cookie**: `Cookie: auth_token=<TOKEN>`
+
+> **Permissions**: Admins (`ADMIN`) see all workflow records; regular users only see records they initiated, participated in, or have `READ` ACL on the document.
+
+---
+
+### 2.2 Query Leave Requests with Filters: `GET /api/route/records`
+
+```bash
+curl -G "https://<your-host>/api/route/records" \
+  -H "Authorization: Bearer <TOKEN>" \
+  --data-urlencode "routeModelId=default-leave-request" \
+  --data-urlencode "status=COMPLETED" \
+  --data-urlencode "dateFrom=2026-12-01" \
+  --data-urlencode "dateTo=2026-12-31" \
+  --data-urlencode "fieldKey=leave_type" \
+  --data-urlencode "fieldValue=Annual Leave" \
+  --data-urlencode "tz_offset=-480" \
+  --data-urlencode "offset=0" \
+  --data-urlencode "limit=50"
+```
+
+#### Query Parameters
+| Parameter | Required | Description | Example |
+|---|---|---|---|
+| `routeModelId` | No | Filter by workflow model ID (`default-leave-request` for Leave Request) | `default-leave-request` |
+| `status` | No | Workflow status: `PENDING`, `COMPLETED`, `REJECTED`, `CANCELLED` | `COMPLETED` |
+| `dateFrom` / `dateTo` | No | Initiation date (`yyyy-MM-dd`); single date queries that whole day | `2026-12-01` |
+| `tz_offset` | No | Client timezone offset in minutes (e.g. `-480` for UTC+8) | `-480` |
+| `fieldKey` | No | Form field key (e.g. `leave_type`, `deputy`, `hr_verified`) across initiation & step forms | `deputy` |
+| `fieldValue` | No | Case-insensitive substring filter applied to `fieldKey` | `bob` |
+| `q` | No | Keyword search across subject, description, initiator, form JSON, and step comments | `Annual` |
+| `offset` / `limit` | No | Pagination offset and limit (default `0` / `50`, max `200`) | `0` / `100` |
+
+#### Response JSON Example
+```json
+{
+  "total": 1,
+  "records": [
+    {
+      "route_id": "8e1c...9a",
+      "route_model_id": "default-leave-request",
+      "route_name": "Leave Request",
+      "route_version": 1,
+      "status": "COMPLETED",
+      "document_id": "9f2a...77",
+      "subject": "December Annual Leave",
+      "description": "",
+      "creator_username": "alice",
+      "creator_name": "Alice Wang",
+      "create_date": 1765411200000,
+      "form_fields": [
+        { "key": "leave_type", "type": "SELECT", "label": "Leave Type", "required": true, "options": ["Annual Leave", "Sick Leave", "Personal Leave", "Official Leave", "Marriage Leave", "Bereavement Leave"] },
+        { "key": "leave_period", "type": "DATETIME_RANGE", "label": "Leave Period", "required": true },
+        { "key": "deputy", "type": "USER_PICKER", "label": "Deputy", "required": true }
+      ],
+      "form_data": {
+        "leave_type": "Annual Leave",
+        "leave_period": { "start": "2026-12-15T09:00", "end": "2026-12-18T17:00" },
+        "deputy": "bob"
+      },
+      "steps": [
+        {
+          "name": "Manager Approval",
+          "type": "APPROVE",
+          "transition": "APPROVED",
+          "validator_username": "admin",
+          "end_date": 1765420000000,
+          "comment": "Approved",
+          "form_fields": [],
+          "form_data": {}
+        },
+        {
+          "name": "HR Confirmation",
+          "type": "VALIDATE",
+          "transition": "VALIDATED",
+          "validator_username": "admin",
+          "end_date": 1765425000000,
+          "comment": "",
+          "form_fields": [
+            { "key": "hr_verified", "type": "CHECKBOX", "label": "HR Verified", "required": true },
+            { "key": "hr_note", "type": "TEXT", "label": "HR Note", "required": false }
+          ],
+          "form_data": {
+            "hr_verified": true,
+            "hr_note": "Recorded in payroll"
+          }
+        }
+      ]
+    }
+  ]
+}
+```
+
+### 2.3 Related Endpoints (`default-leave-request`)
+- **Submit a Leave Request directly via API**:
+  ```bash
+  curl -X POST "https://<your-host>/api/route/quick_start" \
+    -H "Authorization: Bearer <TOKEN>" \
+    --data-urlencode "routeModelId=default-leave-request" \
+    --data-urlencode "title=December Annual Leave" \
+    --data-urlencode 'formData={"leave_type":"Annual Leave","leave_period":{"start":"2026-12-15T09:00","end":"2026-12-18T17:00"},"deputy":"bob"}'
+  ```
+- **Export Leave Request PDF**:
+  `GET /api/route/export?routeId=<routeId>&lang=en&tz_offset=-480`
+
+---
+
+## 3. Direct Database Access (SQL)
+
+### 3.1 Core Tables (DB v50)
+
+| Table | Purpose | Key Columns |
+|---|---|---|
+| `T_ROUTE_MODEL` | Workflow templates | `RTM_ID_C` (`default-leave-request`), `RTM_NAME_C`, `RTM_VERSION_N`, `RTM_FORMFIELDS_C`, `RTM_STEPS_C` |
+| `T_ROUTE` | Leave Request instances (1 request = 1 row) | `RTE_ID_C`, `RTE_IDROUTEMODEL_C`, `RTE_IDDOCUMENT_C`, `RTE_NAME_C`, `RTE_VERSION_N`, `RTE_CREATEDATE_D`, `RTE_DESCRIPTION_C`, `RTE_FORMFIELDS_C`, `RTE_FORMDATA_C` |
+| `T_ROUTE_STEP` | Per-step approval records | `RTP_ID_C`, `RTP_IDROUTE_C`, `RTP_ORDER_N`, `RTP_NAME_C`, `RTP_TYPE_C`, `RTP_TRANSITION_C`, `RTP_IDVALIDATORUSER_C`, `RTP_ENDDATE_D`, `RTP_COMMENT_C`, `RTP_FORMDATA_C` |
+| `T_DOCUMENT` | Document container (holds subject) | `DOC_ID_C`, `DOC_TITLE_C`, `DOC_WORKFLOWONLY_B` |
+
+---
+
+### 3.2 Leave Request SQL Query Examples
+
+#### (A) List All Leave Requests with Computed Status (H2 / PostgreSQL / MariaDB)
+```sql
+SELECT
+    r.RTE_ID_C            AS route_id,
+    r.RTE_CREATEDATE_D    AS create_date,
+    d.DOC_TITLE_C         AS subject,
+    u.USE_USERNAME_C      AS applicant_username,
+    u.USE_NAME_C          AS applicant_name,
+    r.RTE_FORMDATA_C      AS form_data_json,
+    CASE
+        WHEN EXISTS (SELECT 1 FROM T_ROUTE_STEP s WHERE s.RTP_IDROUTE_C = r.RTE_ID_C AND s.RTP_DELETEDATE_D IS NULL AND s.RTP_ENDDATE_D IS NULL)
+            THEN 'PENDING'
+        WHEN EXISTS (SELECT 1 FROM T_ROUTE_STEP s WHERE s.RTP_IDROUTE_C = r.RTE_ID_C AND s.RTP_DELETEDATE_D IS NULL AND s.RTP_TRANSITION_C = 'REJECTED')
+            THEN 'REJECTED'
+        WHEN EXISTS (SELECT 1 FROM T_ROUTE_STEP s WHERE s.RTP_IDROUTE_C = r.RTE_ID_C AND s.RTP_DELETEDATE_D IS NULL AND s.RTP_TRANSITION_C = 'CANCELLED')
+            THEN 'CANCELLED'
+        ELSE 'COMPLETED'
+    END AS status
+FROM T_ROUTE r
+JOIN T_DOCUMENT d
+    ON d.DOC_ID_C = r.RTE_IDDOCUMENT_C AND d.DOC_DELETEDATE_D IS NULL
+LEFT JOIN T_AUDIT_LOG al
+    ON al.LOG_IDENTITY_C = r.RTE_ID_C
+   AND al.LOG_CLASSENTITY_C = 'Route'
+   AND al.LOG_TYPE_C = 'CREATE'
+LEFT JOIN T_USER u
+    ON u.USE_ID_C = al.LOG_IDUSER_C
+WHERE r.RTE_DELETEDATE_D IS NULL
+  AND r.RTE_IDROUTEMODEL_C = 'default-leave-request'
+ORDER BY r.RTE_CREATEDATE_D DESC;
+```
+
+#### (B) PostgreSQL: Extract `leave_type`, `leave_period`, and `deputy`
+```sql
+SELECT
+    r.RTE_CREATEDATE_D                                         AS create_date,
+    u.USE_USERNAME_C                                           AS applicant,
+    d.DOC_TITLE_C                                              AS subject,
+    r.RTE_FORMDATA_C::jsonb ->> 'leave_type'                   AS leave_type,
+    r.RTE_FORMDATA_C::jsonb -> 'leave_period' ->> 'start'      AS leave_start,
+    r.RTE_FORMDATA_C::jsonb -> 'leave_period' ->> 'end'        AS leave_end,
+    r.RTE_FORMDATA_C::jsonb ->> 'deputy'                       AS deputy
+FROM T_ROUTE r
+JOIN T_DOCUMENT d ON d.DOC_ID_C = r.RTE_IDDOCUMENT_C AND d.DOC_DELETEDATE_D IS NULL
+LEFT JOIN T_AUDIT_LOG al ON al.LOG_IDENTITY_C = r.RTE_ID_C AND al.LOG_CLASSENTITY_C = 'Route' AND al.LOG_TYPE_C = 'CREATE'
+LEFT JOIN T_USER u ON u.USE_ID_C = al.LOG_IDUSER_C
+WHERE r.RTE_DELETEDATE_D IS NULL
+  AND r.RTE_IDROUTEMODEL_C = 'default-leave-request'
+  AND r.RTE_FORMDATA_C::jsonb ->> 'leave_type' = 'Annual Leave'
+  AND (r.RTE_FORMDATA_C::jsonb -> 'leave_period' ->> 'start') >= '2026-12-01T00:00'
+ORDER BY r.RTE_CREATEDATE_D DESC;
+```
+
+#### (C) MariaDB / MySQL: Extract `leave_type`, `leave_period`, and `deputy`
+```sql
+SELECT
+    r.RTE_CREATEDATE_D                                                    AS create_date,
+    u.USE_USERNAME_C                                                      AS applicant,
+    d.DOC_TITLE_C                                                         AS subject,
+    JSON_UNQUOTE(JSON_EXTRACT(r.RTE_FORMDATA_C, '$.leave_type'))          AS leave_type,
+    JSON_UNQUOTE(JSON_EXTRACT(r.RTE_FORMDATA_C, '$.leave_period.start'))  AS leave_start,
+    JSON_UNQUOTE(JSON_EXTRACT(r.RTE_FORMDATA_C, '$.leave_period.end'))    AS leave_end,
+    JSON_UNQUOTE(JSON_EXTRACT(r.RTE_FORMDATA_C, '$.deputy'))              AS deputy
+FROM T_ROUTE r
+JOIN T_DOCUMENT d ON d.DOC_ID_C = r.RTE_IDDOCUMENT_C AND d.DOC_DELETEDATE_D IS NULL
+LEFT JOIN T_AUDIT_LOG al ON al.LOG_IDENTITY_C = r.RTE_ID_C AND al.LOG_CLASSENTITY_C = 'Route' AND al.LOG_TYPE_C = 'CREATE'
+LEFT JOIN T_USER u ON u.USE_ID_C = al.LOG_IDUSER_C
+WHERE r.RTE_DELETEDATE_D IS NULL
+  AND r.RTE_IDROUTEMODEL_C = 'default-leave-request'
+  AND JSON_UNQUOTE(JSON_EXTRACT(r.RTE_FORMDATA_C, '$.leave_type')) = 'Annual Leave'
+ORDER BY r.RTE_CREATEDATE_D DESC;
+```
+
+#### (D) Query Step Approvals (`Manager Approval` & `HR Confirmation`)
+```sql
+SELECT
+    rs.RTP_ORDER_N       AS step_order,
+    rs.RTP_NAME_C        AS step_name,
+    rs.RTP_TRANSITION_C  AS result,
+    uv.USE_USERNAME_C    AS reviewer_username,
+    rs.RTP_ENDDATE_D     AS reviewed_at,
+    rs.RTP_COMMENT_C     AS comment,
+    rs.RTP_FORMDATA_C    AS step_form_data_json
+FROM T_ROUTE_STEP rs
+LEFT JOIN T_USER uv ON uv.USE_ID_C = rs.RTP_IDVALIDATORUSER_C
+WHERE rs.RTP_IDROUTE_C = '<route_id>'
+  AND rs.RTP_DELETEDATE_D IS NULL
+ORDER BY rs.RTP_ORDER_N ASC;
+```
