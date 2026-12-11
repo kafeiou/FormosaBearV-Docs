@@ -72,34 +72,36 @@
         <tr>
           <th>{{ 'workflow_center.col_document' | translate }}</th>
           <th>{{ 'workflow_center.col_workflow' | translate }}</th>
-          <th>{{ 'workflow_center.col_step' | translate }}</th>
+          <th ng-show="scope == 'pending'">{{ 'workflow_center.col_step' | translate }}</th>
           <th>{{ 'workflow_center.col_initiator' | translate }}</th>
           <th>{{ 'workflow_center.col_status' | translate }}</th>
-          <th ng-show="scope == 'reviewed'">{{ 'workflow_center.col_comment' | translate }}</th>
           <th>{{ 'workflow_center.col_date' | translate }}</th>
-          <th style="width: 170px;">{{ 'workflow_center.col_actions' | translate }}</th>
+          <th style="width: 190px;">{{ 'workflow_center.col_actions' | translate }}</th>
         </tr>
       </thead>
       <tbody>
-        <tr ng-repeat="it in items" ng-click="openDocument(it)" style="cursor: pointer;">
+        <tr ng-repeat="it in items" ng-click="onRowClick(it)" style="cursor: pointer;">
           <td><strong>{{ it.document_title }}</strong></td>
           <td>
             {{ it.route_name }}
             <span class="label label-info">v{{ it.route_version }}</span>
           </td>
-          <td>{{ it.step_name }}</td>
+          <td ng-show="scope == 'pending'">{{ it.step_name }}</td>
           <td>{{ it.creator_name || it.creator_username || '-' }}</td>
           <td>
             <span class="label" ng-class="statusBadgeClass(it.status)">
               {{ ('workflow_center.status_' + it.status.toLowerCase()) | translate }}
             </span>
           </td>
-          <td ng-show="scope == 'reviewed'" style="max-width: 260px; white-space: pre-wrap;">{{ it.comment || '-' }}</td>
           <td>{{ it.action_date | date: dateTimeFormat }}</td>
           <td>
-            <button type="button" class="btn btn-xs btn-primary" ng-click="openDocument(it); $event.stopPropagation();">
-              <span class="fas" ng-class="scope == 'pending' ? 'fa-gavel' : 'fa-eye'"></span>
-              {{ (scope == 'pending' ? 'workflow_center.btn_review' : 'workflow_center.btn_view') | translate }}
+            <button type="button" class="btn btn-xs btn-primary" ng-if="scope == 'pending'" ng-click="openDocument(it); $event.stopPropagation();">
+              <span class="fas fa-gavel"></span>
+              {{ 'workflow_center.btn_review' | translate }}
+            </button>
+            <button type="button" class="btn btn-xs btn-info" ng-if="scope != 'pending'" ng-click="openDetailModal(it, $event)">
+              <span class="fas fa-list-ol"></span>
+              {{ 'workflow_center.btn_details' | translate }}
             </button>
             <button type="button" class="btn btn-xs btn-default" ng-click="exportPdf(it, $event)"
                     uib-tooltip="{{ 'workflow_center.btn_export_pdf' | translate }}">

@@ -187,30 +187,40 @@ public class RouteDao {
 
         if ("reviewed".equals(scope)) {
             sql = "select r.RTE_ID_C, d.DOC_ID_C, d.DOC_TITLE_C, r.RTE_NAME_C, r.RTE_VERSION_N, "
-                    + "rs.RTP_NAME_C, rs.RTP_TYPE_C, rs.RTP_TRANSITION_C, rs.RTP_COMMENT_C, "
-                    + "rs.RTP_ENDDATE_D, r.RTE_CREATEDATE_D, uc.USE_USERNAME_C, uc.USE_NAME_C "
-                    + "from T_ROUTE_STEP rs "
-                    + "join T_ROUTE r on r.RTE_ID_C = rs.RTP_IDROUTE_C and r.RTE_DELETEDATE_D is null "
+                    + "'', '', "
+                    + "case "
+                    + "  when exists (select 1 from T_ROUTE_STEP rs5 where rs5.RTP_IDROUTE_C = r.RTE_ID_C and rs5.RTP_ENDDATE_D is null and rs5.RTP_DELETEDATE_D is null) then 'PENDING' "
+                    + "  when exists (select 1 from T_ROUTE_STEP rs6 where rs6.RTP_IDROUTE_C = r.RTE_ID_C and rs6.RTP_TRANSITION_C = 'REJECTED' and rs6.RTP_DELETEDATE_D is null) then 'REJECTED' "
+                    + "  when exists (select 1 from T_ROUTE_STEP rs7 where rs7.RTP_IDROUTE_C = r.RTE_ID_C and rs7.RTP_TRANSITION_C = 'CANCELLED' and rs7.RTP_DELETEDATE_D is null) then 'CANCELLED' "
+                    + "  else 'COMPLETED' end, "
+                    + "'', "
+                    + "(select max(rsm.RTP_ENDDATE_D) from T_ROUTE_STEP rsm where rsm.RTP_IDROUTE_C = r.RTE_ID_C and rsm.RTP_IDVALIDATORUSER_C = :userId and rsm.RTP_ENDDATE_D is not null and rsm.RTP_DELETEDATE_D is null), "
+                    + "r.RTE_CREATEDATE_D, uc.USE_USERNAME_C, uc.USE_NAME_C "
+                    + "from T_ROUTE r "
                     + "join T_DOCUMENT d on d.DOC_ID_C = r.RTE_IDDOCUMENT_C and d.DOC_DELETEDATE_D is null "
                     + "left join T_AUDIT_LOG al on al.LOG_IDENTITY_C = r.RTE_ID_C and al.LOG_CLASSENTITY_C = 'Route' and al.LOG_TYPE_C = 'CREATE' "
                     + "left join T_USER uc on uc.USE_ID_C = al.LOG_IDUSER_C ";
-            where.add("rs.RTP_DELETEDATE_D is null");
-            where.add("rs.RTP_ENDDATE_D is not null");
-            where.add("rs.RTP_IDVALIDATORUSER_C = :userId");
+            where.add("r.RTE_DELETEDATE_D is null");
+            StringBuilder existsCond = new StringBuilder(
+                    "exists (select 1 from T_ROUTE_STEP rsv where rsv.RTP_IDROUTE_C = r.RTE_ID_C "
+                            + "and rsv.RTP_DELETEDATE_D is null and rsv.RTP_ENDDATE_D is not null "
+                            + "and rsv.RTP_IDVALIDATORUSER_C = :userId");
             params.put("userId", userId);
             if (dateFrom != null) {
-                where.add("rs.RTP_ENDDATE_D >= :dateFrom");
+                existsCond.append(" and rsv.RTP_ENDDATE_D >= :dateFrom");
                 params.put("dateFrom", dateFrom);
             }
             if (dateTo != null) {
-                where.add("rs.RTP_ENDDATE_D <= :dateTo");
+                existsCond.append(" and rsv.RTP_ENDDATE_D <= :dateTo");
                 params.put("dateTo", dateTo);
             }
+            existsCond.append(")");
+            where.add(existsCond.toString());
             if (hasKeyword) {
                 where.add("(lower(d.DOC_TITLE_C) like :kw or lower(r.RTE_NAME_C) like :kw)");
                 params.put("kw", kwLower);
             }
-            sql += " where " + Joiner.on(" and ").join(where) + " order by rs.RTP_ENDDATE_D desc";
+            sql += " where " + Joiner.on(" and ").join(where) + " order by 10 desc";
         } else if ("pending".equals(scope)) {
             if (targetIdList == null || targetIdList.isEmpty()) {
                 Map<String, Object> empty = new HashMap<>();
@@ -310,9 +320,7 @@ public class RouteDao {
             String creatorUsername = (String) o[i++];
             String creatorName = (String) o[i++];
 
-            String dedupKey = "reviewed".equals(scope)
-                    ? (routeId + "|" + stepName + "|" + (actionTs == null ? 0L : actionTs.getTime()))
-                    : routeId;
+            String dedupKey = routeId;
             if (!seenKeys.add(dedupKey)) {
                 continue;
             }
@@ -341,6 +349,85 @@ public class RouteDao {
         result.put("total", total);
         result.put("items", allItems.subList(fromIdx, toIdx));
         return result;
+    }
+
+    /**
+     * Fetches route header metadata + document title + creator info by route ID (excluding soft-deleted routes/docs).
+     */
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> findRouteHeaderById(String routeId) {
+        EntityManager em = ThreadLocalContext.get().getEntityManager();
+        List<Object[]> rows = em.createNativeQuery(
+                "select r.RTE_ID_C, r.RTE_IDDOCUMENT_C, d.DOC_TITLE_C, r.RTE_NAME_C, r.RTE_VERSION_N, r.RTE_CREATEDATE_D, "
+                        + "al.LOG_IDUSER_C, uc.USE_USERNAME_C, uc.USE_NAME_C "
+                        + "from T_ROUTE r "
+                        + "join T_DOCUMENT d on d.DOC_ID_C = r.RTE_IDDOCUMENT_C and d.DOC_DELETEDATE_D is null "
+                        + "left join T_AUDIT_LOG al on al.LOG_IDENTITY_C = r.RTE_ID_C and al.LOG_CLASSENTITY_C = 'Route' and al.LOG_TYPE_C = 'CREATE' "
+                        + "left join T_USER uc on uc.USE_ID_C = al.LOG_IDUSER_C "
+                        + "where r.RTE_ID_C = :routeId and r.RTE_DELETEDATE_D is null")
+                .setParameter("routeId", routeId)
+                .getResultList();
+        if (rows.isEmpty()) {
+            return null;
+        }
+        Object[] o = rows.get(0);
+        int i = 0;
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("route_id", (String) o[i++]);
+        m.put("document_id", (String) o[i++]);
+        m.put("document_title", Strings.nullToEmpty((String) o[i++]));
+        m.put("route_name", Strings.nullToEmpty((String) o[i++]));
+        Number ver = (Number) o[i++];
+        m.put("route_version", ver == null ? 1 : ver.intValue());
+        Timestamp ts = (Timestamp) o[i++];
+        m.put("create_date", ts == null ? 0L : ts.getTime());
+        m.put("creator_user_id", Strings.nullToEmpty((String) o[i++]));
+        m.put("creator_username", Strings.nullToEmpty((String) o[i++]));
+        m.put("creator_name", Strings.nullToEmpty((String) o[i++]));
+        return m;
+    }
+
+    /**
+     * Checks whether the given user participated in this route (as initiator, past validator, or target of any step).
+     */
+    public boolean isRouteParticipant(String routeId, String userId, List<String> targetIdList) {
+        EntityManager em = ThreadLocalContext.get().getEntityManager();
+        // 1. Check initiator via audit log
+        Number initCnt = (Number) em.createNativeQuery(
+                "select count(1) from T_AUDIT_LOG where LOG_IDENTITY_C = :routeId "
+                        + "and LOG_CLASSENTITY_C = 'Route' and LOG_TYPE_C = 'CREATE' and LOG_IDUSER_C = :userId")
+                .setParameter("routeId", routeId)
+                .setParameter("userId", userId)
+                .getSingleResult();
+        if (initCnt != null && initCnt.longValue() > 0) {
+            return true;
+        }
+        // 2. Check past validator on any step of this route
+        Number valCnt = (Number) em.createNativeQuery(
+                "select count(1) from T_ROUTE_STEP where RTP_IDROUTE_C = :routeId "
+                        + "and RTP_DELETEDATE_D is null and RTP_IDVALIDATORUSER_C = :userId")
+                .setParameter("routeId", routeId)
+                .setParameter("userId", userId)
+                .getSingleResult();
+        if (valCnt != null && valCnt.longValue() > 0) {
+            return true;
+        }
+        // 3. Check current active step target (user or group)
+        if (targetIdList != null && !targetIdList.isEmpty()) {
+            Number curCnt = (Number) em.createNativeQuery(
+                    "select count(1) from T_ROUTE_STEP rs where rs.RTP_IDROUTE_C = :routeId "
+                            + "and rs.RTP_DELETEDATE_D is null and rs.RTP_ENDDATE_D is null "
+                            + "and rs.RTP_ORDER_N = (select min(rs2.RTP_ORDER_N) from T_ROUTE_STEP rs2 "
+                            + "    where rs2.RTP_IDROUTE_C = :routeId and rs2.RTP_DELETEDATE_D is null and rs2.RTP_ENDDATE_D is null) "
+                            + "and rs.RTP_IDTARGET_C in (:targetIdList)")
+                    .setParameter("routeId", routeId)
+                    .setParameter("targetIdList", targetIdList)
+                    .getSingleResult();
+            if (curCnt != null && curCnt.longValue() > 0) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

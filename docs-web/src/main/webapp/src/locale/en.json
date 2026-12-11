@@ -1263,6 +1263,10 @@
                             "empty":  "No matching workflow records found.",
                             "title":  "Workflow Center",
                             "tab_pending":  "Pending My Review",
-                            "date_to":  "To"
+                            "date_to":  "To",
+                            "btn_details":  "Steps \u0026 History",
+                            "detail_reviewer":  "Reviewer",
+                            "detail_target":  "Assigned To",
+                            "btn_open_doc":  "Open Document"
                         }
 }

@@ -646,7 +646,47 @@ public class TestRouteResource extends BaseJerseyTest {
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, reviewerToken)
                 .get(JsonObject.class);
         Assert.assertEquals(1, reviewedList.getInt("total"));
-        Assert.assertEquals("Checked and looks good", reviewedList.getJsonArray("items").getJsonObject(0).getString("comment"));
+        String round1Id = reviewedList.getJsonArray("items").getJsonObject(0).getString("route_id");
+
+        // Admin completes step 2 with comment; wf_reviewer (no permanent doc READ ACL) can STILL inspect full round detail & see admin's comment
+        target().path("/route/validate").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .post(Entity.form(new Form()
+                        .param("documentId", docId)
+                        .param("transition", "APPROVED")
+                        .param("comment", "Final approval OK")), JsonObject.class);
+
+        JsonObject reviewerDetail = target().path("/route/" + round1Id + "/detail").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, reviewerToken)
+                .get(JsonObject.class);
+        Assert.assertEquals("COMPLETED", reviewerDetail.getString("status"));
+        Assert.assertFalse("wf_reviewer has no permanent document READ ACL after routing ended",
+                reviewerDetail.getBoolean("document_readable"));
+        Assert.assertEquals(2, reviewerDetail.getJsonArray("steps").size());
+        Assert.assertEquals("Checked and looks good", reviewerDetail.getJsonArray("steps").getJsonObject(0).getString("comment"));
+        Assert.assertEquals("Final approval OK", reviewerDetail.getJsonArray("steps").getJsonObject(1).getString("comment"));
+
+        // Participant wf_reviewer can export PDF for the specific round they participated in
+        Response reviewerRoundPdf = target().path("/route/export")
+                .queryParam("routeId", round1Id)
+                .queryParam("lang", "zh_TW")
+                .request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, reviewerToken)
+                .get();
+        Assert.assertEquals(Response.Status.OK.getStatusCode(), reviewerRoundPdf.getStatus());
+
+        // Outsider who never participated in this round MUST receive 403 on detail and single-round export
+        Response outsiderDetail = target().path("/route/" + round1Id + "/detail").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, outsiderToken)
+                .get();
+        Assert.assertEquals(Response.Status.FORBIDDEN.getStatusCode(), outsiderDetail.getStatus());
+
+        Response outsiderRoundPdf = target().path("/route/export")
+                .queryParam("routeId", round1Id)
+                .request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, outsiderToken)
+                .get();
+        Assert.assertEquals(Response.Status.FORBIDDEN.getStatusCode(), outsiderRoundPdf.getStatus());
 
         // Author sees initiated list (1 item) & Admin sees all list (>= 1 item)
         JsonObject initiatedList = target().path("/route/list")

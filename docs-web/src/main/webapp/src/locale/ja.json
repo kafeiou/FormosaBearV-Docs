@@ -1263,6 +1263,10 @@
                             "empty":  "該当するワークフロー履歴がありません。",
                             "title":  "ワークフローセンター",
                             "tab_pending":  "承認待ち",
-                            "date_to":  "終了日"
+                            "date_to":  "終了日",
+                            "btn_details":  "承認明細",
+                            "detail_reviewer":  "承認者",
+                            "detail_target":  "担当者",
+                            "btn_open_doc":  "文書を開く"
                         }
 }

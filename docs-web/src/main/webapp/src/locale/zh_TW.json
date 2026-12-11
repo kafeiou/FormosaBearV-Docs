@@ -1263,6 +1263,10 @@
                             "empty":  "查無符合條件的工作流程紀錄。",
                             "title":  "工作流程中心",
                             "tab_pending":  "待我審查",
-                            "date_to":  "結束日期"
+                            "date_to":  "結束日期",
+                            "btn_details":  "簽核明細",
+                            "detail_reviewer":  "實際簽核人",
+                            "detail_target":  "指派對象",
+                            "btn_open_doc":  "開啟文件"
                         }
 }

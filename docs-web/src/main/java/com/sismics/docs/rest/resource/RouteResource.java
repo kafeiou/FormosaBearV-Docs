@@ -416,12 +416,63 @@ public class RouteResource extends BaseResource {
     }
 
     /**
+     * Returns full step-by-step approval details for a single workflow round,
+     * restricted strictly to admins, document READ holders, or participants of that specific round.
+     */
+    @GET
+    @Path("{routeId: [a-z0-9\\-]+}/detail")
+    public Response detail(@PathParam("routeId") String routeId) {
+        if (!authenticate()) {
+            throw new ForbiddenClientException();
+        }
+        if ("guest".equalsIgnoreCase(principal.getName())) {
+            throw new ForbiddenClientException();
+        }
+
+        RouteDao routeDao = new RouteDao();
+        Map<String, Object> header = routeDao.findRouteHeaderById(routeId);
+        if (header == null) {
+            throw new NotFoundException();
+        }
+
+        String documentId = String.valueOf(header.get("document_id"));
+        List<String> targetIdList = getTargetIdList(null);
+        boolean isAdmin = hasBaseFunction(BaseFunction.ADMIN);
+        boolean docReadable = new AclDao().checkPermission(documentId, PermType.READ, targetIdList);
+        boolean isParticipant = isAdmin || docReadable || routeDao.isRouteParticipant(routeId, principal.getId(), targetIdList);
+        if (!isParticipant) {
+            throw new ForbiddenClientException();
+        }
+
+        List<RouteStepDto> stepList = new RouteStepDao().findByCriteria(
+                new RouteStepCriteria().setRouteId(routeId), new SortCriteria(6, true));
+        JsonArrayBuilder stepsArr = Json.createArrayBuilder();
+        for (RouteStepDto stepDto : stepList) {
+            stepsArr.add(stepDto.toJson());
+        }
+
+        return Response.ok().entity(Json.createObjectBuilder()
+                .add("route_id", String.valueOf(header.get("route_id")))
+                .add("document_id", documentId)
+                .add("document_title", String.valueOf(header.get("document_title")))
+                .add("document_readable", docReadable)
+                .add("route_name", String.valueOf(header.get("route_name")))
+                .add("route_version", ((Number) header.get("route_version")).intValue())
+                .add("status", computeRouteStatus(stepList))
+                .add("create_date", ((Number) header.get("create_date")).longValue())
+                .add("creator_username", String.valueOf(header.get("creator_username")))
+                .add("creator_name", String.valueOf(header.get("creator_name")))
+                .add("steps", stepsArr)
+                .build()).build();
+    }
+
+    /**
      * Exports a document's complete workflow approval history (all rounds, versions, files, and comments) as a PDF.
      */
     @GET
     @Path("export")
-    @Produces("application/pdf")
     public Response exportPdf(@QueryParam("documentId") String documentId,
+                              @QueryParam("routeId") String routeId,
                               @QueryParam("lang") String lang,
                               @QueryParam("tz_offset") Integer tzOffset) {
         if (!authenticate()) {
@@ -430,20 +481,50 @@ public class RouteResource extends BaseResource {
         if ("guest".equalsIgnoreCase(principal.getName())) {
             throw new ForbiddenClientException();
         }
-        ValidationUtil.validateRequired(documentId, "documentId");
-
-        DocumentDao documentDao = new DocumentDao();
-        DocumentDto documentDto = documentDao.getDocument(documentId, PermType.READ, getTargetIdList(null));
-        if (documentDto == null) {
-            throw new NotFoundException();
-        }
 
         RouteDao routeDao = new RouteDao();
         RouteStepDao routeStepDao = new RouteStepDao();
-        List<RouteDto> routeDtoList = routeDao.findByCriteria(new RouteCriteria()
-                .setDocumentId(documentId), new SortCriteria(2, true));
-        if (routeDtoList.isEmpty()) {
-            throw new NotFoundException();
+        List<String> targetIdList = getTargetIdList(null);
+        boolean isAdmin = hasBaseFunction(BaseFunction.ADMIN);
+
+        DocumentDto documentDto;
+        List<RouteDto> routeDtoList;
+
+        if (!Strings.isNullOrEmpty(routeId)) {
+            Map<String, Object> header = routeDao.findRouteHeaderById(routeId.trim());
+            if (header == null) {
+                throw new NotFoundException();
+            }
+            String resolvedDocId = String.valueOf(header.get("document_id"));
+            boolean docReadable = new AclDao().checkPermission(resolvedDocId, PermType.READ, targetIdList);
+            if (!isAdmin && !docReadable && !routeDao.isRouteParticipant(routeId.trim(), principal.getId(), targetIdList)) {
+                throw new ForbiddenClientException();
+            }
+            documentDto = new DocumentDto();
+            documentDto.setId(resolvedDocId);
+            documentDto.setTitle(String.valueOf(header.get("document_title")));
+            documentId = resolvedDocId;
+
+            RouteDto single = new RouteDto()
+                    .setId(routeId.trim())
+                    .setName(String.valueOf(header.get("route_name")))
+                    .setVersion(((Number) header.get("route_version")).intValue())
+                    .setCreateTimestamp(((Number) header.get("create_date")).longValue())
+                    .setCreatorUsername(String.valueOf(header.get("creator_username")))
+                    .setCreatorName(String.valueOf(header.get("creator_name")));
+            routeDtoList = java.util.Collections.singletonList(single);
+        } else {
+            ValidationUtil.validateRequired(documentId, "documentId");
+            DocumentDao documentDao = new DocumentDao();
+            documentDto = documentDao.getDocument(documentId, PermType.READ, targetIdList);
+            if (documentDto == null) {
+                throw new NotFoundException();
+            }
+            routeDtoList = routeDao.findByCriteria(new RouteCriteria()
+                    .setDocumentId(documentId), new SortCriteria(2, true));
+            if (routeDtoList.isEmpty()) {
+                throw new NotFoundException();
+            }
         }
 
         List<WorkflowPdfExportService.RoundRecord> rounds = new ArrayList<>();
