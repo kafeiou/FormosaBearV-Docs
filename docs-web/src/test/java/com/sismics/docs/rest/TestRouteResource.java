@@ -1110,21 +1110,36 @@ public class TestRouteResource extends BaseJerseyTest {
                 .post(Entity.form(new Form().param("manager_username", "emp_alice")));
         Assert.assertEquals(Response.Status.BAD_REQUEST.getStatusCode(), selfMgr.getStatus());
 
-        // 2. Starting default-leave-request BEFORE configuring direct manager -> 400 ManagerNotConfigured
-        Response noMgr = target().path("/route/quick_start").request()
+        // 2. Starting default-leave-request BEFORE configuring direct manager / department -> succeeds (200) with UNASSIGNED steps
+        Response noMgrResp = target().path("/route/quick_start").request()
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, aliceToken)
                 .post(Entity.form(new Form()
                         .param("routeModelId", "default-leave-request")
                         .param("title", "Alice Leave (No Manager)")
                         .param("formData", "{\"leave_type\":\"Annual Leave\",\"leave_period\":{\"start\":\"2026-12-15T09:00\",\"end\":\"2026-12-16T17:00\"},\"deputy\":\"emp_bob\"}")));
-        Assert.assertEquals(Response.Status.BAD_REQUEST.getStatusCode(), noMgr.getStatus());
-        Assert.assertEquals("ManagerNotConfigured", noMgr.readEntity(JsonObject.class).getString("type"));
+        Assert.assertEquals(Response.Status.OK.getStatusCode(), noMgrResp.getStatus());
+        String noMgrDocId = noMgrResp.readEntity(JsonObject.class).getString("document_id");
+        JsonObject noMgrRoutes = target().path("/route").queryParam("documentId", noMgrDocId).request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, aliceToken).get(JsonObject.class);
+        JsonArray noMgrSteps = noMgrRoutes.getJsonArray("routes").getJsonObject(0).getJsonArray("steps");
+        Assert.assertEquals("UNASSIGNED", noMgrSteps.getJsonObject(1).getJsonObject("target").getString("type"));
+        Assert.assertEquals("UNASSIGNED", noMgrSteps.getJsonObject(2).getJsonObject("target").getString("type"));
+        target().path("/document/" + noMgrDocId).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete(JsonObject.class);
 
-        // 3. Configure mgr_carol as emp_alice's direct manager
+        // 3. Configure mgr_carol as emp_alice's direct manager AND department manager of DeptOps (to verify auto-skip on default-leave-request)
         Response setMgr = target().path("/user/emp_alice").request()
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
                 .post(Entity.form(new Form().param("manager_username", "mgr_carol")));
         Assert.assertEquals(Response.Status.OK.getStatusCode(), setMgr.getStatus());
+        target().path("/group").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form()
+                        .param("name", "DeptOps")
+                        .param("is_department", "true")
+                        .param("manager_username", "mgr_carol")), JsonObject.class);
+        target().path("/group/DeptOps").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form().param("username", "emp_alice")), JsonObject.class);
 
         // Verify GET /api/user returns manager_username for emp_alice
         JsonObject aliceInfo = target().path("/user").request()
@@ -1169,7 +1184,7 @@ public class TestRouteResource extends BaseJerseyTest {
         Assert.assertEquals("Direct Manager Approval", step1Done.getJsonObject("route_step").getString("name"));
         Assert.assertEquals("mgr_carol", step1Done.getJsonObject("route_step").getJsonObject("target").getString("name"));
 
-        // Step 2: mgr_carol approves
+        // Step 2: mgr_carol approves -> Step 3 (Department Manager = mgr_carol, skip_if_same_as_previous=true) auto-skips to Step 4 (HR)!
         JsonObject step2Done = target().path("/route/validate").request()
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, carolToken)
                 .post(Entity.form(new Form()
@@ -1177,16 +1192,23 @@ public class TestRouteResource extends BaseJerseyTest {
                         .param("transition", "APPROVED")
                         .param("comment", "Approved by manager")), JsonObject.class);
         Assert.assertEquals("HR Confirmation", step2Done.getJsonObject("route_step").getString("name"));
-        Assert.assertEquals("administrators", step2Done.getJsonObject("route_step").getJsonObject("target").getString("name"));
+        Assert.assertEquals("HR", step2Done.getJsonObject("route_step").getJsonObject("target").getString("name"));
 
-        // Step 3: admin (HR) validates with hr_verified=true
-        Response step3Done = target().path("/route/validate").request()
+        // Verify Step 3 was recorded as SKIPPED
+        JsonObject leaveRoutes = target().path("/route").queryParam("documentId", leaveDocId).request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, aliceToken).get(JsonObject.class);
+        JsonObject skippedStep = leaveRoutes.getJsonArray("routes").getJsonObject(0).getJsonArray("steps").getJsonObject(2);
+        Assert.assertEquals("SKIPPED", skippedStep.getString("transition"));
+        Assert.assertEquals("AUTO_SKIPPED_SAME_REVIEWER", skippedStep.getString("comment"));
+
+        // Step 4: admin (member of default HR department group) validates with hr_verified=true
+        Response step4Done = target().path("/route/validate").request()
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
                 .post(Entity.form(new Form()
                         .param("documentId", leaveDocId)
                         .param("transition", "VALIDATED")
                         .param("formData", "{\"hr_verified\":true,\"hr_note\":\"Recorded\"}")));
-        Assert.assertEquals(Response.Status.OK.getStatusCode(), step3Done.getStatus());
+        Assert.assertEquals(Response.Status.OK.getStatusCode(), step4Done.getStatus());
 
         // Clean up
         target().path("/document/" + leaveDocId).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete(JsonObject.class);
@@ -1831,6 +1853,234 @@ public class TestRouteResource extends BaseJerseyTest {
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
                 .post(Entity.form(new Form()));
         target().path("/document/" + docId).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete(JsonObject.class);
+        target().path("/routemodel/" + rmId).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete(JsonObject.class);
+    }
+
+    /**
+     * Test DB v56 features:
+     * 1) Department groups (is_department, manager_username without requiring membership, parent cycle guard)
+     * 2) Multi-department selection (Scheme C: N=0 -> UNASSIGNED, N=2 -> DepartmentRequired + departmentGroupId snapshot)
+     * 3) Parent department escalation (skipping self-manager / missing manager up parentId; top-level -> UNASSIGNED)
+     * 4) Unassigned summary count, All Workflows unassignedOnly filter, admin reassign from UNASSIGNED, and PDF export
+     */
+    @Test
+    public void testDepartmentManagerEscalationUnassignedAndAutoSkip() throws Exception {
+        String adminToken = adminToken();
+        clientUtil.createUser("dm_vp");
+        String vpToken = clientUtil.login("dm_vp");
+        clientUtil.createUser("dm_lead");
+        String leadToken = clientUtil.login("dm_lead");
+        clientUtil.createUser("dm_emp");
+        String empToken = clientUtil.login("dm_emp");
+        clientUtil.createUser("dm_nodept");
+        String noDeptToken = clientUtil.login("dm_nodept");
+
+        // 1. Create parent department DivTech (manager: dm_vp, who is NOT a member!) and child departments DeptRD (manager: dm_lead) & DeptAI (no manager)
+        target().path("/group").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form()
+                        .param("name", "DivTech")
+                        .param("is_department", "true")
+                        .param("manager_username", "dm_vp")), JsonObject.class);
+        target().path("/group").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form()
+                        .param("name", "DeptRD")
+                        .param("parent", "DivTech")
+                        .param("is_department", "true")
+                        .param("manager_username", "dm_lead")), JsonObject.class);
+        target().path("/group").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form()
+                        .param("name", "DeptAI")
+                        .param("parent", "DivTech")
+                        .param("is_department", "true")), JsonObject.class);
+
+        // Verify circular parent group hierarchy (DivTech -> DeptRD -> DivTech) is blocked (400 GroupCycleNotAllowed)
+        Response cycleGrp = target().path("/group/DivTech").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .post(Entity.form(new Form()
+                        .param("name", "DivTech")
+                        .param("parent", "DeptRD")
+                        .param("is_department", "true")
+                        .param("manager_username", "dm_vp")));
+        Assert.assertEquals(Response.Status.BAD_REQUEST.getStatusCode(), cycleGrp.getStatus());
+        Assert.assertEquals("GroupCycleNotAllowed", cycleGrp.readEntity(JsonObject.class).getString("type"));
+
+        // Add dm_emp to BOTH DeptRD and DeptAI (N=2), and add dm_lead to DeptRD (N=1) and dm_vp to DivTech (N=1)
+        target().path("/group/DeptRD").request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form().param("username", "dm_emp")), JsonObject.class);
+        target().path("/group/DeptAI").request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form().param("username", "dm_emp")), JsonObject.class);
+        target().path("/group/DeptRD").request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form().param("username", "dm_lead")), JsonObject.class);
+        target().path("/group/DivTech").request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form().param("username", "dm_vp")), JsonObject.class);
+
+        // Verify GET /api/user returns direct departments (non-recursive: dm_lead has ONLY DeptRD, not DivTech!)
+        JsonObject leadInfo = target().path("/user").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, leadToken)
+                .get(JsonObject.class);
+        Assert.assertEquals(1, leadInfo.getJsonArray("departments").size());
+        Assert.assertEquals("DeptRD", leadInfo.getJsonArray("departments").getJsonObject(0).getString("name"));
+
+        JsonObject empInfo = target().path("/user").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, empToken)
+                .get(JsonObject.class);
+        JsonArray empDepts = empInfo.getJsonArray("departments");
+        Assert.assertEquals(2, empDepts.size());
+        String deptRdId = null;
+        String deptAiId = null;
+        for (int i = 0; i < empDepts.size(); i++) {
+            JsonObject d = empDepts.getJsonObject(i);
+            if ("DeptRD".equals(d.getString("name"))) deptRdId = d.getString("id");
+            if ("DeptAI".equals(d.getString("name"))) deptAiId = d.getString("id");
+        }
+        Assert.assertNotNull(deptRdId);
+        Assert.assertNotNull(deptAiId);
+
+        // 2. Create a 1-step DEPARTMENT_MANAGER workflow model (with skip_if_same_as_previous + header/footer) accessible to all users
+        String stepsJson = "[{\"type\":\"APPROVE\",\"skip_if_same_as_previous\":false,\"transitions\":[{\"name\":\"APPROVED\",\"actions\":[]},{\"name\":\"REJECTED\",\"actions\":[]}],\"target\":{\"name\":\"DEPARTMENT_MANAGER\",\"type\":\"DEPARTMENT_MANAGER\"},\"name\":\"Dept Manager Signoff\"}]";
+        JsonObject rm = target().path("/routemodel").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form()
+                        .param("name", "Dept Expense Flow")
+                        .param("header", "Dept Header")
+                        .param("footer", "Dept Footer")
+                        .param("steps", stepsJson)), JsonObject.class);
+        String rmId = rm.getString("id");
+        target().path("/acl").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form().param("source", rmId).param("perm", "READ").param("target", "guest").param("type", "USER")), JsonObject.class);
+
+        // 3. N = 0 (dm_nodept) -> allowed to start, step enters UNASSIGNED
+        JsonObject noDeptStart = target().path("/route/quick_start").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, noDeptToken)
+                .post(Entity.form(new Form()
+                        .param("routeModelId", rmId)
+                        .param("title", "No Dept Expense")
+                        .param("description", "Submitted without department")), JsonObject.class);
+        String noDeptDocId = noDeptStart.getString("document_id");
+        Assert.assertEquals("UNASSIGNED", noDeptStart.getJsonObject("route_step").getJsonObject("target").getString("type"));
+
+        // Verify GET /api/route/summary returns unassigned_count >= 1 for admin and 0 for normal user
+        JsonObject adminSummary = target().path("/route/summary").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).get(JsonObject.class);
+        Assert.assertTrue(adminSummary.getInt("unassigned_count") >= 1);
+        JsonObject empSummary = target().path("/route/summary").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, empToken).get(JsonObject.class);
+        Assert.assertEquals(0, empSummary.getInt("unassigned_count"));
+
+        // Verify GET /api/route/list?scope=all&unassignedOnly=true finds the unassigned route
+        JsonObject unassignedList = target().path("/route/list")
+                .queryParam("scope", "all")
+                .queryParam("unassignedOnly", "true")
+                .queryParam("q", "No Dept Expense")
+                .request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .get(JsonObject.class);
+        Assert.assertEquals(1, unassignedList.getInt("total"));
+        Assert.assertTrue(unassignedList.getJsonArray("items").getJsonObject(0).getBoolean("current_step_unassigned"));
+
+        // Admin reassigns the UNASSIGNED step to dm_vp -> succeeds (200) and dm_vp can approve
+        String noDeptStepId = noDeptStart.getJsonObject("route_step").getString("id");
+        Response reassignOk = target().path("/route/step/" + noDeptStepId + "/reassign").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .post(Entity.form(new Form()
+                        .param("targetType", "USER")
+                        .param("targetName", "dm_vp")
+                        .param("reason", "Manual assignment for unassigned dept")));
+        Assert.assertEquals(Response.Status.OK.getStatusCode(), reassignOk.getStatus());
+
+        // 4. N = 2 (dm_emp) without departmentGroupId -> 400 DepartmentRequired
+        Response missingDept = target().path("/route/quick_start").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, empToken)
+                .post(Entity.form(new Form()
+                        .param("routeModelId", rmId)
+                        .param("title", "Emp Missing Dept")
+                        .param("description", "Forgot dept")));
+        Assert.assertEquals(Response.Status.BAD_REQUEST.getStatusCode(), missingDept.getStatus());
+        Assert.assertEquals("DepartmentRequired", missingDept.readEntity(JsonObject.class).getString("type"));
+
+        // N = 2 picking DeptRD -> resolves directly to dm_lead and snapshots department_name = DeptRD
+        JsonObject empRdStart = target().path("/route/quick_start").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, empToken)
+                .post(Entity.form(new Form()
+                        .param("routeModelId", rmId)
+                        .param("title", "Emp RD Expense")
+                        .param("description", "RD purchase")
+                        .param("departmentGroupId", deptRdId)), JsonObject.class);
+        String empRdDocId = empRdStart.getString("document_id");
+        Assert.assertEquals("dm_lead", empRdStart.getJsonObject("route_step").getJsonObject("target").getString("name"));
+        JsonObject rdRoutes = target().path("/route").queryParam("documentId", empRdDocId).request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, empToken).get(JsonObject.class);
+        Assert.assertEquals("DeptRD", rdRoutes.getJsonArray("routes").getJsonObject(0).getString("department_name"));
+
+        // N = 2 picking DeptAI (no manager) -> escalates up parentId to DivTech's manager (dm_vp)!
+        JsonObject empAiStart = target().path("/route/quick_start").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, empToken)
+                .post(Entity.form(new Form()
+                        .param("routeModelId", rmId)
+                        .param("title", "Emp AI Expense")
+                        .param("description", "AI purchase")
+                        .param("departmentGroupId", deptAiId)), JsonObject.class);
+        String empAiDocId = empAiStart.getString("document_id");
+        Assert.assertEquals("dm_vp", empAiStart.getJsonObject("route_step").getJsonObject("target").getString("name"));
+
+        // 5. DeptRD manager (dm_lead) submits -> skips self and escalates to DivTech manager (dm_vp)!
+        JsonObject leadStart = target().path("/route/quick_start").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, leadToken)
+                .post(Entity.form(new Form()
+                        .param("routeModelId", rmId)
+                        .param("title", "Lead Self Expense")
+                        .param("description", "Manager request")), JsonObject.class);
+        String leadDocId = leadStart.getString("document_id");
+        Assert.assertEquals("dm_vp", leadStart.getJsonObject("route_step").getJsonObject("target").getString("name"));
+
+        // 6. Top-level DivTech manager (dm_vp) submits -> no parent above -> UNASSIGNED!
+        JsonObject vpStart = target().path("/route/quick_start").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, vpToken)
+                .post(Entity.form(new Form()
+                        .param("routeModelId", rmId)
+                        .param("title", "VP Top Expense")
+                        .param("description", "Top manager request")), JsonObject.class);
+        String vpDocId = vpStart.getString("document_id");
+        Assert.assertEquals("UNASSIGNED", vpStart.getJsonObject("route_step").getJsonObject("target").getString("type"));
+
+        // 7. Export PDF for route with department_name & UNASSIGNED -> valid %PDF-
+        Response pdfResp = target().path("/route/export")
+                .queryParam("documentId", vpDocId)
+                .queryParam("lang", "zh_TW")
+                .request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, vpToken)
+                .get();
+        Assert.assertEquals(Response.Status.OK.getStatusCode(), pdfResp.getStatus());
+        byte[] pdfBytes = pdfResp.readEntity(byte[].class);
+        Assert.assertEquals("%PDF-", new String(pdfBytes, 0, 5, java.nio.charset.StandardCharsets.US_ASCII));
+
+        // 7b. Verify admin can cancel another user's active workflow even without WRITE ACL, while unauthorized third party gets 404
+        Response unauthCancel = target().path("/route")
+                .queryParam("documentId", vpDocId)
+                .queryParam("comment", "Unauthorized cancel")
+                .request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, empToken)
+                .delete();
+        Assert.assertEquals(Response.Status.NOT_FOUND.getStatusCode(), unauthCancel.getStatus());
+
+        Response adminCancel = target().path("/route")
+                .queryParam("documentId", vpDocId)
+                .queryParam("comment", "Admin cancelled stuck workflow")
+                .request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .delete();
+        Assert.assertEquals(Response.Status.OK.getStatusCode(), adminCancel.getStatus());
+
+        // 8. Clean up
+        target().path("/document/" + noDeptDocId).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete(JsonObject.class);
+        target().path("/document/" + empRdDocId).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete(JsonObject.class);
+        target().path("/document/" + empAiDocId).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete(JsonObject.class);
+        target().path("/document/" + leadDocId).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete(JsonObject.class);
+        target().path("/document/" + vpDocId).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete(JsonObject.class);
         target().path("/routemodel/" + rmId).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete(JsonObject.class);
     }
 

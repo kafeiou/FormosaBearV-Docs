@@ -107,7 +107,8 @@
             <span class="fas fa-exchange-alt" ng-if="document.route_step.type == 'APPROVE'"></span>
             <span class="fas fa-check-circle" ng-if="document.route_step.type == 'VALIDATE'"></span>
             {{ 'workflow_type.' + document.route_step.type | translate }}
-            <span class="label label-default"><acl data="document.route_step.target"></acl></span>
+            <span class="label label-default" ng-if="document.route_step.target.type !== 'UNASSIGNED'"><acl data="document.route_step.target"></acl></span>
+            <span class="label label-danger" ng-if="document.route_step.target.type === 'UNASSIGNED'"><span class="fas fa-exclamation-triangle"></span> {{ 'workflow_center.unassigned_badge' | translate }}</span>
           </p>
           <div ng-show="document.route_step.transitionable && document.route_step.allow_upload" style="margin-bottom: 10px;">
             <button type="button" class="btn btn-info btn-sm btn-block"

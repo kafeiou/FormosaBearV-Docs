@@ -47,6 +47,18 @@ public class Group implements Loggable {
      */
     @Column(name = "GRP_IDROLE_C", length = 36)
     private String roleId;
+
+    /**
+     * Whether this group represents a company department.
+     */
+    @Column(name = "GRP_ISDEPARTMENT_B", nullable = false)
+    private boolean department;
+
+    /**
+     * Department manager user ID (optional).
+     */
+    @Column(name = "GRP_IDMANAGER_C", length = 36)
+    private String managerId;
     
     /**
      * Deletion date.
@@ -106,6 +118,24 @@ public class Group implements Loggable {
 
     public Group setRoleId(String roleId) {
         this.roleId = roleId;
+        return this;
+    }
+
+    public boolean isDepartment() {
+        return department;
+    }
+
+    public Group setDepartment(boolean department) {
+        this.department = department;
+        return this;
+    }
+
+    public String getManagerId() {
+        return managerId;
+    }
+
+    public Group setManagerId(String managerId) {
+        this.managerId = managerId;
         return this;
     }
 

@@ -1877,20 +1877,22 @@ body.dark-mode .document-highlight strong {
 .wf-header-banner,
 .wf-footer-banner {
   white-space: pre-wrap;
-  font-size: 12px;
-  padding: 6px 10px;
+  padding: 8px 12px;
   border-radius: 4px;
   background: #f8fafc;
   border: 1px solid #cbd5e1;
-  color: #334155;
+  color: #1e293b;
 }
 
 .wf-header-banner {
+  font-size: 15px;
+  font-weight: 600;
   text-align: center;
   margin-bottom: 10px;
 }
 
 .wf-footer-banner {
+  font-size: 13.5px;
   margin-top: 10px;
   margin-bottom: 8px;
 }
@@ -2381,30 +2383,99 @@ body.dark-mode {
   border-left: 4px solid #f59e0b !important;
 }
 
-body.dark-theme {
+body.dark-mode {
   .wf-current-step-pill {
-    background-color: rgba(245, 158, 11, 0.22);
-    border-color: rgba(251, 191, 36, 0.55);
-    color: #fde68a;
+    background-color: rgba(217, 119, 6, 0.34);
+    border-color: #f59e0b;
+    color: #fef3c7;
 
     .fas {
       color: #fbbf24;
     }
+
+    .wf-current-step-target {
+      color: #fde68a;
+      opacity: 1;
+    }
   }
 
   .wf-current-step-badge {
-    background-color: #d97706;
-    color: #fffbeb;
+    background-color: #f59e0b;
+    color: #111827;
+    font-weight: 700;
   }
 
   .table > tbody > tr.wf-current-step-row > td {
-    background-color: rgba(245, 158, 11, 0.18) !important;
-    border-top-color: rgba(251, 191, 36, 0.55);
-    border-bottom-color: rgba(251, 191, 36, 0.55);
-    color: #fef3c7 !important;
+    background-color: rgba(217, 119, 6, 0.24) !important;
+    border-top: 1px solid #f59e0b !important;
+    border-bottom: 1px solid #f59e0b !important;
+    color: #fffbeb !important;
+
+    .text-muted {
+      color: #fde68a !important;
+    }
+
+    .btn-link {
+      color: #93c5fd !important;
+
+      &:hover,
+      &:focus {
+        color: #bfdbfe !important;
+      }
+    }
   }
 
   .table > tbody > tr.wf-current-step-row > td:first-child {
     border-left: 4px solid #fbbf24 !important;
+  }
+
+  .table .btn-link {
+    color: #60a5fa;
+
+    &:hover,
+    &:focus {
+      color: #93c5fd;
+    }
+  }
+}
+
+// Unassigned workflow step pill & auto-skipped step row (Light & Dark Mode)
+.wf-unassigned-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 12px;
+  background-color: #fde8e8;
+  border: 1px solid #f05252;
+  color: #9b1c1c;
+  vertical-align: middle;
+
+  .fas {
+    color: #e02424;
+  }
+}
+
+.table > tbody > tr.wf-skipped-row > td {
+  background-color: #f8fafc !important;
+  color: #64748b;
+  font-style: italic;
+}
+
+body.dark-mode {
+  .wf-unassigned-pill {
+    background-color: rgba(220, 38, 38, 0.38);
+    border-color: #f87171;
+    color: #ffffff;
+
+    .fas {
+      color: #fca5a5;
+    }
+  }
+
+  .table > tbody > tr.wf-skipped-row > td {
+    background-color: rgba(148, 163, 184, 0.14) !important;
+    color: #cbd5e1 !important;
   }
 }

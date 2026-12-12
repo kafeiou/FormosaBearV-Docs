@@ -159,7 +159,7 @@
           <li ui-sref-active="{ active: 'workflow' }" ng-show="userInfo.username != 'guest'">
             <a href="#/workflow">
               <span class="fas fa-random"></span> {{ 'index.nav_workflow' | translate }}
-              <span class="badge" style="background-color: #d9534f; margin-left: 4px;" ng-show="pendingWorkflowCount > 0">{{ pendingWorkflowCount }}</span>
+              <span class="badge" style="background-color: #d9534f; margin-left: 4px;" ng-show="totalWorkflowBadgeCount > 0">{{ totalWorkflowBadgeCount }}</span>
             </a>
           </li>
           <li ui-sref-active="{ active: 'user.**', active2: 'group.**' }">

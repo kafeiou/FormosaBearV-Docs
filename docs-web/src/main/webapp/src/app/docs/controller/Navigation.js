@@ -7,15 +7,21 @@ angular.module('docs').controller('Navigation', function($scope, $state, $stateP
   var encryptPromptShown = false;
   var workflowPollTimer = null;
   $rootScope.pendingWorkflowCount = 0;
+  $rootScope.unassignedWorkflowCount = 0;
+  $rootScope.totalWorkflowBadgeCount = 0;
 
   var refreshPendingWorkflowCount = function(userData) {
     var u = userData || $rootScope.userInfo;
     if (!u || u.anonymous || u.username === 'guest') {
       $rootScope.pendingWorkflowCount = 0;
+      $rootScope.unassignedWorkflowCount = 0;
+      $rootScope.totalWorkflowBadgeCount = 0;
       return;
     }
     Restangular.one('route/summary').get().then(function(res) {
       $rootScope.pendingWorkflowCount = (res && res.pending_count) ? res.pending_count : 0;
+      $rootScope.unassignedWorkflowCount = (res && res.unassigned_count) ? res.unassigned_count : 0;
+      $rootScope.totalWorkflowBadgeCount = $rootScope.pendingWorkflowCount + $rootScope.unassignedWorkflowCount;
     }, function() {
       // Ignore transient network errors
     });

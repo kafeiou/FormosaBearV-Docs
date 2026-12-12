@@ -156,7 +156,8 @@
         "no_workflow": "您無法對此文件啟動任何工作流程。",
         "export_pdf": "匯出簽核流程 PDF",
         "cancel_reason_label": "取消原因（選填）",
-        "cancel_reason_placeholder": "可輸入取消原因（將永久保留於歷史紀錄與匯出 PDF 中）..."
+        "cancel_reason_placeholder": "可輸入取消原因（將永久保留於歷史紀錄與匯出 PDF 中）...",
+        "readonly_notice": "您對此文件僅具唯讀權限，無法在此文件上發起工作流程。"
       },
       "permissions": {
         "permissions": "權限",
@@ -746,7 +747,11 @@
         "header": "檔頭（頁首）",
         "header_placeholder": "選填多行檔頭文字，顯示於簽單上方並重複列印於匯出 PDF 每一頁頁首...",
         "footer": "檔尾（頁尾）",
-        "footer_placeholder": "選填多行檔尾文字，顯示於簽單下方並重複列印於匯出 PDF 每一頁頁尾..."
+        "footer_placeholder": "選填多行檔尾文字，顯示於簽單下方並重複列印於匯出 PDF 每一頁頁尾...",
+        "target_mode_department_manager": "發起人的部門主管",
+        "target_department_manager_hint": "發起時自動指派給發起人所屬部門主管（若無或為本人則自動往上層部門尋找，仍無則進入「待指派」）。",
+        "skip_if_same_as_previous": "若與前一關同人則自動略過",
+        "saved": "已儲存"
       }
     },
     "security": {
@@ -796,8 +801,17 @@
         "add_member_hint": "您可輸入關鍵字搜尋帳號，或直接由右側下拉選單選取帳號加入群組。",
         "no_members": "目前群組尚無成員",
         "description": "群組描述",
-        "description_placeholder": "選填，例如中文名稱或用途說明（最多 200 字）"
-      }
+        "description_placeholder": "選填，例如中文名稱或用途說明（最多 200 字）",
+        "department_label": "部門屬性",
+        "is_department": "設為公司部門使用",
+        "is_department_help": "勾選後此群組將作為組織部門，可設定部門主管供工作流程動態簽核使用。",
+        "department_manager": "部門主管",
+        "department_manager_placeholder": "請選擇部門主管（選填）",
+        "department_manager_help": "不強制主管為本群組成員；若未設定或主管停用，簽核時將自動沿父部門往上尋找。",
+        "group_cycle_error": "不允許形成循環的父子群組階層。",
+        "manager_not_found_error": "指定的部門主管帳號不存在或已停用。"
+      },
+      "department_badge": "部門"
     },
     "account": {
       "title": "帳號<small>帳號</ small>",
@@ -1135,7 +1149,8 @@
     "APPROVED": "核准",
     "REJECTED": "退回",
     "VALIDATED": "確認",
-    "CANCELLED": "已取消"
+    "CANCELLED": "已取消",
+    "SKIPPED": "已略過"
   },
   "validation": {
     "required": "必填",
@@ -1309,7 +1324,14 @@
     "quick_start_error": "發起工作流程失敗。",
     "quick_start_tags_hint": "將系統自動建立的文件直接歸類至指定標籤（例如部門或案件類別），避免散落於「未貼標籤的文件」區；留空亦可直接發起。",
     "quick_start_tags_require_file": "需先於上方上傳檔案才可選擇標籤。",
-    "current_step_badge": "目前關卡"
+    "current_step_badge": "目前關卡",
+    "filter_unassigned_only": "僅看待指派",
+    "unassigned_badge": "待指派",
+    "has_unassigned_badge": "含待指派",
+    "applicant_department": "申請部門",
+    "applicant_department_placeholder": "請選擇本次申請代表部門",
+    "status_skipped": "已略過",
+    "auto_skipped_note": "系統自動略過（與前一關簽核人相同）"
   },
   "workflow_form": {
     "init_fields_title": "發起表單元件（選填）",
@@ -1380,7 +1402,9 @@
     "invalid_route_model": "此工作流程模型的關卡對象設定無效。",
     "selected_user_inactive": "所選人員「{{ user }}」已停用或無法使用。",
     "description_required": "請輸入說明內容。",
-    "reassign_reason_required": "請輸入改派原因。"
+    "reassign_reason_required": "請輸入改派原因。",
+    "department_required": "請選擇本次發起工作流程所代表的部門。",
+    "step_unassigned": "此關卡目前為「待指派」，須先由管理者或工作流程管理群組指派簽核人員。"
   },
   "workflow_share": {
     "toggle_label": "開放免登入 PDF 專屬連結（持有連結即可直接檢視）",

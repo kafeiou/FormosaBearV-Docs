@@ -163,12 +163,13 @@ public class GroupDao {
         Map<String, Object> parameterMap = new HashMap<>();
         List<String> criteriaList = new ArrayList<>();
         
-        StringBuilder sb = new StringBuilder("select g.GRP_ID_C as c0, g.GRP_NAME_C as c1, g.GRP_IDPARENT_C as c2, gp.GRP_NAME_C as c3, g.GRP_IDROLE_C, g.GRP_DESCRIPTION_C ");
+        StringBuilder sb = new StringBuilder("select g.GRP_ID_C as c0, g.GRP_NAME_C as c1, g.GRP_IDPARENT_C as c2, gp.GRP_NAME_C as c3, g.GRP_IDROLE_C, g.GRP_DESCRIPTION_C, g.GRP_ISDEPARTMENT_B, g.GRP_IDMANAGER_C, um.USE_USERNAME_C, um.USE_NAME_C ");
         if (criteria.getUserId() != null) {
             sb.append(" , ug.UGP_ID_C ");
         }
         sb.append(" from T_GROUP g ");
         sb.append(" left join T_GROUP gp on g.GRP_IDPARENT_C = gp.GRP_ID_C ");
+        sb.append(" left join T_USER um on g.GRP_IDMANAGER_C = um.USE_ID_C and um.USE_DELETEDATE_D is null ");
         
         // Add search criterias
         if (criteria.getSearch() != null) {
@@ -203,7 +204,11 @@ public class GroupDao {
                 .setParentId((String) o[i++])
                 .setParentName((String) o[i++])
                 .setRoleId((String) o[i++])
-                .setDescription((String) o[i++]);
+                .setDescription((String) o[i++])
+                .setDepartment(Boolean.TRUE.equals(o[i++]))
+                .setManagerId((String) o[i++])
+                .setManagerUsername((String) o[i++])
+                .setManagerName((String) o[i++]);
             groupDtoList.add(groupDto);
             if (criteria.getUserId() != null && o[i] != null) {
                 userGroupDtoList.add(groupDto);
@@ -263,11 +268,46 @@ public class GroupDao {
         groupDb.setName(group.getName());
         groupDb.setParentId(group.getParentId());
         groupDb.setDescription(group.getDescription());
+        groupDb.setDepartment(group.isDepartment());
+        groupDb.setManagerId(group.isDepartment() ? group.getManagerId() : null);
         
         // Create audit log
         AuditLogUtil.create(groupDb, AuditLogType.UPDATE, userId);
         
         return groupDb;
+    }
+
+    /**
+     * Returns active department groups that the user directly belongs to (non-recursive).
+     */
+    @SuppressWarnings("unchecked")
+    public List<GroupDto> findDirectDepartmentsByUserId(String userId) {
+        if (userId == null) {
+            return new ArrayList<>();
+        }
+        EntityManager em = ThreadLocalContext.get().getEntityManager();
+        Query q = em.createNativeQuery(
+                "select g.GRP_ID_C, g.GRP_NAME_C, g.GRP_IDPARENT_C, g.GRP_IDMANAGER_C, um.USE_USERNAME_C, um.USE_NAME_C "
+                        + "from T_GROUP g "
+                        + "join T_USER_GROUP ug on ug.UGP_IDGROUP_C = g.GRP_ID_C and ug.UGP_IDUSER_C = :userId and ug.UGP_DELETEDATE_D is null "
+                        + "left join T_USER um on um.USE_ID_C = g.GRP_IDMANAGER_C and um.USE_DELETEDATE_D is null "
+                        + "where g.GRP_DELETEDATE_D is null and g.GRP_ISDEPARTMENT_B = true "
+                        + "order by g.GRP_NAME_C asc");
+        q.setParameter("userId", userId);
+        List<Object[]> rows = q.getResultList();
+        List<GroupDto> result = new ArrayList<>();
+        for (Object[] o : rows) {
+            int i = 0;
+            result.add(new GroupDto()
+                    .setId((String) o[i++])
+                    .setName((String) o[i++])
+                    .setParentId((String) o[i++])
+                    .setDepartment(true)
+                    .setManagerId((String) o[i++])
+                    .setManagerUsername((String) o[i++])
+                    .setManagerName((String) o[i]));
+        }
+        return result;
     }
 }
 

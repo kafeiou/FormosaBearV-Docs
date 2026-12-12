@@ -8,7 +8,8 @@
     <tr ng-repeat="(id, acl) in groupedAcls">
       <td><acl data="acl[0]"></acl></td>
       <td>
-        <span class="label label-default" style="margin-right: 6px;" ng-repeat="a in acl | orderBy: 'perm'">
+        <span class="label label-default" style="margin-right: 6px;" ng-repeat="a in acl | orderBy: 'perm'"
+              ng-if="readOnlyMode !== 'true' || a.perm === 'READ'">
           {{ 'acl.' + a.perm | translate }}
           <span ng-show="canDeleteAcl(a)"
                 class="fas fa-times pointer"
@@ -56,7 +57,7 @@
         </div>
       </div>
 
-      <div class="form-group">
+      <div class="form-group" ng-if="readOnlyMode !== 'true'">
         <label class=" col-sm-2 control-label" for="inputPermission">{{ 'directive.acledit.acl_permission' | translate }}</label>
         <div class="col-sm-4">
           <select class="form-control" ng-model="acl.perm" id="inputPermission">

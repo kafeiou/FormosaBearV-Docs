@@ -82,6 +82,8 @@ public class RouteStepDto {
      */
     private boolean requireUpload;
 
+    private boolean skipIfSameAsPrevious;
+
     /**
      * Snapshotted step form fields JSON definition.
      */
@@ -223,6 +225,15 @@ public class RouteStepDto {
         return this;
     }
 
+    public boolean isSkipIfSameAsPrevious() {
+        return skipIfSameAsPrevious;
+    }
+
+    public RouteStepDto setSkipIfSameAsPrevious(boolean skipIfSameAsPrevious) {
+        this.skipIfSameAsPrevious = skipIfSameAsPrevious;
+        return this;
+    }
+
     public String getFormFields() {
         return formFields;
     }
@@ -264,12 +275,13 @@ public class RouteStepDto {
                 .add("end_date", JsonUtil.nullable(getEndDateTimestamp()))
                 .add("validator_username", JsonUtil.nullable(getValidatorUserName()))
                 .add("target", Json.createObjectBuilder()
-                        .add("id", getTargetId())
+                        .add("id", JsonUtil.nullable(getTargetId()))
                         .add("name", JsonUtil.nullable(getTargetName()))
-                        .add("type", getTargetType()))
+                        .add("type", JsonUtil.nullable(getTargetType())))
                 .add("transition", JsonUtil.nullable(getTransition()))
                 .add("allow_upload", isAllowUpload())
-                .add("require_upload", isRequireUpload());
+                .add("require_upload", isRequireUpload())
+                .add("skip_if_same_as_previous", isSkipIfSameAsPrevious());
         if (getFormFields() != null && !getFormFields().trim().isEmpty()) {
             try (jakarta.json.JsonReader r = Json.createReader(new java.io.StringReader(getFormFields()))) {
                 b.add("form_fields", r.readArray());

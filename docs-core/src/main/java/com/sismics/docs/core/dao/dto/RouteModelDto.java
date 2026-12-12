@@ -46,6 +46,8 @@ public class RouteModelDto {
      */
     private String formFields;
 
+    private boolean usesDepartmentManager;
+
     public String getId() {
         return id;
     }
@@ -115,6 +117,15 @@ public class RouteModelDto {
 
     public RouteModelDto setFormFields(String formFields) {
         this.formFields = formFields;
+        return this;
+    }
+
+    public boolean isUsesDepartmentManager() {
+        return usesDepartmentManager;
+    }
+
+    public RouteModelDto setUsesDepartmentManager(boolean usesDepartmentManager) {
+        this.usesDepartmentManager = usesDepartmentManager;
         return this;
     }
 }

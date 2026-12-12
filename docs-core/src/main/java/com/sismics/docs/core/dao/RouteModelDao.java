@@ -141,7 +141,7 @@ public class RouteModelDao {
         Map<String, Object> parameterMap = new HashMap<String, Object>();
         List<String> criteriaList = new ArrayList<>();
 
-        StringBuilder sb = new StringBuilder("select rm.RTM_ID_C c0, rm.RTM_NAME_C c1, rm.RTM_CREATEDATE_D c2, rm.RTM_VERSION_N c3, rm.RTM_FORMFIELDS_C, rm.RTM_CATEGORY_C, rm.RTM_HEADER_C, rm.RTM_FOOTER_C");
+        StringBuilder sb = new StringBuilder("select rm.RTM_ID_C c0, rm.RTM_NAME_C c1, rm.RTM_CREATEDATE_D c2, rm.RTM_VERSION_N c3, rm.RTM_FORMFIELDS_C, rm.RTM_CATEGORY_C, rm.RTM_HEADER_C, rm.RTM_FOOTER_C, rm.RTM_STEPS_C");
         sb.append(" from T_ROUTE_MODEL rm ");
 
         // Add search criterias (READ ACL on 'guest' makes a workflow model accessible to all logged-in users)
@@ -178,7 +178,9 @@ public class RouteModelDao {
             dto.setFormFields((String) o[i++]);
             dto.setCategory((String) o[i++]);
             dto.setHeader((String) o[i++]);
-            dto.setFooter((String) o[i]);
+            dto.setFooter((String) o[i++]);
+            String stepsJson = (String) o[i];
+            dto.setUsesDepartmentManager(stepsJson != null && stepsJson.contains("\"DEPARTMENT_MANAGER\""));
             dtoList.add(dto);
         }
         return dtoList;

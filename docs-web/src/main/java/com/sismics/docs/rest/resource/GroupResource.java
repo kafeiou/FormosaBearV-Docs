@@ -69,7 +69,9 @@ public class GroupResource extends BaseResource {
     @PUT
     public Response add(@FormParam("parent") String parentName,
             @FormParam("name") String name,
-            @FormParam("description") String description) {
+            @FormParam("description") String description,
+            @FormParam("is_department") Boolean isDepartment,
+            @FormParam("manager_username") String managerUsername) {
         if (!authenticate()) {
             throw new ForbiddenClientException();
         }
@@ -96,12 +98,18 @@ public class GroupResource extends BaseResource {
             }
             parentId = parentGroup.getId();
         }
+
+        // Validate optional department manager
+        boolean dept = Boolean.TRUE.equals(isDepartment);
+        String managerId = resolveManagerId(dept, managerUsername);
         
         // Create the group
         groupDao.create(new Group()
                 .setName(name)
                 .setDescription(description)
-                .setParentId(parentId), principal.getId());
+                .setParentId(parentId)
+                .setDepartment(dept)
+                .setManagerId(managerId), principal.getId());
         
         // Always return OK
         JsonObjectBuilder response = Json.createObjectBuilder()
@@ -133,7 +141,9 @@ public class GroupResource extends BaseResource {
     public Response update(@PathParam("groupName") String groupName,
             @FormParam("parent") String parentName,
             @FormParam("name") String name,
-            @FormParam("description") String description) {
+            @FormParam("description") String description,
+            @FormParam("is_department") Boolean isDepartment,
+            @FormParam("manager_username") String managerUsername) {
         if (!authenticate()) {
             throw new ForbiddenClientException();
         }
@@ -157,12 +167,26 @@ public class GroupResource extends BaseResource {
             throw new ClientException("GroupAlreadyExists", MessageFormat.format("This group already exists: {0}", name));
         }
         
-        // Validate parent
+        // Validate parent (including self & cycle detection)
         String parentId = null;
         if (!Strings.isNullOrEmpty(parentName)) {
             Group parentGroup = groupDao.getActiveByName(parentName);
             if (parentGroup == null) {
                 throw new ClientException("ParentGroupNotFound", MessageFormat.format("This group does not exists: {0}", parentName));
+            }
+            if (parentGroup.getId().equals(group.getId())) {
+                throw new ClientException("GroupCycleNotAllowed", "A group cannot be its own parent");
+            }
+            java.util.Set<String> visited = new java.util.HashSet<>();
+            visited.add(group.getId());
+            String cursorId = parentGroup.getId();
+            int depth = 0;
+            while (cursorId != null && depth++ < 25) {
+                if (!visited.add(cursorId)) {
+                    throw new ClientException("GroupCycleNotAllowed", "Circular group hierarchy is not allowed");
+                }
+                Group cursor = groupDao.getActiveById(cursorId);
+                cursorId = cursor != null ? cursor.getParentId() : null;
             }
             parentId = parentGroup.getId();
         }
@@ -182,11 +206,18 @@ public class GroupResource extends BaseResource {
                 throw new ClientException("GroupUsedInRouteModel", routeModelName);
             }
         }
+
+        boolean dept = isDepartment != null ? isDepartment : group.isDepartment();
+        String managerId = isDepartment != null || managerUsername != null
+                ? resolveManagerId(dept, managerUsername)
+                : (dept ? group.getManagerId() : null);
         
         // Update the group
         groupDao.update(group.setName(name)
                 .setDescription(description != null ? description : group.getDescription())
-                .setParentId(parentId), principal.getId());
+                .setParentId(parentId)
+                .setDepartment(dept)
+                .setManagerId(managerId), principal.getId());
         
         // Always return OK
         JsonObjectBuilder response = Json.createObjectBuilder()
@@ -424,7 +455,10 @@ public class GroupResource extends BaseResource {
             .add("name", groupDto.getName())
             .add("id", groupDto.getId())
             .add("description", JsonUtil.nullable(groupDto.getDescription()))
-            .add("parent", JsonUtil.nullable(groupDto.getParentName())));
+            .add("parent", JsonUtil.nullable(groupDto.getParentName()))
+            .add("is_department", groupDto.isDepartment())
+            .add("manager_username", JsonUtil.nullable(groupDto.getManagerUsername()))
+            .add("manager_name", JsonUtil.nullable(groupDto.getManagerName())));
         }
         
         JsonObjectBuilder response = Json.createObjectBuilder()
@@ -481,9 +515,17 @@ public class GroupResource extends BaseResource {
         }
         
         // Build the response
+        UserDao userDao = new UserDao();
+        User manager = (group.isDepartment() && group.getManagerId() != null) ? userDao.getById(group.getManagerId()) : null;
+        if (manager != null && (manager.getDeleteDate() != null || manager.getDisableDate() != null)) {
+            manager = null;
+        }
         JsonObjectBuilder response = Json.createObjectBuilder()
                 .add("name", group.getName())
-                .add("description", JsonUtil.nullable(group.getDescription()));
+                .add("description", JsonUtil.nullable(group.getDescription()))
+                .add("is_department", group.isDepartment())
+                .add("manager_username", JsonUtil.nullable(manager != null ? manager.getUsername() : null))
+                .add("manager_name", JsonUtil.nullable(manager != null ? manager.getName() : null));
         
         // Get the parent
         if (group.getParentId() != null) {
@@ -493,7 +535,6 @@ public class GroupResource extends BaseResource {
         
         // Members
         JsonArrayBuilder members = Json.createArrayBuilder();
-        UserDao userDao = new UserDao();
         List<UserDto> userDtoList = userDao.findByCriteria(new UserCriteria().setGroupId(group.getId()), new SortCriteria(1, true));
         for (UserDto userDto : userDtoList) {
             members.add(userDto.getUsername());
@@ -501,5 +542,16 @@ public class GroupResource extends BaseResource {
         response.add("members", members);
         
         return Response.ok().entity(response.build()).build();
+    }
+
+    private String resolveManagerId(boolean isDepartment, String managerUsername) {
+        if (!isDepartment || Strings.isNullOrEmpty(managerUsername)) {
+            return null;
+        }
+        User manager = new UserDao().getActiveByUsername(managerUsername.trim());
+        if (manager == null || manager.getDisableDate() != null) {
+            throw new ClientException("ManagerNotFound", MessageFormat.format("Department manager user not found or disabled: {0}", managerUsername));
+        }
+        return manager.getId();
     }
 }

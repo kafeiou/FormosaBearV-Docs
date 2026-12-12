@@ -292,3 +292,29 @@ WHERE rs.RTP_IDROUTE_C = '<route_id>'
   AND rs.RTP_DELETEDATE_D IS NULL
 ORDER BY rs.RTP_ORDER_N ASC;
 ```
+
+
+---
+
+## 部門主管動態簽核、待指派機制與同人自動略過（DB v56+）
+
+- **部門群組屬性**：透過 `PUT/POST /api/group` 設定 `is_department=true` 與 `manager_username`（不強制主管為該群組成員）。`GET /api/user` 會於 `departments: [{id, name}]` 回傳目前登入者直接所屬之啟用部門清單。
+- **一人多部門選擇（`departmentGroupId`）**：呼叫 `POST /api/route/start` 或 `POST /api/route/quick_start` 發起含 `DEPARTMENT_MANAGER` 關卡之流程時：
+  - 所屬部門數 `N = 0`：照樣放行發起，該關卡標記為 `UNASSIGNED`（待指派）。
+  - 所屬部門數 `N = 1`：自動帶入唯一部門並快照於 `T_ROUTE.RTE_DEPTNAME_C`。
+  - 所屬部門數 `N >= 2`：須傳入 `departmentGroupId`（限本人直接所屬部門，未傳回 `400 DepartmentRequired`）。
+- **往上層部門尋找與待指派巡檢**：`DEPARTMENT_MANAGER` 沿 `T_GROUP.GRP_IDPARENT_C` 往上尋找最近一個啟用中且非發起人本人之部門主管；若找不到（或 `DIRECT_MANAGER` 未設定／停用），皆設為 `UNASSIGNED`。管理者與工作流程管理群組可透過 `GET /api/route/summary`（`unassigned_count`）與 `GET /api/route/list?scope=all&unassignedOnly=true` 巡檢並使用 `POST /api/route/step/{stepId}/reassign` 指派簽核人。
+- **同人自動略過（`skip_if_same_as_previous`）**：非第 1 關勾選此項時，若前一關通過之實際簽核人與本關目標使用者相同，系統即自動將本關標記為 `SKIPPED` 並推進至下一關。
+
+
+---
+
+## 工作流程模型權限與發起條件說明
+
+| 權限／設定項目 | 實際效果說明 |
+|---|---|
+| **流程模型上的 `guest` 唯讀（`READ`）** | 代表**全體已登入使用者**皆可看見並發起此工作流程（匿名訪客 `guest` 本人仍不可發起）。若僅限特定部門使用，移除 `guest` 並改授與指定群組或帳號 `READ` 即可。 |
+| **流程模型上的唯讀（`READ`）** | 允許使用者於選擇器中看見此流程模型並發起簽核。 |
+| **流程模型上的修改（`WRITE`）** | **不會**開放一般群組或使用者進入「設定 → 工作流程」設計或修改該流程模型。流程模型的新增、修改、刪除與權限管理統一由 **`ADMIN`** 及系統組態指定之 **「工作流程管理群組」** 控管。 |
+| **工作流程中心「+ 發起工作流程」** | 僅需對**流程模型具 `READ` 權限**即可發起（系統會自動為發起人建立專屬的表單容器）。 |
+| **於既有文件「工作流程」分頁發起** | 必須**同時**具備**流程模型 `READ`** 與**該份文件 `WRITE`** 權限（一般帳號開啟唯讀文件如系統手冊時不可於該文件上發起流程）。 |

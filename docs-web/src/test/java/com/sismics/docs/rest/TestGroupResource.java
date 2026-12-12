@@ -58,8 +58,15 @@ public class TestGroupResource extends BaseJerseyTest {
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
                 .get(JsonObject.class);
         JsonArray groups = json.getJsonArray("groups");
-        Assert.assertEquals(8, groups.size());
-        JsonObject groupG11 = groups.getJsonObject(3);
+        Assert.assertEquals(9, groups.size());
+        JsonObject groupG11 = null;
+        for (int i = 0; i < groups.size(); i++) {
+            if ("g11".equals(groups.getJsonObject(i).getString("name"))) {
+                groupG11 = groups.getJsonObject(i);
+                break;
+            }
+        }
+        Assert.assertNotNull(groupG11);
         Assert.assertEquals("g11", groupG11.getString("name"));
         Assert.assertEquals("g1", groupG11.getString("parent"));
         
@@ -68,7 +75,7 @@ public class TestGroupResource extends BaseJerseyTest {
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
                 .get(JsonObject.class);
         groups = json.getJsonArray("groups");
-        Assert.assertEquals(3, groups.size());
+        Assert.assertEquals(4, groups.size());
         List<String> adminGroupList = new ArrayList<>();
         for (int i = 0; i < groups.size(); i++) {
             adminGroupList.add(groups.getString(i));
@@ -76,6 +83,7 @@ public class TestGroupResource extends BaseJerseyTest {
         Assert.assertTrue(adminGroupList.contains("administrators"));
         Assert.assertTrue(adminGroupList.contains("tag_editor"));
         Assert.assertTrue(adminGroupList.contains("common"));
+        Assert.assertTrue(adminGroupList.contains("HR"));
         
         // Check group1 groups (all computed groups)
         json = target().path("/user").request()

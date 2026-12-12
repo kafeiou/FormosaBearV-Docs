@@ -84,7 +84,8 @@ public class WorkflowPdfExportService {
         Font thFont = FontFactory.getFont(PdfUtil.BUNDLED_CJK_FONT_FAMILY, BaseFont.IDENTITY_H, BaseFont.EMBEDDED, 8.5f, Font.BOLD, new Color(30, 41, 59));
         Font tdFont = FontFactory.getFont(PdfUtil.BUNDLED_CJK_FONT_FAMILY, BaseFont.IDENTITY_H, BaseFont.EMBEDDED, 8.5f, Font.NORMAL, new Color(30, 41, 59));
         Font tdBoldFont = FontFactory.getFont(PdfUtil.BUNDLED_CJK_FONT_FAMILY, BaseFont.IDENTITY_H, BaseFont.EMBEDDED, 8.5f, Font.BOLD, new Color(30, 41, 59));
-        Font hfFont = FontFactory.getFont(PdfUtil.BUNDLED_CJK_FONT_FAMILY, BaseFont.IDENTITY_H, BaseFont.EMBEDDED, 8f, Font.NORMAL, new Color(71, 85, 105));
+        Font headerFont = FontFactory.getFont(PdfUtil.BUNDLED_CJK_FONT_FAMILY, BaseFont.IDENTITY_H, BaseFont.EMBEDDED, 11f, Font.BOLD, new Color(30, 41, 59));
+        Font footerFont = FontFactory.getFont(PdfUtil.BUNDLED_CJK_FONT_FAMILY, BaseFont.IDENTITY_H, BaseFont.EMBEDDED, 9.5f, Font.NORMAL, new Color(51, 65, 85));
 
         // Resolve repeating page header/footer from exported rounds
         String pageHeader = "";
@@ -101,12 +102,12 @@ public class WorkflowPdfExportService {
         }
         int headerLines = pageHeader.isEmpty() ? 0 : Math.min(pageHeader.split("\\r?\\n").length, 5);
         int footerLines = pageFooter.isEmpty() ? 1 : Math.min(pageFooter.split("\\r?\\n").length, 5);
-        float topMargin = headerLines == 0 ? 30f : (24f + headerLines * 12f + 12f);
-        float bottomMargin = 24f + footerLines * 12f + 12f;
+        float topMargin = headerLines == 0 ? 30f : (26f + headerLines * 15f + 14f);
+        float bottomMargin = 26f + footerLines * 14f + 14f;
 
         com.lowagie.text.Document pdfDoc = new com.lowagie.text.Document(PageSize.A4, 28f, 28f, topMargin, bottomMargin);
         PdfWriter writer = PdfWriter.getInstance(pdfDoc, out);
-        writer.setPageEvent(new HeaderFooterPageEvent(pageHeader, pageFooter, hfFont));
+        writer.setPageEvent(new HeaderFooterPageEvent(pageHeader, pageFooter, headerFont, footerFont));
         pdfDoc.open();
 
         // Title
@@ -155,12 +156,16 @@ public class WorkflowPdfExportService {
         // Each workflow round
         for (RoundRecord rec : rounds) {
             String creatorDisplay = formatUser(rec.route.getCreatorName(), rec.route.getCreatorUsername());
-            String roundHeaderText = String.format("#%d  %s (v%d)   |   %s: %s   |   %s: %s   |   %s: %s",
+            String deptSuffix = !Strings.isNullOrEmpty(rec.route.getDepartmentName())
+                    ? ("   |   " + l.get("department") + ": " + rec.route.getDepartmentName())
+                    : "";
+            String roundHeaderText = String.format("#%d  %s (v%d)   |   %s: %s   |   %s: %s%s   |   %s: %s",
                     rec.roundNumber,
                     Strings.nullToEmpty(rec.route.getName()),
                     rec.route.getVersion(),
                     l.get("status"), translateStatus(l, rec.status),
                     l.get("initiator"), creatorDisplay,
+                    deptSuffix,
                     l.get("started_at"), sdf.format(new Date(rec.route.getCreateTimestamp())));
 
             PdfPTable banner = new PdfPTable(1);
@@ -242,7 +247,10 @@ public class WorkflowPdfExportService {
                 addCell(stepsTable, String.valueOf(idx++), tdFont, Element.ALIGN_CENTER);
                 addCell(stepsTable, Strings.nullToEmpty(step.getName()), tdBoldFont, Element.ALIGN_LEFT);
                 addCell(stepsTable, translateStepType(l, step.getType()), tdFont, Element.ALIGN_LEFT);
-                addCell(stepsTable, Strings.nullToEmpty(step.getTargetName()), tdFont, Element.ALIGN_LEFT);
+                String targetDisplay = com.sismics.docs.core.util.RoutingUtil.UNASSIGNED_TARGET_ID.equals(step.getTargetId())
+                        ? l.get("unassigned")
+                        : Strings.nullToEmpty(step.getTargetName());
+                addCell(stepsTable, targetDisplay, tdFont, Element.ALIGN_LEFT);
                 addCell(stepsTable, Strings.isNullOrEmpty(step.getValidatorUserName()) ? "-" : step.getValidatorUserName(), tdFont, Element.ALIGN_LEFT);
                 String resText = Strings.isNullOrEmpty(step.getTransition())
                         ? l.get("status_pending")
@@ -254,7 +262,11 @@ public class WorkflowPdfExportService {
                 // Combine step comment + any submitted step form fields
                 StringBuilder commentAndForm = new StringBuilder();
                 if (!Strings.isNullOrEmpty(step.getComment())) {
-                    commentAndForm.append(step.getComment());
+                    if ("AUTO_SKIPPED_SAME_REVIEWER".equals(step.getComment())) {
+                        commentAndForm.append(l.get("auto_skipped_note"));
+                    } else {
+                        commentAndForm.append(step.getComment());
+                    }
                 }
                 JsonArray sFields = WorkflowFormUtil.parseArrayOrEmpty(step.getFormFields());
                 JsonObject sData = WorkflowFormUtil.parseObjectOrEmpty(step.getFormData());
@@ -281,7 +293,8 @@ public class WorkflowPdfExportService {
                         }
                         String atStr = rl.containsKey("at") ? sdf.format(new Date(rl.getJsonNumber("at").longValue())) : "";
                         String by = rl.getString("by", "");
-                        String fromName = rl.getString("from_name", "");
+                        String rawFromName = rl.getString("from_name", "");
+                        String fromName = "UNASSIGNED".equals(rawFromName) ? l.get("unassigned") : rawFromName;
                         String toName = rl.getString("to_name", "");
                         String rReason = rl.getString("reason", "");
                         String prefix = (lang != null && lang.toLowerCase(Locale.ROOT).startsWith("zh"))
@@ -309,18 +322,20 @@ public class WorkflowPdfExportService {
     private static class HeaderFooterPageEvent extends PdfPageEventHelper {
         private final String headerText;
         private final String footerText;
-        private final Font hfFont;
+        private final Font headerFont;
+        private final Font footerFont;
         private PdfTemplate totalTemplate;
 
-        HeaderFooterPageEvent(String headerText, String footerText, Font hfFont) {
+        HeaderFooterPageEvent(String headerText, String footerText, Font headerFont, Font footerFont) {
             this.headerText = Strings.nullToEmpty(headerText);
             this.footerText = Strings.nullToEmpty(footerText);
-            this.hfFont = hfFont;
+            this.headerFont = headerFont;
+            this.footerFont = footerFont;
         }
 
         @Override
         public void onOpenDocument(PdfWriter writer, com.lowagie.text.Document document) {
-            totalTemplate = writer.getDirectContent().createTemplate(28, 12);
+            totalTemplate = writer.getDirectContent().createTemplate(32, 14);
         }
 
         @Override
@@ -336,9 +351,9 @@ public class WorkflowPdfExportService {
                 float headerBottom = document.top() + 6f;
                 ColumnText ct = new ColumnText(cb);
                 ct.setSimpleColumn(left, headerBottom, right, headerTop);
-                Paragraph hp = new Paragraph(headerText, hfFont);
+                Paragraph hp = new Paragraph(headerText, headerFont);
                 hp.setAlignment(Element.ALIGN_CENTER);
-                hp.setLeading(11f);
+                hp.setLeading(15f);
                 ct.addElement(hp);
                 try {
                     ct.go();
@@ -365,10 +380,10 @@ public class WorkflowPdfExportService {
 
             if (!footerText.isEmpty()) {
                 ColumnText fct = new ColumnText(cb);
-                fct.setSimpleColumn(left, 12f, right - 58f, ruleY - 2f);
-                Paragraph fp = new Paragraph(footerText, hfFont);
+                fct.setSimpleColumn(left, 12f, right - 64f, ruleY - 2f);
+                Paragraph fp = new Paragraph(footerText, footerFont);
                 fp.setAlignment(Element.ALIGN_LEFT);
-                fp.setLeading(11f);
+                fp.setLeading(13.5f);
                 fct.addElement(fp);
                 try {
                     fct.go();
@@ -377,19 +392,19 @@ public class WorkflowPdfExportService {
             }
 
             String pageLabel = writer.getPageNumber() + " / ";
-            float textY = ruleY - 11f;
-            BaseFont bf = hfFont.getBaseFont();
-            float labelWidth = bf != null ? bf.getWidthPoint(pageLabel, hfFont.getSize()) : 20f;
-            float totalBoxWidth = 18f;
+            float textY = ruleY - 13f;
+            BaseFont bf = footerFont.getBaseFont();
+            float labelWidth = bf != null ? bf.getWidthPoint(pageLabel, footerFont.getSize()) : 22f;
+            float totalBoxWidth = 20f;
             float startX = right - totalBoxWidth - labelWidth;
-            ColumnText.showTextAligned(cb, Element.ALIGN_LEFT, new Phrase(pageLabel, hfFont), startX, textY, 0);
+            ColumnText.showTextAligned(cb, Element.ALIGN_LEFT, new Phrase(pageLabel, footerFont), startX, textY, 0);
             cb.addTemplate(totalTemplate, right - totalBoxWidth, textY);
         }
 
         @Override
         public void onCloseDocument(PdfWriter writer, com.lowagie.text.Document document) {
             ColumnText.showTextAligned(totalTemplate, Element.ALIGN_LEFT,
-                    new Phrase(String.valueOf(writer.getPageNumber() - 1), hfFont), 0, 0, 0);
+                    new Phrase(String.valueOf(writer.getPageNumber() - 1), footerFont), 0, 0, 0);
         }
     }
 
@@ -453,6 +468,7 @@ public class WorkflowPdfExportService {
         if ("REJECTED".equalsIgnoreCase(transition)) return l.get("tr_rejected");
         if ("VALIDATED".equalsIgnoreCase(transition)) return l.get("tr_validated");
         if ("CANCELLED".equalsIgnoreCase(transition)) return l.get("tr_cancelled");
+        if ("SKIPPED".equalsIgnoreCase(transition)) return l.get("tr_skipped");
         return transition;
     }
 
@@ -531,6 +547,10 @@ public class WorkflowPdfExportService {
             m.put("tr_rejected", "已驳回");
             m.put("tr_validated", "已验证");
             m.put("tr_cancelled", "已取消");
+            m.put("tr_skipped", "已略过");
+            m.put("department", "申请部门");
+            m.put("unassigned", "待指派");
+            m.put("auto_skipped_note", "系统自动略过（与前一关签核人相同）");
             m.put("status_pending", "进行中");
             m.put("status_completed", "已完成");
             m.put("status_rejected", "已驳回");
@@ -559,6 +579,10 @@ public class WorkflowPdfExportService {
             m.put("tr_rejected", "已駁回");
             m.put("tr_validated", "已驗證");
             m.put("tr_cancelled", "已取消");
+            m.put("tr_skipped", "已略過");
+            m.put("department", "申請部門");
+            m.put("unassigned", "待指派");
+            m.put("auto_skipped_note", "系統自動略過（與前一關簽核人相同）");
             m.put("status_pending", "進行中");
             m.put("status_completed", "已完成");
             m.put("status_rejected", "已駁回");
@@ -586,6 +610,10 @@ public class WorkflowPdfExportService {
             m.put("tr_rejected", "却下");
             m.put("tr_validated", "確認済");
             m.put("tr_cancelled", "キャンセル");
+            m.put("tr_skipped", "スキップ");
+            m.put("department", "申請部署");
+            m.put("unassigned", "未割当");
+            m.put("auto_skipped_note", "自動スキップ（前ステップと同じ承認者）");
             m.put("status_pending", "進行中");
             m.put("status_completed", "完了");
             m.put("status_rejected", "却下");
@@ -614,6 +642,10 @@ public class WorkflowPdfExportService {
             m.put("tr_rejected", "Rejected");
             m.put("tr_validated", "Validated");
             m.put("tr_cancelled", "Cancelled");
+            m.put("tr_skipped", "Skipped");
+            m.put("department", "Department");
+            m.put("unassigned", "Unassigned");
+            m.put("auto_skipped_note", "Auto-skipped (same reviewer as previous step)");
             m.put("status_pending", "In Progress");
             m.put("status_completed", "Completed");
             m.put("status_rejected", "Rejected");

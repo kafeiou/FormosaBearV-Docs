@@ -9,6 +9,7 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
   $scope.dateTo = '';
   $scope.keyword = '';
   $scope.categoryFilter = '';
+  $scope.filters = { unassignedOnly: false };
   $scope.availableCategories = [];
   $scope.items = [];
   $scope.total = 0;
@@ -38,6 +39,7 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
     $scope.dateTo = '';
     $scope.keyword = '';
     $scope.categoryFilter = '';
+    $scope.filters.unassignedOnly = false;
     $scope.offset = 0;
     $scope.loadList();
   };
@@ -78,6 +80,9 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
     }
     if ($scope.categoryFilter) {
       params.category = $scope.categoryFilter;
+    }
+    if ($scope.scope === 'all' && $scope.filters.unassignedOnly) {
+      params.unassignedOnly = true;
     }
     Restangular.one('route/list').get(params).then(function (data) {
       $scope.items = data.items || [];
@@ -141,6 +146,13 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
         + '        <label>{{ "workflow_center.quick_start_doc_title" | translate }} <span class="text-danger">*</span></label>'
         + '        <input type="text" class="form-control" ng-model="form.title" required maxlength="100" ng-attr-placeholder="{{ \'workflow_center.quick_start_doc_title_placeholder\' | translate }}" />'
         + '      </div>'
+        + '      <div class="form-group" ng-if="selectedModelUsesDeptManager && userDepartments.length >= 2">'
+        + '        <label><span class="fas fa-building"></span> {{ "workflow_center.applicant_department" | translate }} <span class="text-danger">*</span></label>'
+        + '        <select class="form-control" ng-model="form.departmentGroupId" required>'
+        + '          <option value="" disabled hidden>{{ "workflow_center.applicant_department_placeholder" | translate }}</option>'
+        + '          <option ng-repeat="d in userDepartments" value="{{ d.id }}">{{ d.name }}</option>'
+        + '        </select>'
+        + '      </div>'
         + '      <workflow-form-renderer fields="selectedModelFields" data="formData" readonly="false"></workflow-form-renderer>'
         + '      <div class="form-group">'
         + '        <label>{{ "workflow_center.quick_start_description" | translate }} <span class="text-danger" ng-if="selectedModelFields.length === 0">*</span></label>'
@@ -189,10 +201,12 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
         + '  </div>'
         + '</form>',
       controller: ['$scope', '$uibModalInstance', function ($mScope, $uibModalInstance) {
-        $mScope.form = { routeModelId: '', title: '', description: '' };
+        $mScope.form = { routeModelId: '', title: '', description: '', departmentGroupId: '' };
         $mScope.pickingModel = true;
         $mScope.routeModels = [];
         $mScope.selectedModelFields = [];
+        $mScope.selectedModelUsesDeptManager = false;
+        $mScope.userDepartments = ($rootScope.userInfo && $rootScope.userInfo.departments) ? $rootScope.userInfo.departments : [];
         $mScope.formData = {};
         $mScope.availableTags = [];
         $mScope.selectedTagIds = [];
@@ -206,6 +220,8 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
           $mScope.selectedModelFields = (found && found.form_fields) ? angular.copy(found.form_fields) : [];
           $mScope.selectedModelHeader = (found && found.header) || '';
           $mScope.selectedModelFooter = (found && found.footer) || '';
+          $mScope.selectedModelUsesDeptManager = !!(found && found.uses_department_manager);
+          $mScope.form.departmentGroupId = '';
           $mScope.formData = {};
         });
 
@@ -288,6 +304,9 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
           if ($mScope.selectedModelFields.length > 0) {
             payload.formData = WorkflowFormService.serializeData($mScope.selectedModelFields, $mScope.formData);
           }
+          if ($mScope.selectedModelUsesDeptManager && $mScope.userDepartments.length >= 2 && $mScope.form.departmentGroupId) {
+            payload.departmentGroupId = $mScope.form.departmentGroupId;
+          }
           if ($mScope.uploadedFiles.length > 0) {
             payload.files = _.pluck($mScope.uploadedFiles, 'id').join(',');
             if ($mScope.selectedTagIds.length > 0) {
@@ -338,8 +357,9 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
         + '  <div ng-if="detail && !loading">'
         + '    <div class="wf-header-banner" ng-if="detail.header">{{ detail.header }}</div>'
         + '    <p class="text-muted small" style="margin-bottom: 12px;">'
-        + '      <strong>{{ "workflow_center.col_initiator" | translate }}:</strong> {{ detail.creator_name || detail.creator_username || "-" }} &nbsp;|&nbsp; '
-        + '      <strong>{{ "workflow_center.col_date" | translate }}:</strong> {{ detail.create_date | date: dateTimeFormat }}'
+        + '      <strong>{{ "workflow_center.col_initiator" | translate }}:</strong> {{ detail.creator_name || detail.creator_username || "-" }}'
+        + '      <span ng-if="detail.department_name"> &nbsp;|&nbsp; <strong>{{ "workflow_center.applicant_department" | translate }}:</strong> <span class="label label-info">{{ detail.department_name }}</span></span>'
+        + '      &nbsp;|&nbsp; <strong>{{ "workflow_center.col_date" | translate }}:</strong> {{ detail.create_date | date: dateTimeFormat }}'
         + '    </p>'
         + '    <div class="well well-sm" ng-if="detail.description" style="margin-bottom: 12px;">'
         + '      <div class="text-muted small" style="margin-bottom: 4px;"><strong>{{ "workflow_center.quick_start_description" | translate }}</strong></div>'
@@ -358,17 +378,18 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
         + '          <th>{{ "workflow_center.col_comment" | translate }}</th>'
         + '        </tr></thead>'
         + '        <tbody>'
-        + '          <tr ng-repeat="s in detail.steps" ng-class="{\'wf-current-step-row\': isCurrentStep(s), \'success\': s.transition == \'APPROVED\' || s.transition == \'VALIDATED\', \'danger\': s.transition == \'REJECTED\', \'active text-muted\': s.transition == \'CANCELLED\'}">'
+        + '          <tr ng-repeat="s in detail.steps" ng-class="{\'wf-current-step-row\': isCurrentStep(s), \'wf-skipped-row\': s.transition == \'SKIPPED\', \'success\': s.transition == \'APPROVED\' || s.transition == \'VALIDATED\', \'danger\': s.transition == \'REJECTED\', \'active text-muted\': s.transition == \'CANCELLED\'}">'
         + '            <td>{{ $index + 1 }}</td>'
         + '            <td>'
         + '              <span class="wf-current-step-badge" ng-if="isCurrentStep(s)"><span class="fas fa-play-circle"></span> {{ "workflow_center.current_step_badge" | translate }}</span> '
         + '              <strong>{{ s.name }}</strong> <span class="text-muted small">({{ ("workflow_type." + s.type) | translate }})</span>'
         + '            </td>'
         + '            <td>'
-        + '              <span>{{ s.target.name }}</span>'
-        + '              <button type="button" class="btn btn-xs btn-link" style="padding: 0 4px;" ng-if="isAdmin && !s.end_date && editingStepId !== s.id"'
-        + '                      ng-click="startReassign(s)" uib-tooltip="{{ \'workflow_reassign.btn_reassign\' | translate }}">'
-        + '                <span class="fas fa-user-edit"></span>'
+        + '              <span ng-if="s.target.type !== \'UNASSIGNED\'">{{ s.target.name }}</span>'
+        + '              <span class="label label-danger" ng-if="s.target.type === \'UNASSIGNED\'"><span class="fas fa-exclamation-triangle"></span> {{ "workflow_center.unassigned_badge" | translate }}</span>'
+        + '              <button type="button" class="btn btn-xs" ng-class="s.target.type === \'UNASSIGNED\' ? \'btn-warning\' : \'btn-default\'" style="margin-left: 6px;" ng-if="isAdmin && detail.status === \'PENDING\' && !s.end_date && editingStepId !== s.id"'
+        + '                      ng-click="startReassign(s)">'
+        + '                <span class="fas fa-user-edit"></span> {{ "workflow_reassign.btn_reassign" | translate }}'
         + '              </button>'
         + '              <div class="wf-reassign-box" ng-if="isAdmin && editingStepId === s.id">'
         + '                <div class="alert alert-danger" style="padding: 4px 8px; margin-bottom: 6px; font-size: 12px;" ng-show="reassignError">{{ reassignError }}</div>'
@@ -391,12 +412,12 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
         + '            <td><span class="label" ng-class="statusBadgeClass(s.transition || \'PENDING\')">{{ ("workflow_center.status_" + (s.transition || "PENDING").toLowerCase()) | translate }}</span></td>'
         + '            <td>{{ s.end_date ? (s.end_date | date: dateTimeFormat) : "-" }}</td>'
         + '            <td style="white-space: pre-wrap;">'
-        + '              <div ng-if="s.comment">{{ s.comment }}</div>'
+        + '              <div ng-if="s.comment">{{ s.comment === \'AUTO_SKIPPED_SAME_REVIEWER\' ? ("workflow_center.auto_skipped_note" | translate) : s.comment }}</div>'
         + '              <workflow-form-renderer ng-if="s.end_date && s.form_fields && s.form_fields.length > 0" fields="s.form_fields" data="s.form_data" readonly="true"></workflow-form-renderer>'
         + '              <div class="wf-reassign-log" ng-repeat="rl in s.reassign_logs">'
         + '                <span class="fas fa-exchange-alt"></span> '
         + '                <strong>{{ "workflow_reassign.log_badge" | translate }}</strong> '
-        + '                {{ rl.from_name }} &rarr; {{ rl.to_name }} '
+        + '                {{ rl.from_name === \'UNASSIGNED\' ? ("workflow_center.unassigned_badge" | translate) : rl.from_name }} &rarr; {{ rl.to_name }} '
         + '                <span class="text-muted">({{ rl.by }}, {{ rl.at | date: dateTimeFormat }})</span>'
         + '                <div ng-if="rl.reason">{{ rl.reason }}</div>'
         + '              </div>'
@@ -427,6 +448,9 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
         + '<div class="modal-footer">'
         + '  <button type="button" class="btn btn-default pull-left" ng-if="detail" ng-click="exportRoundPdf()">'
         + '    <span class="fas fa-file-pdf text-danger"></span> {{ "workflow_center.btn_export_pdf" | translate }}'
+        + '  </button>'
+        + '  <button type="button" class="btn btn-danger pull-left" style="margin-left: 8px;" ng-if="detail && detail.can_cancel" ng-click="cancelRoute()" ng-disabled="cancelling">'
+        + '    <span class="fas fa-ban"></span> {{ "document.view.workflow.cancel_workflow" | translate }}'
         + '  </button>'
         + '  <button type="button" class="btn btn-primary" ng-if="detail && detail.document_readable" ng-click="goToDoc()">'
         + '    <span class="fas fa-external-link-alt"></span> {{ "workflow_center.btn_open_doc" | translate }}'
@@ -503,7 +527,7 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
         $mScope.startReassign = function (step) {
           $mScope.editingStepId = step.id;
           $mScope.reassignForm = {
-            targetKey: step.target ? (step.target.type + ':' + step.target.name) : '',
+            targetKey: (step.target && step.target.type !== 'UNASSIGNED') ? (step.target.type + ':' + step.target.name) : '',
             reason: ''
           };
           $mScope.reassignError = '';
@@ -547,6 +571,51 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
         $mScope.exportRoundPdf = function () {
           parentScope.exportPdf(item, null, true);
         };
+        $mScope.cancelling = false;
+        $mScope.cancelRoute = function () {
+          if (!$mScope.detail || !$mScope.detail.can_cancel || $mScope.cancelling) return;
+          var confirmModal = $uibModal.open({
+            template:
+              '<div class="modal-header">'
+              + '  <h4 class="modal-title">{{ "document.view.workflow.cancel_workflow_title" | translate }}</h4>'
+              + '</div>'
+              + '<div class="modal-body">'
+              + '  <p>{{ "document.view.workflow.cancel_workflow_message" | translate }}</p>'
+              + '  <div class="form-group" style="margin-bottom: 0;">'
+              + '    <label>{{ "document.view.workflow.cancel_reason_label" | translate }}</label>'
+              + '    <textarea class="form-control" rows="3" maxlength="500" ng-model="model.comment" '
+              + '      ng-attr-placeholder="{{ \'document.view.workflow.cancel_reason_placeholder\' | translate }}"></textarea>'
+              + '  </div>'
+              + '</div>'
+              + '<div class="modal-footer">'
+              + '  <button type="button" class="btn btn-default" ng-click="dismiss()">{{ "cancel" | translate }}</button>'
+              + '  <button type="button" class="btn btn-danger" ng-click="confirm()">{{ "ok" | translate }}</button>'
+              + '</div>',
+            controller: ['$scope', '$uibModalInstance', function ($cScope, $cModal) {
+              $cScope.model = { comment: '' };
+              $cScope.dismiss = function () { $cModal.dismiss('cancel'); };
+              $cScope.confirm = function () { $cModal.close($cScope.model.comment || ''); };
+            }]
+          });
+          confirmModal.result.then(function (reason) {
+            $mScope.cancelling = true;
+            var params = { documentId: $mScope.detail.document_id };
+            if (reason && reason.trim()) {
+              params.comment = reason.trim();
+            }
+            Restangular.one('route').remove(params).then(function () {
+              $mScope.cancelling = false;
+              $rootScope.$broadcast('workflow:updated');
+              parentScope.loadList();
+              Restangular.one('route', item.route_id).one('detail').get().then(function (refreshed) {
+                $mScope.detail = refreshed;
+              });
+            }, function (err) {
+              $mScope.cancelling = false;
+              $mScope.error = (err && err.data && err.data.message) || $translate.instant('workflow_center.load_error');
+            });
+          });
+        };
         Restangular.one('route', item.route_id).one('detail').get().then(function (data) {
           $mScope.detail = data;
           $mScope.loading = false;
@@ -577,9 +646,13 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
   $scope.statusBadgeClass = function (status) {
     if (status === 'COMPLETED' || status === 'APPROVED' || status === 'VALIDATED') return 'label-success';
     if (status === 'REJECTED') return 'label-danger';
-    if (status === 'CANCELLED') return 'label-default';
+    if (status === 'CANCELLED' || status === 'SKIPPED') return 'label-default';
     return 'label-warning';
   };
 
+  if ($scope.isAdmin() && $rootScope.pendingWorkflowCount === 0 && $rootScope.unassignedWorkflowCount > 0) {
+    $scope.scope = 'all';
+    $scope.filters.unassignedOnly = true;
+  }
   $scope.loadList();
 });

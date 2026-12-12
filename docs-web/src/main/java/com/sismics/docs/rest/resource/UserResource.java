@@ -889,6 +889,15 @@ public class UserResource extends BaseResource {
                 groups.add(groupDto.getName());
             }
 
+            // Direct company departments (non-recursive)
+            JsonArrayBuilder departments = Json.createArrayBuilder();
+            for (GroupDto deptDto : groupDao.findDirectDepartmentsByUserId(user.getId())) {
+                departments.add(Json.createObjectBuilder()
+                        .add("id", deptDto.getId())
+                        .add("name", deptDto.getName()));
+            }
+            response.add("departments", departments);
+
             response.add("base_functions", baseFunctions)
                     .add("groups", groups)
                     .add("is_default_password", hasBaseFunction(BaseFunction.ADMIN) && Constants.DEFAULT_ADMIN_PASSWORD.equals(user.getPassword()));

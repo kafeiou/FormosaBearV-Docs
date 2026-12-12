@@ -76,6 +76,8 @@ public class RouteDto {
      */
     private String shareToken;
 
+    private String departmentName;
+
     public String getId() {
         return id;
     }
@@ -199,6 +201,15 @@ public class RouteDto {
 
     public RouteDto setShareToken(String shareToken) {
         this.shareToken = shareToken;
+        return this;
+    }
+
+    public String getDepartmentName() {
+        return departmentName;
+    }
+
+    public RouteDto setDepartmentName(String departmentName) {
+        this.departmentName = departmentName;
         return this;
     }
 }

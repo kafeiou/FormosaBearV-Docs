@@ -3,18 +3,22 @@
     <span class="fas fa-file-pdf text-danger"></span>
     {{ 'document.view.workflow.export_pdf' | translate }}
   </button>
-  <span class="btn btn-danger" ng-show="document.route_step && document.writable" ng-click="cancelWorkflow()">
+  <span class="btn btn-danger" ng-show="document.route_step && (document.writable || isAdmin())" ng-click="cancelWorkflow()">
     <span class="fas fa-ban"></span>
     {{ 'document.view.workflow.cancel_workflow' | translate }}
   </span>
 </div>
 <p class="well-sm">{{ 'document.view.workflow.message' | translate }}</p>
 
-<p class="well-sm text-danger" ng-show="!document.route_step && routemodels.length == 0">
+<p class="well-sm text-danger" ng-show="document.writable && !document.route_step && routemodels.length == 0">
   <strong translate="document.view.workflow.no_workflow"></strong>
 </p>
 
-<form name="startWorkflowForm" class="form-horizontal wf-compact-form" novalidate ng-show="!document.route_step && routemodels.length > 0">
+<div class="alert alert-info" ng-show="!document.writable && !document.route_step" style="margin-bottom: 12px;">
+  <span class="fas fa-lock"></span> {{ 'document.view.workflow.readonly_notice' | translate }}
+</div>
+
+<form name="startWorkflowForm" class="form-horizontal wf-compact-form" novalidate ng-show="document.writable && !document.route_step && routemodels.length > 0">
   <div class="form-group">
     <label class="col-sm-3" ng-if="!pickingModel">
       {{ 'document.view.workflow.workflow_start_label' | translate }}
@@ -36,6 +40,18 @@
   <div ng-show="!pickingModel && routemodel">
     <div class="wf-header-banner" ng-if="selectedModelHeader">{{ selectedModelHeader }}</div>
     <div class="alert alert-danger" ng-show="startError">{{ startError }}</div>
+
+    <div class="form-group" ng-if="selectedModelUsesDeptManager && userDepartments.length >= 2">
+      <label class="col-sm-3">
+        <span class="fas fa-building"></span> {{ 'workflow_center.applicant_department' | translate }} <span class="text-danger">*</span>
+      </label>
+      <div class="col-sm-9">
+        <select class="form-control" name="departmentGroupId" ng-model="$parent.selectedDepartmentGroupId" required>
+          <option value="" disabled hidden>{{ 'workflow_center.applicant_department_placeholder' | translate }}</option>
+          <option ng-repeat="d in userDepartments" value="{{ d.id }}">{{ d.name }}</option>
+        </select>
+      </div>
+    </div>
 
     <div class="form-group" ng-if="selectedModelFields && selectedModelFields.length > 0">
       <div class="col-sm-offset-3 col-sm-9">
@@ -78,10 +94,18 @@
     <strong translate="document.view.workflow.full_name"
             translate-values="{ name: route.name, create_date: route.create_date }"></strong>
     <span class="label label-info" style="margin-left: 6px;">v{{ route.version || 1 }}</span>
+    <span class="label label-primary" style="margin-left: 4px;" ng-if="route.department_name">
+      <span class="fas fa-building"></span> {{ route.department_name }}
+    </span>
     <span class="label" ng-class="routeStatusClass(route.status)" style="margin-left: 4px;" ng-show="route.status">
       {{ ('workflow_center.status_' + route.status.toLowerCase()) | translate }}
     </span>
-    <span class="wf-current-step-pill" style="margin-left: 6px;" ng-if="getCurrentStep(route)">
+    <span class="wf-unassigned-pill" style="margin-left: 6px;" ng-if="getCurrentStep(route) && getCurrentStep(route).target.type === 'UNASSIGNED'">
+      <span class="fas fa-exclamation-triangle"></span>
+      <strong>{{ getCurrentStep(route).name }}</strong>
+      <span>({{ 'workflow_center.unassigned_badge' | translate }})</span>
+    </span>
+    <span class="wf-current-step-pill" style="margin-left: 6px;" ng-if="getCurrentStep(route) && getCurrentStep(route).target.type !== 'UNASSIGNED'">
       <span class="fas fa-play-circle"></span>
       <strong>{{ getCurrentStep(route).name }}</strong>
       <span class="wf-current-step-target" ng-if="getCurrentStep(route).target && getCurrentStep(route).target.name">({{ getCurrentStep(route).target.name }})</span>
@@ -115,6 +139,7 @@
       <tbody>
       <tr ng-repeat="step in route.steps" ng-class="{
               'wf-current-step-row': isCurrentStep(route, step),
+              'wf-skipped-row': step.transition == 'SKIPPED',
               'bg-success': step.transition == 'VALIDATED' || step.transition == 'APPROVED',
               'bg-danger': step.transition == 'REJECTED',
               'active text-muted': step.transition == 'CANCELLED'
@@ -131,11 +156,14 @@
           <strong>{{ step.name }}</strong>
         </td>
         <td>
-          <acl data="step.target"></acl>
-          <button type="button" class="btn btn-xs btn-link" style="padding: 0 4px;"
-                  ng-if="isAdmin() && !step.end_date && editingStepId !== step.id"
-                  ng-click="startReassign(step)" uib-tooltip="{{ 'workflow_reassign.btn_reassign' | translate }}">
-            <span class="fas fa-user-edit"></span>
+          <acl data="step.target" ng-if="step.target && step.target.type !== 'UNASSIGNED'"></acl>
+          <span class="label label-danger" ng-if="step.target && step.target.type === 'UNASSIGNED'">
+            <span class="fas fa-exclamation-triangle"></span> {{ 'workflow_center.unassigned_badge' | translate }}
+          </span>
+          <button type="button" class="btn btn-xs" ng-class="step.target && step.target.type === 'UNASSIGNED' ? 'btn-warning' : 'btn-default'" style="margin-left: 6px;"
+                  ng-if="isAdmin() && route.status === 'PENDING' && !step.end_date && editingStepId !== step.id"
+                  ng-click="startReassign(step)">
+            <span class="fas fa-user-edit"></span> {{ 'workflow_reassign.btn_reassign' | translate }}
           </button>
           <div class="wf-reassign-box" ng-if="isAdmin() && editingStepId === step.id">
             <div class="alert alert-danger" style="padding: 4px 8px; margin-bottom: 6px; font-size: 12px;" ng-show="reassignError">{{ reassignError }}</div>
@@ -161,7 +189,7 @@
               by
             <a href="#/user/{{ step.validator_username }}" class="label label-default">{{ step.validator_username }}</a>
             <span ng-show="step.comment" class="text-">
-              <br/><em>{{ step.comment }}</em>
+              <br/><em>{{ step.comment === 'AUTO_SKIPPED_SAME_REVIEWER' ? ('workflow_center.auto_skipped_note' | translate) : step.comment }}</em>
             </span>
             <div ng-if="step.form_fields && step.form_fields.length > 0" style="margin-top: 6px;">
               <workflow-form-renderer fields="step.form_fields" data="step.form_data" readonly="true"></workflow-form-renderer>
@@ -170,7 +198,7 @@
           <div class="wf-reassign-log" ng-repeat="rl in step.reassign_logs">
             <span class="fas fa-exchange-alt"></span>
             <strong>{{ 'workflow_reassign.log_badge' | translate }}</strong>
-            {{ rl.from_name }} &rarr; {{ rl.to_name }}
+            {{ rl.from_name === 'UNASSIGNED' ? ('workflow_center.unassigned_badge' | translate) : rl.from_name }} &rarr; {{ rl.to_name }}
             <span class="text-muted">({{ rl.by }}, {{ rl.at | date: dateTimeFormat }})</span>
             <div ng-if="rl.reason">{{ rl.reason }}</div>
           </div>

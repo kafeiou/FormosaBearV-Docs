@@ -84,6 +84,12 @@ public class Route implements Loggable {
     private String shareToken;
 
     /**
+     * Snapshotted applicant department name (optional).
+     */
+    @Column(name = "RTE_DEPTNAME_C", length = 100)
+    private String departmentName;
+
+    /**
      * Creation date.
      */
     @Column(name = "RTE_CREATEDATE_D", nullable = false)
@@ -191,6 +197,15 @@ public class Route implements Loggable {
 
     public Route setShareToken(String shareToken) {
         this.shareToken = shareToken;
+        return this;
+    }
+
+    public String getDepartmentName() {
+        return departmentName;
+    }
+
+    public Route setDepartmentName(String departmentName) {
+        this.departmentName = departmentName;
         return this;
     }
 
