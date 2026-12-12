@@ -11,7 +11,7 @@
         <input name="name" type="text" id="inputName" required class="form-control"
                ng-readonly="isEdit() && (group.name === 'administrators' || group.name === 'tag_editor')"
                ng-pattern="/^[a-zA-Z0-9_]*$/"
-               ng-minlength="3" ng-maxlength="50" ng-attr-placeholder="{{ 'settings.group.edit.name' | translate }}" ng-model="group.name"/>
+               ng-minlength="1" ng-maxlength="50" ng-attr-placeholder="{{ 'settings.group.edit.name' | translate }}" ng-model="group.name"/>
       </div>
 
       <div class="col-sm-3">
@@ -50,6 +50,28 @@
           </select>
         </div>
         <span class="help-block small text-muted">{{ 'settings.group.edit.parent_group_help' | translate }}</span>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="col-sm-2 control-label">{{ 'settings.group.edit.department_label' | translate }}</label>
+      <div class="col-sm-7">
+        <div class="checkbox" style="margin-top: 0;">
+          <label>
+            <input type="checkbox" ng-model="group.is_department" ng-change="onDepartmentToggle()" />
+            {{ 'settings.group.edit.is_department' | translate }}
+          </label>
+        </div>
+        <span class="help-block small text-muted">{{ 'settings.group.edit.is_department_help' | translate }}</span>
+      </div>
+    </div>
+
+    <div class="form-group" ng-if="group.is_department">
+      <label class="col-sm-2 control-label">{{ 'settings.group.edit.department_manager' | translate }}</label>
+      <div class="col-sm-7">
+        <user-target-picker selected-value="group.manager_username" allow-groups="false" allow-clear="true"
+                            placeholder="{{ 'settings.group.edit.department_manager_placeholder' | translate }}"></user-target-picker>
+        <span class="help-block small text-muted">{{ 'settings.group.edit.department_manager_help' | translate }}</span>
       </div>
     </div>
 

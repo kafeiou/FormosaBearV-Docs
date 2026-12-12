@@ -76,6 +76,7 @@ public class RouteModelResource extends BaseResource {
                     .add("footer", Strings.nullToEmpty(routeModelDto.getFooter()))
                     .add("version", routeModelDto.getVersion())
                     .add("create_date", routeModelDto.getCreateTimestamp())
+                    .add("uses_department_manager", routeModelDto.isUsesDepartmentManager())
                     .add("form_fields", WorkflowFormUtil.parseArrayOrEmpty(routeModelDto.getFormFields())));
         }
 
@@ -186,7 +187,8 @@ public class RouteModelResource extends BaseResource {
                 for (String key : step.keySet()) {
                     if (!"name".equals(key) && !"type".equals(key) && !"target".equals(key)
                             && !"transitions".equals(key) && !"allow_upload".equals(key)
-                            && !"require_upload".equals(key) && !"form_fields".equals(key)) {
+                            && !"require_upload".equals(key) && !"skip_if_same_as_previous".equals(key)
+                            && !"form_fields".equals(key)) {
                         throw new ClientException("ValidationError", "Steps data not valid");
                     }
                 }
@@ -223,6 +225,12 @@ public class RouteModelResource extends BaseResource {
                 if (requireUpload && !allowUpload) {
                     throw new ClientException("ValidationError", "require_upload requires allow_upload to be enabled");
                 }
+                if (step.containsKey("skip_if_same_as_previous")) {
+                    JsonValue val = step.get("skip_if_same_as_previous");
+                    if (val.getValueType() != JsonValue.ValueType.TRUE && val.getValueType() != JsonValue.ValueType.FALSE) {
+                        throw new ClientException("ValidationError", "step.skip_if_same_as_previous must be a boolean");
+                    }
+                }
 
                 // Name
                 ValidationUtil.validateLength(step.getString("name"), "step.name", 1, 200, false);
@@ -245,7 +253,7 @@ public class RouteModelResource extends BaseResource {
                 String targetName = target.getString("name");
                 ValidationUtil.validateRequired(targetName, "step.target.name");
                 ValidationUtil.validateRequired(targetTypeStr, "step.target.type");
-                if ("DIRECT_MANAGER".equals(targetTypeStr)) {
+                if ("DIRECT_MANAGER".equals(targetTypeStr) || "DEPARTMENT_MANAGER".equals(targetTypeStr)) {
                     // Valid dynamic target resolved at workflow initiation time
                 } else if ("FORM_USER".equals(targetTypeStr)) {
                     if (!userPickerFieldKeys.contains(targetName)) {

@@ -63,7 +63,7 @@ public class RouteDao {
         StringBuilder sb = new StringBuilder(
                 "select r.RTE_ID_C c0, r.RTE_NAME_C c1, r.RTE_CREATEDATE_D c2, r.RTE_VERSION_N c3, "
                         + "uc.USE_USERNAME_C, uc.USE_NAME_C, r.RTE_DESCRIPTION_C, r.RTE_IDROUTEMODEL_C, r.RTE_FORMFIELDS_C, r.RTE_FORMDATA_C, "
-                        + "al.LOG_IDUSER_C, r.RTE_HEADER_C, r.RTE_FOOTER_C, r.RTE_SHARETOKEN_C");
+                        + "al.LOG_IDUSER_C, r.RTE_HEADER_C, r.RTE_FOOTER_C, r.RTE_SHARETOKEN_C, r.RTE_DEPTNAME_C");
         sb.append(" from T_ROUTE r ");
         sb.append(" left join T_AUDIT_LOG al on al.LOG_IDENTITY_C = r.RTE_ID_C and al.LOG_CLASSENTITY_C = 'Route' and al.LOG_TYPE_C = 'CREATE' ");
         sb.append(" left join T_USER uc on uc.USE_ID_C = al.LOG_IDUSER_C ");
@@ -106,7 +106,8 @@ public class RouteDao {
             dto.setCreatorUserId((String) o[i++]);
             dto.setHeader((String) o[i++]);
             dto.setFooter((String) o[i++]);
-            dto.setShareToken((String) o[i]);
+            dto.setShareToken((String) o[i++]);
+            dto.setDepartmentName((String) o[i]);
             seen.put(id, dto);
         }
         return new ArrayList<>(seen.values());
@@ -178,14 +179,35 @@ public class RouteDao {
     }
 
     /**
+     * Counts distinct active routes that have at least one unfinished UNASSIGNED step.
+     */
+    public long countUnassignedRoutes() {
+        EntityManager em = ThreadLocalContext.get().getEntityManager();
+        Query q = em.createNativeQuery(
+                "select count(distinct r.RTE_ID_C) "
+                        + "from T_ROUTE r "
+                        + "join T_DOCUMENT d on d.DOC_ID_C = r.RTE_IDDOCUMENT_C and d.DOC_DELETEDATE_D is null "
+                        + "join T_ROUTE_STEP rs on rs.RTP_IDROUTE_C = r.RTE_ID_C and rs.RTP_ENDDATE_D is null and rs.RTP_DELETEDATE_D is null "
+                        + "where r.RTE_DELETEDATE_D is null and rs.RTP_IDTARGET_C = 'UNASSIGNED'");
+        Number count = (Number) q.getSingleResult();
+        return count == null ? 0L : count.longValue();
+    }
+
+    /**
      * Queries workflow center items for the given scope ({@code pending}, {@code initiated}, {@code reviewed}, {@code all}).
      *
      * @return Map containing {@code total} (int) and {@code items} (List of Map)
      */
-    @SuppressWarnings("unchecked")
     public Map<String, Object> findWorkflowItems(String scope, String userId, List<String> targetIdList,
                                                  Date dateFrom, Date dateTo, String keyword, String category,
                                                  int offset, int limit) {
+        return findWorkflowItems(scope, userId, targetIdList, dateFrom, dateTo, keyword, category, false, offset, limit);
+    }
+
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> findWorkflowItems(String scope, String userId, List<String> targetIdList,
+                                                 Date dateFrom, Date dateTo, String keyword, String category,
+                                                 boolean unassignedOnly, int offset, int limit) {
         EntityManager em = ThreadLocalContext.get().getEntityManager();
         Map<String, Object> params = new HashMap<>();
         List<String> where = new ArrayList<>();
@@ -218,7 +240,10 @@ public class RouteDao {
                     + "   where rst.RTP_IDROUTE_C = r.RTE_ID_C and rst.RTP_ENDDATE_D is null and rst.RTP_DELETEDATE_D is null "
                     + "   and rst.RTP_ORDER_N = (select min(rs2.RTP_ORDER_N) from T_ROUTE_STEP rs2 where rs2.RTP_IDROUTE_C = r.RTE_ID_C and rs2.RTP_ENDDATE_D is null and rs2.RTP_DELETEDATE_D is null)), "
                     + "  ''"
-                    + ") "
+                    + "), "
+                    + "case when exists (select 1 from T_ROUTE_STEP rsu where rsu.RTP_IDROUTE_C = r.RTE_ID_C and rsu.RTP_ENDDATE_D is null and rsu.RTP_DELETEDATE_D is null and rsu.RTP_IDTARGET_C = 'UNASSIGNED' "
+                    + "  and rsu.RTP_ORDER_N = (select min(rs2.RTP_ORDER_N) from T_ROUTE_STEP rs2 where rs2.RTP_IDROUTE_C = r.RTE_ID_C and rs2.RTP_ENDDATE_D is null and rs2.RTP_DELETEDATE_D is null)) then 1 else 0 end, "
+                    + "case when exists (select 1 from T_ROUTE_STEP rsu2 where rsu2.RTP_IDROUTE_C = r.RTE_ID_C and rsu2.RTP_ENDDATE_D is null and rsu2.RTP_DELETEDATE_D is null and rsu2.RTP_IDTARGET_C = 'UNASSIGNED') then 1 else 0 end "
                     + "from T_ROUTE r "
                     + "join T_DOCUMENT d on d.DOC_ID_C = r.RTE_IDDOCUMENT_C and d.DOC_DELETEDATE_D is null "
                     + "left join T_ROUTE_MODEL rm on rm.RTM_ID_C = r.RTE_IDROUTEMODEL_C "
@@ -263,7 +288,9 @@ public class RouteDao {
             sql = "select r.RTE_ID_C, d.DOC_ID_C, d.DOC_TITLE_C, r.RTE_NAME_C, r.RTE_VERSION_N, "
                     + "rs.RTP_NAME_C, rs.RTP_TYPE_C, 'PENDING', '', "
                     + "r.RTE_CREATEDATE_D, r.RTE_CREATEDATE_D, uc.USE_USERNAME_C, uc.USE_NAME_C, rm.RTM_CATEGORY_C, r.RTE_FORMFIELDS_C, r.RTE_FORMDATA_C, "
-                    + "coalesce(nullif(ut.USE_NAME_C, ''), ut.USE_USERNAME_C, gt.GRP_NAME_C, '') "
+                    + "coalesce(nullif(ut.USE_NAME_C, ''), ut.USE_USERNAME_C, gt.GRP_NAME_C, ''), "
+                    + "0, "
+                    + "case when exists (select 1 from T_ROUTE_STEP rsu2 where rsu2.RTP_IDROUTE_C = r.RTE_ID_C and rsu2.RTP_ENDDATE_D is null and rsu2.RTP_DELETEDATE_D is null and rsu2.RTP_IDTARGET_C = 'UNASSIGNED') then 1 else 0 end "
                     + "from T_ROUTE r "
                     + "join T_DOCUMENT d on d.DOC_ID_C = r.RTE_IDDOCUMENT_C and d.DOC_DELETEDATE_D is null "
                     + "left join T_ROUTE_MODEL rm on rm.RTM_ID_C = r.RTE_IDROUTEMODEL_C "
@@ -322,7 +349,10 @@ public class RouteDao {
                     + "   where rst.RTP_IDROUTE_C = r.RTE_ID_C and rst.RTP_ENDDATE_D is null and rst.RTP_DELETEDATE_D is null "
                     + "   and rst.RTP_ORDER_N = (select min(rs2.RTP_ORDER_N) from T_ROUTE_STEP rs2 where rs2.RTP_IDROUTE_C = r.RTE_ID_C and rs2.RTP_ENDDATE_D is null and rs2.RTP_DELETEDATE_D is null)), "
                     + "  ''"
-                    + ") "
+                    + "), "
+                    + "case when exists (select 1 from T_ROUTE_STEP rsu where rsu.RTP_IDROUTE_C = r.RTE_ID_C and rsu.RTP_ENDDATE_D is null and rsu.RTP_DELETEDATE_D is null and rsu.RTP_IDTARGET_C = 'UNASSIGNED' "
+                    + "  and rsu.RTP_ORDER_N = (select min(rs2.RTP_ORDER_N) from T_ROUTE_STEP rs2 where rs2.RTP_IDROUTE_C = r.RTE_ID_C and rs2.RTP_ENDDATE_D is null and rs2.RTP_DELETEDATE_D is null)) then 1 else 0 end, "
+                    + "case when exists (select 1 from T_ROUTE_STEP rsu2 where rsu2.RTP_IDROUTE_C = r.RTE_ID_C and rsu2.RTP_ENDDATE_D is null and rsu2.RTP_DELETEDATE_D is null and rsu2.RTP_IDTARGET_C = 'UNASSIGNED') then 1 else 0 end "
                     + "from T_ROUTE r "
                     + "join T_DOCUMENT d on d.DOC_ID_C = r.RTE_IDDOCUMENT_C and d.DOC_DELETEDATE_D is null "
                     + "left join T_ROUTE_MODEL rm on rm.RTM_ID_C = r.RTE_IDROUTEMODEL_C "
@@ -332,6 +362,9 @@ public class RouteDao {
             if ("initiated".equals(scope)) {
                 where.add("al.LOG_IDUSER_C = :userId");
                 params.put("userId", userId);
+            }
+            if (unassignedOnly) {
+                where.add("exists (select 1 from T_ROUTE_STEP rsu where rsu.RTP_IDROUTE_C = r.RTE_ID_C and rsu.RTP_ENDDATE_D is null and rsu.RTP_DELETEDATE_D is null and rsu.RTP_IDTARGET_C = 'UNASSIGNED')");
             }
             if (dateFrom != null) {
                 where.add("r.RTE_CREATEDATE_D >= :dateFrom");
@@ -383,7 +416,9 @@ public class RouteDao {
             String routeCategory = (String) o[i++];
             String formFields = (String) o[i++];
             String formData = (String) o[i++];
-            String currentStepTarget = (String) o[i];
+            String currentStepTarget = (String) o[i++];
+            Number curUnassignedNum = (Number) o[i++];
+            Number hasUnassignedNum = (Number) o[i];
 
             String dedupKey = routeId;
             if (!seenKeys.add(dedupKey)) {
@@ -407,6 +442,8 @@ public class RouteDao {
             item.put("form_fields", formFields);
             item.put("form_data", formData);
             item.put("current_step_target", Strings.nullToEmpty(currentStepTarget));
+            item.put("current_step_unassigned", curUnassignedNum != null && curUnassignedNum.intValue() == 1);
+            item.put("has_unassigned_step", hasUnassignedNum != null && hasUnassignedNum.intValue() == 1);
             allItems.add(item);
         }
 
@@ -445,7 +482,7 @@ public class RouteDao {
                 "select r.RTE_ID_C, r.RTE_IDDOCUMENT_C, d.DOC_TITLE_C, r.RTE_NAME_C, r.RTE_VERSION_N, r.RTE_CREATEDATE_D, "
                         + "al.LOG_IDUSER_C, uc.USE_USERNAME_C, uc.USE_NAME_C, r.RTE_DESCRIPTION_C, "
                         + "r.RTE_IDROUTEMODEL_C, r.RTE_FORMFIELDS_C, r.RTE_FORMDATA_C, "
-                        + "r.RTE_HEADER_C, r.RTE_FOOTER_C, r.RTE_SHARETOKEN_C "
+                        + "r.RTE_HEADER_C, r.RTE_FOOTER_C, r.RTE_SHARETOKEN_C, r.RTE_DEPTNAME_C "
                         + "from T_ROUTE r "
                         + "join T_DOCUMENT d on d.DOC_ID_C = r.RTE_IDDOCUMENT_C and d.DOC_DELETEDATE_D is null "
                         + "left join T_AUDIT_LOG al on al.LOG_IDENTITY_C = r.RTE_ID_C and al.LOG_CLASSENTITY_C = 'Route' and al.LOG_TYPE_C = 'CREATE' "
@@ -476,7 +513,8 @@ public class RouteDao {
         m.put("form_data", (String) o[i++]);
         m.put("header", Strings.nullToEmpty((String) o[i++]));
         m.put("footer", Strings.nullToEmpty((String) o[i++]));
-        m.put("share_token", Strings.nullToEmpty((String) o[i]));
+        m.put("share_token", Strings.nullToEmpty((String) o[i++]));
+        m.put("department_name", Strings.nullToEmpty((String) o[i]));
         return m;
     }
 

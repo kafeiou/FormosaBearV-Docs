@@ -156,7 +156,8 @@
         "no_workflow": "您不能在此文档上启动任何工作流程。",
         "export_pdf": "导出签核流程 PDF",
         "cancel_reason_label": "取消原因（选填）",
-        "cancel_reason_placeholder": "可输入取消原因（将永久保留于历史记录与导出 PDF 中）..."
+        "cancel_reason_placeholder": "可输入取消原因（将永久保留于历史记录与导出 PDF 中）...",
+        "readonly_notice": "您对此文件仅具只读权限，无法在此文件上发起工作流。"
       },
       "permissions": {
         "permissions": "权限",
@@ -746,7 +747,11 @@
         "header": "页眉（档头）",
         "header_placeholder": "选填多行档头文字，显示于签单上方并重复打印于导出 PDF 每一页页眉...",
         "footer": "页脚（档尾）",
-        "footer_placeholder": "选填多行档尾文字，显示于签单下方并重复打印于导出 PDF 每一页页脚..."
+        "footer_placeholder": "选填多行档尾文字，显示于签单下方并重复打印于导出 PDF 每一页页脚...",
+        "target_mode_department_manager": "发起人的部门主管",
+        "target_department_manager_hint": "发起时自动指派给发起人所属部门主管（若无或为本人则向上层部门寻找，仍无则进入「待指派」）。",
+        "skip_if_same_as_previous": "若与前一关同人则自动略过",
+        "saved": "已保存"
       }
     },
     "security": {
@@ -796,8 +801,17 @@
         "add_member_hint": "您可输入关键字搜索账号，或直接由右侧下拉菜单选取账号加入群组。",
         "no_members": "目前群组尚无成员",
         "description": "群组描述",
-        "description_placeholder": "选填，例如中文名称或用途说明（最多 200 字）"
-      }
+        "description_placeholder": "选填，例如中文名称或用途说明（最多 200 字）",
+        "department_label": "部门属性",
+        "is_department": "设为公司部门使用",
+        "is_department_help": "勾选后此群组将作为组织部门，可设置部门主管供工作流动态签核使用。",
+        "department_manager": "部门主管",
+        "department_manager_placeholder": "请选择部门主管（选填）",
+        "department_manager_help": "不强制主管为本群组成员；若未设置或主管停用，签核时将自动沿父部门向上寻找。",
+        "group_cycle_error": "不允许形成循环的父子群组层级。",
+        "manager_not_found_error": "指定的部门主管账号不存在或已停用。"
+      },
+      "department_badge": "部门"
     },
     "account": {
       "title": "用户<small>帐号</small>",
@@ -1135,7 +1149,8 @@
     "APPROVED": "批准",
     "REJECTED": "拒绝",
     "VALIDATED": "验证",
-    "CANCELLED": "已取消"
+    "CANCELLED": "已取消",
+    "SKIPPED": "已略过"
   },
   "validation": {
     "required": "必填",
@@ -1309,7 +1324,14 @@
     "quick_start_error": "发起工作流失败。",
     "quick_start_tags_hint": "将系统自动创建的文档直接归类到指定标签（如部门或案件类别），避免落入“未贴标签的文档”；留空也可直接发起。",
     "quick_start_tags_require_file": "需先在上方上传文件后才可选择标签。",
-    "current_step_badge": "当前关卡"
+    "current_step_badge": "当前关卡",
+    "filter_unassigned_only": "仅看待指派",
+    "unassigned_badge": "待指派",
+    "has_unassigned_badge": "含待指派",
+    "applicant_department": "申请部门",
+    "applicant_department_placeholder": "请选择本次申请代表部门",
+    "status_skipped": "已略过",
+    "auto_skipped_note": "系统自动略过（与前一关签核人相同）"
   },
   "workflow_form": {
     "init_fields_title": "发起表单组件（选填）",
@@ -1380,7 +1402,9 @@
     "invalid_route_model": "此工作流程模型的关卡对象设置无效。",
     "selected_user_inactive": "所选人员“{{ user }}”已停用或无法使用。",
     "description_required": "请输入说明内容。",
-    "reassign_reason_required": "请输入改派原因。"
+    "reassign_reason_required": "请输入改派原因。",
+    "department_required": "请选择本次发起工作流所代表的部门。",
+    "step_unassigned": "此关卡目前为「待指派」，须先由管理员指派签核人员。"
   },
   "workflow_share": {
     "toggle_label": "开放免登录 PDF 专属链接（持有链接即可直接查看）",

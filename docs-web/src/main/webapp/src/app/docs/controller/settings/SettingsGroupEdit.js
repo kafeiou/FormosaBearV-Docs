@@ -38,7 +38,15 @@ angular.module('docs').controller('SettingsGroupEdit', function($scope, $rootSco
     Restangular.one('group', $stateParams.name).get().then(function(data) {
       $scope.group = data;
     });
+  } else {
+    $scope.group = { is_department: false, manager_username: '' };
   }
+
+  $scope.onDepartmentToggle = function() {
+    if ($scope.group && !$scope.group.is_department) {
+      $scope.group.manager_username = '';
+    }
+  };
 
   /**
    * Update the current group.
@@ -46,6 +54,8 @@ angular.module('docs').controller('SettingsGroupEdit', function($scope, $rootSco
   $scope.edit = function() {
     var promise = null;
     var group = angular.copy($scope.group);
+    group.is_department = !!group.is_department;
+    group.manager_username = group.is_department ? (group.manager_username || '') : '';
 
     if ($scope.isEdit()) {
       promise = Restangular
@@ -87,6 +97,16 @@ angular.module('docs').controller('SettingsGroupEdit', function($scope, $rootSco
       } else if (e.data.type === 'GroupUsedInRouteModel') {
         var title = $translate.instant('settings.group.edit.group_used_title');
         var msg = $translate.instant('settings.group.edit.group_used_message', { name: e.data.message });
+        var btns = [{result: 'ok', label: $translate.instant('ok'), cssClass: 'btn-primary'}];
+        $dialog.messageBox(title, msg, btns);
+      } else if (e.data.type === 'GroupCycleNotAllowed') {
+        var title = $translate.instant('settings.group.edit.edit_group_failed_title');
+        var msg = $translate.instant('settings.group.edit.group_cycle_error');
+        var btns = [{result: 'ok', label: $translate.instant('ok'), cssClass: 'btn-primary'}];
+        $dialog.messageBox(title, msg, btns);
+      } else if (e.data.type === 'ManagerNotFound') {
+        var title = $translate.instant('settings.group.edit.edit_group_failed_title');
+        var msg = $translate.instant('settings.group.edit.manager_not_found_error');
         var btns = [{result: 'ok', label: $translate.instant('ok'), cssClass: 'btn-primary'}];
         $dialog.messageBox(title, msg, btns);
       }

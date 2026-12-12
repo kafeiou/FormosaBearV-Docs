@@ -12,7 +12,8 @@ angular.module('docs').directive('aclEdit', function() {
       source: '=',
       acls: '=',
       writable: '=',
-      creator: '='
+      creator: '=',
+      readOnlyMode: '@'
     },
     controller: function($scope, $rootScope, Restangular, $q) {
       // Watch for ACLs change and group them for easy displaying

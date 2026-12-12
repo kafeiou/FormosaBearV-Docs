@@ -69,6 +69,7 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $dial
       type: 'VALIDATE',
       allow_upload: false,
       require_upload: false,
+      skip_if_same_as_previous: false,
       form_fields: [],
       _targetMode: 'STATIC',
       _formUserKey: ''
@@ -86,6 +87,8 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $dial
   $scope.onTargetModeChange = function (step) {
     if (step._targetMode === 'DIRECT_MANAGER') {
       step.target = { type: 'DIRECT_MANAGER', name: 'DIRECT_MANAGER' };
+    } else if (step._targetMode === 'DEPARTMENT_MANAGER') {
+      step.target = { type: 'DEPARTMENT_MANAGER', name: 'DEPARTMENT_MANAGER' };
     } else if (step._targetMode === 'FORM_USER') {
       var pickers = $scope.getUserPickerFields();
       step._formUserKey = step._formUserKey || (pickers.length > 0 ? pickers[0].key : '');
@@ -140,9 +143,11 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $dial
     workflow.header = workflow.header ? String(workflow.header).trim() : '';
     workflow.footer = workflow.footer ? String(workflow.footer).trim() : '';
     workflow.form_fields = JSON.stringify(cleanFields(workflow.form_fields));
-    _.each(workflow.steps, function (step) {
+    _.each(workflow.steps, function (step, idx) {
       if (step._targetMode === 'DIRECT_MANAGER') {
         step.target = { type: 'DIRECT_MANAGER', name: 'DIRECT_MANAGER' };
+      } else if (step._targetMode === 'DEPARTMENT_MANAGER') {
+        step.target = { type: 'DEPARTMENT_MANAGER', name: 'DEPARTMENT_MANAGER' };
       } else if (step._targetMode === 'FORM_USER') {
         step.target = { type: 'FORM_USER', name: step._formUserKey || '' };
       }
@@ -150,6 +155,7 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $dial
       delete step._formUserKey;
       step.allow_upload = !!step.allow_upload;
       step.require_upload = step.allow_upload && !!step.require_upload;
+      step.skip_if_same_as_previous = idx > 0 && !!step.skip_if_same_as_previous;
       step.form_fields = cleanFields(step.form_fields);
       _.each(step.transitions, function (transition) {
         delete transition.actionType;
@@ -168,9 +174,27 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $dial
         .put(workflow);
     }
     
-    promise.then(function () {
+    $scope.saveSuccess = false;
+    $scope.saveError = '';
+    promise.then(function (resp) {
       $scope.loadWorkflows();
-      $state.go('settings.workflow');
+      if ($scope.isEdit()) {
+        $scope.saveSuccess = true;
+        Restangular.one('routemodel', $stateParams.id).get().then(function (fresh) {
+          $scope.workflow.version = fresh.version;
+          $scope.workflow.header = fresh.header || '';
+          $scope.workflow.footer = fresh.footer || '';
+          if ($scope.editWorkflowForm) {
+            $scope.editWorkflowForm.$setPristine();
+          }
+        });
+      } else if (resp && resp.id) {
+        $state.go('settings.workflow.edit', { id: resp.id });
+      } else {
+        $state.go('settings.workflow');
+      }
+    }, function (err) {
+      $scope.saveError = (err && err.data && err.data.message) || $translate.instant('workflow_center.quick_start_error');
     });
   };
 
@@ -263,9 +287,13 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $dial
       _.each($scope.workflow.steps, function (step) {
         step.allow_upload = !!step.allow_upload;
         step.require_upload = !!step.require_upload;
+        step.skip_if_same_as_previous = !!step.skip_if_same_as_previous;
         step.form_fields = step.form_fields || [];
         if (step.target && step.target.type === 'DIRECT_MANAGER') {
           step._targetMode = 'DIRECT_MANAGER';
+          step._formUserKey = '';
+        } else if (step.target && step.target.type === 'DEPARTMENT_MANAGER') {
+          step._targetMode = 'DEPARTMENT_MANAGER';
           step._formUserKey = '';
         } else if (step.target && step.target.type === 'FORM_USER') {
           step._targetMode = 'FORM_USER';

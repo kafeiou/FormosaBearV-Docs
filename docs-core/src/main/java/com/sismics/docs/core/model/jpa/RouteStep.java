@@ -91,6 +91,12 @@ public class RouteStep {
     private boolean requireUpload;
 
     /**
+     * Whether this step should automatically be skipped if its target user equals the previous step's actual validator.
+     */
+    @Column(name = "RTP_SKIPIFSAME_B", nullable = false)
+    private boolean skipIfSameAsPrevious;
+
+    /**
      * Snapshotted step form fields JSON definition.
      */
     @Column(name = "RTP_FORMFIELDS_C", length = 8000)
@@ -258,6 +264,15 @@ public class RouteStep {
 
     public RouteStep setRequireUpload(boolean requireUpload) {
         this.requireUpload = requireUpload;
+        return this;
+    }
+
+    public boolean isSkipIfSameAsPrevious() {
+        return skipIfSameAsPrevious;
+    }
+
+    public RouteStep setSkipIfSameAsPrevious(boolean skipIfSameAsPrevious) {
+        this.skipIfSameAsPrevious = skipIfSameAsPrevious;
         return this;
     }
 

@@ -34,6 +34,7 @@
       <a href="" ng-click="selectScope('all')">
         <span class="fas fa-shield-alt"></span>
         {{ 'workflow_center.tab_all' | translate }}
+        <span class="badge" style="background-color: #f0ad4e;" ng-show="$root.unassignedWorkflowCount > 0">{{ $root.unassignedWorkflowCount }}</span>
       </a>
     </li>
   </ul>
@@ -57,6 +58,13 @@
     <div class="form-group" style="margin-right: 10px; margin-bottom: 6px;">
       <input type="text" class="form-control input-sm" style="min-width: 220px;"
              ng-model="keyword" ng-attr-placeholder="{{ 'workflow_center.keyword_placeholder' | translate }}" />
+    </div>
+    <div class="checkbox" ng-show="scope == 'all'" style="margin-right: 12px; margin-bottom: 6px;">
+      <label>
+        <input type="checkbox" ng-model="filters.unassignedOnly" ng-change="search()" />
+        <span class="fas fa-exclamation-triangle text-danger"></span>
+        {{ 'workflow_center.filter_unassigned_only' | translate }}
+      </label>
     </div>
     <button type="submit" class="btn btn-primary btn-sm" style="margin-right: 6px; margin-bottom: 6px;">
       <span class="fas fa-search"></span> {{ 'workflow_center.search' | translate }}
@@ -108,10 +116,18 @@
             </div>
           </td>
           <td>
-            <span class="wf-current-step-pill" ng-if="it.status == 'PENDING' && it.step_name">
+            <span class="wf-unassigned-pill" ng-if="it.status == 'PENDING' && it.step_name && it.current_step_unassigned">
+              <span class="fas fa-exclamation-triangle"></span>
+              <strong>{{ it.step_name }}</strong>
+              <span>({{ 'workflow_center.unassigned_badge' | translate }})</span>
+            </span>
+            <span class="wf-current-step-pill" ng-if="it.status == 'PENDING' && it.step_name && !it.current_step_unassigned">
               <span class="fas fa-play-circle"></span>
               <strong>{{ it.step_name }}</strong>
               <span class="wf-current-step-target" ng-if="it.current_step_target">({{ it.current_step_target }})</span>
+            </span>
+            <span class="label label-danger" style="margin-left: 4px;" ng-if="it.status == 'PENDING' && !it.current_step_unassigned && it.has_unassigned_step">
+              <span class="fas fa-exclamation-triangle"></span> {{ 'workflow_center.has_unassigned_badge' | translate }}
             </span>
             <span class="text-muted" ng-if="it.status != 'PENDING' || !it.step_name">-</span>
           </td>

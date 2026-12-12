@@ -156,7 +156,8 @@
         "no_workflow": "Vous ne pouvez pas démarrer de workflow sur ce document",
         "export_pdf": "Export Workflow PDF",
         "cancel_reason_label": "Cancellation reason (optional)",
-        "cancel_reason_placeholder": "Enter a reason (will be preserved in workflow history & PDF)..."
+        "cancel_reason_placeholder": "Enter a reason (will be preserved in workflow history & PDF)...",
+        "readonly_notice": "Vous avez un accès en lecture seule à ce document et ne pouvez pas y démarrer un flux de travail."
       },
       "permissions": {
         "permissions": "Permissions",
@@ -746,7 +747,11 @@
         "header": "En-tête",
         "header_placeholder": "En-tête multiligne facultatif (formulaire et chaque page PDF)...",
         "footer": "Pied de page",
-        "footer_placeholder": "Pied de page multiligne facultatif (formulaire et chaque page PDF)..."
+        "footer_placeholder": "Pied de page multiligne facultatif (formulaire et chaque page PDF)...",
+        "target_mode_department_manager": "Initiator's Department Manager",
+        "target_department_manager_hint": "Automatically routed to the initiator's department manager (escalating up parent departments if needed; enters Unassigned if none found).",
+        "skip_if_same_as_previous": "Auto-skip if same reviewer as previous step",
+        "saved": "Enregistré"
       }
     },
     "security": {
@@ -796,8 +801,17 @@
         "add_member_hint": "Recherchez par nom d'utilisateur ou sélectionnez directement dans la liste déroulante pour ajouter des membres.",
         "no_members": "Aucun membre dans ce groupe pour le moment",
         "description": "Description",
-        "description_placeholder": "Description ou alias facultatif (max. 200 caractères)"
-      }
+        "description_placeholder": "Description ou alias facultatif (max. 200 caractères)",
+        "department_label": "Department",
+        "is_department": "Designate as a company department",
+        "is_department_help": "Department groups can assign a department manager for dynamic workflow routing.",
+        "department_manager": "Department Manager",
+        "department_manager_placeholder": "Select department manager (optional)",
+        "department_manager_help": "The manager does not need to be a member of this group. If disabled or left empty, workflows escalate to parent departments.",
+        "group_cycle_error": "Circular parent group hierarchy is not allowed.",
+        "manager_not_found_error": "Selected department manager user was not found or is disabled."
+      },
+      "department_badge": "Department"
     },
     "account": {
       "title": "Compte utilisateur",
@@ -1135,7 +1149,8 @@
     "APPROVED": "Approuvé",
     "REJECTED": "Refusé",
     "VALIDATED": "Validé",
-    "CANCELLED": "Cancelled"
+    "CANCELLED": "Cancelled",
+    "SKIPPED": "Skipped"
   },
   "validation": {
     "required": "Requis",
@@ -1309,7 +1324,14 @@
     "quick_start_error": "Échec du démarrage du workflow.",
     "quick_start_tags_hint": "Classe directement le document créé automatiquement sous des étiquettes pour éviter qu'il ne reste sans étiquette.",
     "quick_start_tags_require_file": "Téléversez au moins 1 fichier ci-dessus pour sélectionner des étiquettes.",
-    "current_step_badge": "Étape actuelle"
+    "current_step_badge": "Étape actuelle",
+    "filter_unassigned_only": "Unassigned only",
+    "unassigned_badge": "Unassigned",
+    "has_unassigned_badge": "Has unassigned",
+    "applicant_department": "Department",
+    "applicant_department_placeholder": "Select department for this request",
+    "status_skipped": "Skipped",
+    "auto_skipped_note": "Auto-skipped (same reviewer as previous step)"
   },
   "workflow_form": {
     "init_fields_title": "Champs du formulaire d'initiation (facultatif)",
@@ -1380,7 +1402,9 @@
     "invalid_route_model": "La configuration des étapes de ce modèle de workflow est invalide.",
     "selected_user_inactive": "L'utilisateur sélectionné « {{ user }} » est inactif.",
     "description_required": "Veuillez saisir une description.",
-    "reassign_reason_required": "Veuillez saisir un motif de réaffectation."
+    "reassign_reason_required": "Veuillez saisir un motif de réaffectation.",
+    "department_required": "Please select the department you are submitting this workflow on behalf of.",
+    "step_unassigned": "This step is currently unassigned and must be assigned by an administrator first."
   },
   "workflow_share": {
     "toggle_label": "Activer le lien PDF public (sans connexion)",

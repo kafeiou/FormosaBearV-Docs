@@ -341,6 +341,28 @@
     </table>
   </div>
 
+
+  <div class="section">
+    <h2>8. 工作流中心、部门主管签核与权限说明</h2>
+    <h3>8.1 工作流模型权限与发起条件</h3>
+    <ul>
+      <li><strong><code>guest</code> 只读权限（<code>READ</code>）</strong>：代表<strong>全体已登录用户</strong>均可看见并发起该工作流（例如内置请假单 <code>Leave Request</code>；匿名访客本人仍无法发起）。若仅限特定部门使用，请移除 <code>guest</code> 并改授予指定群组或账号 <code>READ</code>。</li>
+      <li><strong>流程模型的只读（<code>READ</code>）与修改（<code>WRITE</code>）差异</strong>：<code>READ</code> 代表可看见并发起该流程；在流程模型上给予普通群组 <code>WRITE</code> <strong>并不会</strong>开放其设计或修改流程模型。流程模型的新增、设计、删除、改派签核人与取消他人进行中流程，统一由 <strong>系统管理员（<code>ADMIN</code>）</strong> 及于「设置 → 系统配置」委派的 <strong>工作流管理群组</strong> 管控。</li>
+      <li><strong>两种发起入口的权限差异</strong>：从顶部「工作流中心 → + 发起工作流」只需对<strong>流程模型具 <code>READ</code></strong> 即可（可 0 文件直接发起）；若要从某份既有文件的「工作流」页签启动，则须<strong>同时对流程模型具 <code>READ</code> 且对该文件具 <code>WRITE</code></strong>（只读文件如系统手册无法直接发起）。</li>
+    </ul>
+    <h3>8.2 组织部门、部门主管、待指派与同人自动略过</h3>
+    <ul>
+      <li><strong>公司部门与部门主管</strong>：管理员可在「设置 → 群组管理」勾选「设为公司部门」并指定部门主管（不强制主管为该群组成员）。若员工同时隶属多个部门，发起含「部门主管」关卡的流程时会自动显示下拉菜单选择本次代表部门。</li>
+      <li><strong>向上层部门寻找与「待指派」机制</strong>：若所属部门未设主管、主管停用或主管即发起人本人，系统沿父群组层级向上寻找；若仍找不到（或未设直属主管／无所属部门），流程仍可正常发起，该关卡标记为 <strong>⚠ 待指派</strong>，计入管理员顶部红点提醒与「全部流程 → 仅看待指派」筛选，供随时改派。</li>
+      <li><strong>若与前一关同人则自动略过</strong>：非第 1 关可勾选此项；当上一关通过的实际签核人与下一关目标用户相同时，系统自动标记为「已略过」并保留于明细与导出 PDF。</li>
+    </ul>
+    <h3>8.3 页眉／页脚、PDF 导出与免登录专属分享链接</h3>
+    <ul>
+      <li><strong>页眉与页脚</strong>：流程模型可设置多行页眉与页脚，发起时自动快照，显示于签单顶部／底部并于导出 PDF 每页重复打印（含页码）。</li>
+      <li><strong>免登录 PDF 公开分享链接</strong>：签核单<strong>结案（已完成／已驳回／已取消）</strong>后，发起人、管理员或工作流管理群组可开启专属分享开关，生成免登录即可直接于浏览器预览 PDF 的链接；关闭后原链接立即失效。</li>
+    </ul>
+  </div>
+
   <div class="footer-meta">FormosaBearV 3.0 User Manual (zh_CN)</div>
 </body>
 </html>

@@ -106,6 +106,7 @@
                     <select class="form-control input-sm" ng-model="step._targetMode" ng-change="onTargetModeChange(step)">
                       <option value="STATIC">{{ 'settings.workflow.edit.target_mode_static' | translate }}</option>
                       <option value="DIRECT_MANAGER">{{ 'settings.workflow.edit.target_mode_direct_manager' | translate }}</option>
+                      <option value="DEPARTMENT_MANAGER">{{ 'settings.workflow.edit.target_mode_department_manager' | translate }}</option>
                       <option value="FORM_USER">{{ 'settings.workflow.edit.target_mode_form_user' | translate }}</option>
                     </select>
                   </div>
@@ -133,6 +134,10 @@
                   <div ng-if="step._targetMode === 'DIRECT_MANAGER'" class="well well-sm text-muted small" style="margin-bottom: 0; padding: 6px 10px;">
                     <span class="fas fa-user-tie"></span>
                     {{ 'settings.workflow.edit.target_direct_manager_hint' | translate }}
+                  </div>
+                  <div ng-if="step._targetMode === 'DEPARTMENT_MANAGER'" class="well well-sm text-muted small" style="margin-bottom: 0; padding: 6px 10px;">
+                    <span class="fas fa-building"></span>
+                    {{ 'settings.workflow.edit.target_department_manager_hint' | translate }}
                   </div>
                   <div ng-if="step._targetMode === 'FORM_USER'">
                     <select class="form-control" name="target-{{ $index }}" required ng-model="step._formUserKey" ng-change="onFormUserKeyChange(step)">
@@ -172,6 +177,11 @@
                     <input type="checkbox" ng-model="step.require_upload" ng-change="onRequireUploadChange(step)" />
                     <span class="fas fa-exclamation-circle"></span>
                     {{ 'settings.workflow.edit.require_upload' | translate }}
+                  </label>
+                  <label class="checkbox-inline" style="margin-left: 16px;" ng-if="$index > 0">
+                    <input type="checkbox" ng-model="step.skip_if_same_as_previous" />
+                    <span class="fas fa-forward"></span>
+                    {{ 'settings.workflow.edit.skip_if_same_as_previous' | translate }}
                   </label>
                 </div>
               </div>
@@ -241,12 +251,16 @@
 
     <div class="clearfix form-group mt-10">
       <div class="col-sm-offset-2 col-sm-10">
+        <div class="alert alert-danger" style="padding: 6px 10px; margin-bottom: 8px;" ng-show="saveError">{{ saveError }}</div>
         <button type="submit" class="btn btn-primary" ng-click="edit()" ng-disabled="!editWorkflowForm.$valid">
           <span class="fas fa-pencil-alt"></span> {{ 'save' | translate }}
         </button>
         <button type="button" class="btn btn-danger" ng-click="remove()" ng-show="isEdit()">
           <span class="fas fa-trash"></span> {{ 'delete' | translate }}
         </button>
+        <span class="label label-success" style="margin-left: 10px; font-size: 12px; padding: 5px 8px;" ng-show="saveSuccess && editWorkflowForm.$pristine">
+          <span class="fas fa-check"></span> {{ 'settings.workflow.edit.saved' | translate }}
+        </span>
       </div>
     </div>
   </form>
@@ -257,7 +271,8 @@
       <acl-edit source="workflow.id"
                 acls="workflow.acls"
                 writable="workflow.writable"
-                creator="workflow.creator"></acl-edit>
+                creator="workflow.creator"
+                read-only-mode="true"></acl-edit>
     </div>
   </div>
 </div>

@@ -24,5 +24,10 @@ public enum RouteStepTransition {
     /**
      * Route step cancelled (route cancelled or terminated after a previous step rejection).
      */
-    CANCELLED
+    CANCELLED,
+
+    /**
+     * Route step automatically skipped (e.g., same reviewer as previous step).
+     */
+    SKIPPED
 }

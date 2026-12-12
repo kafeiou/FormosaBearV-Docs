@@ -292,3 +292,29 @@ WHERE rs.RTP_IDROUTE_C = '<route_id>'
   AND rs.RTP_DELETEDATE_D IS NULL
 ORDER BY rs.RTP_ORDER_N ASC;
 ```
+
+
+---
+
+## Department Manager Routing, Unassigned Steps & Auto-Skip (DB v56+)
+
+- **Department Groups**: Groups marked with `is_department=true` (`PUT/POST /api/group`) may designate an active `manager_username` (who does not need to be a member of the group). `GET /api/user` returns the authenticated user's direct company departments in `departments: [{id, name}]`.
+- **Applicant Department Selection (`departmentGroupId`)**: When initiating (`POST /api/route/start` or `POST /api/route/quick_start`) a workflow containing a `DEPARTMENT_MANAGER` step:
+  - `N = 0` departments: initiation succeeds and the step enters `UNASSIGNED`.
+  - `N = 1` department: automatically selected and snapshotted to `T_ROUTE.RTE_DEPTNAME_C`.
+  - `N >= 2` departments: pass `departmentGroupId` (must be one of the initiator's direct departments; otherwise `400 DepartmentRequired`).
+- **Escalation & Unassigned Patrol**: `DEPARTMENT_MANAGER` walks up `T_GROUP.GRP_IDPARENT_C` to find the nearest active non-self department manager; if none exists (or if `DIRECT_MANAGER` is not configured/disabled), the step becomes `UNASSIGNED`. Admins and Workflow Manager group members can inspect `GET /api/route/summary` (`unassigned_count`) and query `GET /api/route/list?scope=all&unassignedOnly=true`, then assign a target via `POST /api/route/step/{stepId}/reassign`.
+- **Auto-Skip Same Reviewer (`skip_if_same_as_previous`)**: Steps after step 1 with `skip_if_same_as_previous: true` are automatically marked `SKIPPED` when the immediately preceding step is approved/validated by the exact same user.
+
+
+---
+
+## Workflow Model Permissions & Initiation Rules
+
+| Permission / Setting | Actual Behavior |
+|---|---|
+| **`guest` + `READ` on a workflow model** | Means **all logged-in users** can see and initiate this workflow model (anonymous `guest` itself cannot start workflows). Remove `guest` and grant `READ` to specific groups/users to restrict who can initiate it. |
+| **`READ` on a workflow model** | Grants permission to view the model in pickers and initiate workflows using it. |
+| **`WRITE` on a workflow model** | Does **not** grant non-admin users access to edit/design workflow models in **Settings → Workflows**. Workflow model creation, editing, deletion, and ACL management are strictly controlled by **`ADMIN`** and system-level **Workflow Manager Groups** (`Settings → System Configuration`). |
+| **Workflow Center (`+ Start Workflow`)** | Requires **`READ`** on the workflow model only (creates a new personal document container owned by the initiator). |
+| **Existing Document (`Workflow` tab)** | Requires **both** **`READ`** on the workflow model **and** **`WRITE`** on the target document (read-only documents such as bundled System Manuals cannot have workflows started on them). |

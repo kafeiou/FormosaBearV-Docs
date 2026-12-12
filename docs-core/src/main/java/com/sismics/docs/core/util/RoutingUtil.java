@@ -36,6 +36,13 @@ import java.util.List;
  */
 public class RoutingUtil {
     /**
+     * Sentinel target ID used when a dynamic step target (e.g. DIRECT_MANAGER or DEPARTMENT_MANAGER)
+     * cannot be resolved at workflow initiation and awaits manual assignment by an administrator
+     * or workflow manager.
+     */
+    public static final String UNASSIGNED_TARGET_ID = "UNASSIGNED";
+
+    /**
      * Update routing ACLs according to the current route step.
      *
      * @param documentId Document ID
@@ -46,12 +53,14 @@ public class RoutingUtil {
     public static void updateAcl(String documentId, RouteStepDto currentStep, RouteStepDto previousStep, String userId) {
         AclDao aclDao = new AclDao();
 
-        if (previousStep != null) {
+        if (previousStep != null && previousStep.getTargetId() != null
+                && !UNASSIGNED_TARGET_ID.equals(previousStep.getTargetId())) {
             // Remove the previous ACL
             aclDao.delete(documentId, PermType.READ, previousStep.getTargetId(), userId, AclType.ROUTING);
         }
 
-        if (currentStep != null) {
+        if (currentStep != null && currentStep.getTargetId() != null
+                && !UNASSIGNED_TARGET_ID.equals(currentStep.getTargetId())) {
             // Create a temporary READ ACL
             Acl acl = new Acl();
             acl.setPerm(PermType.READ);
@@ -75,6 +84,12 @@ public class RoutingUtil {
      * @param routeStepDto Route step DTO
      */
     public static void sendRouteStepEmail(String documentId, RouteStepDto routeStepDto) {
+        if (routeStepDto == null || routeStepDto.getTargetId() == null
+                || UNASSIGNED_TARGET_ID.equals(routeStepDto.getTargetId())
+                || routeStepDto.getTargetType() == null
+                || UNASSIGNED_TARGET_ID.equals(routeStepDto.getTargetType())) {
+            return;
+        }
         Config wfEmailCfg = new ConfigDao().getById(ConfigType.WORKFLOW_EMAIL_ENABLED);
         if (wfEmailCfg == null || !"true".equalsIgnoreCase(wfEmailCfg.getValue())) {
             return;
@@ -118,9 +133,9 @@ public class RoutingUtil {
                 for (int order = 0; order < stepsJson.size(); order++) {
                     JsonObject step = stepsJson.getJsonObject(order);
                     JsonObject target = step.getJsonObject("target");
-                    AclTargetType routeTargetType = AclTargetType.valueOf(target.getString("type"));
-                    String routeTargetName = target.getString("name");
-                    if (targetType == routeTargetType && targetName.equals(routeTargetName)) {
+                    String routeTargetTypeStr = target != null ? target.getString("type", "") : "";
+                    String routeTargetName = target != null ? target.getString("name", "") : "";
+                    if (targetType.name().equals(routeTargetTypeStr) && targetName.equals(routeTargetName)) {
                         return routeModel.getName();
                     }
                 }
@@ -150,9 +165,9 @@ public class RoutingUtil {
                 for (int order = 0; order < stepsJson.size(); order++) {
                     JsonObject step = stepsJson.getJsonObject(order);
                     JsonObject target = step.getJsonObject("target");
-                    AclTargetType routeTargetType = AclTargetType.valueOf(target.getString("type"));
-                    String routeTargetName = target.getString("name");
-                    if (routeTargetType == AclTargetType.USER && sourceUser.getUsername().equals(routeTargetName)) {
+                    String routeTargetTypeStr = target != null ? target.getString("type", "") : "";
+                    String routeTargetName = target != null ? target.getString("name", "") : "";
+                    if (AclTargetType.USER.name().equals(routeTargetTypeStr) && sourceUser.getUsername().equals(routeTargetName)) {
                         jakarta.json.JsonObjectBuilder stepBuilder = Json.createObjectBuilder();
                         for (String key : step.keySet()) {
                             if ("target".equals(key)) {

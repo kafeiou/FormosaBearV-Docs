@@ -68,7 +68,7 @@ public class RouteStepDao {
         Map<String, Object> parameterMap = new HashMap<>();
         List<String> criteriaList = new ArrayList<>();
 
-        StringBuilder sb = new StringBuilder("select rs.RTP_ID_C, rs.RTP_NAME_C c0, rs.RTP_TYPE_C c1, rs.RTP_TRANSITION_C c2, rs.RTP_COMMENT_C c3, rs.RTP_IDTARGET_C c4, u.USE_USERNAME_C as targetUsername, g.GRP_NAME_C, rs.RTP_ENDDATE_D c5, uv.USE_USERNAME_C as validatorUsername, rs.RTP_IDROUTE_C, rs.RTP_TRANSITIONS_C, rs.RTP_ORDER_N c6, rs.RTP_ALLOWUPLOAD_B, rs.RTP_REQUIREUPLOAD_B, rs.RTP_FORMFIELDS_C, rs.RTP_FORMDATA_C, rs.RTP_REASSIGNLOG_C")
+        StringBuilder sb = new StringBuilder("select rs.RTP_ID_C, rs.RTP_NAME_C c0, rs.RTP_TYPE_C c1, rs.RTP_TRANSITION_C c2, rs.RTP_COMMENT_C c3, rs.RTP_IDTARGET_C c4, u.USE_USERNAME_C as targetUsername, g.GRP_NAME_C, rs.RTP_ENDDATE_D c5, uv.USE_USERNAME_C as validatorUsername, rs.RTP_IDROUTE_C, rs.RTP_TRANSITIONS_C, rs.RTP_ORDER_N c6, rs.RTP_ALLOWUPLOAD_B, rs.RTP_REQUIREUPLOAD_B, rs.RTP_FORMFIELDS_C, rs.RTP_FORMDATA_C, rs.RTP_REASSIGNLOG_C, rs.RTP_SKIPIFSAME_B")
             .append(" from T_ROUTE_STEP rs ")
             .append(" join T_ROUTE r on r.RTE_ID_C = rs.RTP_IDROUTE_C ")
             .append(" left join T_USER uv on uv.USE_ID_C = rs.RTP_IDVALIDATORUSER_C ")
@@ -119,6 +119,10 @@ public class RouteStepDao {
                 dto.setTargetName(groupName);
                 dto.setTargetType(AclTargetType.GROUP.name());
             }
+            if (com.sismics.docs.core.util.RoutingUtil.UNASSIGNED_TARGET_ID.equals(dto.getTargetId())) {
+                dto.setTargetName("");
+                dto.setTargetType(com.sismics.docs.core.util.RoutingUtil.UNASSIGNED_TARGET_ID);
+            }
             Timestamp endDateTimestamp = (Timestamp) o[i++];
             dto.setEndDateTimestamp(endDateTimestamp == null ? null : endDateTimestamp.getTime());
             dto.setValidatorUserName((String) o[i++]);
@@ -129,7 +133,8 @@ public class RouteStepDao {
             dto.setRequireUpload(Boolean.TRUE.equals(o[i++]));
             dto.setFormFields((String) o[i++]);
             dto.setFormData((String) o[i++]);
-            dto.setReassignLog((String) o[i]);
+            dto.setReassignLog((String) o[i++]);
+            dto.setSkipIfSameAsPrevious(Boolean.TRUE.equals(o[i]));
             dtoList.add(dto);
         }
         return dtoList;

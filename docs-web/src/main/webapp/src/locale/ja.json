@@ -156,7 +156,8 @@
         "no_workflow": "このドキュメントで開始できるワークフローはありません。",
         "export_pdf": "承認履歴 PDF 出力",
         "cancel_reason_label": "キャンセル理由（任意）",
-        "cancel_reason_placeholder": "理由を入力（履歴と PDF に保存されます）..."
+        "cancel_reason_placeholder": "理由を入力（履歴と PDF に保存されます）...",
+        "readonly_notice": "この文書は読み取り専用のため、ワークフローを開始できません。"
       },
       "permissions": {
         "permissions": "権限",
@@ -746,7 +747,11 @@
         "header": "ヘッダー",
         "header_placeholder": "フォーム上部および出力PDFの各ページ上部に表示される任意ヘッダー...",
         "footer": "フッター",
-        "footer_placeholder": "フォーム下部および出力PDFの各ページ下部に表示される任意フッター..."
+        "footer_placeholder": "フォーム下部および出力PDFの各ページ下部に表示される任意フッター...",
+        "target_mode_department_manager": "起票者の部門長",
+        "target_department_manager_hint": "起票者の所属部署の部門長に自動割当（不在の場合は上位部署を探索し、見つからない場合は未割当になります）。",
+        "skip_if_same_as_previous": "前のステップと同じ承認者なら自動スキップ",
+        "saved": "保存済み"
       }
     },
     "security": {
@@ -796,8 +801,17 @@
         "add_member_hint": "キーワードでユーザーを検索するか、右側のドロップダウンから直接選択して追加できます。",
         "no_members": "このグループにはまだメンバーがいません",
         "description": "グループの説明",
-        "description_placeholder": "任意：表示名や用途の説明（最大 200 文字）"
-      }
+        "description_placeholder": "任意：表示名や用途の説明（最大 200 文字）",
+        "department_label": "部署設定",
+        "is_department": "会社の部署として指定する",
+        "is_department_help": "部署グループには部門長を設定でき、ワークフローの動的承認に使用できます。",
+        "department_manager": "部門長",
+        "department_manager_placeholder": "部門長を選択（任意）",
+        "department_manager_help": "部門長はこのグループのメンバーである必要はありません。未設定または無効の場合は上位部署へエスカレーションします。",
+        "group_cycle_error": "循環する親グループ階層は許可されていません。",
+        "manager_not_found_error": "指定された部門長アカウントが見つからないか無効です。"
+      },
+      "department_badge": "部署"
     },
     "account": {
       "title": "ユーザーアカウント設定",
@@ -1135,7 +1149,8 @@
     "APPROVED": "承認済み",
     "REJECTED": "却下",
     "VALIDATED": "確認済み",
-    "CANCELLED": "キャンセル"
+    "CANCELLED": "キャンセル",
+    "SKIPPED": "スキップ"
   },
   "validation": {
     "required": "必須項目です",
@@ -1309,7 +1324,14 @@
     "quick_start_error": "ワークフローの開始に失敗しました。",
     "quick_start_tags_hint": "自動作成されるドキュメントを最初からタグ分類し、「タグなしのドキュメント」に入るのを防ぎます（未選択でも開始可能）。",
     "quick_start_tags_require_file": "タグを選択するには、上で少なくとも1つのファイルをアップロードしてください。",
-    "current_step_badge": "現在のステップ"
+    "current_step_badge": "現在のステップ",
+    "filter_unassigned_only": "未割当のみ",
+    "unassigned_badge": "未割当",
+    "has_unassigned_badge": "未割当あり",
+    "applicant_department": "申請部署",
+    "applicant_department_placeholder": "申請する部署を選択してください",
+    "status_skipped": "スキップ",
+    "auto_skipped_note": "自動スキップ（前ステップと同じ承認者）"
   },
   "workflow_form": {
     "init_fields_title": "開始フォーム項目（任意）",
@@ -1380,7 +1402,9 @@
     "invalid_route_model": "ワークフローモデルのステップ対象設定が無効です。",
     "selected_user_inactive": "選択されたユーザー「{{ user }}」は無効または利用できません。",
     "description_required": "説明を入力してください。",
-    "reassign_reason_required": "変更理由を入力してください。"
+    "reassign_reason_required": "変更理由を入力してください。",
+    "department_required": "この申請を代表する部署を選択してください。",
+    "step_unassigned": "このステップは未割当です。管理者が担当者を割り当てる必要があります。"
   },
   "workflow_share": {
     "toggle_label": "ログイン不要のPDF共有リンクを有効にする",

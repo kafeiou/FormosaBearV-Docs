@@ -82,7 +82,7 @@ angular.module('docs').controller('DocumentViewWorkflow', function ($scope, $roo
   $scope.startReassign = function (step) {
     $scope.editingStepId = step.id;
     $scope.reassignForm = {
-      targetKey: step.target ? (step.target.type + ':' + step.target.name) : '',
+      targetKey: (step.target && step.target.type !== 'UNASSIGNED') ? (step.target.type + ':' + step.target.name) : '',
       reason: ''
     };
     $scope.reassignError = '';
@@ -127,11 +127,17 @@ angular.module('docs').controller('DocumentViewWorkflow', function ($scope, $roo
     });
   };
 
+  $scope.userDepartments = ($rootScope.userInfo && $rootScope.userInfo.departments) ? $rootScope.userInfo.departments : [];
+  $scope.selectedModelUsesDeptManager = false;
+  $scope.selectedDepartmentGroupId = '';
+
   $scope.$watch('routemodel', function (newId) {
     var found = _.findWhere($scope.routemodels || [], { id: newId });
     $scope.selectedModelFields = (found && found.form_fields) ? angular.copy(found.form_fields) : [];
     $scope.selectedModelHeader = (found && found.header) || '';
     $scope.selectedModelFooter = (found && found.footer) || '';
+    $scope.selectedModelUsesDeptManager = !!(found && found.uses_department_manager);
+    $scope.selectedDepartmentGroupId = '';
     $scope.initFormData = {};
     $scope.startError = '';
   });
@@ -161,6 +167,11 @@ angular.module('docs').controller('DocumentViewWorkflow', function ($scope, $roo
     });
   };
 
+  var unbindWorkflowUpdated = $rootScope.$on('workflow:updated', function () {
+    $scope.loadRoutes();
+  });
+  $scope.$on('$destroy', unbindWorkflowUpdated);
+
   /**
    * Start the selected workflow
    */
@@ -183,6 +194,9 @@ angular.module('docs').controller('DocumentViewWorkflow', function ($scope, $roo
     }
     if ($scope.selectedModelFields.length > 0) {
       payload.formData = WorkflowFormService.serializeData($scope.selectedModelFields, $scope.initFormData);
+    }
+    if ($scope.selectedModelUsesDeptManager && $scope.userDepartments.length >= 2 && $scope.selectedDepartmentGroupId) {
+      payload.departmentGroupId = $scope.selectedDepartmentGroupId;
     }
     Restangular.one('route').post('start', payload).then(function (data) {
       $scope.workflowDescription = '';

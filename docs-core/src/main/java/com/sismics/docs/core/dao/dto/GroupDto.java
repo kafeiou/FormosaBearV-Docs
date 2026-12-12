@@ -35,6 +35,26 @@ public class GroupDto {
      * Role ID.
      */
     private String roleId;
+
+    /**
+     * Whether this group is a company department.
+     */
+    private boolean department;
+
+    /**
+     * Department manager user ID.
+     */
+    private String managerId;
+
+    /**
+     * Department manager username.
+     */
+    private String managerUsername;
+
+    /**
+     * Department manager display name.
+     */
+    private String managerName;
     
     public String getId() {
         return id;
@@ -87,6 +107,42 @@ public class GroupDto {
 
     public GroupDto setRoleId(String roleId) {
         this.roleId = roleId;
+        return this;
+    }
+
+    public boolean isDepartment() {
+        return department;
+    }
+
+    public GroupDto setDepartment(boolean department) {
+        this.department = department;
+        return this;
+    }
+
+    public String getManagerId() {
+        return managerId;
+    }
+
+    public GroupDto setManagerId(String managerId) {
+        this.managerId = managerId;
+        return this;
+    }
+
+    public String getManagerUsername() {
+        return managerUsername;
+    }
+
+    public GroupDto setManagerUsername(String managerUsername) {
+        this.managerUsername = managerUsername;
+        return this;
+    }
+
+    public String getManagerName() {
+        return managerName;
+    }
+
+    public GroupDto setManagerName(String managerName) {
+        this.managerName = managerName;
         return this;
     }
 

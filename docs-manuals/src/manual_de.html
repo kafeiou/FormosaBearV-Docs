@@ -341,6 +341,28 @@
     </table>
   </div>
 
+
+  <div class="section">
+    <h2>8. Workflow Center, Department Managers &amp; Permissions</h2>
+    <h3>8.1 Workflow Model Permissions &amp; Initiation Rules</h3>
+    <ul>
+      <li><strong><code>guest</code> Read Permission (<code>READ</code>)</strong>: Grants <strong>all logged-in users</strong> visibility and permission to initiate that workflow model (such as the built-in <code>Leave Request</code>; anonymous <code>guest</code> cannot start workflows). To restrict a workflow to specific teams, remove <code>guest</code> and grant <code>READ</code> to the target groups or users.</li>
+      <li><strong><code>READ</code> vs. <code>WRITE</code> on Workflow Models</strong>: <code>READ</code> allows users to see and start the workflow. Granting <code>WRITE</code> to a regular group on a workflow model does <strong>not</strong> allow them to design or edit workflow models. Model creation, editing, deletion, reviewer reassignment, and cancelling other users' active workflows are strictly managed by <strong>Administrators (<code>ADMIN</code>)</strong> and delegated <strong>Workflow Manager Groups</strong> configured in <em>Settings &rarr; System Configuration</em>.</li>
+      <li><strong>Two Ways to Start a Workflow</strong>: Starting via <em>Workflow Center &rarr; + Start Workflow</em> requires only <strong><code>READ</code> on the workflow model</strong> (supports 0-file requests). Starting from an existing document's <em>Workflow</em> tab requires both <strong><code>READ</code> on the model and <code>WRITE</code> on that document</strong> (read-only documents such as System Manuals cannot start workflows).</li>
+    </ul>
+    <h3>8.2 Company Departments, Escalation, Unassigned Steps &amp; Auto-Skip</h3>
+    <ul>
+      <li><strong>Department Groups &amp; Managers</strong>: Administrators can mark any group as a company department in <em>Settings &rarr; Groups</em> and assign a department manager (the manager does not need to be a member of that group). If an initiator belongs to multiple departments, an <em>Applicant Department</em> selector appears automatically when starting workflows using <em>Department Manager</em> steps.</li>
+      <li><strong>Hierarchy Escalation &amp; Unassigned Steps</strong>: If a department has no active manager or the initiator is the manager, the system walks up parent groups to find the nearest valid manager. If none is found (or no direct manager/department is set), the workflow still starts and marks the step <strong>Unassigned</strong>, incrementing the top-navbar badge and appearing under <em>All Workflows &rarr; Unassigned only</em> for administrators or workflow managers to reassign.</li>
+      <li><strong>Auto-Skip Same Reviewer</strong>: Non-first steps may enable <em>Auto-skip if same reviewer as previous step</em>; when the previous step is approved/validated by the exact same user, the next step is automatically recorded as <em>Skipped</em> in both the UI and exported PDFs.</li>
+    </ul>
+    <h3>8.3 Headers, Footers, PDF Export &amp; Public PDF Share Links</h3>
+    <ul>
+      <li><strong>Headers &amp; Footers</strong>: Multi-line plain-text headers and footers defined on workflow models are snapshotted per round, displayed at the top/bottom of approval forms, and repeated on every exported PDF page (with page numbers).</li>
+      <li><strong>Public Unauthenticated PDF Share Link</strong>: Once a workflow round is finished (<em>Completed</em>, <em>Rejected</em>, or <em>Cancelled</em>), the initiator, administrators, or workflow managers can toggle a per-round public share link allowing direct inline PDF preview without login; disabling immediately revokes the link.</li>
+    </ul>
+  </div>
+
   <div class="footer-meta">FormosaBearV 3.0 User Manual (de)</div>
 </body>
 </html>

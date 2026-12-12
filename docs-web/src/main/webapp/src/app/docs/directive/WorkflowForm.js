@@ -192,6 +192,12 @@ angular.module('docs')
       if (type === 'ManagerNotConfigured') {
         return $translate.instant('workflow_error.manager_not_configured');
       }
+      if (type === 'DepartmentRequired') {
+        return $translate.instant('workflow_error.department_required');
+      }
+      if (type === 'StepUnassigned') {
+        return $translate.instant('workflow_error.step_unassigned');
+      }
       if (type === 'UploadRequired') {
         return $translate.instant('document.view.workflow_upload_required_error');
       }
