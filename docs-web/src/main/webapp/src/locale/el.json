@@ -754,7 +754,10 @@
         "target_mode_department_manager": "Initiator's Department Manager",
         "target_department_manager_hint": "Automatically routed to the initiator's department manager (escalating up parent departments if needed; enters Unassigned if none found).",
         "skip_if_same_as_previous": "Auto-skip if same reviewer as previous step",
-        "saved": "Αποθηκεύτηκε"
+        "saved": "Αποθηκεύτηκε",
+        "require_files": "Απαίτηση τουλάχιστον ενός αρχείου για εκκίνηση",
+        "allow_reject": "Επιτρέπεται απόρριψη",
+        "allow_reassign": "Επιτρέπεται ανακατεύθυνση από τον αξιολογητή (χρήστης ή ομάδα)"
       }
     },
     "security": {
@@ -1319,7 +1322,7 @@
     "quick_start_description": "Περιγραφή",
     "quick_start_description_placeholder": "Εισάγετε λεπτομέρειες ή σημειώσεις (προαιρετικό)",
     "quick_start_tags": "Ετικέτες (προαιρετικό)",
-    "quick_start_files": "Συνημμένα (προαιρετικό)",
+    "quick_start_files": "Συνημμένα",
     "quick_start_upload_btn": "Προσθήκη αρχείων",
     "quick_start_files_hint": "Προαιρετικό — μπορείτε να ξεκινήσετε με 0 αρχεία και να προσθέσετε αργότερα.",
     "quick_start_submit": "Έναρξη ροής",
@@ -1407,11 +1410,22 @@
     "description_required": "Εισαγάγετε μια περιγραφή.",
     "reassign_reason_required": "Εισαγάγετε αιτία επανανάθεσης.",
     "department_required": "Please select the department you are submitting this workflow on behalf of.",
-    "step_unassigned": "This step is currently unassigned and must be assigned by an administrator first."
+    "step_unassigned": "This step is currently unassigned and must be assigned by an administrator first.",
+    "route_files_required": "Αυτή η ροή εργασίας απαιτεί τουλάχιστον ένα συνημμένο αρχείο πριν την εκκίνηση.",
+    "reject_not_allowed": "Η απόρριψη είναι απενεργοποιημένη για αυτό το βήμα.",
+    "cancel_reason_required": "Η αιτία ακύρωσης είναι υποχρεωτική.",
+    "return_to_self_not_allowed": "Δεν μπορείτε να επιστρέψετε ένα βήμα στον εαυτό σας.",
+    "reject_reason_required": "Η αιτία απόρριψης είναι υποχρεωτική."
   },
   "workflow_share": {
     "toggle_label": "Ενεργοποίηση δημόσιου συνδέσμου PDF (χωρίς σύνδεση)",
     "copy": "Αντιγραφή συνδέσμου",
     "copied": "Αντιγράφηκε!"
+  },
+  "workflow_reject": {
+    "modal_title": "Απόρριψη βήματος ροής εργασίας",
+    "modal_hint": "Επιλέξτε αν θα τερματιστεί η ροή ή θα επιστραφεί σε προηγούμενο βήμα:",
+    "terminate_option": "Απόρριψη και τερματισμός αυτής της ροής",
+    "return_to_step": "Επιστροφή στο βήμα {{ num }}: {{ name }}"
   }
 }

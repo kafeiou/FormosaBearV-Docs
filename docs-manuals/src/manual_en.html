@@ -300,7 +300,6 @@
           <td class="col-name">System Configuration</td>
           <td>
             Centralized management of core site switches and parameters:<br/>
-            1. Guest access (enable or disable <code>guest</code> login)<br/>
             2. File storage encryption (one-time lock on first startup for encrypted or unencrypted mode; immutable once locked)<br/>
             3. Duplicate filename upload (allow or disallow the same account to upload files with identical names)<br/>
             4. Global file download switch (controls whether standard users can download files)<br/>
@@ -346,7 +345,7 @@
     <h2>8. Workflow Center, Department Managers &amp; Permissions</h2>
     <h3>8.1 Workflow Model Permissions &amp; Initiation Rules</h3>
     <ul>
-      <li><strong><code>guest</code> Read Permission (<code>READ</code>)</strong>: Grants <strong>all logged-in users</strong> visibility and permission to initiate that workflow model (such as the built-in <code>Leave Request</code>; anonymous <code>guest</code> cannot start workflows). To restrict a workflow to specific teams, remove <code>guest</code> and grant <code>READ</code> to the target groups or users.</li>
+      <li><strong><code>common</code> Group Read Permission (<code>READ</code>)</strong>: Anonymous <code>guest</code> login is permanently disabled and all active users belong to the built-in <code>common</code> group. Granting <code>READ</code> to <code>common</code> (as on built-in <code>Leave Request</code> and <code>Document review</code>) makes a workflow visible and startable by all staff. To restrict a workflow, remove <code>common</code> and grant <code>READ</code> to specific groups or users.</li>
       <li><strong><code>READ</code> vs. <code>WRITE</code> on Workflow Models</strong>: <code>READ</code> allows users to see and start the workflow. Granting <code>WRITE</code> to a regular group on a workflow model does <strong>not</strong> allow them to design or edit workflow models. Model creation, editing, deletion, reviewer reassignment, and cancelling other users' active workflows are strictly managed by <strong>Administrators (<code>ADMIN</code>)</strong> and delegated <strong>Workflow Manager Groups</strong> configured in <em>Settings &rarr; System Configuration</em>.</li>
       <li><strong>Two Ways to Start a Workflow</strong>: Starting via <em>Workflow Center &rarr; + Start Workflow</em> requires only <strong><code>READ</code> on the workflow model</strong> (supports 0-file requests). Starting from an existing document's <em>Workflow</em> tab requires both <strong><code>READ</code> on the model and <code>WRITE</code> on that document</strong> (read-only documents such as System Manuals cannot start workflows).</li>
     </ul>
@@ -360,6 +359,13 @@
     <ul>
       <li><strong>Headers &amp; Footers</strong>: Multi-line plain-text headers and footers defined on workflow models are snapshotted per round, displayed at the top/bottom of approval forms, and repeated on every exported PDF page (with page numbers).</li>
       <li><strong>Public Unauthenticated PDF Share Link</strong>: Once a workflow round is finished (<em>Completed</em>, <em>Rejected</em>, or <em>Cancelled</em>), the initiator, administrators, or workflow managers can toggle a per-round public share link allowing direct inline PDF preview without login; disabling immediately revokes the link.</li>
+    </ul>
+    <h3>8.4 Step Rejection &amp; Return-to-Step, Reviewer Transfer, Mandatory Files &amp; Cancellation</h3>
+    <ul>
+      <li><strong>Allow Rejection &amp; Dynamic Return-to-Step</strong>: Only <code>APPROVE</code> steps can toggle <em>Allow rejection</em> (<code>VALIDATE</code> steps never allow rejection). When rejecting, reviewers can choose to either <strong>terminate the workflow</strong> or <strong>return to a specific earlier step</strong> in the current cycle while preserving all prior approval/rejection audit rows; once re-approved, the workflow finishes as <em>Completed</em>.</li>
+      <li><strong>Reviewer Self-Reassign (User or Group)</strong>: Steps may enable <em>Allow reviewer to reassign</em>; when active, the current assignee (user or group member) can transfer the step to another active <strong>user or group</strong> with a mandatory reason (chained transfers supported with full audit history). Administrators and Workflow Manager groups retain unrestricted reassign privileges.</li>
+      <li><strong>Require Files &amp; Built-in <code>DCC</code> Department</strong>: Models can enable <em>Require at least one file to start</em> (enabled on built-in <code>Document review</code> with <code>ISO9001</code>/<code>ISO13485</code> types and <code>DCC</code> Document Control Center approval, alongside the built-in <code>HR</code> department and <code>Leave Request</code>).</li>
+      <li><strong>Strict Cancellation &amp; Mandatory Reason</strong>: Only the <strong>workflow initiator</strong>, Administrators, or Workflow Manager groups may cancel a running workflow, and a non-empty cancellation reason is strictly required and audited.</li>
     </ul>
   </div>
 

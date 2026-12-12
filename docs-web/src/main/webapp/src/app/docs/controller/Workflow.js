@@ -159,12 +159,13 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
         + '        <pell-editor ng-model="form.description" ng-maxlength="4000"></pell-editor>'
         + '      </div>'
         + '      <div class="form-group">'
-        + '        <label>{{ "workflow_center.quick_start_files" | translate }}</label>'
+        + '        <label>{{ "workflow_center.quick_start_files" | translate }} <span class="text-danger" ng-if="selectedModelRequireFiles">*</span></label>'
         + '        <div>'
         + '          <button type="button" class="btn btn-default btn-sm" ngf-select="uploadTempFiles($files)" ngf-multiple="true" ng-disabled="uploading || submitting">'
         + '            <span class="fas fa-upload"></span> {{ "workflow_center.quick_start_upload_btn" | translate }}'
         + '          </button>'
-        + '          <span class="text-muted small" style="margin-left: 8px;">{{ "workflow_center.quick_start_files_hint" | translate }}</span>'
+        + '          <span class="text-muted small" style="margin-left: 8px;" ng-if="!selectedModelRequireFiles">{{ "workflow_center.quick_start_files_hint" | translate }}</span>'
+        + '          <span class="text-warning small" style="margin-left: 8px;" ng-if="selectedModelRequireFiles && uploadedFiles.length === 0"><span class="fas fa-exclamation-circle"></span> {{ "workflow_error.route_files_required" | translate }}</span>'
         + '        </div>'
         + '        <div class="text-muted small" ng-show="uploading" style="margin-top: 6px;"><span class="fas fa-circle-notch fa-spin"></span> {{ "loading" | translate }}</div>'
         + '        <ul class="list-group" ng-show="uploadedFiles.length > 0" style="margin-top: 8px; margin-bottom: 0;">'
@@ -194,7 +195,7 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
         + '  </div>'
         + '  <div class="modal-footer">'
         + '    <button type="button" class="btn btn-default" ng-click="close()" ng-disabled="submitting">{{ "cancel" | translate }}</button>'
-        + '    <button type="submit" class="btn btn-primary" ng-if="!pickingModel && form.routeModelId" ng-disabled="!form.routeModelId || qsForm.$invalid || (selectedModelFields.length === 0 && isDescriptionEmpty(form.description)) || uploading || submitting">'
+        + '    <button type="submit" class="btn btn-primary" ng-if="!pickingModel && form.routeModelId" ng-disabled="!form.routeModelId || qsForm.$invalid || (selectedModelRequireFiles && uploadedFiles.length === 0) || (selectedModelFields.length === 0 && isDescriptionEmpty(form.description)) || uploading || submitting">'
         + '      <span class="fas fa-circle-notch fa-spin" ng-show="submitting"></span> '
         + '      {{ "workflow_center.quick_start_submit" | translate }}'
         + '    </button>'
@@ -206,6 +207,7 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
         $mScope.routeModels = [];
         $mScope.selectedModelFields = [];
         $mScope.selectedModelUsesDeptManager = false;
+        $mScope.selectedModelRequireFiles = false;
         $mScope.userDepartments = ($rootScope.userInfo && $rootScope.userInfo.departments) ? $rootScope.userInfo.departments : [];
         $mScope.formData = {};
         $mScope.availableTags = [];
@@ -221,6 +223,7 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
           $mScope.selectedModelHeader = (found && found.header) || '';
           $mScope.selectedModelFooter = (found && found.footer) || '';
           $mScope.selectedModelUsesDeptManager = !!(found && found.uses_department_manager);
+          $mScope.selectedModelRequireFiles = !!(found && found.require_files);
           $mScope.form.departmentGroupId = '';
           $mScope.formData = {};
         });
@@ -387,11 +390,11 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
         + '            <td>'
         + '              <span ng-if="s.target.type !== \'UNASSIGNED\'">{{ s.target.name }}</span>'
         + '              <span class="label label-danger" ng-if="s.target.type === \'UNASSIGNED\'"><span class="fas fa-exclamation-triangle"></span> {{ "workflow_center.unassigned_badge" | translate }}</span>'
-        + '              <button type="button" class="btn btn-xs" ng-class="s.target.type === \'UNASSIGNED\' ? \'btn-warning\' : \'btn-default\'" style="margin-left: 6px;" ng-if="isAdmin && detail.status === \'PENDING\' && !s.end_date && editingStepId !== s.id"'
+        + '              <button type="button" class="btn btn-xs" ng-class="s.target.type === \'UNASSIGNED\' ? \'btn-warning\' : \'btn-default\'" style="margin-left: 6px;" ng-if="detail.status === \'PENDING\' && s.can_reassign && editingStepId !== s.id"'
         + '                      ng-click="startReassign(s)">'
         + '                <span class="fas fa-user-edit"></span> {{ "workflow_reassign.btn_reassign" | translate }}'
         + '              </button>'
-        + '              <div class="wf-reassign-box" ng-if="isAdmin && editingStepId === s.id">'
+        + '              <div class="wf-reassign-box" ng-if="s.can_reassign && editingStepId === s.id">'
         + '                <div class="alert alert-danger" style="padding: 4px 8px; margin-bottom: 6px; font-size: 12px;" ng-show="reassignError">{{ reassignError }}</div>'
         + '                <div style="margin-bottom: 5px;">'
         + '                  <user-target-picker selected-value="reassignForm.targetKey" allow-groups="true" allow-clear="false" compact="true"'
@@ -558,6 +561,9 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
             }
             $rootScope.$broadcast('workflow:updated');
             parentScope.loadList();
+            Restangular.one('route', item.route_id).one('detail').get().then(function (refreshed) {
+              $mScope.detail = refreshed;
+            });
           }, function (err) {
             $mScope.reassignSubmitting = false;
             $mScope.reassignError = WorkflowFormService.translateError(err, 'workflow_reassign.error');
@@ -582,14 +588,14 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
               + '<div class="modal-body">'
               + '  <p>{{ "document.view.workflow.cancel_workflow_message" | translate }}</p>'
               + '  <div class="form-group" style="margin-bottom: 0;">'
-              + '    <label>{{ "document.view.workflow.cancel_reason_label" | translate }}</label>'
-              + '    <textarea class="form-control" rows="3" maxlength="500" ng-model="model.comment" '
+              + '    <label>{{ "document.view.workflow.cancel_reason_label" | translate }} <span class="text-danger">*</span></label>'
+              + '    <textarea class="form-control" rows="3" maxlength="500" ng-model="model.comment" required '
               + '      ng-attr-placeholder="{{ \'document.view.workflow.cancel_reason_placeholder\' | translate }}"></textarea>'
               + '  </div>'
               + '</div>'
               + '<div class="modal-footer">'
               + '  <button type="button" class="btn btn-default" ng-click="dismiss()">{{ "cancel" | translate }}</button>'
-              + '  <button type="button" class="btn btn-danger" ng-click="confirm()">{{ "ok" | translate }}</button>'
+              + '  <button type="button" class="btn btn-danger" ng-click="confirm()" ng-disabled="!model.comment || !model.comment.trim()">{{ "ok" | translate }}</button>'
               + '</div>',
             controller: ['$scope', '$uibModalInstance', function ($cScope, $cModal) {
               $cScope.model = { comment: '' };

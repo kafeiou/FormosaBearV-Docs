@@ -300,7 +300,6 @@
           <td class="col-name">系统配置</td>
           <td>
             集中管理全站核心开关与参数：<br/>
-            1. 访客访问（启用／停用 <code>guest</code> 登录）<br/>
             2. 文件存储加密（首次启动一次性锁定加密或不加密，锁定后不可更改）<br/>
             3. 重复文件名上传（允许／不允许同一账号上传同名文件）<br/>
             4. 全局文件下载开关（控制普通用户是否可下载文件）<br/>
@@ -346,7 +345,7 @@
     <h2>8. 工作流中心、部门主管签核与权限说明</h2>
     <h3>8.1 工作流模型权限与发起条件</h3>
     <ul>
-      <li><strong><code>guest</code> 只读权限（<code>READ</code>）</strong>：代表<strong>全体已登录用户</strong>均可看见并发起该工作流（例如内置请假单 <code>Leave Request</code>；匿名访客本人仍无法发起）。若仅限特定部门使用，请移除 <code>guest</code> 并改授予指定群组或账号 <code>READ</code>。</li>
+      <li><strong><code>common</code> 群组只读权限（<code>READ</code>）</strong>：系统已停用 <code>guest</code> 访客登录，所有启用的普通用户均自动归属 <code>common</code> 群组；授予 <code>common</code> 群组 <code>READ</code> 权限（如内置请假单 <code>Leave Request</code> 与 <code>Document review</code>）即代表全员可见并发起该流程。</li>
       <li><strong>流程模型的只读（<code>READ</code>）与修改（<code>WRITE</code>）差异</strong>：<code>READ</code> 代表可看见并发起该流程；在流程模型上给予普通群组 <code>WRITE</code> <strong>并不会</strong>开放其设计或修改流程模型。流程模型的新增、设计、删除、改派签核人与取消他人进行中流程，统一由 <strong>系统管理员（<code>ADMIN</code>）</strong> 及于「设置 → 系统配置」委派的 <strong>工作流管理群组</strong> 管控。</li>
       <li><strong>两种发起入口的权限差异</strong>：从顶部「工作流中心 → + 发起工作流」只需对<strong>流程模型具 <code>READ</code></strong> 即可（可 0 文件直接发起）；若要从某份既有文件的「工作流」页签启动，则须<strong>同时对流程模型具 <code>READ</code> 且对该文件具 <code>WRITE</code></strong>（只读文件如系统手册无法直接发起）。</li>
     </ul>
@@ -360,6 +359,13 @@
     <ul>
       <li><strong>页眉与页脚</strong>：流程模型可设置多行页眉与页脚，发起时自动快照，显示于签单顶部／底部并于导出 PDF 每页重复打印（含页码）。</li>
       <li><strong>免登录 PDF 公开分享链接</strong>：签核单<strong>结案（已完成／已驳回／已取消）</strong>后，发起人、管理员或工作流管理群组可开启专属分享开关，生成免登录即可直接于浏览器预览 PDF 的链接；关闭后原链接立即失效。</li>
+    </ul>
+    <h3>8.4 关卡驳回退回、审批人转派、必含文件与取消审计</h3>
+    <ul>
+      <li><strong>允许驳回与动态退回指定关卡</strong>：仅 <code>APPROVE</code> 关卡可切换“允许驳回”；审批人驳回时可选择<strong>直接终止流程</strong>或<strong>退回前面指定关卡</strong>，完整保留历次审批与驳回审计记录。</li>
+      <li><strong>审批人自行转派（人员或群组）</strong>：开启“允许审批人转派”后，当前待审批人（个人或群组成员）可在填写必填原因后转派给其他启用的人员或群组（支持连续转派）。</li>
+      <li><strong>发起必含文件与内置 <code>DCC</code> 部门</strong>：流程模型可勾选“发起时必须附带至少一个文件”（内置 <code>Document review</code> 默认开启并由 <code>DCC</code> 文管中心部门审批，同时保留原 <code>HR</code> 部门与请假单）。</li>
+      <li><strong>严格取消权限与必填原因</strong>：仅<strong>发起人本人</strong>、系统管理员或工作流程管理群组可取消进行中流程，且必须填写取消原因留存审计。</li>
     </ul>
   </div>
 

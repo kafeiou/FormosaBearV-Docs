@@ -300,7 +300,6 @@
           <td class="col-name">システム構成</td>
           <td>
             サイト全体の中核スイッチとパラメータを一元管理します：<br/>
-            1. ゲストアクセス（<code>guest</code> ログインの有効／無効）<br/>
             2. ファイル保存の暗号化（初回起動時に暗号化／非暗号化を一度だけロックし、ロック後は変更不可）<br/>
             3. 重複ファイル名のアップロード（同一アカウントによる同名ファイルのアップロード許可／禁止）<br/>
             4. グローバルファイルダウンロードスイッチ（一般ユーザーのファイルダウンロード可否を制御）<br/>
@@ -346,7 +345,7 @@
     <h2>8. ワークフローセンター、部門長承認と権限について</h2>
     <h3>8.1 ワークフローモデルの権限と起票条件</h3>
     <ul>
-      <li><strong><code>guest</code> の閲覧権限（<code>READ</code>）</strong>：<strong>ログイン済みの全ユーザー</strong>がそのワークフローを表示・起票できることを意味します（組み込みの <code>Leave Request</code> など。匿名 <code>guest</code> 本人は起票不可）。特定部署のみに限定したい場合は <code>guest</code> を削除し、対象グループまたはユーザーへ <code>READ</code> を付与してください。</li>
+      <li><strong><code>common</code> グループの閲覧権限（<code>READ</code>）</strong>：<code>guest</code> ログインは恒久的に無効化され、すべての有効ユーザーは標準 <code>common</code> グループに所属します。<code>common</code> に <code>READ</code> 権限を付与すると全社員がフローを開始できます（標準の <code>Leave Request</code> および <code>Document review</code>）。</li>
       <li><strong>モデルの <code>READ</code> と <code>WRITE</code> の違い</strong>：<code>READ</code> は起票権限を意味します。一般グループへモデルの <code>WRITE</code> を付与しても、ワークフローの設計・編集権限は付与されません。モデルの作成・編集・削除、承認者の変更、他ユーザーの進行中ワークフローのキャンセルは、<strong>管理者（<code>ADMIN</code>）</strong>および「設定 → システム設定」で指定された<strong>ワークフロー管理グループ</strong>のみが行えます。</li>
       <li><strong>起票方法ごとの権限差</strong>：「ワークフローセンター → + ワークフロー開始」では<strong>モデルの <code>READ</code> のみ</strong>で起票可能です（ファイル 0 件でも可）。既存文書の「ワークフロー」タブから開始する場合は、<strong>モデルの <code>READ</code> とその文書の <code>WRITE</code> の両方</strong>が必要です（読み取り専用のユーザーマニュアル等では開始できません）。</li>
     </ul>
@@ -360,6 +359,13 @@
     <ul>
       <li><strong>ヘッダー／フッター</strong>：モデルに設定した複数行テキストは起票時にスナップショットされ、画面上下と PDF 全ページ（ページ番号付き）に印字されます。</li>
       <li><strong>ログイン不要の PDF 公開共有リンク</strong>：完了・却下・キャンセル済みのラウンドでは、起票者・管理者・ワークフロー管理グループが公開リンクを有効化し、ログインなしでブラウザから PDF を直接プレビューできます（無効化すると即座に失効）。</li>
+    </ul>
+    <h3>8.4 却下・差し戻し、承認者転送、ファイル必須・キャンセル監査</h3>
+    <ul>
+      <li><strong>却下許可と差し戻し先ステップ選択</strong>：<code>APPROVE</code> ステップのみ「却下を許可」を切り替え可能です。却下時に<strong>フロー終了</strong>または<strong>前の任意ステップへ差し戻し</strong>を選択でき、すべての履歴が不変監査ログとして保持されます。</li>
+      <li><strong>承認者による再割り当て（ユーザー／グループ）</strong>：「承認者による再割り当てを許可」が有効な場合、現在の担当者は理由を入力して他の有効なユーザーまたはグループへ転送できます。</li>
+      <li><strong>開始時ファイル必須と標準 <code>DCC</code> 部門</strong>：モデル単位でファイル添付必須を設定可能（標準 <code>Document review</code> は <code>ISO9001</code>/<code>ISO13485</code> と <code>DCC</code> 部門承認で構成、<code>HR</code> 部門と休暇申請も維持）。</li>
+      <li><strong>厳格なキャンセル権限と理由必須</strong>：進行中フローのキャンセルは<strong>起案者本人</strong>・管理者・ワークフロー管理グループのみ実行可能で、理由の入力が必須です。</li>
     </ul>
   </div>
 

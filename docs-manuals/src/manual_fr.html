@@ -300,7 +300,6 @@
           <td class="col-name">Config. système</td>
           <td>
             Gestion centralisée des options et paramètres globaux du site :<br/>
-            1. Accès invité (activer/désactiver la connexion <code>guest</code>)<br/>
             2. Chiffrement du stockage de fichiers (verrouillage unique au premier démarrage avec ou sans chiffrement, non modifiable ensuite)<br/>
             3. Téléversement de noms de fichiers en double (autoriser/interdire à un même compte de téléverser des fichiers homonymes)<br/>
             4. Interrupteur global de téléchargement de fichiers (contrôle si les utilisateurs standard peuvent télécharger des fichiers)<br/>
@@ -346,7 +345,7 @@
     <h2>8. Workflow Center, Department Managers &amp; Permissions</h2>
     <h3>8.1 Workflow Model Permissions &amp; Initiation Rules</h3>
     <ul>
-      <li><strong><code>guest</code> Read Permission (<code>READ</code>)</strong>: Grants <strong>all logged-in users</strong> visibility and permission to initiate that workflow model (such as the built-in <code>Leave Request</code>; anonymous <code>guest</code> cannot start workflows). To restrict a workflow to specific teams, remove <code>guest</code> and grant <code>READ</code> to the target groups or users.</li>
+      <li><strong>Droit de lecture du groupe <code>common</code> (<code>READ</code>)</strong> : La connexion <code>guest</code> est désactivée définitivement et tous les utilisateurs actifs appartiennent au groupe <code>common</code>. Accorder <code>READ</code> à <code>common</code> permet à tous de démarrer le workflow (comme <code>Leave Request</code> et <code>Document review</code>).</li>
       <li><strong><code>READ</code> vs. <code>WRITE</code> on Workflow Models</strong>: <code>READ</code> allows users to see and start the workflow. Granting <code>WRITE</code> to a regular group on a workflow model does <strong>not</strong> allow them to design or edit workflow models. Model creation, editing, deletion, reviewer reassignment, and cancelling other users' active workflows are strictly managed by <strong>Administrators (<code>ADMIN</code>)</strong> and delegated <strong>Workflow Manager Groups</strong> configured in <em>Settings &rarr; System Configuration</em>.</li>
       <li><strong>Two Ways to Start a Workflow</strong>: Starting via <em>Workflow Center &rarr; + Start Workflow</em> requires only <strong><code>READ</code> on the workflow model</strong> (supports 0-file requests). Starting from an existing document's <em>Workflow</em> tab requires both <strong><code>READ</code> on the model and <code>WRITE</code> on that document</strong> (read-only documents such as System Manuals cannot start workflows).</li>
     </ul>
@@ -360,6 +359,13 @@
     <ul>
       <li><strong>Headers &amp; Footers</strong>: Multi-line plain-text headers and footers defined on workflow models are snapshotted per round, displayed at the top/bottom of approval forms, and repeated on every exported PDF page (with page numbers).</li>
       <li><strong>Public Unauthenticated PDF Share Link</strong>: Once a workflow round is finished (<em>Completed</em>, <em>Rejected</em>, or <em>Cancelled</em>), the initiator, administrators, or workflow managers can toggle a per-round public share link allowing direct inline PDF preview without login; disabling immediately revokes the link.</li>
+    </ul>
+    <h3>8.4 Rejet &amp; renvoi d’étape, transfert, fichiers obligatoires et annulation</h3>
+    <ul>
+      <li><strong>Rejet &amp; renvoi dynamique</strong> : Seules les étapes <code>APPROVE</code> peuvent activer le rejet ; le réviseur peut terminer le workflow ou le renvoyer à une étape antérieure tout en conservant l’historique d’audit complet.</li>
+      <li><strong>Réaffectation par le réviseur (utilisateur ou groupe)</strong> : Si activée, le titulaire actuel peut transférer l’étape à un autre utilisateur ou groupe actif avec un motif obligatoire.</li>
+      <li><strong>Fichiers requis &amp; département <code>DCC</code></strong> : Les modèles peuvent exiger au moins un fichier au démarrage (activé sur <code>Document review</code> avec <code>ISO9001</code>/<code>ISO13485</code> et approbation <code>DCC</code> ; <code>HR</code> et <code>Leave Request</code> sont conservés).</li>
+      <li><strong>Annulation stricte &amp; motif obligatoire</strong> : Seuls l’initiateur, les administrateurs ou les groupes gestionnaires de workflow peuvent annuler, avec motif obligatoire.</li>
     </ul>
   </div>
 

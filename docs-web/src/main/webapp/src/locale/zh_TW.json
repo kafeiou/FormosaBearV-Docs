@@ -754,7 +754,10 @@
         "target_mode_department_manager": "發起人的部門主管",
         "target_department_manager_hint": "發起時自動指派給發起人所屬部門主管（若無或為本人則自動往上層部門尋找，仍無則進入「待指派」）。",
         "skip_if_same_as_previous": "若與前一關同人則自動略過",
-        "saved": "已儲存"
+        "saved": "已儲存",
+        "require_files": "發起時必須夾帶至少一個檔案",
+        "allow_reject": "允許駁回",
+        "allow_reassign": "允許簽核人轉派（人員或群組）"
       }
     },
     "security": {
@@ -1319,7 +1322,7 @@
     "quick_start_description": "說明",
     "quick_start_description_placeholder": "請輸入補充說明（選填）",
     "quick_start_tags": "標籤（選填）",
-    "quick_start_files": "附件（選填）",
+    "quick_start_files": "附件",
     "quick_start_upload_btn": "選擇檔案",
     "quick_start_files_hint": "選填 — 預設 0 檔即可直接發起，後續關卡可再補上傳。",
     "quick_start_submit": "發起流程",
@@ -1407,11 +1410,22 @@
     "description_required": "請輸入說明內容。",
     "reassign_reason_required": "請輸入改派原因。",
     "department_required": "請選擇本次發起工作流程所代表的部門。",
-    "step_unassigned": "此關卡目前為「待指派」，須先由管理者或工作流程管理群組指派簽核人員。"
+    "step_unassigned": "此關卡目前為「待指派」，須先由管理者或工作流程管理群組指派簽核人員。",
+    "route_files_required": "此工作流程要求發起前必須夾帶至少一個檔案。",
+    "reject_not_allowed": "此關卡未開放駁回。",
+    "cancel_reason_required": "取消原因為必填項目。",
+    "return_to_self_not_allowed": "不可以退回給自己。",
+    "reject_reason_required": "駁回原因為必填項目。"
   },
   "workflow_share": {
     "toggle_label": "開放免登入 PDF 專屬連結（持有連結即可直接檢視）",
     "copy": "複製連結",
     "copied": "已複製！"
+  },
+  "workflow_reject": {
+    "modal_title": "駁回工作流程關卡",
+    "modal_hint": "請選擇要直接退件終止整筆流程，或退回至前面指定關卡：",
+    "terminate_option": "直接退件並終止整筆流程",
+    "return_to_step": "退回第 {{ num }} 關：{{ name }}"
   }
 }

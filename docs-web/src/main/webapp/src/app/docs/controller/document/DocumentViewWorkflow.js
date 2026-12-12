@@ -129,7 +129,13 @@ angular.module('docs').controller('DocumentViewWorkflow', function ($scope, $roo
 
   $scope.userDepartments = ($rootScope.userInfo && $rootScope.userInfo.departments) ? $rootScope.userInfo.departments : [];
   $scope.selectedModelUsesDeptManager = false;
+  $scope.selectedModelRequireFiles = false;
   $scope.selectedDepartmentGroupId = '';
+
+  $scope.canCancelActiveRoute = function () {
+    var active = _.find($scope.routes || [], function (r) { return r.status === 'PENDING'; });
+    return !!(active && active.can_cancel);
+  };
 
   $scope.$watch('routemodel', function (newId) {
     var found = _.findWhere($scope.routemodels || [], { id: newId });
@@ -137,6 +143,7 @@ angular.module('docs').controller('DocumentViewWorkflow', function ($scope, $roo
     $scope.selectedModelHeader = (found && found.header) || '';
     $scope.selectedModelFooter = (found && found.footer) || '';
     $scope.selectedModelUsesDeptManager = !!(found && found.uses_department_manager);
+    $scope.selectedModelRequireFiles = !!(found && found.require_files);
     $scope.selectedDepartmentGroupId = '';
     $scope.initFormData = {};
     $scope.startError = '';
@@ -223,14 +230,14 @@ angular.module('docs').controller('DocumentViewWorkflow', function ($scope, $roo
         + '<div class="modal-body">'
         + '  <p>{{ "document.view.workflow.cancel_workflow_message" | translate }}</p>'
         + '  <div class="form-group" style="margin-bottom: 0;">'
-        + '    <label>{{ "document.view.workflow.cancel_reason_label" | translate }}</label>'
-        + '    <textarea class="form-control" rows="3" maxlength="500" ng-model="model.comment" '
+        + '    <label>{{ "document.view.workflow.cancel_reason_label" | translate }} <span class="text-danger">*</span></label>'
+        + '    <textarea class="form-control" rows="3" maxlength="500" ng-model="model.comment" required '
         + '      ng-attr-placeholder="{{ \'document.view.workflow.cancel_reason_placeholder\' | translate }}"></textarea>'
         + '  </div>'
         + '</div>'
         + '<div class="modal-footer">'
         + '  <button type="button" class="btn btn-default" ng-click="dismiss()">{{ "cancel" | translate }}</button>'
-        + '  <button type="button" class="btn btn-danger" ng-click="confirm()">{{ "ok" | translate }}</button>'
+        + '  <button type="button" class="btn btn-danger" ng-click="confirm()" ng-disabled="!model.comment || !model.comment.trim()">{{ "ok" | translate }}</button>'
         + '</div>',
       controller: ['$scope', '$uibModalInstance', function ($mScope, $uibModalInstance) {
         $mScope.model = { comment: '' };

@@ -754,7 +754,10 @@
         "target_mode_department_manager": "Initiator's Department Manager",
         "target_department_manager_hint": "Automatically routed to the initiator's department manager (escalating up parent departments if needed; enters Unassigned if none found).",
         "skip_if_same_as_previous": "Auto-skip if same reviewer as previous step",
-        "saved": "Сачувано"
+        "saved": "Сачувано",
+        "require_files": "Захтевај најмање једну датотеку за покретање",
+        "allow_reject": "Дозволи одбијање",
+        "allow_reassign": "Дозволи одобраваоцу преусмеравање (корисник или група)"
       }
     },
     "security": {
@@ -1319,7 +1322,7 @@
     "quick_start_description": "Опис",
     "quick_start_description_placeholder": "Унесите детаље или напомене (опционо)",
     "quick_start_tags": "Ознаке (опционо)",
-    "quick_start_files": "Прилози (опционо)",
+    "quick_start_files": "Прилози",
     "quick_start_upload_btn": "Додај датотеке",
     "quick_start_files_hint": "Опционо — можете започети са 0 датотека и додати их касније.",
     "quick_start_submit": "Покрени ток",
@@ -1407,11 +1410,22 @@
     "description_required": "Unesite opis.",
     "reassign_reason_required": "Unesite razlog preraspodele.",
     "department_required": "Please select the department you are submitting this workflow on behalf of.",
-    "step_unassigned": "This step is currently unassigned and must be assigned by an administrator first."
+    "step_unassigned": "This step is currently unassigned and must be assigned by an administrator first.",
+    "route_files_required": "Овај ток посла захтева најмање једну приложену датотеку пре покретања.",
+    "reject_not_allowed": "Одбијање је онемогућено за овај корак.",
+    "cancel_reason_required": "Разлог отказивања је обавезан.",
+    "return_to_self_not_allowed": "Не можете вратити корак самом себи.",
+    "reject_reason_required": "Разлог одбијања је обавезан."
   },
   "workflow_share": {
     "toggle_label": "Omogući javni PDF link (bez prijave)",
     "copy": "Kopiraj link",
     "copied": "Kopirano!"
+  },
+  "workflow_reject": {
+    "modal_title": "Одбијање корака тока посла",
+    "modal_hint": "Изаберите да ли желите да прекинете ток или да га вратите на претходни корак:",
+    "terminate_option": "Одбиј и прекини овај ток посла",
+    "return_to_step": "Врати на корак {{ num }}: {{ name }}"
   }
 }

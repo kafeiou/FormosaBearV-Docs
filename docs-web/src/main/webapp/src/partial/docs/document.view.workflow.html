@@ -1,9 +1,9 @@
 <div class="well-sm pull-right">
-  <button type="button" class="btn btn-default" ng-show="routes && routes.length > 0 && userInfo.username != 'guest'" ng-click="exportWorkflowPdf()" style="margin-right: 6px;">
+  <button type="button" class="btn btn-default" ng-show="routes && routes.length > 0" ng-click="exportWorkflowPdf()" style="margin-right: 6px;">
     <span class="fas fa-file-pdf text-danger"></span>
     {{ 'document.view.workflow.export_pdf' | translate }}
   </button>
-  <span class="btn btn-danger" ng-show="document.route_step && (document.writable || isAdmin())" ng-click="cancelWorkflow()">
+  <span class="btn btn-danger" ng-show="document.route_step && canCancelActiveRoute()" ng-click="cancelWorkflow()">
     <span class="fas fa-ban"></span>
     {{ 'document.view.workflow.cancel_workflow' | translate }}
   </span>
@@ -39,6 +39,9 @@
 
   <div ng-show="!pickingModel && routemodel">
     <div class="wf-header-banner" ng-if="selectedModelHeader">{{ selectedModelHeader }}</div>
+    <div class="alert alert-warning small" ng-if="selectedModelRequireFiles && document.file_count === 0" style="padding: 8px 12px; margin-bottom: 10px;">
+      <span class="fas fa-paperclip"></span> {{ 'workflow_error.route_files_required' | translate }}
+    </div>
     <div class="alert alert-danger" ng-show="startError">{{ startError }}</div>
 
     <div class="form-group" ng-if="selectedModelUsesDeptManager && userDepartments.length >= 2">
@@ -73,7 +76,7 @@
     <div class="form-group">
       <div class="col-sm-offset-3 col-sm-9">
         <button type="submit" class="btn btn-primary"
-                ng-disabled="!routemodel || !startWorkflowForm.$valid || (selectedModelFields.length === 0 && isDescriptionEmpty(workflowDescription))"
+                ng-disabled="!routemodel || !startWorkflowForm.$valid || (selectedModelRequireFiles && document.file_count === 0) || (selectedModelFields.length === 0 && isDescriptionEmpty(workflowDescription))"
                 ng-click="startWorkflow()">
           {{ 'document.view.workflow.start_workflow_submit' | translate }}
         </button>
@@ -85,7 +88,6 @@
 <div class="panel panel-default" ng-repeat="route in routes" style="margin-bottom: 10px;">
   <div class="panel-heading clearfix" ng-click="toggleRouteExpand(route.id)" style="cursor: pointer; user-select: none;">
     <button type="button" class="btn btn-xs btn-default pull-right" style="margin-left: 8px; margin-top: -2px;"
-            ng-if="userInfo.username != 'guest'"
             ng-click="exportWorkflowPdf(route.id, $event)"
             uib-tooltip="{{ 'workflow_center.btn_export_pdf' | translate }}">
       <span class="fas fa-file-pdf text-danger"></span> PDF
@@ -161,11 +163,11 @@
             <span class="fas fa-exclamation-triangle"></span> {{ 'workflow_center.unassigned_badge' | translate }}
           </span>
           <button type="button" class="btn btn-xs" ng-class="step.target && step.target.type === 'UNASSIGNED' ? 'btn-warning' : 'btn-default'" style="margin-left: 6px;"
-                  ng-if="isAdmin() && route.status === 'PENDING' && !step.end_date && editingStepId !== step.id"
+                  ng-if="route.status === 'PENDING' && step.can_reassign && editingStepId !== step.id"
                   ng-click="startReassign(step)">
             <span class="fas fa-user-edit"></span> {{ 'workflow_reassign.btn_reassign' | translate }}
           </button>
-          <div class="wf-reassign-box" ng-if="isAdmin() && editingStepId === step.id">
+          <div class="wf-reassign-box" ng-if="step.can_reassign && editingStepId === step.id">
             <div class="alert alert-danger" style="padding: 4px 8px; margin-bottom: 6px; font-size: 12px;" ng-show="reassignError">{{ reassignError }}</div>
             <div style="margin-bottom: 5px;">
               <user-target-picker selected-value="reassignForm.targetKey" allow-groups="true" allow-clear="false" compact="true"

@@ -754,7 +754,10 @@
         "target_mode_department_manager": "起票者の部門長",
         "target_department_manager_hint": "起票者の所属部署の部門長に自動割当（不在の場合は上位部署を探索し、見つからない場合は未割当になります）。",
         "skip_if_same_as_previous": "前のステップと同じ承認者なら自動スキップ",
-        "saved": "保存済み"
+        "saved": "保存済み",
+        "require_files": "開始時に少なくとも1つの添付ファイルを必須にする",
+        "allow_reject": "却下を許可",
+        "allow_reassign": "承認者による再割り当てを許可（ユーザーまたはグループ）"
       }
     },
     "security": {
@@ -1319,7 +1322,7 @@
     "quick_start_description": "説明",
     "quick_start_description_placeholder": "詳細やメモを入力（任意）",
     "quick_start_tags": "タグ（任意）",
-    "quick_start_files": "添付ファイル（任意）",
+    "quick_start_files": "添付ファイル",
     "quick_start_upload_btn": "ファイルを追加",
     "quick_start_files_hint": "任意 — ファイルなし（0件）でも開始でき、後のステップで追加できます。",
     "quick_start_submit": "ワークフローを開始",
@@ -1407,11 +1410,22 @@
     "description_required": "説明を入力してください。",
     "reassign_reason_required": "変更理由を入力してください。",
     "department_required": "この申請を代表する部署を選択してください。",
-    "step_unassigned": "このステップは未割当です。管理者が担当者を割り当てる必要があります。"
+    "step_unassigned": "このステップは未割当です。管理者が担当者を割り当てる必要があります。",
+    "route_files_required": "このワークフローを開始するには少なくとも1つの添付ファイルが必要です。",
+    "reject_not_allowed": "このステップでは却下が無効になっています。",
+    "cancel_reason_required": "キャンセル理由の入力は必須です。",
+    "return_to_self_not_allowed": "自分自身へ差し戻すことはできません。",
+    "reject_reason_required": "却下理由の入力は必須です。"
   },
   "workflow_share": {
     "toggle_label": "ログイン不要のPDF共有リンクを有効にする",
     "copy": "リンクをコピー",
     "copied": "コピーしました！"
+  },
+  "workflow_reject": {
+    "modal_title": "ワークフローステップの却下",
+    "modal_hint": "ワークフローを終了するか、前のステップに差し戻すかを選択してください：",
+    "terminate_option": "却下してワークフローを終了する",
+    "return_to_step": "ステップ {{ num }} に差し戻す：{{ name }}"
   }
 }

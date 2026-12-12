@@ -60,6 +60,12 @@ public class RouteModel implements Loggable {
     private String formFields;
 
     /**
+     * Whether at least one file is required to start this workflow.
+     */
+    @Column(name = "RTM_REQUIREFILES_B", nullable = false)
+    private boolean requireFiles;
+
+    /**
      * Model version number (starts at 1, increments on each update).
      */
     @Column(name = "RTM_VERSION_N", nullable = false)
@@ -137,6 +143,15 @@ public class RouteModel implements Loggable {
 
     public RouteModel setFormFields(String formFields) {
         this.formFields = formFields;
+        return this;
+    }
+
+    public boolean isRequireFiles() {
+        return requireFiles;
+    }
+
+    public RouteModel setRequireFiles(boolean requireFiles) {
+        this.requireFiles = requireFiles;
         return this;
     }
 

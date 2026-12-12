@@ -754,7 +754,10 @@
         "target_mode_department_manager": "Initiator's Department Manager",
         "target_department_manager_hint": "Automatically routed to the initiator's department manager (escalating up parent departments if needed; enters Unassigned if none found).",
         "skip_if_same_as_previous": "Auto-skip if same reviewer as previous step",
-        "saved": "Enregistré"
+        "saved": "Enregistré",
+        "require_files": "Exiger au moins un fichier pour démarrer",
+        "allow_reject": "Autoriser le rejet",
+        "allow_reassign": "Autoriser le réviseur à réaffecter (utilisateur ou groupe)"
       }
     },
     "security": {
@@ -1319,7 +1322,7 @@
     "quick_start_description": "Description",
     "quick_start_description_placeholder": "Saisir des détails ou notes (facultatif)",
     "quick_start_tags": "Étiquettes (facultatif)",
-    "quick_start_files": "Pièces jointes (facultatif)",
+    "quick_start_files": "Pièces jointes",
     "quick_start_upload_btn": "Ajouter des fichiers",
     "quick_start_files_hint": "Facultatif — vous pouvez démarrer avec 0 fichier et ajouter plus tard.",
     "quick_start_submit": "Démarrer le workflow",
@@ -1407,11 +1410,22 @@
     "description_required": "Veuillez saisir une description.",
     "reassign_reason_required": "Veuillez saisir un motif de réaffectation.",
     "department_required": "Please select the department you are submitting this workflow on behalf of.",
-    "step_unassigned": "This step is currently unassigned and must be assigned by an administrator first."
+    "step_unassigned": "This step is currently unassigned and must be assigned by an administrator first.",
+    "route_files_required": "Ce workflow nécessite au moins un fichier joint avant de démarrer.",
+    "reject_not_allowed": "Le rejet est désactivé pour cette étape.",
+    "cancel_reason_required": "Le motif d’annulation est obligatoire.",
+    "return_to_self_not_allowed": "Impossible de renvoyer une étape à vous-même.",
+    "reject_reason_required": "Le motif de rejet est obligatoire."
   },
   "workflow_share": {
     "toggle_label": "Activer le lien PDF public (sans connexion)",
     "copy": "Copier le lien",
     "copied": "Copié !"
+  },
+  "workflow_reject": {
+    "modal_title": "Rejeter l’étape du workflow",
+    "modal_hint": "Choisissez de terminer le workflow ou de le renvoyer à une étape précédente :",
+    "terminate_option": "Rejeter et terminer ce workflow",
+    "return_to_step": "Renvoyer à l’étape {{ num }} : {{ name }}"
   }
 }

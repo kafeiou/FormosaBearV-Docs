@@ -754,7 +754,10 @@
         "target_mode_department_manager": "Initiator's Department Manager",
         "target_department_manager_hint": "Automatically routed to the initiator's department manager (escalating up parent departments if needed; enters Unassigned if none found).",
         "skip_if_same_as_previous": "Auto-skip if same reviewer as previous step",
-        "saved": "U ruajt"
+        "saved": "U ruajt",
+        "require_files": "Kërko të paktën një skedar për të filluar",
+        "allow_reject": "Lejo refuzimin",
+        "allow_reassign": "Lejo shqyrtuesin të ricaktojë (përdorues ose grup)"
       }
     },
     "security": {
@@ -1319,7 +1322,7 @@
     "quick_start_description": "Përshkrimi",
     "quick_start_description_placeholder": "Vendosni detaje ose shënime (opsional)",
     "quick_start_tags": "Etiketat (opsional)",
-    "quick_start_files": "Bashkëngjitjet (opsional)",
+    "quick_start_files": "Bashkëngjitjet",
     "quick_start_upload_btn": "Shto skedarë",
     "quick_start_files_hint": "Opsional — mund të nisni me 0 skedarë dhe të ngarkoni më vonë.",
     "quick_start_submit": "Nis rrjedhën",
@@ -1407,11 +1410,22 @@
     "description_required": "Ju lutemi vendosni një përshkrim.",
     "reassign_reason_required": "Ju lutemi vendosni arsyen e ricaktimit.",
     "department_required": "Please select the department you are submitting this workflow on behalf of.",
-    "step_unassigned": "This step is currently unassigned and must be assigned by an administrator first."
+    "step_unassigned": "This step is currently unassigned and must be assigned by an administrator first.",
+    "route_files_required": "Kjo rrjedhë pune kërkon të paktën një skedar të bashkëngjitur para fillimit.",
+    "reject_not_allowed": "Refuzimi është i çaktivizuar për këtë hap.",
+    "cancel_reason_required": "Arsyeja e anulimit është e detyrueshme.",
+    "return_to_self_not_allowed": "Nuk mund ta ktheni një hap te vetja.",
+    "reject_reason_required": "Arsyeja e refuzimit është e detyrueshme."
   },
   "workflow_share": {
     "toggle_label": "Aktivizo lidhjen publike PDF (pa hyrje)",
     "copy": "Kopjo lidhjen",
     "copied": "U kopjua!"
+  },
+  "workflow_reject": {
+    "modal_title": "Refuzo hapin e rrjedhës së punës",
+    "modal_hint": "Zgjidhni nëse do ta përfundoni rrjedhën ose ta ktheni në një hap të mëparshëm:",
+    "terminate_option": "Refuzo dhe përfundo këtë rrjedhë pune",
+    "return_to_step": "Kthehu te hapi {{ num }}: {{ name }}"
   }
 }

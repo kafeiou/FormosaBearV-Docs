@@ -77,6 +77,7 @@ public class RouteModelResource extends BaseResource {
                     .add("version", routeModelDto.getVersion())
                     .add("create_date", routeModelDto.getCreateTimestamp())
                     .add("uses_department_manager", routeModelDto.isUsesDepartmentManager())
+                    .add("require_files", routeModelDto.isRequireFiles())
                     .add("form_fields", WorkflowFormUtil.parseArrayOrEmpty(routeModelDto.getFormFields())));
         }
 
@@ -107,7 +108,8 @@ public class RouteModelResource extends BaseResource {
                         @FormParam("header") String header,
                         @FormParam("footer") String footer,
                         @FormParam("steps") String steps,
-                        @FormParam("form_fields") String formFields) {
+                        @FormParam("form_fields") String formFields,
+                        @FormParam("require_files") Boolean requireFiles) {
         if (!authenticate()) {
             throw new ForbiddenClientException();
         }
@@ -135,7 +137,8 @@ public class RouteModelResource extends BaseResource {
                 .setHeader(header)
                 .setFooter(footer)
                 .setSteps(steps)
-                .setFormFields(normalizedFormFields), principal.getId());
+                .setFormFields(normalizedFormFields)
+                .setRequireFiles(Boolean.TRUE.equals(requireFiles)), principal.getId());
 
         // Create read ACL
         AclDao aclDao = new AclDao();
@@ -188,6 +191,7 @@ public class RouteModelResource extends BaseResource {
                     if (!"name".equals(key) && !"type".equals(key) && !"target".equals(key)
                             && !"transitions".equals(key) && !"allow_upload".equals(key)
                             && !"require_upload".equals(key) && !"skip_if_same_as_previous".equals(key)
+                            && !"allow_reject".equals(key) && !"allow_reassign".equals(key)
                             && !"form_fields".equals(key)) {
                         throw new ClientException("ValidationError", "Steps data not valid");
                     }
@@ -229,6 +233,20 @@ public class RouteModelResource extends BaseResource {
                     JsonValue val = step.get("skip_if_same_as_previous");
                     if (val.getValueType() != JsonValue.ValueType.TRUE && val.getValueType() != JsonValue.ValueType.FALSE) {
                         throw new ClientException("ValidationError", "step.skip_if_same_as_previous must be a boolean");
+                    }
+                }
+                Boolean allowRejectVal = null;
+                if (step.containsKey("allow_reject")) {
+                    JsonValue val = step.get("allow_reject");
+                    if (val.getValueType() != JsonValue.ValueType.TRUE && val.getValueType() != JsonValue.ValueType.FALSE) {
+                        throw new ClientException("ValidationError", "step.allow_reject must be a boolean");
+                    }
+                    allowRejectVal = step.getBoolean("allow_reject");
+                }
+                if (step.containsKey("allow_reassign")) {
+                    JsonValue val = step.get("allow_reassign");
+                    if (val.getValueType() != JsonValue.ValueType.TRUE && val.getValueType() != JsonValue.ValueType.FALSE) {
+                        throw new ClientException("ValidationError", "step.allow_reassign must be a boolean");
                     }
                 }
 
@@ -286,16 +304,28 @@ public class RouteModelResource extends BaseResource {
                 List<RouteStepTransition> transitionsNames = Lists.newArrayList();
                 JsonArray transitions = step.getJsonArray("transitions");
                 if (type == RouteStepType.VALIDATE) {
+                    if (Boolean.TRUE.equals(allowRejectVal)) {
+                        throw new ClientException("ValidationError", "Only APPROVE steps may enable allow_reject");
+                    }
                     if (transitions.size() != 1) {
                         throw new ClientException("ValidationError", "VALIDATE steps should have one transition");
                     }
                     transitionsNames.add(RouteStepTransition.VALIDATED);
                 } else if (type == RouteStepType.APPROVE) {
-                    if (transitions.size() != 2) {
-                        throw new ClientException("ValidationError", "APPROVE steps should have two transition");
+                    boolean effectiveAllowReject = allowRejectVal == null || allowRejectVal;
+                    if (effectiveAllowReject) {
+                        if (transitions.size() != 2) {
+                            throw new ClientException("ValidationError", "APPROVE steps should have two transition");
+                        }
+                        transitionsNames.add(RouteStepTransition.APPROVED);
+                        transitionsNames.add(RouteStepTransition.REJECTED);
+                    } else {
+                        if (transitions.size() != 1 && transitions.size() != 2) {
+                            throw new ClientException("ValidationError", "APPROVE steps should have one or two transitions");
+                        }
+                        transitionsNames.add(RouteStepTransition.APPROVED);
+                        transitionsNames.add(RouteStepTransition.REJECTED);
                     }
-                    transitionsNames.add(RouteStepTransition.APPROVED);
-                    transitionsNames.add(RouteStepTransition.REJECTED);
                 }
 
                 for (int j = 0; j < transitions.size(); j++) {
@@ -394,7 +424,8 @@ public class RouteModelResource extends BaseResource {
                            @FormParam("header") String header,
                            @FormParam("footer") String footer,
                            @FormParam("steps") String steps,
-                           @FormParam("form_fields") String formFields) {
+                           @FormParam("form_fields") String formFields,
+                           @FormParam("require_files") Boolean requireFiles) {
         if (!authenticate()) {
             throw new ForbiddenClientException();
         }
@@ -427,7 +458,8 @@ public class RouteModelResource extends BaseResource {
                 .setHeader(header)
                 .setFooter(footer)
                 .setSteps(steps)
-                .setFormFields(normalizedFormFields), principal.getId());
+                .setFormFields(normalizedFormFields)
+                .setRequireFiles(Boolean.TRUE.equals(requireFiles)), principal.getId());
 
         // Always return OK
         JsonObjectBuilder response = Json.createObjectBuilder()
@@ -519,6 +551,7 @@ public class RouteModelResource extends BaseResource {
                 .add("version", routeModel.getVersion())
                 .add("create_date", routeModel.getCreateDate().getTime())
                 .add("steps", routeModel.getSteps())
+                .add("require_files", routeModel.isRequireFiles())
                 .add("form_fields", WorkflowFormUtil.parseArrayOrEmpty(routeModel.getFormFields()));
 
         // Add ACL

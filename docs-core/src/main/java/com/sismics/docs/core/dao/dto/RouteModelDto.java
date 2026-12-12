@@ -48,6 +48,8 @@ public class RouteModelDto {
 
     private boolean usesDepartmentManager;
 
+    private boolean requireFiles;
+
     public String getId() {
         return id;
     }
@@ -126,6 +128,15 @@ public class RouteModelDto {
 
     public RouteModelDto setUsesDepartmentManager(boolean usesDepartmentManager) {
         this.usesDepartmentManager = usesDepartmentManager;
+        return this;
+    }
+
+    public boolean isRequireFiles() {
+        return requireFiles;
+    }
+
+    public RouteModelDto setRequireFiles(boolean requireFiles) {
+        this.requireFiles = requireFiles;
         return this;
     }
 }

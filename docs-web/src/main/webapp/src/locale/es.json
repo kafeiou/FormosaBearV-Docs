@@ -754,7 +754,10 @@
         "target_mode_department_manager": "Initiator's Department Manager",
         "target_department_manager_hint": "Automatically routed to the initiator's department manager (escalating up parent departments if needed; enters Unassigned if none found).",
         "skip_if_same_as_previous": "Auto-skip if same reviewer as previous step",
-        "saved": "Guardado"
+        "saved": "Guardado",
+        "require_files": "Requerir al menos un archivo para iniciar",
+        "allow_reject": "Permitir rechazo",
+        "allow_reassign": "Permitir al revisor reasignar (usuario o grupo)"
       }
     },
     "security": {
@@ -1319,7 +1322,7 @@
     "quick_start_description": "Descripción",
     "quick_start_description_placeholder": "Ingrese detalles o notas (opcional)",
     "quick_start_tags": "Etiquetas (opcional)",
-    "quick_start_files": "Adjuntos (opcional)",
+    "quick_start_files": "Adjuntos",
     "quick_start_upload_btn": "Agregar archivos",
     "quick_start_files_hint": "Opcional — puede iniciar con 0 archivos y subirlos en pasos posteriores.",
     "quick_start_submit": "Iniciar flujo",
@@ -1407,11 +1410,22 @@
     "description_required": "Por favor, ingrese una descripción.",
     "reassign_reason_required": "Por favor, ingrese un motivo de reasignación.",
     "department_required": "Please select the department you are submitting this workflow on behalf of.",
-    "step_unassigned": "This step is currently unassigned and must be assigned by an administrator first."
+    "step_unassigned": "This step is currently unassigned and must be assigned by an administrator first.",
+    "route_files_required": "Este flujo de trabajo requiere al menos un archivo adjunto antes de iniciar.",
+    "reject_not_allowed": "El rechazo está deshabilitado para este paso.",
+    "cancel_reason_required": "El motivo de cancelación es obligatorio.",
+    "return_to_self_not_allowed": "No puede devolver un paso a sí mismo.",
+    "reject_reason_required": "El motivo de rechazo es obligatorio."
   },
   "workflow_share": {
     "toggle_label": "Habilitar enlace público de PDF (sin inicio de sesión)",
     "copy": "Copiar enlace",
     "copied": "¡Copiado!"
+  },
+  "workflow_reject": {
+    "modal_title": "Rechazar paso del flujo de trabajo",
+    "modal_hint": "Elija si desea finalizar el flujo o devolverlo a un paso anterior:",
+    "terminate_option": "Rechazar y finalizar este flujo",
+    "return_to_step": "Devolver al paso {{ num }}: {{ name }}"
   }
 }

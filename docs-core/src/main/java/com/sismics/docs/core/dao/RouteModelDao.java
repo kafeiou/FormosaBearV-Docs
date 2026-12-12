@@ -71,6 +71,7 @@ public class RouteModelDao {
         routeModelDb.setFooter(routeModel.getFooter());
         routeModelDb.setSteps(routeModel.getSteps());
         routeModelDb.setFormFields(routeModel.getFormFields());
+        routeModelDb.setRequireFiles(routeModel.isRequireFiles());
         routeModelDb.setVersion(routeModelDb.getVersion() + 1);
 
         // Create audit log
@@ -141,18 +142,14 @@ public class RouteModelDao {
         Map<String, Object> parameterMap = new HashMap<String, Object>();
         List<String> criteriaList = new ArrayList<>();
 
-        StringBuilder sb = new StringBuilder("select rm.RTM_ID_C c0, rm.RTM_NAME_C c1, rm.RTM_CREATEDATE_D c2, rm.RTM_VERSION_N c3, rm.RTM_FORMFIELDS_C, rm.RTM_CATEGORY_C, rm.RTM_HEADER_C, rm.RTM_FOOTER_C, rm.RTM_STEPS_C");
+        StringBuilder sb = new StringBuilder("select rm.RTM_ID_C c0, rm.RTM_NAME_C c1, rm.RTM_CREATEDATE_D c2, rm.RTM_VERSION_N c3, rm.RTM_FORMFIELDS_C, rm.RTM_CATEGORY_C, rm.RTM_HEADER_C, rm.RTM_FOOTER_C, rm.RTM_STEPS_C, rm.RTM_REQUIREFILES_B");
         sb.append(" from T_ROUTE_MODEL rm ");
 
-        // Add search criterias (READ ACL on 'guest' makes a workflow model accessible to all logged-in users)
+        // Add search criterias
         if (criteria.getTargetIdList() != null && !SecurityUtil.skipAclCheck(criteria.getTargetIdList())) {
-            List<String> effectiveTargets = new ArrayList<>(criteria.getTargetIdList());
-            if (!effectiveTargets.contains("guest")) {
-                effectiveTargets.add("guest");
-            }
             sb.append(" left join T_ACL a on a.ACL_TARGETID_C in (:targetIdList) and a.ACL_SOURCEID_C = rm.RTM_ID_C and a.ACL_PERM_C = 'READ' and a.ACL_DELETEDATE_D is null ");
             criteriaList.add("a.ACL_ID_C is not null");
-            parameterMap.put("targetIdList", effectiveTargets);
+            parameterMap.put("targetIdList", criteria.getTargetIdList());
         }
 
         criteriaList.add("rm.RTM_DELETEDATE_D is null");
@@ -179,8 +176,9 @@ public class RouteModelDao {
             dto.setCategory((String) o[i++]);
             dto.setHeader((String) o[i++]);
             dto.setFooter((String) o[i++]);
-            String stepsJson = (String) o[i];
+            String stepsJson = (String) o[i++];
             dto.setUsesDepartmentManager(stepsJson != null && stepsJson.contains("\"DEPARTMENT_MANAGER\""));
+            dto.setRequireFiles(Boolean.TRUE.equals(o[i]));
             dtoList.add(dto);
         }
         return dtoList;

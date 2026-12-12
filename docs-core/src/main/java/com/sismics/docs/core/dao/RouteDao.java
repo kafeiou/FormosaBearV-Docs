@@ -38,6 +38,9 @@ public class RouteDao {
         // Create the route
         EntityManager em = ThreadLocalContext.get().getEntityManager();
         route.setCreateDate(new Date());
+        if (Strings.isNullOrEmpty(route.getCreatorUserId())) {
+            route.setCreatorUserId(userId);
+        }
         if (route.getVersion() == null || route.getVersion() < 1) {
             route.setVersion(1);
         }
@@ -63,10 +66,12 @@ public class RouteDao {
         StringBuilder sb = new StringBuilder(
                 "select r.RTE_ID_C c0, r.RTE_NAME_C c1, r.RTE_CREATEDATE_D c2, r.RTE_VERSION_N c3, "
                         + "uc.USE_USERNAME_C, uc.USE_NAME_C, r.RTE_DESCRIPTION_C, r.RTE_IDROUTEMODEL_C, r.RTE_FORMFIELDS_C, r.RTE_FORMDATA_C, "
-                        + "al.LOG_IDUSER_C, r.RTE_HEADER_C, r.RTE_FOOTER_C, r.RTE_SHARETOKEN_C, r.RTE_DEPTNAME_C");
+                        + "coalesce(r.RTE_IDCREATOR_C, al.LOG_IDUSER_C), r.RTE_HEADER_C, r.RTE_FOOTER_C, r.RTE_SHARETOKEN_C, r.RTE_DEPTNAME_C, "
+                        + "r.RTE_CANCELREASON_C, r.RTE_CANCELUSER_C, ucan.USE_USERNAME_C");
         sb.append(" from T_ROUTE r ");
         sb.append(" left join T_AUDIT_LOG al on al.LOG_IDENTITY_C = r.RTE_ID_C and al.LOG_CLASSENTITY_C = 'Route' and al.LOG_TYPE_C = 'CREATE' ");
-        sb.append(" left join T_USER uc on uc.USE_ID_C = al.LOG_IDUSER_C ");
+        sb.append(" left join T_USER uc on uc.USE_ID_C = coalesce(r.RTE_IDCREATOR_C, al.LOG_IDUSER_C) ");
+        sb.append(" left join T_USER ucan on ucan.USE_ID_C = r.RTE_CANCELUSER_C ");
 
         // Add search criterias
         if (criteria.getDocumentId() != null) {
@@ -107,7 +112,10 @@ public class RouteDao {
             dto.setHeader((String) o[i++]);
             dto.setFooter((String) o[i++]);
             dto.setShareToken((String) o[i++]);
-            dto.setDepartmentName((String) o[i]);
+            dto.setDepartmentName((String) o[i++]);
+            dto.setCancelReason((String) o[i++]);
+            dto.setCancelUserId((String) o[i++]);
+            dto.setCancelUsername((String) o[i]);
             seen.put(id, dto);
         }
         return new ArrayList<>(seen.values());
@@ -144,6 +152,14 @@ public class RouteDao {
                         + "where RTP_IDROUTE_C = :routeId and RTP_ENDDATE_D is null and RTP_DELETEDATE_D is null")
                 .setParameter("endDate", now)
                 .setParameter("transition", RouteStepTransition.CANCELLED.name())
+                .setParameter("routeId", routeId)
+                .executeUpdate();
+
+        em.createNativeQuery(
+                "update T_ROUTE set RTE_CANCELREASON_C = :comment, RTE_CANCELUSER_C = :userId "
+                        + "where RTE_ID_C = :routeId and RTE_DELETEDATE_D is null")
+                .setParameter("comment", Strings.emptyToNull(comment))
+                .setParameter("userId", userId)
                 .setParameter("routeId", routeId)
                 .executeUpdate();
 
@@ -227,7 +243,7 @@ public class RouteDao {
                     + "), '', "
                     + "case "
                     + "  when exists (select 1 from T_ROUTE_STEP rs5 where rs5.RTP_IDROUTE_C = r.RTE_ID_C and rs5.RTP_ENDDATE_D is null and rs5.RTP_DELETEDATE_D is null) then 'PENDING' "
-                    + "  when exists (select 1 from T_ROUTE_STEP rs6 where rs6.RTP_IDROUTE_C = r.RTE_ID_C and rs6.RTP_TRANSITION_C = 'REJECTED' and rs6.RTP_DELETEDATE_D is null) then 'REJECTED' "
+                    + "  when exists (select 1 from T_ROUTE_STEP rs6 where rs6.RTP_IDROUTE_C = r.RTE_ID_C and rs6.RTP_DELETEDATE_D is null and rs6.RTP_TRANSITION_C = 'REJECTED' and rs6.RTP_ORDER_N = (select max(rs6b.RTP_ORDER_N) from T_ROUTE_STEP rs6b where rs6b.RTP_IDROUTE_C = r.RTE_ID_C and rs6b.RTP_DELETEDATE_D is null and rs6b.RTP_TRANSITION_C <> 'CANCELLED')) then 'REJECTED' "
                     + "  when exists (select 1 from T_ROUTE_STEP rs7 where rs7.RTP_IDROUTE_C = r.RTE_ID_C and rs7.RTP_TRANSITION_C = 'CANCELLED' and rs7.RTP_DELETEDATE_D is null) then 'CANCELLED' "
                     + "  else 'COMPLETED' end, "
                     + "'', "
@@ -337,7 +353,7 @@ public class RouteDao {
                     + "'', "
                     + "case "
                     + "  when exists (select 1 from T_ROUTE_STEP rs5 where rs5.RTP_IDROUTE_C = r.RTE_ID_C and rs5.RTP_ENDDATE_D is null and rs5.RTP_DELETEDATE_D is null) then 'PENDING' "
-                    + "  when exists (select 1 from T_ROUTE_STEP rs6 where rs6.RTP_IDROUTE_C = r.RTE_ID_C and rs6.RTP_TRANSITION_C = 'REJECTED' and rs6.RTP_DELETEDATE_D is null) then 'REJECTED' "
+                    + "  when exists (select 1 from T_ROUTE_STEP rs6 where rs6.RTP_IDROUTE_C = r.RTE_ID_C and rs6.RTP_DELETEDATE_D is null and rs6.RTP_TRANSITION_C = 'REJECTED' and rs6.RTP_ORDER_N = (select max(rs6b.RTP_ORDER_N) from T_ROUTE_STEP rs6b where rs6b.RTP_IDROUTE_C = r.RTE_ID_C and rs6b.RTP_DELETEDATE_D is null and rs6b.RTP_TRANSITION_C <> 'CANCELLED')) then 'REJECTED' "
                     + "  when exists (select 1 from T_ROUTE_STEP rs7 where rs7.RTP_IDROUTE_C = r.RTE_ID_C and rs7.RTP_TRANSITION_C = 'CANCELLED' and rs7.RTP_DELETEDATE_D is null) then 'CANCELLED' "
                     + "  else 'COMPLETED' end, "
                     + "'', "
@@ -480,13 +496,15 @@ public class RouteDao {
         EntityManager em = ThreadLocalContext.get().getEntityManager();
         List<Object[]> rows = em.createNativeQuery(
                 "select r.RTE_ID_C, r.RTE_IDDOCUMENT_C, d.DOC_TITLE_C, r.RTE_NAME_C, r.RTE_VERSION_N, r.RTE_CREATEDATE_D, "
-                        + "al.LOG_IDUSER_C, uc.USE_USERNAME_C, uc.USE_NAME_C, r.RTE_DESCRIPTION_C, "
+                        + "coalesce(r.RTE_IDCREATOR_C, al.LOG_IDUSER_C), uc.USE_USERNAME_C, uc.USE_NAME_C, r.RTE_DESCRIPTION_C, "
                         + "r.RTE_IDROUTEMODEL_C, r.RTE_FORMFIELDS_C, r.RTE_FORMDATA_C, "
-                        + "r.RTE_HEADER_C, r.RTE_FOOTER_C, r.RTE_SHARETOKEN_C, r.RTE_DEPTNAME_C "
+                        + "r.RTE_HEADER_C, r.RTE_FOOTER_C, r.RTE_SHARETOKEN_C, r.RTE_DEPTNAME_C, "
+                        + "r.RTE_CANCELREASON_C, r.RTE_CANCELUSER_C, ucan.USE_USERNAME_C "
                         + "from T_ROUTE r "
                         + "join T_DOCUMENT d on d.DOC_ID_C = r.RTE_IDDOCUMENT_C and d.DOC_DELETEDATE_D is null "
                         + "left join T_AUDIT_LOG al on al.LOG_IDENTITY_C = r.RTE_ID_C and al.LOG_CLASSENTITY_C = 'Route' and al.LOG_TYPE_C = 'CREATE' "
-                        + "left join T_USER uc on uc.USE_ID_C = al.LOG_IDUSER_C "
+                        + "left join T_USER uc on uc.USE_ID_C = coalesce(r.RTE_IDCREATOR_C, al.LOG_IDUSER_C) "
+                        + "left join T_USER ucan on ucan.USE_ID_C = r.RTE_CANCELUSER_C "
                         + "where " + whereClause + " and r.RTE_DELETEDATE_D is null")
                 .setParameter("val", value)
                 .getResultList();
@@ -514,7 +532,10 @@ public class RouteDao {
         m.put("header", Strings.nullToEmpty((String) o[i++]));
         m.put("footer", Strings.nullToEmpty((String) o[i++]));
         m.put("share_token", Strings.nullToEmpty((String) o[i++]));
-        m.put("department_name", Strings.nullToEmpty((String) o[i]));
+        m.put("department_name", Strings.nullToEmpty((String) o[i++]));
+        m.put("cancel_reason", Strings.nullToEmpty((String) o[i++]));
+        m.put("cancel_user_id", Strings.nullToEmpty((String) o[i++]));
+        m.put("cancel_username", Strings.nullToEmpty((String) o[i]));
         return m;
     }
 

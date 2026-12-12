@@ -754,7 +754,10 @@
         "target_mode_department_manager": "Initiator's Department Manager",
         "target_department_manager_hint": "Automatically routed to the initiator's department manager (escalating up parent departments if needed; enters Unassigned if none found).",
         "skip_if_same_as_previous": "Auto-skip if same reviewer as previous step",
-        "saved": "Zapisano"
+        "saved": "Zapisano",
+        "require_files": "Wymagaj co najmniej jednego pliku do rozpoczęcia",
+        "allow_reject": "Zezwalaj na odrzucenie",
+        "allow_reassign": "Zezwalaj recenzentowi na przekazanie (użytkownik lub grupa)"
       }
     },
     "security": {
@@ -1319,7 +1322,7 @@
     "quick_start_description": "Opis",
     "quick_start_description_placeholder": "Wpisz szczegóły lub uwagi (opcjonalnie)",
     "quick_start_tags": "Tagi (opcjonalnie)",
-    "quick_start_files": "Załączniki (opcjonalnie)",
+    "quick_start_files": "Załączniki",
     "quick_start_upload_btn": "Dodaj pliki",
     "quick_start_files_hint": "Opcjonalnie — możesz zacząć bez plików i dodać je później.",
     "quick_start_submit": "Uruchom obieg",
@@ -1407,11 +1410,22 @@
     "description_required": "Wprowadź opis.",
     "reassign_reason_required": "Wprowadź powód ponownego przypisania.",
     "department_required": "Please select the department you are submitting this workflow on behalf of.",
-    "step_unassigned": "This step is currently unassigned and must be assigned by an administrator first."
+    "step_unassigned": "This step is currently unassigned and must be assigned by an administrator first.",
+    "route_files_required": "Ten obieg wymaga załączenia co najmniej jednego pliku przed rozpoczęciem.",
+    "reject_not_allowed": "Odrzucenie jest wyłączone dla tego kroku.",
+    "cancel_reason_required": "Powód anulowania jest wymagany.",
+    "return_to_self_not_allowed": "Nie można cofnąć kroku do samego siebie.",
+    "reject_reason_required": "Powód odrzucenia jest wymagany."
   },
   "workflow_share": {
     "toggle_label": "Włącz publiczny link PDF (bez logowania)",
     "copy": "Kopiuj link",
     "copied": "Skopiowano!"
+  },
+  "workflow_reject": {
+    "modal_title": "Odrzuć krok obiegu",
+    "modal_hint": "Wybierz, czy zakończyć obieg, czy cofnąć go do poprzedniego kroku:",
+    "terminate_option": "Odrzuć i zakończ ten obieg",
+    "return_to_step": "Cofnij do kroku {{ num }}: {{ name }}"
   }
 }

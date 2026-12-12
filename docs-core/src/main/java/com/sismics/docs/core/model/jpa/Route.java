@@ -90,6 +90,24 @@ public class Route implements Loggable {
     private String departmentName;
 
     /**
+     * Initiator user ID.
+     */
+    @Column(name = "RTE_IDCREATOR_C", length = 36)
+    private String creatorUserId;
+
+    /**
+     * Cancellation reason (when workflow is cancelled).
+     */
+    @Column(name = "RTE_CANCELREASON_C", length = 500)
+    private String cancelReason;
+
+    /**
+     * User ID who cancelled the workflow.
+     */
+    @Column(name = "RTE_CANCELUSER_C", length = 36)
+    private String cancelUserId;
+
+    /**
      * Creation date.
      */
     @Column(name = "RTE_CREATEDATE_D", nullable = false)
@@ -206,6 +224,33 @@ public class Route implements Loggable {
 
     public Route setDepartmentName(String departmentName) {
         this.departmentName = departmentName;
+        return this;
+    }
+
+    public String getCreatorUserId() {
+        return creatorUserId;
+    }
+
+    public Route setCreatorUserId(String creatorUserId) {
+        this.creatorUserId = creatorUserId;
+        return this;
+    }
+
+    public String getCancelReason() {
+        return cancelReason;
+    }
+
+    public Route setCancelReason(String cancelReason) {
+        this.cancelReason = cancelReason;
+        return this;
+    }
+
+    public String getCancelUserId() {
+        return cancelUserId;
+    }
+
+    public Route setCancelUserId(String cancelUserId) {
+        this.cancelUserId = cancelUserId;
         return this;
     }
 

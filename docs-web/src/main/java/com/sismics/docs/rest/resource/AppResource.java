@@ -120,7 +120,7 @@ public class AppResource extends BaseResource {
         } catch (Exception e) {
             log.warn("Missing api.min_version in config bundle, fallback to default: " + e.getMessage());
         }
-        Boolean guestLogin = ConfigUtil.getConfigBooleanValue(ConfigType.GUEST_LOGIN);
+        Boolean guestLogin = Boolean.FALSE;
         Boolean ocrEnabled = ConfigUtil.getConfigBooleanValue(ConfigType.OCR_ENABLED, false);
         ConfigUtil.OcrConfig ocrConfig = ConfigUtil.getOcrConfig();
         String defaultLanguage = ConfigUtil.getConfigStringValue(ConfigType.DEFAULT_LANGUAGE);
@@ -186,11 +186,7 @@ public class AppResource extends BaseResource {
             throw new ForbiddenClientException();
         }
         checkBaseFunction(BaseFunction.ADMIN);
-
-        ConfigDao configDao = new ConfigDao();
-        configDao.update(ConfigType.GUEST_LOGIN, enabled.toString());
-
-        return Response.ok().build();
+        throw new ForbiddenClientException();
     }
 
     /**

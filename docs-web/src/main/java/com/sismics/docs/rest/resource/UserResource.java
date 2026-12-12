@@ -400,10 +400,8 @@ public class UserResource extends BaseResource {
                                 .build())
                         .build();
             }
-            if (ConfigUtil.getConfigBooleanValue(ConfigType.GUEST_LOGIN)) {
-                // Login as guest
-                user = userDao.getActiveByUsername(Constants.GUEST_USER_ID);
-            }
+            // Guest login is permanently disabled
+            throw new ForbiddenClientException();
         } else {
             // Validate username format before passing to the authentication chain.
             // Defence-in-depth against LDAP injection (CWE-90): validateUsername()
@@ -1038,6 +1036,9 @@ public class UserResource extends BaseResource {
                 new UserCriteria().setGroupId(groupId).setExcludeDisabled(!isAdmin),
                 sortCriteria);
         for (UserDto userDto : userDtoList) {
+            if (Constants.GUEST_USER_ID.equals(userDto.getId()) || "guest".equalsIgnoreCase(userDto.getUsername())) {
+                continue;
+            }
             users.add(Json.createObjectBuilder()
                     .add("id", userDto.getId())
                     .add("username", userDto.getUsername())

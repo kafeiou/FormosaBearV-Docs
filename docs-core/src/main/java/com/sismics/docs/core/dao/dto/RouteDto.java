@@ -78,6 +78,12 @@ public class RouteDto {
 
     private String departmentName;
 
+    private String cancelReason;
+
+    private String cancelUserId;
+
+    private String cancelUsername;
+
     public String getId() {
         return id;
     }
@@ -210,6 +216,33 @@ public class RouteDto {
 
     public RouteDto setDepartmentName(String departmentName) {
         this.departmentName = departmentName;
+        return this;
+    }
+
+    public String getCancelReason() {
+        return cancelReason;
+    }
+
+    public RouteDto setCancelReason(String cancelReason) {
+        this.cancelReason = cancelReason;
+        return this;
+    }
+
+    public String getCancelUserId() {
+        return cancelUserId;
+    }
+
+    public RouteDto setCancelUserId(String cancelUserId) {
+        this.cancelUserId = cancelUserId;
+        return this;
+    }
+
+    public String getCancelUsername() {
+        return cancelUsername;
+    }
+
+    public RouteDto setCancelUsername(String cancelUsername) {
+        this.cancelUsername = cancelUsername;
         return this;
     }
 }

@@ -754,7 +754,10 @@
         "target_mode_department_manager": "Initiator's Department Manager",
         "target_department_manager_hint": "Automatically routed to the initiator's department manager (escalating up parent departments if needed; enters Unassigned if none found).",
         "skip_if_same_as_previous": "Auto-skip if same reviewer as previous step",
-        "saved": "Saved"
+        "saved": "Saved",
+        "require_files": "Require at least one file to start",
+        "allow_reject": "Allow rejection",
+        "allow_reassign": "Allow reviewer to reassign (user or group)"
       }
     },
     "security": {
@@ -1319,7 +1322,7 @@
     "quick_start_description": "Description",
     "quick_start_description_placeholder": "Enter details or notes (optional)",
     "quick_start_tags": "Tags (optional)",
-    "quick_start_files": "Attachments (optional)",
+    "quick_start_files": "Attachments",
     "quick_start_upload_btn": "Add Files",
     "quick_start_files_hint": "Optional — you can start with 0 files and upload in later steps.",
     "quick_start_submit": "Start Workflow",
@@ -1407,11 +1410,22 @@
     "description_required": "Please enter a description.",
     "reassign_reason_required": "Please enter a reason for reassignment.",
     "department_required": "Please select the department you are submitting this workflow on behalf of.",
-    "step_unassigned": "This step is currently unassigned and must be assigned by an administrator first."
+    "step_unassigned": "This step is currently unassigned and must be assigned by an administrator first.",
+    "route_files_required": "This workflow requires at least one attached file before starting.",
+    "reject_not_allowed": "Rejection is disabled for this step.",
+    "cancel_reason_required": "Cancellation reason is required.",
+    "return_to_self_not_allowed": "Cannot return a step to yourself.",
+    "reject_reason_required": "Rejection reason is required."
   },
   "workflow_share": {
     "toggle_label": "Enable public PDF link (no login required)",
     "copy": "Copy link",
     "copied": "Copied!"
+  },
+  "workflow_reject": {
+    "modal_title": "Reject Workflow Step",
+    "modal_hint": "Choose whether to terminate this workflow or return it to an earlier step:",
+    "terminate_option": "Reject and terminate this workflow",
+    "return_to_step": "Return to Step {{ num }}: {{ name }}"
   }
 }

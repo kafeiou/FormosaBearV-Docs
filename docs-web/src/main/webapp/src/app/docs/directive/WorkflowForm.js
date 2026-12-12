@@ -240,6 +240,21 @@ angular.module('docs')
         if (/^Reassignment reason is required$/i.test(msg)) {
           return $translate.instant('workflow_error.reassign_reason_required');
         }
+        if (/^Cancellation reason is required$/i.test(msg)) {
+          return $translate.instant('workflow_error.cancel_reason_required');
+        }
+        if (/^Rejection reason is required$/i.test(msg)) {
+          return $translate.instant('workflow_error.reject_reason_required');
+        }
+        if (errType === 'ReturnToSelfNotAllowed') {
+          return $translate.instant('workflow_error.return_to_self_not_allowed');
+        }
+        if (errType === 'RouteFilesRequired') {
+          return $translate.instant('workflow_error.route_files_required');
+        }
+        if (errType === 'RejectNotAllowed') {
+          return $translate.instant('workflow_error.reject_not_allowed');
+        }
         return msg;
       }
       return fallbackKey ? $translate.instant(fallbackKey) : '';

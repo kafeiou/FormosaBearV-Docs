@@ -754,7 +754,10 @@
         "target_mode_department_manager": "Initiator's Department Manager",
         "target_department_manager_hint": "Automatically routed to the initiator's department manager (escalating up parent departments if needed; enters Unassigned if none found).",
         "skip_if_same_as_previous": "Auto-skip if same reviewer as previous step",
-        "saved": "Đã lưu"
+        "saved": "Đã lưu",
+        "require_files": "Yêu cầu đính kèm ít nhất một tệp khi khởi tạo",
+        "allow_reject": "Cho phép từ chối",
+        "allow_reassign": "Cho phép người duyệt chuyển giao (người dùng hoặc nhóm)"
       }
     },
     "security": {
@@ -1319,7 +1322,7 @@
     "quick_start_description": "Mô tả",
     "quick_start_description_placeholder": "Nhập chi tiết hoặc ghi chú (tùy chọn)",
     "quick_start_tags": "Thẻ (tùy chọn)",
-    "quick_start_files": "Tệp đính kèm (tùy chọn)",
+    "quick_start_files": "Tệp đính kèm",
     "quick_start_upload_btn": "Thêm tệp",
     "quick_start_files_hint": "Tùy chọn — có thể bắt đầu với 0 tệp và tải lên ở các bước sau.",
     "quick_start_submit": "Khởi tạo quy trình",
@@ -1407,11 +1410,22 @@
     "description_required": "Vui lòng nhập mô tả.",
     "reassign_reason_required": "Vui lòng nhập lý do chuyển giao.",
     "department_required": "Please select the department you are submitting this workflow on behalf of.",
-    "step_unassigned": "This step is currently unassigned and must be assigned by an administrator first."
+    "step_unassigned": "This step is currently unassigned and must be assigned by an administrator first.",
+    "route_files_required": "Quy trình này yêu cầu đính kèm ít nhất một tệp trước khi bắt đầu.",
+    "reject_not_allowed": "Bước này không cho phép từ chối.",
+    "cancel_reason_required": "Vui lòng nhập lý do hủy.",
+    "return_to_self_not_allowed": "Không thể trả bước về cho chính mình.",
+    "reject_reason_required": "Vui lòng nhập lý do từ chối."
   },
   "workflow_share": {
     "toggle_label": "Bật liên kết PDF công khai (không cần đăng nhập)",
     "copy": "Sao chép liên kết",
     "copied": "Đã sao chép!"
+  },
+  "workflow_reject": {
+    "modal_title": "Từ chối bước quy trình",
+    "modal_hint": "Chọn kết thúc quy trình hoặc trả về bước trước đó:",
+    "terminate_option": "Từ chối và kết thúc quy trình này",
+    "return_to_step": "Trả về bước {{ num }}: {{ name }}"
   }
 }

@@ -300,7 +300,6 @@
           <td class="col-name">Configuração do Sistema</td>
           <td>
             Gerenciamento centralizado de chaves e parâmetros principais do sistema:<br/>
-            1. Acesso de convidado (ativar/desativar login <code>guest</code>)<br/>
             2. Criptografia de armazenamento de arquivos (bloqueio único na primeira inicialização para criptografado ou não criptografado; imutável após o bloqueio)<br/>
             3. Envio de arquivos com nome duplicado (permitir/bloquear que a mesma conta envie arquivos com o mesmo nome)<br/>
             4. Chave global de download de arquivos (controla se usuários comuns podem baixar arquivos)<br/>
@@ -346,7 +345,7 @@
     <h2>8. Workflow Center, Department Managers &amp; Permissions</h2>
     <h3>8.1 Workflow Model Permissions &amp; Initiation Rules</h3>
     <ul>
-      <li><strong><code>guest</code> Read Permission (<code>READ</code>)</strong>: Grants <strong>all logged-in users</strong> visibility and permission to initiate that workflow model (such as the built-in <code>Leave Request</code>; anonymous <code>guest</code> cannot start workflows). To restrict a workflow to specific teams, remove <code>guest</code> and grant <code>READ</code> to the target groups or users.</li>
+      <li><strong>Permissão de leitura do grupo <code>common</code> (<code>READ</code>)</strong>: O acesso <code>guest</code> está desativado permanentemente e todos os usuários ativos pertencem ao grupo <code>common</code>. Conceder <code>READ</code> a <code>common</code> permite o início por todos (como <code>Leave Request</code> e <code>Document review</code>).</li>
       <li><strong><code>READ</code> vs. <code>WRITE</code> on Workflow Models</strong>: <code>READ</code> allows users to see and start the workflow. Granting <code>WRITE</code> to a regular group on a workflow model does <strong>not</strong> allow them to design or edit workflow models. Model creation, editing, deletion, reviewer reassignment, and cancelling other users' active workflows are strictly managed by <strong>Administrators (<code>ADMIN</code>)</strong> and delegated <strong>Workflow Manager Groups</strong> configured in <em>Settings &rarr; System Configuration</em>.</li>
       <li><strong>Two Ways to Start a Workflow</strong>: Starting via <em>Workflow Center &rarr; + Start Workflow</em> requires only <strong><code>READ</code> on the workflow model</strong> (supports 0-file requests). Starting from an existing document's <em>Workflow</em> tab requires both <strong><code>READ</code> on the model and <code>WRITE</code> on that document</strong> (read-only documents such as System Manuals cannot start workflows).</li>
     </ul>
@@ -360,6 +359,13 @@
     <ul>
       <li><strong>Headers &amp; Footers</strong>: Multi-line plain-text headers and footers defined on workflow models are snapshotted per round, displayed at the top/bottom of approval forms, and repeated on every exported PDF page (with page numbers).</li>
       <li><strong>Public Unauthenticated PDF Share Link</strong>: Once a workflow round is finished (<em>Completed</em>, <em>Rejected</em>, or <em>Cancelled</em>), the initiator, administrators, or workflow managers can toggle a per-round public share link allowing direct inline PDF preview without login; disabling immediately revokes the link.</li>
+    </ul>
+    <h3>8.4 Rejeição e devolução, reatribuição, arquivos obrigatórios e cancelamento</h3>
+    <ul>
+      <li><strong>Rejeição e devolução dinâmica</strong>: Apenas etapas <code>APPROVE</code> permitem rejeição; ao rejeitar, o revisor pode encerrar o fluxo ou devolvê-lo a uma etapa anterior preservando todo o histórico de auditoria.</li>
+      <li><strong>Reatribuição pelo revisor (usuário ou grupo)</strong>: Quando ativa, o responsável atual pode transferir a etapa para outro usuário ou grupo ativo com motivo obrigatório.</li>
+      <li><strong>Arquivos obrigatórios e departamento <code>DCC</code></strong>: Os modelos podem exigir pelo menos um arquivo no início (ativo em <code>Document review</code> com <code>ISO9001</code>/<code>ISO13485</code> e aprovação <code>DCC</code>; <code>HR</code> e <code>Leave Request</code> mantidos).</li>
+      <li><strong>Cancelamento restrito com motivo obrigatório</strong>: Apenas o iniciador, administradores ou grupos gestores de fluxo podem cancelar, sendo o motivo obrigatório.</li>
     </ul>
   </div>
 

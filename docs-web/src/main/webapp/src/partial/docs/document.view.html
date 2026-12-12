@@ -142,7 +142,7 @@
               {{ 'workflow_transition.APPROVED' | translate }}
             </span>
             <span class="btn btn-danger"
-                  ng-show="document.route_step.type == 'APPROVE'"
+                  ng-show="document.route_step.type == 'APPROVE' && document.route_step.allow_reject"
                   ng-click="validateWorkflow('REJECTED')">
               {{ 'workflow_transition.REJECTED' | translate }}
             </span>

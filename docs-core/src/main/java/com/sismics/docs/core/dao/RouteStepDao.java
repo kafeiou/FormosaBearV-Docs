@@ -68,7 +68,7 @@ public class RouteStepDao {
         Map<String, Object> parameterMap = new HashMap<>();
         List<String> criteriaList = new ArrayList<>();
 
-        StringBuilder sb = new StringBuilder("select rs.RTP_ID_C, rs.RTP_NAME_C c0, rs.RTP_TYPE_C c1, rs.RTP_TRANSITION_C c2, rs.RTP_COMMENT_C c3, rs.RTP_IDTARGET_C c4, u.USE_USERNAME_C as targetUsername, g.GRP_NAME_C, rs.RTP_ENDDATE_D c5, uv.USE_USERNAME_C as validatorUsername, rs.RTP_IDROUTE_C, rs.RTP_TRANSITIONS_C, rs.RTP_ORDER_N c6, rs.RTP_ALLOWUPLOAD_B, rs.RTP_REQUIREUPLOAD_B, rs.RTP_FORMFIELDS_C, rs.RTP_FORMDATA_C, rs.RTP_REASSIGNLOG_C, rs.RTP_SKIPIFSAME_B")
+        StringBuilder sb = new StringBuilder("select rs.RTP_ID_C, rs.RTP_NAME_C c0, rs.RTP_TYPE_C c1, rs.RTP_TRANSITION_C c2, rs.RTP_COMMENT_C c3, rs.RTP_IDTARGET_C c4, u.USE_USERNAME_C as targetUsername, g.GRP_NAME_C, rs.RTP_ENDDATE_D c5, uv.USE_USERNAME_C as validatorUsername, rs.RTP_IDROUTE_C, rs.RTP_TRANSITIONS_C, rs.RTP_ORDER_N c6, rs.RTP_ALLOWUPLOAD_B, rs.RTP_REQUIREUPLOAD_B, rs.RTP_FORMFIELDS_C, rs.RTP_FORMDATA_C, rs.RTP_REASSIGNLOG_C, rs.RTP_SKIPIFSAME_B, rs.RTP_ALLOWREJECT_B, rs.RTP_ALLOWREASSIGN_B")
             .append(" from T_ROUTE_STEP rs ")
             .append(" join T_ROUTE r on r.RTE_ID_C = rs.RTP_IDROUTE_C ")
             .append(" left join T_USER uv on uv.USE_ID_C = rs.RTP_IDVALIDATORUSER_C ")
@@ -128,13 +128,16 @@ public class RouteStepDao {
             dto.setValidatorUserName((String) o[i++]);
             dto.setRouteId((String) o[i++]);
             dto.setTransitions((String) o[i++]);
-            i++; // skip RTP_ORDER_N
+            Number orderNum = (Number) o[i++];
+            dto.setOrder(orderNum == null ? 0 : orderNum.intValue());
             dto.setAllowUpload(Boolean.TRUE.equals(o[i++]));
             dto.setRequireUpload(Boolean.TRUE.equals(o[i++]));
             dto.setFormFields((String) o[i++]);
             dto.setFormData((String) o[i++]);
             dto.setReassignLog((String) o[i++]);
-            dto.setSkipIfSameAsPrevious(Boolean.TRUE.equals(o[i]));
+            dto.setSkipIfSameAsPrevious(Boolean.TRUE.equals(o[i++]));
+            dto.setAllowReject(Boolean.TRUE.equals(o[i++]));
+            dto.setAllowReassign(Boolean.TRUE.equals(o[i]));
             dtoList.add(dto);
         }
         return dtoList;
@@ -194,6 +197,20 @@ public class RouteStepDao {
                 .setParameter("targetId", newTargetId)
                 .setParameter("reassignLog", reassignLogJson)
                 .setParameter("id", id)
+                .executeUpdate();
+    }
+
+    /**
+     * Soft-deletes all remaining unended placeholder steps of a route (used when returning a rejected step to an earlier step
+     * before appending fresh cloned steps so historical completed/rejected rows remain immutable).
+     */
+    public void deletePendingSteps(String routeId) {
+        EntityManager em = ThreadLocalContext.get().getEntityManager();
+        em.createNativeQuery(
+                "update T_ROUTE_STEP set RTP_DELETEDATE_D = :now "
+                        + "where RTP_IDROUTE_C = :routeId and RTP_ENDDATE_D is null and RTP_DELETEDATE_D is null")
+                .setParameter("now", new Date())
+                .setParameter("routeId", routeId)
                 .executeUpdate();
     }
 

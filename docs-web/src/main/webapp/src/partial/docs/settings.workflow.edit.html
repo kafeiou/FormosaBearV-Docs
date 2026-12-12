@@ -55,6 +55,18 @@
       </div>
     </div>
 
+    <div class="form-group">
+      <div class="col-sm-offset-2 col-sm-7">
+        <div class="checkbox">
+          <label>
+            <input type="checkbox" ng-model="workflow.require_files" />
+            <span class="fas fa-paperclip"></span>
+            {{ 'settings.workflow.edit.require_files' | translate }}
+          </label>
+        </div>
+      </div>
+    </div>
+
     <div class="panel panel-default">
       <div class="panel-heading">
         <strong><span class="fas fa-wpforms"></span> {{ 'workflow_form.init_fields_title' | translate }}</strong>
@@ -182,6 +194,16 @@
                     <input type="checkbox" ng-model="step.skip_if_same_as_previous" />
                     <span class="fas fa-forward"></span>
                     {{ 'settings.workflow.edit.skip_if_same_as_previous' | translate }}
+                  </label>
+                  <label class="checkbox-inline" style="margin-left: 16px;" ng-if="step.type === 'APPROVE'">
+                    <input type="checkbox" ng-model="step.allow_reject" />
+                    <span class="fas fa-undo-alt"></span>
+                    {{ 'settings.workflow.edit.allow_reject' | translate }}
+                  </label>
+                  <label class="checkbox-inline" style="margin-left: 16px;">
+                    <input type="checkbox" ng-model="step.allow_reassign" />
+                    <span class="fas fa-user-friends"></span>
+                    {{ 'settings.workflow.edit.allow_reassign' | translate }}
                   </label>
                 </div>
               </div>

@@ -68,7 +68,7 @@ public class TestRouteModelResource extends BaseJerseyTest {
         Assert.assertEquals("Workflow validation 1", routeModels.getJsonObject(0).getString("name"));
         Assert.assertEquals("Finance", routeModels.getJsonObject(0).getString("category"));
 
-        // Get all route models with routeModel1 (sees default-leave-request via public READ ACL, category = HR)
+        // Get all route models with routeModel1 (sees default-leave-request and default-document-review via common group READ ACL)
         json = target().path("/routemodel")
                 .queryParam("sort_column", "2")
                 .queryParam("asc", "false")
@@ -76,9 +76,21 @@ public class TestRouteModelResource extends BaseJerseyTest {
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, routeModel1Token)
                 .get(JsonObject.class);
         routeModels = json.getJsonArray("routemodels");
-        Assert.assertEquals(1, routeModels.size());
-        Assert.assertEquals("default-leave-request", routeModels.getJsonObject(0).getString("id"));
-        Assert.assertEquals("HR", routeModels.getJsonObject(0).getString("category"));
+        Assert.assertEquals(2, routeModels.size());
+        boolean sawLeave = false, sawDocReview = false;
+        for (int i = 0; i < routeModels.size(); i++) {
+            JsonObject rmObj = routeModels.getJsonObject(i);
+            if ("default-leave-request".equals(rmObj.getString("id"))) {
+                sawLeave = true;
+                Assert.assertEquals("HR", rmObj.getString("category"));
+            }
+            if ("default-document-review".equals(rmObj.getString("id"))) {
+                sawDocReview = true;
+                Assert.assertEquals("DCC", rmObj.getString("category"));
+                Assert.assertTrue(rmObj.getBoolean("require_files"));
+            }
+        }
+        Assert.assertTrue(sawLeave && sawDocReview);
 
         // Add an ACL READ for routeModel1 with admin
         target().path("/acl").request()
@@ -97,7 +109,7 @@ public class TestRouteModelResource extends BaseJerseyTest {
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, routeModel1Token)
                 .get(JsonObject.class);
         routeModels = json.getJsonArray("routemodels");
-        Assert.assertEquals(2, routeModels.size());
+        Assert.assertEquals(3, routeModels.size());
 
         // Get the route model
         json = target().path("/routemodel/" + routeModelId)

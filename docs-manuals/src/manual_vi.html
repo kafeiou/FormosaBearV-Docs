@@ -300,7 +300,6 @@
           <td class="col-name">Cấu hình hệ thống</td>
           <td>
             Quản lý tập trung các công tắc và tham số cốt lõi toàn hệ thống:<br/>
-            1. Truy cập khách (bật/tắt đăng nhập <code>guest</code>)<br/>
             2. Mã hóa lưu trữ tệp (khóa một lần khi khởi động lần đầu ở chế độ mã hóa hoặc không mã hóa; không thể thay đổi sau khi khóa)<br/>
             3. Tải lên tệp trùng tên (cho phép / không cho phép cùng một tài khoản tải lên tệp trùng tên)<br/>
             4. Công tắc tải tệp toàn cục (kiểm soát người dùng thông thường có được phép tải tệp hay không)<br/>
@@ -346,7 +345,7 @@
     <h2>8. Workflow Center, Department Managers &amp; Permissions</h2>
     <h3>8.1 Workflow Model Permissions &amp; Initiation Rules</h3>
     <ul>
-      <li><strong><code>guest</code> Read Permission (<code>READ</code>)</strong>: Grants <strong>all logged-in users</strong> visibility and permission to initiate that workflow model (such as the built-in <code>Leave Request</code>; anonymous <code>guest</code> cannot start workflows). To restrict a workflow to specific teams, remove <code>guest</code> and grant <code>READ</code> to the target groups or users.</li>
+      <li><strong>Quyền đọc nhóm <code>common</code> (<code>READ</code>)</strong>: Đăng nhập <code>guest</code> đã bị tắt vĩnh viễn và mọi người dùng hoạt động đều thuộc nhóm <code>common</code>. Cấp <code>READ</code> cho <code>common</code> giúp toàn bộ nhân viên khởi tạo quy trình (như <code>Leave Request</code> và <code>Document review</code>).</li>
       <li><strong><code>READ</code> vs. <code>WRITE</code> on Workflow Models</strong>: <code>READ</code> allows users to see and start the workflow. Granting <code>WRITE</code> to a regular group on a workflow model does <strong>not</strong> allow them to design or edit workflow models. Model creation, editing, deletion, reviewer reassignment, and cancelling other users' active workflows are strictly managed by <strong>Administrators (<code>ADMIN</code>)</strong> and delegated <strong>Workflow Manager Groups</strong> configured in <em>Settings &rarr; System Configuration</em>.</li>
       <li><strong>Two Ways to Start a Workflow</strong>: Starting via <em>Workflow Center &rarr; + Start Workflow</em> requires only <strong><code>READ</code> on the workflow model</strong> (supports 0-file requests). Starting from an existing document's <em>Workflow</em> tab requires both <strong><code>READ</code> on the model and <code>WRITE</code> on that document</strong> (read-only documents such as System Manuals cannot start workflows).</li>
     </ul>
@@ -360,6 +359,13 @@
     <ul>
       <li><strong>Headers &amp; Footers</strong>: Multi-line plain-text headers and footers defined on workflow models are snapshotted per round, displayed at the top/bottom of approval forms, and repeated on every exported PDF page (with page numbers).</li>
       <li><strong>Public Unauthenticated PDF Share Link</strong>: Once a workflow round is finished (<em>Completed</em>, <em>Rejected</em>, or <em>Cancelled</em>), the initiator, administrators, or workflow managers can toggle a per-round public share link allowing direct inline PDF preview without login; disabling immediately revokes the link.</li>
+    </ul>
+    <h3>8.4 Từ chối &amp; trả bước, chuyển giao, tệp bắt buộc &amp; hủy quy trình</h3>
+    <ul>
+      <li><strong>Cho phép từ chối &amp; chọn bước trả về</strong>: Chỉ bước <code>APPROVE</code> mới bật/tắt được quyền từ chối; khi từ chối có thể chọn kết thúc quy trình hoặc trả về một bước trước đó mà vẫn giữ nguyên lịch sử kiểm toán.</li>
+      <li><strong>Người duyệt tự chuyển giao (người dùng hoặc nhóm)</strong>: Khi bật, người đang phụ trách bước có thể nhập lý do bắt buộc để chuyển cho người dùng hoặc nhóm khác đang hoạt động.</li>
+      <li><strong>Yêu cầu tệp đính kèm &amp; phòng <code>DCC</code></strong>: Mô hình có thể yêu cầu tối thiểu 1 tệp khi bắt đầu (mặc định bật trên <code>Document review</code> với loại <code>ISO9001</code>/<code>ISO13485</code> và phê duyệt của phòng <code>DCC</code>; giữ nguyên phòng <code>HR</code> và đơn nghỉ phép).</li>
+      <li><strong>Quyền hủy nghiêm ngặt &amp; lý do bắt buộc</strong>: Chỉ người khởi tạo, Quản trị viên hoặc Nhóm quản lý quy trình mới được hủy và bắt buộc nhập lý do.</li>
     </ul>
   </div>
 

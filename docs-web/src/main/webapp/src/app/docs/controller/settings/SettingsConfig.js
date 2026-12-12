@@ -72,15 +72,6 @@ angular.module('docs').controller('SettingsConfig', function($scope, $rootScope,
     };
   });
 
-  // Enable/disable guest login
-  $scope.changeGuestLogin = function (enabled) {
-    Restangular.one('app').post('guest_login', {
-      enabled: enabled
-    }).then(function () {
-      $scope.app.guest_login = enabled;
-    });
-  };
-
   // Enable/disable search engine indexing (robots.txt & X-Robots-Tag)
   $scope.changeRobotsIndexing = function (enabled) {
     Restangular.one('app').post('config_robots', {

@@ -97,6 +97,18 @@ public class RouteStep {
     private boolean skipIfSameAsPrevious;
 
     /**
+     * Whether this APPROVE step allows rejection (and returning to an earlier step or terminating).
+     */
+    @Column(name = "RTP_ALLOWREJECT_B", nullable = false)
+    private boolean allowReject;
+
+    /**
+     * Whether the current pending assignee (user or group member) may transfer this step to another user or group.
+     */
+    @Column(name = "RTP_ALLOWREASSIGN_B", nullable = false)
+    private boolean allowReassign;
+
+    /**
      * Snapshotted step form fields JSON definition.
      */
     @Column(name = "RTP_FORMFIELDS_C", length = 8000)
@@ -273,6 +285,24 @@ public class RouteStep {
 
     public RouteStep setSkipIfSameAsPrevious(boolean skipIfSameAsPrevious) {
         this.skipIfSameAsPrevious = skipIfSameAsPrevious;
+        return this;
+    }
+
+    public boolean isAllowReject() {
+        return allowReject;
+    }
+
+    public RouteStep setAllowReject(boolean allowReject) {
+        this.allowReject = allowReject;
+        return this;
+    }
+
+    public boolean isAllowReassign() {
+        return allowReassign;
+    }
+
+    public RouteStep setAllowReassign(boolean allowReassign) {
+        this.allowReassign = allowReassign;
         return this;
     }
 

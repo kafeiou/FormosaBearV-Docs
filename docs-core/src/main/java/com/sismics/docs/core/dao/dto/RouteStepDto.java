@@ -84,6 +84,12 @@ public class RouteStepDto {
 
     private boolean skipIfSameAsPrevious;
 
+    private boolean allowReject;
+
+    private boolean allowReassign;
+
+    private int order;
+
     /**
      * Snapshotted step form fields JSON definition.
      */
@@ -234,6 +240,33 @@ public class RouteStepDto {
         return this;
     }
 
+    public boolean isAllowReject() {
+        return allowReject;
+    }
+
+    public RouteStepDto setAllowReject(boolean allowReject) {
+        this.allowReject = allowReject;
+        return this;
+    }
+
+    public boolean isAllowReassign() {
+        return allowReassign;
+    }
+
+    public RouteStepDto setAllowReassign(boolean allowReassign) {
+        this.allowReassign = allowReassign;
+        return this;
+    }
+
+    public int getOrder() {
+        return order;
+    }
+
+    public RouteStepDto setOrder(int order) {
+        this.order = order;
+        return this;
+    }
+
     public String getFormFields() {
         return formFields;
     }
@@ -281,7 +314,10 @@ public class RouteStepDto {
                 .add("transition", JsonUtil.nullable(getTransition()))
                 .add("allow_upload", isAllowUpload())
                 .add("require_upload", isRequireUpload())
-                .add("skip_if_same_as_previous", isSkipIfSameAsPrevious());
+                .add("skip_if_same_as_previous", isSkipIfSameAsPrevious())
+                .add("allow_reject", isAllowReject())
+                .add("allow_reassign", isAllowReassign())
+                .add("order", getOrder());
         if (getFormFields() != null && !getFormFields().trim().isEmpty()) {
             try (jakarta.json.JsonReader r = Json.createReader(new java.io.StringReader(getFormFields()))) {
                 b.add("form_fields", r.readArray());

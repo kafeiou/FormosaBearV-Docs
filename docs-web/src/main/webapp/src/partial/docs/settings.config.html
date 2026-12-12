@@ -1,17 +1,4 @@
 ﻿<h2>
-  <span translate="settings.config.title_guest_access"></span>
-  <span class="label" ng-class="{ 'label-success': app.guest_login, 'label-danger': !app.guest_login }">
-    {{ app.guest_login ? 'enabled' : 'disabled' | translate }}
-  </span>
-</h2>
-<p translate="settings.config.message_guest_access" translate-values="{ appName: appName }">
-</p>
-<div ng-if="app">
-  <button ng-if="!app.guest_login" class="btn btn-primary" ng-click="changeGuestLogin(true)">{{ 'settings.config.enable_guest_access' | translate }}</button>
-  <button ng-if="app.guest_login" class="btn btn-danger" ng-click="changeGuestLogin(false)">{{ 'settings.config.disable_guest_access' | translate }}</button>
-</div>
-
-<h2>
   <span translate="settings.config.title_robots"></span>
   <span class="label" ng-class="{ 'label-success': app.robots_indexing_enabled, 'label-default': !app.robots_indexing_enabled }">
     {{ app.robots_indexing_enabled ? ('settings.config.robots_public' | translate) : ('settings.config.robots_private' | translate) }}

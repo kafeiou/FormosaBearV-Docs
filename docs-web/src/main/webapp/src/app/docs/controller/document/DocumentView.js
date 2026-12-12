@@ -216,7 +216,7 @@ angular.module('docs').controller('DocumentView', function ($scope, $rootScope, 
   /**
    * Validate the workflow.
    */
-  $scope.validateWorkflow = function (transition) {
+  var submitValidateWorkflow = function (transition, commentText, returnToStepId) {
     $scope.stepUploadError = '';
     var stepFields = ($scope.document && $scope.document.route_step && $scope.document.route_step.form_fields) || [];
     if (transition !== 'REJECTED' && stepFields.length > 0) {
@@ -229,8 +229,11 @@ angular.module('docs').controller('DocumentView', function ($scope, $rootScope, 
     var payload = {
       documentId: $stateParams.id,
       transition: transition,
-      comment: $scope.workflowComment
+      comment: commentText
     };
+    if (returnToStepId) {
+      payload.returnToStepId = returnToStepId;
+    }
     if (stepFields.length > 0) {
       payload.formData = WorkflowFormService.serializeData(stepFields, $scope.stepFormData);
     }
@@ -259,6 +262,106 @@ angular.module('docs').controller('DocumentView', function ($scope, $rootScope, 
       }
     }, function (err) {
       $scope.stepUploadError = WorkflowFormService.translateError(err, 'workflow_center.quick_start_error', stepFields);
+    });
+  };
+
+  $scope.validateWorkflow = function (transition) {
+    if (transition !== 'REJECTED') {
+      submitValidateWorkflow(transition, $scope.workflowComment, null);
+      return;
+    }
+    var openRejectModal = function (returnCandidates) {
+      var rejectModal = $uibModal.open({
+        template:
+          '<div class="modal-header">'
+          + '  <h4 class="modal-title"><span class="fas fa-undo-alt text-danger"></span> {{ "workflow_reject.modal_title" | translate }}</h4>'
+          + '</div>'
+          + '<div class="modal-body">'
+          + '  <p class="small text-muted" ng-if="candidates.length > 0">{{ "workflow_reject.modal_hint" | translate }}</p>'
+          + '  <div class="form-group" ng-if="candidates.length > 0">'
+          + '    <div class="radio">'
+          + '      <label>'
+          + '        <input type="radio" name="rejectTarget" ng-model="model.returnToStepId" value="" />'
+          + '        <strong>{{ "workflow_reject.terminate_option" | translate }}</strong>'
+          + '      </label>'
+          + '    </div>'
+          + '    <div class="radio" ng-repeat="c in candidates">'
+          + '      <label>'
+          + '        <input type="radio" name="rejectTarget" ng-model="model.returnToStepId" ng-value="c.id" />'
+          + '        <span>{{ "workflow_reject.return_to_step" | translate: { num: c.stepNum, name: c.name } }}</span>'
+          + '        <span class="text-muted small" ng-if="c.targetName"> ({{ c.targetName }})</span>'
+          + '      </label>'
+          + '    </div>'
+          + '  </div>'
+          + '  <p ng-if="candidates.length === 0"><strong>{{ "workflow_reject.terminate_option" | translate }}</strong></p>'
+          + '  <div class="form-group" style="margin-bottom: 0;">'
+          + '    <label>{{ "document.view.workflow_comment" | translate }} <span class="text-danger">*</span></label>'
+          + '    <textarea class="form-control" rows="3" maxlength="500" ng-model="model.comment" required'
+          + '              ng-attr-placeholder="{{ \'document.view.workflow_comment\' | translate }}"></textarea>'
+          + '  </div>'
+          + '</div>'
+          + '<div class="modal-footer">'
+          + '  <button type="button" class="btn btn-default" ng-click="dismiss()">{{ "cancel" | translate }}</button>'
+          + '  <button type="button" class="btn btn-danger" ng-click="confirm()" ng-disabled="!model.comment || !model.comment.trim()">'
+          + '    <span class="fas fa-times-circle"></span> {{ "workflow_transition.REJECTED" | translate }}'
+          + '  </button>'
+          + '</div>',
+        controller: ['$scope', '$uibModalInstance', function ($rScope, $rModal) {
+          $rScope.candidates = returnCandidates;
+          $rScope.model = {
+            returnToStepId: '',
+            comment: $scope.workflowComment || ''
+          };
+          $rScope.dismiss = function () { $rModal.dismiss('cancel'); };
+          $rScope.confirm = function () {
+            if (!$rScope.model.comment || !$rScope.model.comment.trim()) return;
+            $rModal.close($rScope.model);
+          };
+        }]
+      });
+      rejectModal.result.then(function (res) {
+        submitValidateWorkflow('REJECTED', res.comment.trim(), res.returnToStepId || null);
+      });
+    };
+
+    // Always open rejection confirmation modal; list earlier steps excluding USER steps targeting self
+    var currentUsername = ($rootScope.userInfo && $rootScope.userInfo.username) || '';
+    Restangular.one('route').get({ documentId: $stateParams.id }).then(function (resp) {
+      var routes = (resp && resp.routes) || [];
+      var activeRoute = _.find(routes, function (r) { return r.status === 'PENDING'; });
+      var returnCandidates = [];
+      if (activeRoute && activeRoute.steps) {
+        var curId = $scope.document && $scope.document.route_step && $scope.document.route_step.id;
+        var lastRejectIdx = -1;
+        var curIdx = -1;
+        for (var i = 0; i < activeRoute.steps.length; i++) {
+          var s = activeRoute.steps[i];
+          if (s.id === curId) {
+            curIdx = i;
+            break;
+          }
+          if (s.transition === 'REJECTED') {
+            lastRejectIdx = i;
+          }
+        }
+        for (var j = lastRejectIdx + 1; j < curIdx; j++) {
+          var cand = activeRoute.steps[j];
+          if (!cand.end_date) continue;
+          // Disallow returning to a USER step targeting oneself (GROUP steps remain allowed)
+          if (cand.target && cand.target.type === 'USER' && cand.target.name === currentUsername) {
+            continue;
+          }
+          returnCandidates.push({
+            id: cand.id,
+            stepNum: j - lastRejectIdx,
+            name: cand.name,
+            targetName: (cand.target && cand.target.name) || ''
+          });
+        }
+      }
+      openRejectModal(returnCandidates);
+    }, function () {
+      openRejectModal([]);
     });
   };
 });

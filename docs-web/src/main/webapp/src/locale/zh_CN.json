@@ -754,7 +754,10 @@
         "target_mode_department_manager": "发起人的部门主管",
         "target_department_manager_hint": "发起时自动指派给发起人所属部门主管（若无或为本人则向上层部门寻找，仍无则进入「待指派」）。",
         "skip_if_same_as_previous": "若与前一关同人则自动略过",
-        "saved": "已保存"
+        "saved": "已保存",
+        "require_files": "发起时必须附带至少一个文件",
+        "allow_reject": "允许驳回",
+        "allow_reassign": "允许审批人转派（人员或群组）"
       }
     },
     "security": {
@@ -1319,7 +1322,7 @@
     "quick_start_description": "说明",
     "quick_start_description_placeholder": "请输入补充说明（选填）",
     "quick_start_tags": "标签（选填）",
-    "quick_start_files": "附件（选填）",
+    "quick_start_files": "附件",
     "quick_start_upload_btn": "选择文件",
     "quick_start_files_hint": "选填 — 默认 0 份文件即可直接发起，后续步骤可再补充上传。",
     "quick_start_submit": "发起流程",
@@ -1407,11 +1410,22 @@
     "description_required": "请输入说明内容。",
     "reassign_reason_required": "请输入改派原因。",
     "department_required": "请选择本次发起工作流所代表的部门。",
-    "step_unassigned": "此关卡目前为「待指派」，须先由管理员指派签核人员。"
+    "step_unassigned": "此关卡目前为「待指派」，须先由管理员指派签核人员。",
+    "route_files_required": "此工作流程要求发起前必须附带至少一个文件。",
+    "reject_not_allowed": "此关卡未开放驳回。",
+    "cancel_reason_required": "取消原因为必填项。",
+    "return_to_self_not_allowed": "不能退回给自己。",
+    "reject_reason_required": "驳回原因为必填项。"
   },
   "workflow_share": {
     "toggle_label": "开放免登录 PDF 专属链接（持有链接即可直接查看）",
     "copy": "复制链接",
     "copied": "已复制！"
+  },
+  "workflow_reject": {
+    "modal_title": "驳回工作流程关卡",
+    "modal_hint": "请选择直接退件终止整笔流程，或退回至前面指定关卡：",
+    "terminate_option": "直接退件并终止整笔流程",
+    "return_to_step": "退回第 {{ num }} 关：{{ name }}"
   }
 }

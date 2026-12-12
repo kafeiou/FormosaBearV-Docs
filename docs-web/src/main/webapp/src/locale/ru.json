@@ -754,7 +754,10 @@
         "target_mode_department_manager": "Initiator's Department Manager",
         "target_department_manager_hint": "Automatically routed to the initiator's department manager (escalating up parent departments if needed; enters Unassigned if none found).",
         "skip_if_same_as_previous": "Auto-skip if same reviewer as previous step",
-        "saved": "Сохранено"
+        "saved": "Сохранено",
+        "require_files": "Требовать хотя бы один файл для запуска",
+        "allow_reject": "Разрешить отклонение",
+        "allow_reassign": "Разрешить проверяющему переназначение (пользователь или группа)"
       }
     },
     "security": {
@@ -1319,7 +1322,7 @@
     "quick_start_description": "Описание",
     "quick_start_description_placeholder": "Введите подробности или примечания (необязательно)",
     "quick_start_tags": "Теги (необязательно)",
-    "quick_start_files": "Вложения (необязательно)",
+    "quick_start_files": "Вложения",
     "quick_start_upload_btn": "Добавить файлы",
     "quick_start_files_hint": "Необязательно — можно начать без файлов и загрузить их на следующих шагах.",
     "quick_start_submit": "Запустить процесс",
@@ -1407,11 +1410,22 @@
     "description_required": "Введите описание.",
     "reassign_reason_required": "Укажите причину переназначения.",
     "department_required": "Please select the department you are submitting this workflow on behalf of.",
-    "step_unassigned": "This step is currently unassigned and must be assigned by an administrator first."
+    "step_unassigned": "This step is currently unassigned and must be assigned by an administrator first.",
+    "route_files_required": "Для запуска этого процесса требуется прикрепить хотя бы один файл.",
+    "reject_not_allowed": "Отклонение отключено для этого этапа.",
+    "cancel_reason_required": "Необходимо указать причину отмены.",
+    "return_to_self_not_allowed": "Нельзя вернуть этап самому себе.",
+    "reject_reason_required": "Необходимо указать причину отклонения."
   },
   "workflow_share": {
     "toggle_label": "Включить публичную ссылку PDF (без входа)",
     "copy": "Копировать ссылку",
     "copied": "Скопировано!"
+  },
+  "workflow_reject": {
+    "modal_title": "Отклонить этап процесса",
+    "modal_hint": "Выберите: завершить процесс или вернуть его на предыдущий этап:",
+    "terminate_option": "Отклонить и завершить процесс",
+    "return_to_step": "Вернуть на этап {{ num }}: {{ name }}"
   }
 }

@@ -754,7 +754,10 @@
         "target_mode_department_manager": "Initiator's Department Manager",
         "target_department_manager_hint": "Automatically routed to the initiator's department manager (escalating up parent departments if needed; enters Unassigned if none found).",
         "skip_if_same_as_previous": "Auto-skip if same reviewer as previous step",
-        "saved": "Salvato"
+        "saved": "Salvato",
+        "require_files": "Richiedi almeno un file per avviare",
+        "allow_reject": "Consenti rifiuto",
+        "allow_reassign": "Consenti al revisore di riassegnare (utente o gruppo)"
       }
     },
     "security": {
@@ -1319,7 +1322,7 @@
     "quick_start_description": "Descrizione",
     "quick_start_description_placeholder": "Inserisci dettagli o note (facoltativo)",
     "quick_start_tags": "Tag (facoltativi)",
-    "quick_start_files": "Allegati (facoltativi)",
+    "quick_start_files": "Allegati",
     "quick_start_upload_btn": "Aggiungi file",
     "quick_start_files_hint": "Facoltativo — puoi avviare con 0 file e caricare nei passaggi successivi.",
     "quick_start_submit": "Avvia flusso",
@@ -1407,11 +1410,22 @@
     "description_required": "Inserisci una descrizione.",
     "reassign_reason_required": "Inserisci un motivo per la riassegnazione.",
     "department_required": "Please select the department you are submitting this workflow on behalf of.",
-    "step_unassigned": "This step is currently unassigned and must be assigned by an administrator first."
+    "step_unassigned": "This step is currently unassigned and must be assigned by an administrator first.",
+    "route_files_required": "Questo flusso di lavoro richiede almeno un file allegato prima dell’avvio.",
+    "reject_not_allowed": "Il rifiuto è disabilitato per questa fase.",
+    "cancel_reason_required": "Il motivo dell’annullamento è obbligatorio.",
+    "return_to_self_not_allowed": "Non puoi riportare una fase a te stesso.",
+    "reject_reason_required": "Il motivo del rifiuto è obbligatorio."
   },
   "workflow_share": {
     "toggle_label": "Abilita link PDF pubblico (senza accesso)",
     "copy": "Copia link",
     "copied": "Copiato!"
+  },
+  "workflow_reject": {
+    "modal_title": "Rifiuta fase del flusso di lavoro",
+    "modal_hint": "Scegli se terminare il flusso o riportarlo a una fase precedente:",
+    "terminate_option": "Rifiuta e termina questo flusso",
+    "return_to_step": "Riporta alla fase {{ num }}: {{ name }}"
   }
 }

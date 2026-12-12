@@ -46,11 +46,19 @@ public class TestRouteResource extends BaseJerseyTest {
                         .param("workflow_email_enabled", "true")
                 ), JsonObject.class);
 
-        // Add an ACL READ for route1 with admin on the default workflow
+        // Create a 3-step test route model for basic lifecycle assertions
+        JsonObject legacyRm = target().path("/routemodel").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form()
+                        .param("name", "Document review")
+                        .param("steps", "[{\"type\":\"VALIDATE\",\"target\":{\"name\":\"administrators\",\"type\":\"GROUP\"},\"name\":\"Check the document's metadata\",\"transitions\":[{\"name\":\"VALIDATED\",\"actions\":[]}]},{\"type\":\"VALIDATE\",\"target\":{\"name\":\"administrators\",\"type\":\"GROUP\"},\"name\":\"Add relevant files to the document\",\"transitions\":[{\"name\":\"VALIDATED\",\"actions\":[]}]},{\"type\":\"APPROVE\",\"target\":{\"name\":\"administrators\",\"type\":\"GROUP\"},\"name\":\"Approve the document\",\"transitions\":[{\"name\":\"APPROVED\",\"actions\":[]},{\"name\":\"REJECTED\",\"actions\":[]}]}]")), JsonObject.class);
+        String testReviewModelId = legacyRm.getString("id");
+
+        // Add an ACL READ for route1 with admin on the test workflow
         target().path("/acl").request()
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
                 .put(Entity.form(new Form()
-                        .param("source", "default-document-review")
+                        .param("source", testReviewModelId)
                         .param("perm", "READ")
                         .param("target", "route1")
                         .param("type", "USER")), JsonObject.class);
@@ -63,7 +71,7 @@ public class TestRouteResource extends BaseJerseyTest {
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, route1Token)
                 .get(JsonObject.class);
         JsonArray routeModels = json.getJsonArray("routemodels");
-        Assert.assertEquals(2, routeModels.size());
+        Assert.assertEquals(3, routeModels.size());
 
         // Create a document
         json = target().path("/document").request()
@@ -78,7 +86,7 @@ public class TestRouteResource extends BaseJerseyTest {
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, route1Token)
                 .post(Entity.form(new Form()
                         .param("documentId", document1Id)
-                        .param("routeModelId", "default-document-review")
+                        .param("routeModelId", testReviewModelId)
                         .param("description", "Initial review request")), JsonObject.class);
         JsonObject step = json.getJsonObject("route_step");
         Assert.assertEquals("Check the document's metadata", step.getString("name"));
@@ -304,7 +312,7 @@ public class TestRouteResource extends BaseJerseyTest {
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, route1Token)
                 .post(Entity.form(new Form()
                         .param("documentId", document1Id)
-                        .param("routeModelId", "default-document-review")
+                        .param("routeModelId", testReviewModelId)
                         .param("description", "Second review round")), JsonObject.class);
         Assert.assertTrue(popEmail().contains("workflow step"));
 
@@ -1951,7 +1959,7 @@ public class TestRouteResource extends BaseJerseyTest {
         String rmId = rm.getString("id");
         target().path("/acl").request()
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
-                .put(Entity.form(new Form().param("source", rmId).param("perm", "READ").param("target", "guest").param("type", "USER")), JsonObject.class);
+                .put(Entity.form(new Form().param("source", rmId).param("perm", "READ").param("target", "common").param("type", "GROUP")), JsonObject.class);
 
         // 3. N = 0 (dm_nodept) -> allowed to start, step enters UNASSIGNED
         JsonObject noDeptStart = target().path("/route/quick_start").request()
@@ -2065,7 +2073,7 @@ public class TestRouteResource extends BaseJerseyTest {
                 .request()
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, empToken)
                 .delete();
-        Assert.assertEquals(Response.Status.NOT_FOUND.getStatusCode(), unauthCancel.getStatus());
+        Assert.assertEquals(Response.Status.FORBIDDEN.getStatusCode(), unauthCancel.getStatus());
 
         Response adminCancel = target().path("/route")
                 .queryParam("documentId", vpDocId)
@@ -2103,7 +2111,7 @@ public class TestRouteResource extends BaseJerseyTest {
         String rmId = rm.getString("id");
         target().path("/acl").request()
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
-                .put(Entity.form(new Form().param("source", rmId).param("perm", "READ").param("target", "guest").param("type", "USER")), JsonObject.class);
+                .put(Entity.form(new Form().param("source", rmId).param("perm", "READ").param("target", "common").param("type", "GROUP")), JsonObject.class);
 
         // off_src starts a 0-file workflow and admin completes it
         JsonObject started = target().path("/route/quick_start").request()
@@ -2145,6 +2153,230 @@ public class TestRouteResource extends BaseJerseyTest {
 
         // Clean up
         target().path("/document/" + docId).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete(JsonObject.class);
+        target().path("/routemodel/" + rmId).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete(JsonObject.class);
+    }
+
+    /**
+     * Tests DB v57 features:
+     * 1. DCC department group & default-document-review require_files enforcement
+     * 2. APPROVE allow_reject toggle & dynamic return-to-step preserving audit history and completing as COMPLETED
+     * 3. Reviewer self-reassign (allow_reassign=true) to both USER and GROUP
+     * 4. Cancel workflow restricted to initiator/admin/wf-manager with mandatory reason
+     */
+    @Test
+    public void testRejectReturnToStepReviewerReassignRequireFilesAndCancelAudit() throws Exception {
+        String adminToken = adminToken();
+
+        // 1. Verify DCC department group exists and is marked as department
+        JsonObject dccGroup = target().path("/group/DCC").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .get(JsonObject.class);
+        Assert.assertEquals("DCC", dccGroup.getString("name"));
+        Assert.assertTrue(dccGroup.getBoolean("is_department"));
+
+        // 2. Create users & a target group for reviewer transfer
+        clientUtil.createUser("v57_init");
+        String initToken = clientUtil.login("v57_init");
+        clientUtil.createUser("v57_rev1");
+        String rev1Token = clientUtil.login("v57_rev1");
+        clientUtil.createUser("v57_rev2");
+        String rev2Token = clientUtil.login("v57_rev2");
+        clientUtil.createUser("v57_rev3");
+        String rev3Token = clientUtil.login("v57_rev3");
+        clientUtil.createUser("v57_writer");
+        String writerToken = clientUtil.login("v57_writer");
+
+        target().path("/group").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form().param("name", "v57_qa_team")), JsonObject.class);
+        target().path("/group/v57_qa_team").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form().param("username", "v57_rev3")), JsonObject.class);
+
+        // 3. Starting default-document-review with 0 files -> 400 RouteFilesRequired
+        Response zeroFileResp = target().path("/route/quick_start").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, initToken)
+                .post(Entity.form(new Form()
+                        .param("routeModelId", "default-document-review")
+                        .param("title", "ISO Doc Without File")
+                        .param("formData", "{\"doc_type\":\"ISO9001\"}")));
+        Assert.assertEquals(Response.Status.BAD_REQUEST.getStatusCode(), zeroFileResp.getStatus());
+
+        // 4. VALIDATE step cannot enable allow_reject
+        String badValidateSteps = "[{\"type\":\"VALIDATE\",\"allow_reject\":true,\"transitions\":[{\"name\":\"VALIDATED\",\"actions\":[]}],\"target\":{\"name\":\"v57_rev1\",\"type\":\"USER\"},\"name\":\"Bad Validate\"}]";
+        Response badModelResp = target().path("/routemodel").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form().param("name", "Bad Validate Reject").param("steps", badValidateSteps)));
+        Assert.assertEquals(Response.Status.BAD_REQUEST.getStatusCode(), badModelResp.getStatus());
+
+        // 5. Create 3-step workflow:
+        //    Step 1: VALIDATE (v57_rev1, allow_reassign=true)
+        //    Step 2: APPROVE (v57_rev2, allow_reject=true, allow_reassign=false)
+        //    Step 3: APPROVE (v57_rev3, allow_reject=false, allow_reassign=false)
+        String stepsJson = "["
+                + "{\"type\":\"VALIDATE\",\"allow_reassign\":true,\"transitions\":[{\"name\":\"VALIDATED\",\"actions\":[]}],\"target\":{\"name\":\"v57_rev1\",\"type\":\"USER\"},\"name\":\"Step 1 Check\"},"
+                + "{\"type\":\"APPROVE\",\"allow_reject\":true,\"allow_reassign\":false,\"transitions\":[{\"name\":\"APPROVED\",\"actions\":[]},{\"name\":\"REJECTED\",\"actions\":[]}],\"target\":{\"name\":\"v57_rev2\",\"type\":\"USER\"},\"name\":\"Step 2 Review\"},"
+                + "{\"type\":\"APPROVE\",\"allow_reject\":false,\"allow_reassign\":false,\"transitions\":[{\"name\":\"APPROVED\",\"actions\":[]},{\"name\":\"REJECTED\",\"actions\":[]}],\"target\":{\"name\":\"v57_rev3\",\"type\":\"USER\"},\"name\":\"Step 3 Final\"}"
+                + "]";
+        JsonObject rm = target().path("/routemodel").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form().param("name", "V57 Full Test").param("steps", stepsJson)), JsonObject.class);
+        String rmId = rm.getString("id");
+        target().path("/acl").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form().param("source", rmId).param("perm", "READ").param("target", "common").param("type", "GROUP")), JsonObject.class);
+
+        // Start workflow
+        JsonObject started = target().path("/route/quick_start").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, initToken)
+                .post(Entity.form(new Form()
+                        .param("routeModelId", rmId)
+                        .param("title", "V57 Bounce & Transfer Test")
+                        .param("description", "Testing v57 rules")), JsonObject.class);
+        String docId = started.getString("document_id");
+        String step1Id = started.getJsonObject("route_step").getString("id");
+
+        // 6. Reviewer v57_rev1 transfers Step 1 to USER v57_rev2 (allowed because allow_reassign=true)
+        JsonObject transferUserResp = target().path("/route/step/" + step1Id + "/reassign").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, rev1Token)
+                .post(Entity.form(new Form()
+                        .param("targetType", "USER")
+                        .param("targetName", "v57_rev2")
+                        .param("reason", "Out of office, handing to rev2")), JsonObject.class);
+        Assert.assertEquals("ok", transferUserResp.getString("status"));
+
+        // 7. New assignee v57_rev2 transfers Step 1 again to GROUP v57_qa_team (chained transfer to GROUP!)
+        JsonObject transferGroupResp = target().path("/route/step/" + step1Id + "/reassign").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, rev2Token)
+                .post(Entity.form(new Form()
+                        .param("targetType", "GROUP")
+                        .param("targetName", "v57_qa_team")
+                        .param("reason", "Delegating to QA team")), JsonObject.class);
+        Assert.assertEquals("ok", transferGroupResp.getString("status"));
+
+        // 8. Member v57_rev3 of v57_qa_team validates Step 1 -> advances to Step 2 (v57_rev2)
+        target().path("/route/validate").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, rev3Token)
+                .post(Entity.form(new Form()
+                        .param("documentId", docId)
+                        .param("transition", "VALIDATED")
+                        .param("comment", "QA checked")), JsonObject.class);
+
+        // 9. Step 2 (allow_reassign=false): v57_rev2 cannot self-reassign -> 403
+        JsonObject routesAfterS1 = target().path("/route").queryParam("documentId", docId).request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, initToken).get(JsonObject.class);
+        String step2Id = routesAfterS1.getJsonArray("routes").getJsonObject(0).getJsonArray("steps").getJsonObject(1).getString("id");
+        Response forbiddenReassign = target().path("/route/step/" + step2Id + "/reassign").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, rev2Token)
+                .post(Entity.form(new Form().param("targetType", "USER").param("targetName", "v57_rev1").param("reason", "Nope")));
+        Assert.assertEquals(Response.Status.FORBIDDEN.getStatusCode(), forbiddenReassign.getStatus());
+
+        // 10. Step 2 (allow_reject=true): rejecting without comment -> 400 ValidationError
+        Response rejectNoComment = target().path("/route/validate").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, rev2Token)
+                .post(Entity.form(new Form()
+                        .param("documentId", docId)
+                        .param("transition", "REJECTED")
+                        .param("returnToStepId", step1Id)));
+        Assert.assertEquals(Response.Status.BAD_REQUEST.getStatusCode(), rejectNoComment.getStatus());
+
+        // Step 2 (allow_reject=true): v57_rev2 REJECTS and returns to Step 1 (GROUP v57_qa_team -> allowed)
+        JsonObject returned = target().path("/route/validate").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, rev2Token)
+                .post(Entity.form(new Form()
+                        .param("documentId", docId)
+                        .param("transition", "REJECTED")
+                        .param("comment", "Please re-check")
+                        .param("returnToStepId", step1Id)), JsonObject.class);
+        Assert.assertEquals("Step 1 Check", returned.getJsonObject("route_step").getString("name"));
+
+        // Verify returning to a USER step targeting oneself -> 400 ReturnToSelfNotAllowed
+        String selfSteps = "["
+                + "{\"type\":\"VALIDATE\",\"transitions\":[{\"name\":\"VALIDATED\",\"actions\":[]}],\"target\":{\"name\":\"v57_rev2\",\"type\":\"USER\"},\"name\":\"Self Step 1\"},"
+                + "{\"type\":\"APPROVE\",\"allow_reject\":true,\"transitions\":[{\"name\":\"APPROVED\",\"actions\":[]},{\"name\":\"REJECTED\",\"actions\":[]}],\"target\":{\"name\":\"v57_rev2\",\"type\":\"USER\"},\"name\":\"Self Step 2\"}"
+                + "]";
+        JsonObject selfRm = target().path("/routemodel").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form().param("name", "V57 Self Return Guard").param("steps", selfSteps)), JsonObject.class);
+        String selfRmId = selfRm.getString("id");
+        JsonObject selfStarted = target().path("/route/quick_start").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .post(Entity.form(new Form().param("routeModelId", selfRmId).param("title", "Self Return Test").param("description", "Check guard")), JsonObject.class);
+        String selfDocId = selfStarted.getString("document_id");
+        String selfStep1Id = selfStarted.getJsonObject("route_step").getString("id");
+        target().path("/route/validate").request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, rev2Token)
+                .post(Entity.form(new Form().param("documentId", selfDocId).param("transition", "VALIDATED")), JsonObject.class);
+        Response returnToSelfResp = target().path("/route/validate").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, rev2Token)
+                .post(Entity.form(new Form()
+                        .param("documentId", selfDocId)
+                        .param("transition", "REJECTED")
+                        .param("comment", "Try return to self")
+                        .param("returnToStepId", selfStep1Id)));
+        Assert.assertEquals(Response.Status.BAD_REQUEST.getStatusCode(), returnToSelfResp.getStatus());
+        target().path("/document/" + selfDocId).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete(JsonObject.class);
+        target().path("/routemodel/" + selfRmId).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete(JsonObject.class);
+
+        // Complete all 3 returned steps: Step 1' (v57_qa_team -> v57_rev3), Step 2' (v57_rev2), Step 3' (v57_rev3)
+        target().path("/route/validate").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, rev3Token)
+                .post(Entity.form(new Form().param("documentId", docId).param("transition", "VALIDATED").param("comment", "Re-checked")), JsonObject.class);
+        target().path("/route/validate").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, rev2Token)
+                .post(Entity.form(new Form().param("documentId", docId).param("transition", "APPROVED").param("comment", "Approved now")), JsonObject.class);
+
+        // 11. Step 3' has allow_reject=false -> REJECTED must fail with 400 RejectNotAllowed
+        Response noRejectResp = target().path("/route/validate").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, rev3Token)
+                .post(Entity.form(new Form().param("documentId", docId).param("transition", "REJECTED").param("comment", "Try reject")));
+        Assert.assertEquals(Response.Status.BAD_REQUEST.getStatusCode(), noRejectResp.getStatus());
+
+        // Approve Step 3' -> route MUST be COMPLETED (not REJECTED) and preserve all 5 immutable step rows!
+        target().path("/route/validate").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, rev3Token)
+                .post(Entity.form(new Form().param("documentId", docId).param("transition", "APPROVED").param("comment", "Final OK")), JsonObject.class);
+
+        JsonObject finalRoutes = target().path("/route").queryParam("documentId", docId).request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, initToken).get(JsonObject.class);
+        JsonObject finishedRoute = finalRoutes.getJsonArray("routes").getJsonObject(0);
+        Assert.assertEquals("COMPLETED", finishedRoute.getString("status"));
+        Assert.assertEquals(5, finishedRoute.getJsonArray("steps").size());
+
+        // 12. Cancel workflow permissions & mandatory reason
+        JsonObject started2 = target().path("/route/quick_start").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, initToken)
+                .post(Entity.form(new Form()
+                        .param("routeModelId", rmId)
+                        .param("title", "V57 Cancel Audit Test")
+                        .param("description", "Testing cancel rules")), JsonObject.class);
+        String doc2Id = started2.getString("document_id");
+        // Grant WRITE ACL on doc2 to v57_writer (non-initiator) -> still cannot cancel (403)
+        target().path("/acl").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, initToken)
+                .put(Entity.form(new Form().param("source", doc2Id).param("perm", "WRITE").param("target", "v57_writer").param("type", "USER")), JsonObject.class);
+        Response writerCancel = target().path("/route").queryParam("documentId", doc2Id).queryParam("comment", "Writer tries cancel").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, writerToken).delete();
+        Assert.assertEquals(Response.Status.FORBIDDEN.getStatusCode(), writerCancel.getStatus());
+
+        // Initiator without reason -> 400
+        Response noReasonCancel = target().path("/route").queryParam("documentId", doc2Id).request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, initToken).delete();
+        Assert.assertEquals(Response.Status.BAD_REQUEST.getStatusCode(), noReasonCancel.getStatus());
+
+        // Initiator with reason -> 200 OK & cancel_reason persisted
+        Response okCancel = target().path("/route").queryParam("documentId", doc2Id).queryParam("comment", "Withdrawn by initiator").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, initToken).delete();
+        Assert.assertEquals(Response.Status.OK.getStatusCode(), okCancel.getStatus());
+        JsonObject cancelledRoutes = target().path("/route").queryParam("documentId", doc2Id).request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, initToken).get(JsonObject.class);
+        JsonObject cancelledRoute = cancelledRoutes.getJsonArray("routes").getJsonObject(0);
+        Assert.assertEquals("CANCELLED", cancelledRoute.getString("status"));
+        Assert.assertEquals("Withdrawn by initiator", cancelledRoute.getString("cancel_reason"));
+        Assert.assertEquals("v57_init", cancelledRoute.getString("cancel_username"));
+
+        // Clean up
+        target().path("/document/" + docId).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete(JsonObject.class);
+        target().path("/document/" + doc2Id).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete(JsonObject.class);
         target().path("/routemodel/" + rmId).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete(JsonObject.class);
     }
 

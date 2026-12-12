@@ -70,6 +70,8 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $dial
       allow_upload: false,
       require_upload: false,
       skip_if_same_as_previous: false,
+      allow_reject: false,
+      allow_reassign: false,
       form_fields: [],
       _targetMode: 'STATIC',
       _formUserKey: ''
@@ -142,6 +144,7 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $dial
     workflow.category = workflow.category ? String(workflow.category).trim() : '';
     workflow.header = workflow.header ? String(workflow.header).trim() : '';
     workflow.footer = workflow.footer ? String(workflow.footer).trim() : '';
+    workflow.require_files = !!workflow.require_files;
     workflow.form_fields = JSON.stringify(cleanFields(workflow.form_fields));
     _.each(workflow.steps, function (step, idx) {
       if (step._targetMode === 'DIRECT_MANAGER') {
@@ -156,6 +159,8 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $dial
       step.allow_upload = !!step.allow_upload;
       step.require_upload = step.allow_upload && !!step.require_upload;
       step.skip_if_same_as_previous = idx > 0 && !!step.skip_if_same_as_previous;
+      step.allow_reject = step.type === 'APPROVE' && !!step.allow_reject;
+      step.allow_reassign = !!step.allow_reassign;
       step.form_fields = cleanFields(step.form_fields);
       _.each(step.transitions, function (transition) {
         delete transition.actionType;
@@ -233,12 +238,14 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $dial
    */
   $scope.updateTransitions = function (step) {
     if (step.type === 'VALIDATE') {
+      step.allow_reject = false;
       step.transitions = [{
         name: 'VALIDATED',
         actions: [],
         actionType: 'ADD_TAG'
       }];
     } else if (step.type === 'APPROVE') {
+      step.allow_reject = true;
       step.transitions = [{
         name: 'APPROVED',
         actions: [],
@@ -282,12 +289,15 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $dial
   if ($scope.isEdit()) {
     Restangular.one('routemodel', $stateParams.id).get().then(function (data) {
       $scope.workflow = data;
+      $scope.workflow.require_files = !!data.require_files;
       $scope.workflow.form_fields = data.form_fields || [];
       $scope.workflow.steps = JSON.parse(data.steps);
       _.each($scope.workflow.steps, function (step) {
         step.allow_upload = !!step.allow_upload;
         step.require_upload = !!step.require_upload;
         step.skip_if_same_as_previous = !!step.skip_if_same_as_previous;
+        step.allow_reject = step.type === 'APPROVE' ? (step.allow_reject !== false) : false;
+        step.allow_reassign = !!step.allow_reassign;
         step.form_fields = step.form_fields || [];
         if (step.target && step.target.type === 'DIRECT_MANAGER') {
           step._targetMode = 'DIRECT_MANAGER';
@@ -313,6 +323,7 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $dial
       category: '',
       header: '',
       footer: '',
+      require_files: false,
       form_fields: [],
       steps: []
     };

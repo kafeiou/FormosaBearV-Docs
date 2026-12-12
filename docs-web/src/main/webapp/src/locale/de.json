@@ -754,7 +754,10 @@
         "target_mode_department_manager": "Initiator's Department Manager",
         "target_department_manager_hint": "Automatically routed to the initiator's department manager (escalating up parent departments if needed; enters Unassigned if none found).",
         "skip_if_same_as_previous": "Auto-skip if same reviewer as previous step",
-        "saved": "Gespeichert"
+        "saved": "Gespeichert",
+        "require_files": "Mindestens eine Datei zum Starten erforderlich",
+        "allow_reject": "Ablehnung erlauben",
+        "allow_reassign": "Weiterleitung durch Prüfer erlauben (Benutzer oder Gruppe)"
       }
     },
     "security": {
@@ -1319,7 +1322,7 @@
     "quick_start_description": "Beschreibung",
     "quick_start_description_placeholder": "Details oder Hinweise eingeben (optional)",
     "quick_start_tags": "Tags (optional)",
-    "quick_start_files": "Anhänge (optional)",
+    "quick_start_files": "Anhänge",
     "quick_start_upload_btn": "Dateien hinzufügen",
     "quick_start_files_hint": "Optional — Start ohne Dateien möglich, Upload in späteren Schritten.",
     "quick_start_submit": "Workflow starten",
@@ -1407,11 +1410,22 @@
     "description_required": "Bitte geben Sie eine Beschreibung ein.",
     "reassign_reason_required": "Bitte geben Sie einen Grund für die Neuzuweisung ein.",
     "department_required": "Please select the department you are submitting this workflow on behalf of.",
-    "step_unassigned": "This step is currently unassigned and must be assigned by an administrator first."
+    "step_unassigned": "This step is currently unassigned and must be assigned by an administrator first.",
+    "route_files_required": "Dieser Workflow erfordert mindestens eine angehängte Datei vor dem Start.",
+    "reject_not_allowed": "Ablehnung ist für diesen Schritt deaktiviert.",
+    "cancel_reason_required": "Ein Abbruchgrund ist erforderlich.",
+    "return_to_self_not_allowed": "Ein Schritt kann nicht an Sie selbst zurückgegeben werden.",
+    "reject_reason_required": "Ein Ablehnungsgrund ist erforderlich."
   },
   "workflow_share": {
     "toggle_label": "Öffentlichen PDF-Link aktivieren (ohne Anmeldung)",
     "copy": "Link kopieren",
     "copied": "Kopiert!"
+  },
+  "workflow_reject": {
+    "modal_title": "Workflow-Schritt ablehnen",
+    "modal_hint": "Wählen Sie, ob der Workflow beendet oder an einen früheren Schritt zurückgegeben werden soll:",
+    "terminate_option": "Ablehnen und Workflow beenden",
+    "return_to_step": "Zurück zu Schritt {{ num }}: {{ name }}"
   }
 }

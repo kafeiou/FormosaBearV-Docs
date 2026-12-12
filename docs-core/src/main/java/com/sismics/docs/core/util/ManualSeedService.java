@@ -113,6 +113,16 @@ public final class ManualSeedService {
                     ensureUserInGroupInTx(em, commonGroup.getId(), u.getId());
                 }
             }
+            // Ensure built-in workflow models are startable by the common group
+            for (String modelId : new String[] { "default-leave-request", "default-document-review" }) {
+                Number exists = (Number) em.createNativeQuery(
+                        "select count(1) from T_ROUTE_MODEL where RTM_ID_C = :id and RTM_DELETEDATE_D is null")
+                        .setParameter("id", modelId)
+                        .getSingleResult();
+                if (exists != null && exists.longValue() > 0) {
+                    ensureAclInTx(em, modelId, commonGroup.getId(), PermType.READ, actorId);
+                }
+            }
         });
     }
 

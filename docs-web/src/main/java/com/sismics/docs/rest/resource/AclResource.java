@@ -3,6 +3,7 @@ package com.sismics.docs.rest.resource;
 import com.google.common.collect.Lists;
 import com.sismics.docs.core.constant.AclTargetType;
 import com.sismics.docs.core.constant.AclType;
+import com.sismics.docs.core.constant.Constants;
 import com.sismics.docs.core.constant.PermType;
 import com.sismics.docs.core.dao.*;
 import com.sismics.docs.core.dao.criteria.GroupCriteria;
@@ -78,9 +79,12 @@ public class AclResource extends BaseResource {
         AclTargetType type = AclTargetType.valueOf(ValidationUtil.validateLength(typeStr, "type", 1, 10, false));
         targetName = ValidationUtil.validateLength(targetName, "target", 1, 50, false);
         
-        // Does a target has been found?
+        // Does a target has been found? (guest account is permanently disabled)
+        if (type == AclTargetType.USER && "guest".equalsIgnoreCase(targetName)) {
+            throw new ClientException("InvalidTarget", "Guest target is disabled");
+        }
         String targetId = SecurityUtil.getTargetIdFromName(targetName, type);
-        if (targetId == null) {
+        if (targetId == null || Constants.GUEST_USER_ID.equals(targetId)) {
             throw new ClientException("InvalidTarget", MessageFormat.format("This target does not exist: {0}", targetName));
         }
         
@@ -241,7 +245,10 @@ public class AclResource extends BaseResource {
         List<UserDto> eligibleUsers = new java.util.ArrayList<>();
         List<String> eligibleUserIds = new java.util.ArrayList<>();
         for (UserDto userDto : userDtoList) {
-            // Skip users who will skip ACL check anyways (and disabled users for non-admins)
+            // Skip guest user, users who will skip ACL check anyways (and disabled users for non-admins)
+            if (Constants.GUEST_USER_ID.equals(userDto.getId()) || "guest".equalsIgnoreCase(userDto.getUsername())) {
+                continue;
+            }
             if ((isAdmin || userDto.getDisableTimestamp() == null) && !SecurityUtil.skipAclCheck(Lists.newArrayList(userDto.getId()))) {
                 eligibleUsers.add(userDto);
                 eligibleUserIds.add(userDto.getId());

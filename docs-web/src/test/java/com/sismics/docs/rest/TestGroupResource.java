@@ -58,7 +58,7 @@ public class TestGroupResource extends BaseJerseyTest {
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
                 .get(JsonObject.class);
         JsonArray groups = json.getJsonArray("groups");
-        Assert.assertEquals(9, groups.size());
+        Assert.assertEquals(10, groups.size());
         JsonObject groupG11 = null;
         for (int i = 0; i < groups.size(); i++) {
             if ("g11".equals(groups.getJsonObject(i).getString("name"))) {
@@ -75,7 +75,7 @@ public class TestGroupResource extends BaseJerseyTest {
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
                 .get(JsonObject.class);
         groups = json.getJsonArray("groups");
-        Assert.assertEquals(4, groups.size());
+        Assert.assertEquals(5, groups.size());
         List<String> adminGroupList = new ArrayList<>();
         for (int i = 0; i < groups.size(); i++) {
             adminGroupList.add(groups.getString(i));
@@ -83,6 +83,8 @@ public class TestGroupResource extends BaseJerseyTest {
         Assert.assertTrue(adminGroupList.contains("administrators"));
         Assert.assertTrue(adminGroupList.contains("tag_editor"));
         Assert.assertTrue(adminGroupList.contains("common"));
+        Assert.assertTrue(adminGroupList.contains("HR"));
+        Assert.assertTrue(adminGroupList.contains("DCC"));
         Assert.assertTrue(adminGroupList.contains("HR"));
         
         // Check group1 groups (all computed groups)
@@ -315,22 +317,11 @@ public class TestGroupResource extends BaseJerseyTest {
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
                 .post(Entity.form(new Form().param("enabled", "false")));
 
-        // 5. Guest account is always blocked from viewing groups
-        target().path("/app/guest_login").request()
+        // 5. Guest login is permanently disabled
+        Response guestEnableResp = target().path("/app/guest_login").request()
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
                 .post(Entity.form(new Form().param("enabled", "true")));
-        String guestToken = clientUtil.login("guest", "", false);
-        Response guestGroupList = target().path("/group").request()
-                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, guestToken)
-                .get();
-        Assert.assertEquals(Response.Status.FORBIDDEN, Response.Status.fromStatusCode(guestGroupList.getStatus()));
-        Response guestGroupGet = target().path("/group/team_alpha").request()
-                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, guestToken)
-                .get();
-        Assert.assertEquals(Response.Status.FORBIDDEN, Response.Status.fromStatusCode(guestGroupGet.getStatus()));
-        target().path("/app/guest_login").request()
-                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
-                .post(Entity.form(new Form().param("enabled", "false")));
+        Assert.assertEquals(Response.Status.FORBIDDEN.getStatusCode(), guestEnableResp.getStatus());
 
         // 6. Non-admin user cannot remove own or own-group ACL on a tag
         JsonObject tagJson = target().path("/tag").request()

@@ -107,13 +107,17 @@ public class RouteResource extends BaseResource {
             throw new NotFoundException();
         }
 
-        // Check permission on this route model (READ ACL on 'guest' grants access to all logged-in users)
-        List<String> modelTargets = new ArrayList<>(getTargetIdList(null));
-        if (!modelTargets.contains("guest")) {
-            modelTargets.add("guest");
-        }
-        if (!aclDao.checkPermission(routeModelId, PermType.READ, modelTargets)) {
+        // Check permission on this route model
+        if (!canManageWorkflows() && !aclDao.checkPermission(routeModelId, PermType.READ, getTargetIdList(null))) {
             throw new ForbiddenClientException();
+        }
+
+        // Enforce require_files if configured on this workflow model
+        if (routeModel.isRequireFiles()) {
+            List<File> docFiles = new FileDao().getByDocumentId(null, documentId);
+            if (docFiles == null || docFiles.isEmpty()) {
+                throw new ClientException("RouteFilesRequired", "At least one file is required to start this workflow");
+            }
         }
 
         // Conditional description required: optional when the workflow model defines custom initiation form fields
@@ -177,11 +181,7 @@ public class RouteResource extends BaseResource {
             throw new NotFoundException();
         }
         List<String> targetIdList = getTargetIdList(null);
-        List<String> modelTargets = new ArrayList<>(targetIdList);
-        if (!modelTargets.contains("guest")) {
-            modelTargets.add("guest");
-        }
-        if (!aclDao.checkPermission(routeModelId, PermType.READ, modelTargets)) {
+        if (!canManageWorkflows() && !aclDao.checkPermission(routeModelId, PermType.READ, targetIdList)) {
             throw new ForbiddenClientException();
         }
 
@@ -239,6 +239,9 @@ public class RouteResource extends BaseResource {
                     break;
                 }
             }
+        }
+        if (routeModel.isRequireFiles() && !hasInitialFiles) {
+            throw new ClientException("RouteFilesRequired", "At least one file is required to start this workflow");
         }
 
         // Create the Document container (workflow-only until a file is uploaded)
@@ -453,6 +456,9 @@ public class RouteResource extends BaseResource {
             boolean allowUpload = step.getBoolean("allow_upload", false);
             boolean requireUpload = step.getBoolean("require_upload", false);
             boolean skipIfSame = order > 0 && step.getBoolean("skip_if_same_as_previous", false);
+            RouteStepType stepType = RouteStepType.valueOf(step.getString("type"));
+            boolean allowReject = stepType == RouteStepType.APPROVE && step.getBoolean("allow_reject", true);
+            boolean allowReassign = step.getBoolean("allow_reassign", false);
             String stepFormFields = null;
             if (step.containsKey("form_fields") && !step.isNull("form_fields") && step.get("form_fields").getValueType() == JsonValue.ValueType.ARRAY) {
                 JsonArray ffArr = step.getJsonArray("form_fields");
@@ -465,11 +471,13 @@ public class RouteResource extends BaseResource {
                     .setRouteId(route.getId())
                     .setName(step.getString("name"))
                     .setOrder(order)
-                    .setType(RouteStepType.valueOf(step.getString("type")))
+                    .setType(stepType)
                     .setTransitions(transitions)
                     .setAllowUpload(allowUpload)
                     .setRequireUpload(requireUpload)
                     .setSkipIfSameAsPrevious(skipIfSame)
+                    .setAllowReject(allowReject)
+                    .setAllowReassign(allowReassign)
                     .setFormFields(stepFormFields)
                     .setTargetId(resolvedTargetId);
 
@@ -538,7 +546,8 @@ public class RouteResource extends BaseResource {
     public Response validate(@FormParam("documentId") String documentId,
                              @FormParam("transition") String transitionStr,
                              @FormParam("comment") String comment,
-                             @FormParam("formData") String formData) {
+                             @FormParam("formData") String formData,
+                             @FormParam("returnToStepId") String returnToStepId) {
         if (!authenticate()) {
             throw new ForbiddenClientException();
         }
@@ -574,6 +583,15 @@ public class RouteResource extends BaseResource {
                 || routeStepDto.getType() == RouteStepType.APPROVE
                 && routeStepTransition != RouteStepTransition.APPROVED && routeStepTransition != RouteStepTransition.REJECTED) {
             throw new ClientException("ValidationError", "Invalid transition for this route step type");
+        }
+        if (routeStepTransition == RouteStepTransition.REJECTED) {
+            if (!routeStepDto.isAllowReject()) {
+                throw new ClientException("RejectNotAllowed", "This step does not allow rejection");
+            }
+            if (comment == null || comment.trim().isEmpty()) {
+                throw new ClientException("ValidationError", "Rejection reason is required");
+            }
+            comment = comment.trim();
         }
 
         // Enforce mandatory file upload on non-rejection transitions when require_upload is enabled
@@ -613,10 +631,72 @@ public class RouteResource extends BaseResource {
             }
         }
 
-        // Validate the step; if REJECTED, immediately terminate and freeze remaining steps as CANCELLED
-        routeStepDao.endRouteStep(routeStepDto.getId(), routeStepTransition, comment, principal.getId(), normalizedStepFormData);
-        if (routeStepTransition == RouteStepTransition.REJECTED) {
-            routeStepDao.cancelRemainingSteps(routeStepDto.getRouteId());
+        // Validate the step; if REJECTED, either return to an earlier step (preserving history) or terminate the route
+        if (routeStepTransition == RouteStepTransition.REJECTED && !Strings.isNullOrEmpty(returnToStepId)) {
+            List<RouteStepDto> allSteps = routeStepDao.findByCriteria(
+                    new RouteStepCriteria().setRouteId(routeStepDto.getRouteId()), new SortCriteria(6, true));
+            int lastRejectIdx = -1;
+            int currentIdx = -1;
+            int maxOrder = 0;
+            for (int idx = 0; idx < allSteps.size(); idx++) {
+                RouteStepDto s = allSteps.get(idx);
+                if (s.getOrder() > maxOrder) {
+                    maxOrder = s.getOrder();
+                }
+                if (routeStepDto.getId().equals(s.getId())) {
+                    currentIdx = idx;
+                } else if (currentIdx == -1 && "REJECTED".equalsIgnoreCase(s.getTransition())) {
+                    lastRejectIdx = idx;
+                }
+            }
+            int targetIdx = -1;
+            for (int idx = lastRejectIdx + 1; idx < currentIdx; idx++) {
+                RouteStepDto candidate = allSteps.get(idx);
+                if (returnToStepId.equals(candidate.getId()) && candidate.getEndDateTimestamp() != null) {
+                    targetIdx = idx;
+                    break;
+                }
+            }
+            if (targetIdx == -1) {
+                throw new ClientException("ValidationError", "Invalid returnToStepId: must reference an earlier step in the current cycle");
+            }
+            RouteStepDto returnTarget = allSteps.get(targetIdx);
+            if (AclTargetType.USER.name().equals(returnTarget.getTargetType())
+                    && principal.getId().equals(returnTarget.getTargetId())) {
+                throw new ClientException("ReturnToSelfNotAllowed", "Cannot return a step to yourself");
+            }
+            String suffix = "[→ " + returnTarget.getName() + "]";
+            String finalComment = Strings.isNullOrEmpty(comment) ? suffix : (comment + " " + suffix);
+            if (finalComment.length() > 500) {
+                finalComment = finalComment.substring(0, 500);
+            }
+            routeStepDao.endRouteStep(routeStepDto.getId(), routeStepTransition, finalComment, principal.getId(), normalizedStepFormData);
+
+            // Soft-delete unexecuted future placeholders, then clone [targetIdx .. end] as fresh pending steps
+            routeStepDao.deletePendingSteps(routeStepDto.getRouteId());
+            int nextOrder = maxOrder + 1;
+            for (int idx = targetIdx; idx < allSteps.size(); idx++) {
+                RouteStepDto src = allSteps.get(idx);
+                RouteStep cloned = new RouteStep()
+                        .setRouteId(routeStepDto.getRouteId())
+                        .setName(src.getName())
+                        .setOrder(nextOrder++)
+                        .setType(src.getType())
+                        .setTransitions(src.getTransitions())
+                        .setAllowUpload(src.isAllowUpload())
+                        .setRequireUpload(src.isRequireUpload())
+                        .setSkipIfSameAsPrevious(src.isSkipIfSameAsPrevious())
+                        .setAllowReject(src.isAllowReject())
+                        .setAllowReassign(src.isAllowReassign())
+                        .setFormFields(src.getFormFields())
+                        .setTargetId(src.getTargetId());
+                routeStepDao.create(cloned);
+            }
+        } else {
+            routeStepDao.endRouteStep(routeStepDto.getId(), routeStepTransition, comment, principal.getId(), normalizedStepFormData);
+            if (routeStepTransition == RouteStepTransition.REJECTED) {
+                routeStepDao.cancelRemainingSteps(routeStepDto.getRouteId());
+            }
         }
         RouteStepDto newRouteStep = routeStepDao.getCurrentStep(documentId);
         // Auto-skip consecutive subsequent steps configured with skip_if_same_as_previous targeting the same reviewer
@@ -693,19 +773,35 @@ public class RouteResource extends BaseResource {
         RouteStepDao routeStepDao = new RouteStepDao();
         List<RouteDto> routeDtoList = routeDao.findByCriteria(new RouteCriteria()
                 .setDocumentId(documentId), new SortCriteria(2, false));
+        List<String> targetIdList = getTargetIdList(null);
+        boolean isWfMgr = canManageWorkflows();
         for (RouteDto routeDto : routeDtoList) {
             List<RouteStepDto> routeStepDtoList = routeStepDao.findByCriteria(new RouteStepCriteria()
                     .setRouteId(routeDto.getId()), new SortCriteria(6, true));
             JsonArrayBuilder steps = Json.createArrayBuilder();
 
+            String activeStepId = null;
+            for (RouteStepDto s : routeStepDtoList) {
+                if (s.getEndDateTimestamp() == null) {
+                    activeStepId = s.getId();
+                    break;
+                }
+            }
             for (RouteStepDto routeStepDto : routeStepDtoList) {
-                steps.add(routeStepDto.toJson());
+                boolean isCurrentPending = routeStepDto.getId().equals(activeStepId);
+                boolean canReassignStep = routeStepDto.getEndDateTimestamp() == null
+                        && (isWfMgr || (routeStepDto.isAllowReassign() && isCurrentPending
+                                && !RoutingUtil.UNASSIGNED_TARGET_ID.equals(routeStepDto.getTargetId())
+                                && targetIdList.contains(routeStepDto.getTargetId())));
+                steps.add(routeStepDto.toJson().add("can_reassign", canReassignStep));
             }
 
             String routeStatus = computeRouteStatus(routeStepDtoList);
-            boolean docWritable = new AclDao().checkPermission(documentId, PermType.WRITE, getTargetIdList(null));
+            boolean docWritable = new AclDao().checkPermission(documentId, PermType.WRITE, targetIdList);
+            boolean isCreator = principal.getId() != null && principal.getId().equals(routeDto.getCreatorUserId());
             boolean canManageShare = !"PENDING".equals(routeStatus)
-                    && (canManageWorkflows() || docWritable || (principal.getId() != null && principal.getId().equals(routeDto.getCreatorUserId())));
+                    && (isWfMgr || docWritable || isCreator);
+            boolean canCancel = "PENDING".equals(routeStatus) && (isWfMgr || isCreator);
             routes.add(Json.createObjectBuilder()
                     .add("id", routeDto.getId())
                     .add("route_model_id", Strings.nullToEmpty(routeDto.getRouteModelId()))
@@ -717,6 +813,9 @@ public class RouteResource extends BaseResource {
                     .add("department_name", Strings.nullToEmpty(routeDto.getDepartmentName()))
                     .add("share_token", canManageShare ? Strings.nullToEmpty(routeDto.getShareToken()) : "")
                     .add("can_manage_share", canManageShare)
+                    .add("can_cancel", canCancel)
+                    .add("cancel_reason", Strings.nullToEmpty(routeDto.getCancelReason()))
+                    .add("cancel_username", Strings.nullToEmpty(routeDto.getCancelUsername()))
                     .add("form_fields", WorkflowFormUtil.parseArrayOrEmpty(routeDto.getFormFields()))
                     .add("form_data", WorkflowFormUtil.parseObjectOrEmpty(routeDto.getFormData()))
                     .add("summary_fields", WorkflowFormUtil.buildSummaryFields(routeDto.getFormFields(), routeDto.getFormData(), null, 4))
@@ -930,17 +1029,29 @@ public class RouteResource extends BaseResource {
 
         List<RouteStepDto> stepList = new RouteStepDao().findByCriteria(
                 new RouteStepCriteria().setRouteId(routeId), new SortCriteria(6, true));
+        String activeStepId = null;
+        for (RouteStepDto s : stepList) {
+            if (s.getEndDateTimestamp() == null) {
+                activeStepId = s.getId();
+                break;
+            }
+        }
         JsonArrayBuilder stepsArr = Json.createArrayBuilder();
         for (RouteStepDto stepDto : stepList) {
-            stepsArr.add(stepDto.toJson());
+            boolean isCurrentPending = stepDto.getId().equals(activeStepId);
+            boolean canReassignStep = stepDto.getEndDateTimestamp() == null
+                    && (isWfMgr || (stepDto.isAllowReassign() && isCurrentPending
+                            && !RoutingUtil.UNASSIGNED_TARGET_ID.equals(stepDto.getTargetId())
+                            && targetIdList.contains(stepDto.getTargetId())));
+            stepsArr.add(stepDto.toJson().add("can_reassign", canReassignStep));
         }
         String status = computeRouteStatus(stepList);
         String creatorUserId = String.valueOf(header.get("creator_user_id"));
         boolean docWritable = new AclDao().checkPermission(documentId, PermType.WRITE, targetIdList);
+        boolean isCreator = principal.getId() != null && principal.getId().equals(creatorUserId);
         boolean canManageShare = !"PENDING".equals(status)
-                && (isWfMgr || docWritable || (principal.getId() != null && principal.getId().equals(creatorUserId)));
-        boolean canCancel = "PENDING".equals(status)
-                && (isWfMgr || docWritable);
+                && (isWfMgr || docWritable || isCreator);
+        boolean canCancel = "PENDING".equals(status) && (isWfMgr || isCreator);
 
         return Response.ok().entity(Json.createObjectBuilder()
                 .add("route_id", String.valueOf(header.get("route_id")))
@@ -957,6 +1068,8 @@ public class RouteResource extends BaseResource {
                 .add("share_token", canManageShare ? String.valueOf(header.get("share_token")) : "")
                 .add("can_manage_share", canManageShare)
                 .add("can_cancel", canCancel)
+                .add("cancel_reason", String.valueOf(header.get("cancel_reason")))
+                .add("cancel_username", String.valueOf(header.get("cancel_username")))
                 .add("form_fields", WorkflowFormUtil.parseArrayOrEmpty((String) header.get("form_fields")))
                 .add("form_data", WorkflowFormUtil.parseObjectOrEmpty((String) header.get("form_data")))
                 .add("status", status)
@@ -1106,8 +1219,9 @@ public class RouteResource extends BaseResource {
     }
 
     /**
-     * Admin-only endpoint to reassign any pending (unended) route step to another active user or group,
-     * requiring a mandatory audit reason that is persisted on the step and printed in exported PDFs.
+     * Reassigns a pending (unended) route step to another active user or group.
+     * Allowed for Admins / Workflow Manager groups on any pending step, OR for the current step's
+     * active assignee (user or group member) when the step has {@code allow_reassign} enabled.
      */
     @POST
     @Path("step/{stepId: [a-z0-9\\-]+}/reassign")
@@ -1118,7 +1232,33 @@ public class RouteResource extends BaseResource {
         if (!authenticate()) {
             throw new ForbiddenClientException();
         }
-        checkWorkflowManager();
+
+        RouteStepDao routeStepDao = new RouteStepDao();
+        RouteStep step = routeStepDao.getActiveById(stepId);
+        if (step == null) {
+            throw new NotFoundException();
+        }
+        if (step.getEndDate() != null) {
+            throw new ClientException("StepAlreadyCompleted", "Completed or cancelled steps cannot be reassigned");
+        }
+
+        // Resolve route & document
+        RouteDao routeDao = new RouteDao();
+        Map<String, Object> header = routeDao.findRouteHeaderById(step.getRouteId());
+        if (header == null) {
+            throw new NotFoundException();
+        }
+        String documentId = String.valueOf(header.get("document_id"));
+        RouteStepDto currentBefore = routeStepDao.getCurrentStep(documentId);
+        boolean isCurrentStep = currentBefore != null && stepId.equals(currentBefore.getId());
+
+        boolean isWfMgr = canManageWorkflows();
+        boolean isAllowedAssignee = step.isAllowReassign() && isCurrentStep
+                && !RoutingUtil.UNASSIGNED_TARGET_ID.equals(step.getTargetId())
+                && getTargetIdList(null).contains(step.getTargetId());
+        if (!isWfMgr && !isAllowedAssignee) {
+            throw new ForbiddenClientException();
+        }
 
         targetTypeStr = ValidationUtil.validateLength(targetTypeStr, "targetType", 1, 20, false).trim().toUpperCase(java.util.Locale.ROOT);
         targetName = ValidationUtil.validateLength(targetName, "targetName", 1, 100, false).trim();
@@ -1155,25 +1295,9 @@ public class RouteResource extends BaseResource {
             throw new ClientException("ValidationError", "Unsupported targetType: " + targetTypeStr);
         }
 
-        RouteStepDao routeStepDao = new RouteStepDao();
-        RouteStep step = routeStepDao.getActiveById(stepId);
-        if (step == null) {
-            throw new NotFoundException();
-        }
-        if (step.getEndDate() != null) {
-            throw new ClientException("StepAlreadyCompleted", "Completed or cancelled steps cannot be reassigned");
-        }
         if (newTargetId.equals(step.getTargetId())) {
             throw new ClientException("SameTargetNotAllowed", "New target must be different from the current target");
         }
-
-        // Resolve route & document + previous target label
-        RouteDao routeDao = new RouteDao();
-        Map<String, Object> header = routeDao.findRouteHeaderById(step.getRouteId());
-        if (header == null) {
-            throw new NotFoundException();
-        }
-        String documentId = String.valueOf(header.get("document_id"));
 
         String prevTargetType = "USER";
         String prevTargetName = step.getTargetId();
@@ -1193,10 +1317,6 @@ public class RouteResource extends BaseResource {
                 }
             }
         }
-
-        // Check if this step is the currently active step before updating
-        RouteStepDto currentBefore = routeStepDao.getCurrentStep(documentId);
-        boolean isCurrentStep = currentBefore != null && stepId.equals(currentBefore.getId());
 
         // Append reassignment entry to JSON array (with 4000-char safe cap keeping newest entries)
         List<JsonObject> logEntries = new ArrayList<>();
@@ -1500,15 +1620,21 @@ public class RouteResource extends BaseResource {
                 return "PENDING";
             }
         }
-        for (RouteStepDto s : steps) {
-            if ("REJECTED".equalsIgnoreCase(s.getTransition())) {
-                return "REJECTED";
-            }
-        }
+        // Determine terminal state from the last non-CANCELLED step (preserves COMPLETED when an earlier step was returned & re-approved)
+        String lastNonCancelled = null;
+        boolean hasCancelled = false;
         for (RouteStepDto s : steps) {
             if ("CANCELLED".equalsIgnoreCase(s.getTransition())) {
-                return "CANCELLED";
+                hasCancelled = true;
+            } else {
+                lastNonCancelled = s.getTransition();
             }
+        }
+        if ("REJECTED".equalsIgnoreCase(lastNonCancelled)) {
+            return "REJECTED";
+        }
+        if (hasCancelled) {
+            return "CANCELLED";
         }
         return "COMPLETED";
     }
@@ -1535,12 +1661,6 @@ public class RouteResource extends BaseResource {
             throw new ForbiddenClientException();
         }
 
-        // Get the document (document WRITE holders, ADMIN, or Workflow Manager group members may cancel)
-        AclDao aclDao = new AclDao();
-        if (!canManageWorkflows() && !aclDao.checkPermission(documentId, PermType.WRITE, getTargetIdList(null))) {
-            throw new NotFoundException();
-        }
-
         // Get the current step
         RouteStepDao routeStepDao = new RouteStepDao();
         RouteStepDto routeStepDto = routeStepDao.getCurrentStep(documentId);
@@ -1548,13 +1668,28 @@ public class RouteResource extends BaseResource {
             throw new NotFoundException();
         }
 
-        comment = ValidationUtil.validateLength(comment, "comment", 1, 500, true);
+        // Only the route initiator, ADMIN, or Workflow Manager group members may cancel
+        RouteDao routeDao = new RouteDao();
+        Map<String, Object> header = routeDao.findRouteHeaderById(routeStepDto.getRouteId());
+        if (header == null) {
+            throw new NotFoundException();
+        }
+        String creatorUserId = String.valueOf(header.get("creator_user_id"));
+        boolean isCreator = principal.getId() != null && principal.getId().equals(creatorUserId);
+        if (!canManageWorkflows() && !isCreator) {
+            throw new ForbiddenClientException();
+        }
+
+        comment = comment == null ? "" : comment.trim();
+        if (comment.isEmpty()) {
+            throw new ClientException("ValidationError", "Cancellation reason is required");
+        }
+        comment = ValidationUtil.validateLength(comment, "comment", 1, 500, false);
 
         // Remove the temporary ACLs
         RoutingUtil.updateAcl(documentId, null, routeStepDto, principal.getId());
 
         // Freeze the active route as CANCELLED in immutable history (never soft-delete)
-        RouteDao routeDao = new RouteDao();
         routeDao.cancelRoute(routeStepDto.getRouteId(), routeStepDto.getId(), comment, principal.getId());
 
         // Always return OK

@@ -754,7 +754,10 @@
         "target_mode_department_manager": "Initiator's Department Manager",
         "target_department_manager_hint": "Automatically routed to the initiator's department manager (escalating up parent departments if needed; enters Unassigned if none found).",
         "skip_if_same_as_previous": "Auto-skip if same reviewer as previous step",
-        "saved": "Guardado"
+        "saved": "Guardado",
+        "require_files": "Exigir pelo menos um ficheiro para iniciar",
+        "allow_reject": "Permitir rejeição",
+        "allow_reassign": "Permitir que o revisor reatribua (utilizador ou grupo)"
       }
     },
     "security": {
@@ -1319,7 +1322,7 @@
     "quick_start_description": "Descrição",
     "quick_start_description_placeholder": "Introduza detalhes ou notas (opcional)",
     "quick_start_tags": "Etiquetas (opcional)",
-    "quick_start_files": "Anexos (opcional)",
+    "quick_start_files": "Anexos",
     "quick_start_upload_btn": "Adicionar ficheiros",
     "quick_start_files_hint": "Opcional — pode iniciar com 0 ficheiros e enviar nas etapas seguintes.",
     "quick_start_submit": "Iniciar fluxo",
@@ -1407,11 +1410,22 @@
     "description_required": "Introduza uma descrição.",
     "reassign_reason_required": "Introduza um motivo para a reatribuição.",
     "department_required": "Please select the department you are submitting this workflow on behalf of.",
-    "step_unassigned": "This step is currently unassigned and must be assigned by an administrator first."
+    "step_unassigned": "This step is currently unassigned and must be assigned by an administrator first.",
+    "route_files_required": "Este fluxo de trabalho exige pelo menos um ficheiro anexado antes de iniciar.",
+    "reject_not_allowed": "A rejeição está desativada para esta etapa.",
+    "cancel_reason_required": "O motivo do cancelamento é obrigatório.",
+    "return_to_self_not_allowed": "Não é possível devolver uma etapa a si mesmo.",
+    "reject_reason_required": "O motivo da rejeição é obrigatório."
   },
   "workflow_share": {
     "toggle_label": "Ativar ligação PDF pública (sem início de sessão)",
     "copy": "Copiar ligação",
     "copied": "Copiado!"
+  },
+  "workflow_reject": {
+    "modal_title": "Rejeitar etapa do fluxo de trabalho",
+    "modal_hint": "Escolha terminar este fluxo ou devolvê-lo a uma etapa anterior:",
+    "terminate_option": "Rejeitar e terminar este fluxo",
+    "return_to_step": "Devolver à etapa {{ num }}: {{ name }}"
   }
 }

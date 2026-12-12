@@ -300,7 +300,6 @@
           <td class="col-name">系統組態</td>
           <td>
             集中管理全站核心開關與參數：<br/>
-            1. 訪客存取（啟用／停用 <code>guest</code> 登入）<br/>
             2. 檔案儲存加密（首次啟動一次性鎖定加密或不加密，鎖定後不可更改）<br/>
             3. 重複檔案名稱上傳（允許／不允許同一帳號上傳同名檔案）<br/>
             4. 全域檔案下載開關（控制一般使用者是否可下載檔案）<br/>
@@ -346,7 +345,7 @@
     <h2>8. 工作流程中心、部門主管簽核與權限說明</h2>
     <h3>8.1 工作流程模型權限與發起條件</h3>
     <ul>
-      <li><strong><code>guest</code> 唯讀權限（<code>READ</code>）</strong>：代表<strong>全體已登入使用者</strong>皆可看見並發起該工作流程（例如內建請假單 <code>Leave Request</code>；匿名訪客本人仍無法發起）。若僅限特定部門使用，請移除 <code>guest</code> 並改授與指定群組或帳號 <code>READ</code>。</li>
+      <li><strong><code>common</code> 群組唯讀權限（<code>READ</code>）</strong>：系統已停用 <code>guest</code> 訪客登入，所有啟用中的一般使用者皆自動隸屬 <code>common</code> 群組；授與 <code>common</code> 群組 <code>READ</code> 權限（例如內建請假單 <code>Leave Request</code> 與 <code>Document review</code>）即代表全體員工皆可看見並發起該流程。若僅限特定部門使用，請移除 <code>common</code> 並改授與指定群組或帳號 <code>READ</code>。</li>
       <li><strong>流程模型的唯讀（<code>READ</code>）與修改（<code>WRITE</code>）差異</strong>：<code>READ</code> 代表可看見並發起該流程；在流程模型上給予一般群組 <code>WRITE</code> <strong>並不會</strong>開放其設計或修改流程模型。流程模型的新增、設計、刪除、改派簽核人與取消他人進行中流程，統一由 <strong>系統管理員（<code>ADMIN</code>）</strong> 及於「設定 → 系統組態」委派之 <strong>工作流程管理群組</strong> 控管。</li>
       <li><strong>兩種發起入口的權限差異</strong>：從頂部「工作流程中心 → + 發起工作流程」只需對<strong>流程模型具 <code>READ</code></strong> 即可（可 0 檔直接發起）；若要從某份既有文件的「工作流程」分頁啟動，則須<strong>同時對流程模型具 <code>READ</code> 且對該文件具 <code>WRITE</code></strong>（唯讀文件如系統手冊無法直接發起）。</li>
     </ul>
@@ -360,6 +359,13 @@
     <ul>
       <li><strong>檔頭與檔尾</strong>：流程模型可設定多行檔頭與檔尾，發起時自動快照，顯示於簽單頂部／底部並於匯出 PDF 每頁重複列印（含頁碼）。</li>
       <li><strong>免登入 PDF 公開分享連結</strong>：簽核單<strong>結案（已完成／已駁回／已取消）</strong>後，發起人、管理員或工作流程管理群組可開啟該輪專屬分享開關，產生免登入即可直接於瀏覽器預覽 PDF 的專屬網址；關閉開關後原連結立即失效。</li>
+    </ul>
+    <h3>8.4 關卡駁回退回、簽核人轉派、必含檔案與取消稽核</h3>
+    <ul>
+      <li><strong>允許駁回與動態退回指定關卡</strong>：僅「審批（<code>APPROVE</code>）」關卡可於流程設計器切換「允許駁回」（「確認」關卡固定不可駁回）。簽核人點擊駁回時，可動態選擇<strong>直接退件終止整筆流程</strong>，或<strong>退回前面已走過的指定關卡</strong>；系統完整保留歷次簽核與駁回稽核紀錄，重簽核准後即結案為「已完成」。</li>
+      <li><strong>簽核人自行轉派（人員或群組）</strong>：流程設計器可於各關卡勾選「允許簽核人轉派」；開啟時，該關卡當下的待簽核人（個人或目標群組成員）可填寫原因後轉派給其他啟用中的系統人員或群組（支援連續轉派並完整留痕）。管理者與工作流程管理群組則不受此限制。</li>
+      <li><strong>發起必含檔案與內建 <code>DCC</code> 部門</strong>：流程模型可勾選「發起時必須夾帶至少一個檔案」（內建 <code>Document review</code> 預設開啟並以 <code>DCC</code> 文件管制中心部門核准，且保留原 <code>HR</code> 部門與請假單範例）。</li>
+      <li><strong>嚴格取消權限與必填原因</strong>：進行中的流程僅限<strong>發起人本人</strong>、系統管理員或工作流程管理群組可取消（其餘具文件編輯權限者不可隨意取消），且取消時強制填寫原因留存於歷程與匯出 PDF。</li>
     </ul>
   </div>
 
