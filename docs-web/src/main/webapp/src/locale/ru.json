@@ -604,7 +604,10 @@
       "title_workflow_managers": "Группы управления процессами",
       "message_workflow_managers": "Участники выбранных групп могут настраивать шаблоны процессов, просматривать все процессы, переназначать согласующих и управлять публичными ссылками PDF.",
       "workflow_managers_empty": "Нет доступных групп.",
-      "workflow_managers_saved": "Сохранено"
+      "workflow_managers_saved": "Сохранено",
+      "workflow_managers_search_placeholder": "Найти и добавить группу...",
+      "workflow_managers_none_selected": "Группы ещё не выбраны.",
+      "workflow_managers_selected_count": "Выбрано групп: {{ count }}"
     },
     "menu_personal_settings": "Персональные настройки",
     "menu_user_account": "Учетная запись пользователя",

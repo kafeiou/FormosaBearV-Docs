@@ -604,7 +604,10 @@
       "title_workflow_managers": "Ομάδες διαχείρισης ροών",
       "message_workflow_managers": "Τα μέλη των επιλεγμένων ομάδων μπορούν να διαχειρίζονται μοντέλα ροών, να βλέπουν όλες τις ροές, να αλλάζουν αξιολογητές και να ενεργοποιούν δημόσιους συνδέσμους PDF.",
       "workflow_managers_empty": "Δεν υπάρχουν διαθέσιμες ομάδες.",
-      "workflow_managers_saved": "Αποθηκεύτηκε"
+      "workflow_managers_saved": "Αποθηκεύτηκε",
+      "workflow_managers_search_placeholder": "Αναζήτηση και προσθήκη ομάδας...",
+      "workflow_managers_none_selected": "Δεν έχουν επιλεγεί ομάδες ακόμη.",
+      "workflow_managers_selected_count": "Επιλέχθηκαν {{ count }} ομάδα/ες"
     },
     "menu_personal_settings": "Προσωπικές ρυθμίσεις",
     "menu_user_account": "Λογαριασμός χρήστη",

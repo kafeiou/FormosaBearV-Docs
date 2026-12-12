@@ -604,7 +604,10 @@
       "title_workflow_managers": "工作流程管理群组",
       "message_workflow_managers": "勾选的群组成员无需完整系统管理员权限，即可设计工作流程、查看全部流程、更改已发起流程的签核人员，以及开关已结束单据的免登录 PDF 分享链接。",
       "workflow_managers_empty": "目前暂无可指派的群组，请先至“设置 → 群组”创建群组。",
-      "workflow_managers_saved": "已保存"
+      "workflow_managers_saved": "已保存",
+      "workflow_managers_search_placeholder": "搜索并添加群组...",
+      "workflow_managers_none_selected": "尚未指定任何群组。",
+      "workflow_managers_selected_count": "已选择 {{ count }} 个群组"
     },
     "menu_personal_settings": "个人设置",
     "menu_user_account": "用户帐号",

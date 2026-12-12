@@ -604,7 +604,10 @@
       "title_workflow_managers": "Workflow Manager Groups",
       "message_workflow_managers": "Members of selected groups can design workflow models, view all workflows, reassign pending reviewers, and toggle public PDF share links without full system administrator privileges.",
       "workflow_managers_empty": "No custom groups available. Create a group first under Settings → Groups.",
-      "workflow_managers_saved": "Saved"
+      "workflow_managers_saved": "Saved",
+      "workflow_managers_search_placeholder": "Search and add group...",
+      "workflow_managers_none_selected": "No groups selected yet.",
+      "workflow_managers_selected_count": "{{ count }} group(s) selected"
     },
     "menu_personal_settings": "Personal settings",
     "menu_user_account": "User account",

@@ -604,7 +604,10 @@
       "title_workflow_managers": "Grupe za upravljanje tokovima rada",
       "message_workflow_managers": "Članovi izabranih grupa mogu da uređuju modele tokova rada, vide sve tokove, menjaju pregledače i uključuju javne PDF linkove.",
       "workflow_managers_empty": "Nema dostupnih grupa.",
-      "workflow_managers_saved": "Sačuvano"
+      "workflow_managers_saved": "Sačuvano",
+      "workflow_managers_search_placeholder": "Претражите и додајте групу...",
+      "workflow_managers_none_selected": "Још увек није изабрана ниједна група.",
+      "workflow_managers_selected_count": "Изабрано група: {{ count }}"
     },
     "menu_personal_settings": "Лична подешавања",
     "menu_user_account": "Кориснички налог",

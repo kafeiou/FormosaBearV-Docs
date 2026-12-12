@@ -604,7 +604,10 @@
       "title_workflow_managers": "ワークフロー管理グループ",
       "message_workflow_managers": "選択されたグループのメンバーは、システム管理者権限なしでワークフローの作成・編集、全ワークフローの閲覧、承認者の変更、完了済みPDF共有リンクの切替が可能です。",
       "workflow_managers_empty": "選択可能なグループがありません。先にグループを作成してください。",
-      "workflow_managers_saved": "保存しました"
+      "workflow_managers_saved": "保存しました",
+      "workflow_managers_search_placeholder": "グループを検索して追加...",
+      "workflow_managers_none_selected": "まだグループが選択されていません。",
+      "workflow_managers_selected_count": "{{ count }} 件のグループを選択中"
     },
     "menu_personal_settings": "個人設定",
     "menu_user_account": "アカウント",

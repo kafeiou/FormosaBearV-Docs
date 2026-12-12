@@ -604,7 +604,10 @@
       "title_workflow_managers": "Nhóm quản lý quy trình",
       "message_workflow_managers": "Thành viên các nhóm được chọn có thể thiết kế quy trình, xem tất cả quy trình, đổi người duyệt và bật/tắt liên kết chia sẻ PDF không cần đăng nhập.",
       "workflow_managers_empty": "Chưa có nhóm nào. Hãy tạo nhóm trước trong Cài đặt → Nhóm.",
-      "workflow_managers_saved": "Đã lưu"
+      "workflow_managers_saved": "Đã lưu",
+      "workflow_managers_search_placeholder": "Tìm kiếm và thêm nhóm...",
+      "workflow_managers_none_selected": "Chưa chọn nhóm nào.",
+      "workflow_managers_selected_count": "Đã chọn {{ count }} nhóm"
     },
     "menu_personal_settings": "Cài đặt cá nhân",
     "menu_user_account": "Tài khoản người dùng",

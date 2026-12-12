@@ -604,7 +604,10 @@
       "title_workflow_managers": "Grupos gestores de fluxos",
       "message_workflow_managers": "Os membros dos grupos selecionados podem gerir modelos de fluxo, ver todos os fluxos, reatribuir revisores e ativar ligações PDF públicas.",
       "workflow_managers_empty": "Sem grupos disponíveis.",
-      "workflow_managers_saved": "Guardado"
+      "workflow_managers_saved": "Guardado",
+      "workflow_managers_search_placeholder": "Pesquisar e adicionar grupo...",
+      "workflow_managers_none_selected": "Nenhum grupo selecionado ainda.",
+      "workflow_managers_selected_count": "{{ count }} grupo(s) selecionado(s)"
     },
     "menu_personal_settings": "Definições pessoais",
     "menu_user_account": "Conta de utilizador",

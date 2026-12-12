@@ -62,11 +62,62 @@
 <p translate="settings.config.message_workflow_managers"></p>
 <div class="well well-sm">
   <div ng-if="wfManagerGroupsAll.length === 0" class="text-muted small">{{ 'settings.config.workflow_managers_empty' | translate }}</div>
-  <div ng-if="wfManagerGroupsAll.length > 0" style="max-height: 150px; overflow-y: auto; margin-bottom: 8px;">
-    <label class="checkbox-inline" ng-repeat="g in wfManagerGroupsAll" style="margin-left: 0; margin-right: 14px; margin-bottom: 4px;">
-      <input type="checkbox" ng-checked="isWfManagerGroupSelected(g.id)" ng-click="toggleWfManagerGroup(g.id)" />
-      <strong>{{ g.name }}</strong>
-    </label>
+  <div ng-if="wfManagerGroupsAll.length > 0">
+    <!-- Selected groups chips -->
+    <div class="wf-mgr-selected-header" style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
+      <span class="small text-muted">
+        {{ 'settings.config.workflow_managers_selected_count' | translate: { count: wfManagerGroupIds.length } }}
+      </span>
+    </div>
+    <div class="wf-mgr-chips" style="margin-bottom: 10px;">
+      <span ng-if="wfManagerGroupIds.length === 0" class="text-muted small">
+        {{ 'settings.config.workflow_managers_none_selected' | translate }}
+      </span>
+      <span class="wf-mgr-chip" ng-repeat="g in wfManagerSelectedGroups track by g.id">
+        <span class="fas" ng-class="g.is_department ? 'fa-building' : 'fa-users'" style="margin-right: 4px; opacity: 0.8;"></span>
+        <span>{{ g.name }}</span>
+        <button type="button" class="wf-mgr-chip-remove" ng-click="removeWfManagerGroup(g.id)" aria-label="Remove">
+          <span class="fas fa-times"></span>
+        </button>
+      </span>
+    </div>
+
+    <!-- Searchable group picker -->
+    <div class="wf-mgr-picker-wrap" style="position: relative; max-width: 420px; margin-bottom: 10px;" ng-click="$event.stopPropagation()">
+      <div class="input-group input-group-sm">
+        <span class="input-group-addon"><span class="fas fa-search"></span></span>
+        <input type="text" class="form-control"
+               ng-model="wfManagerSearch.query"
+               ng-focus="openWfManagerDropdown()"
+               ng-change="filterWfManagerGroups()"
+               ng-keydown="onWfManagerKeydown($event)"
+               ng-attr-placeholder="{{ 'settings.config.workflow_managers_search_placeholder' | translate }}" />
+        <span class="input-group-btn" ng-if="wfManagerSearch.query">
+          <button type="button" class="btn btn-default" ng-click="clearWfManagerSearch()">
+            <span class="fas fa-times"></span>
+          </button>
+        </span>
+      </div>
+      <div class="utp-dropdown" ng-if="wfManagerSearch.open">
+        <div class="utp-list">
+          <div ng-if="wfManagerVisibleGroups.length === 0" class="text-center text-muted small" style="padding: 10px;">
+            {{ 'user_picker.no_match' | translate }}
+          </div>
+          <div class="utp-item" ng-repeat="g in wfManagerVisibleGroups track by g.id" ng-click="addWfManagerGroup(g)">
+            <div class="utp-item-top">
+              <div class="utp-item-title">
+                <span class="fas" ng-class="g.is_department ? 'fa-building text-primary' : 'fa-users text-info'" style="margin-right: 6px;"></span>
+                <strong>{{ g.name }}</strong>
+              </div>
+              <span class="small text-muted" ng-if="g.parent">{{ g.parent }}</span>
+            </div>
+          </div>
+          <div ng-if="wfManagerTotalMatched > wfManagerMaxVisible" class="utp-more-hint text-muted small text-center">
+            {{ 'user_picker.showing_limit' | translate: { shown: wfManagerMaxVisible, total: wfManagerTotalMatched } }}
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
   <button type="button" class="btn btn-primary btn-sm" ng-click="saveWfManagerGroups()" ng-disabled="wfManagerSaving">
     <span class="fas fa-save"></span> {{ 'save' | translate }}

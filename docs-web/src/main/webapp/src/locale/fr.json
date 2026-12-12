@@ -604,7 +604,10 @@
       "title_workflow_managers": "Groupes gestionnaires de workflows",
       "message_workflow_managers": "Les membres des groupes sélectionnés peuvent gérer les modèles de workflow, voir tous les workflows, réaffecter les valideurs et gérer les liens PDF publics.",
       "workflow_managers_empty": "Aucun groupe disponible.",
-      "workflow_managers_saved": "Enregistré"
+      "workflow_managers_saved": "Enregistré",
+      "workflow_managers_search_placeholder": "Rechercher et ajouter un groupe...",
+      "workflow_managers_none_selected": "Aucun groupe sélectionné pour le moment.",
+      "workflow_managers_selected_count": "{{ count }} groupe(s) sélectionné(s)"
     },
     "menu_personal_settings": "Paramètres personnels",
     "menu_user_account": "Compte utilisateur",

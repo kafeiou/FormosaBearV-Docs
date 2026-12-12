@@ -3,7 +3,7 @@
 /**
  * Settings config page controller.
  */
-angular.module('docs').controller('SettingsConfig', function($scope, $rootScope, Restangular, $dialog, $translate, $timeout, $uibModal, $state) {
+angular.module('docs').controller('SettingsConfig', function($scope, $rootScope, Restangular, $dialog, $translate, $timeout, $uibModal, $state, $document) {
   var EN_MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var EN_MONTHS_FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   var EN_DAYS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -358,25 +358,98 @@ angular.module('docs').controller('SettingsConfig', function($scope, $rootScope,
   $scope.wfManagerGroupIds = [];
   $scope.wfManagerSaving = false;
   $scope.wfManagerSaved = false;
+  $scope.wfManagerSearch = { query: '', open: false };
+  $scope.wfManagerMaxVisible = 25;
+  $scope.wfManagerVisibleGroups = [];
+  $scope.wfManagerSelectedGroups = [];
+  $scope.wfManagerTotalMatched = 0;
+
+  $scope.filterWfManagerGroups = function () {
+    var map = {};
+    _.each($scope.wfManagerGroupsAll, function (g) {
+      map[g.id] = g;
+    });
+    var selected = [];
+    _.each($scope.wfManagerGroupIds, function (gid) {
+      if (map[gid]) {
+        selected.push(map[gid]);
+      }
+    });
+    $scope.wfManagerSelectedGroups = selected;
+
+    var q = ($scope.wfManagerSearch.query || '').trim().toLowerCase();
+    var matched = _.filter($scope.wfManagerGroupsAll, function (g) {
+      if ($scope.wfManagerGroupIds.indexOf(g.id) !== -1) {
+        return false;
+      }
+      if (!q) {
+        return true;
+      }
+      var nameMatch = g.name && g.name.toLowerCase().indexOf(q) !== -1;
+      var parentMatch = g.parent && g.parent.toLowerCase().indexOf(q) !== -1;
+      return nameMatch || parentMatch;
+    });
+    $scope.wfManagerTotalMatched = matched.length;
+    $scope.wfManagerVisibleGroups = matched.slice(0, $scope.wfManagerMaxVisible);
+  };
+
+  $scope.openWfManagerDropdown = function () {
+    $scope.wfManagerSearch.open = true;
+    $scope.filterWfManagerGroups();
+  };
+
+  $scope.clearWfManagerSearch = function () {
+    $scope.wfManagerSearch.query = '';
+    $scope.filterWfManagerGroups();
+  };
+
+  $scope.onWfManagerKeydown = function ($event) {
+    if ($event && $event.keyCode === 27) {
+      $scope.wfManagerSearch.open = false;
+    }
+  };
+
+  $scope.addWfManagerGroup = function (g) {
+    if (!g || $scope.wfManagerGroupIds.indexOf(g.id) !== -1) {
+      return;
+    }
+    $scope.wfManagerSaved = false;
+    $scope.wfManagerGroupIds.push(g.id);
+    $scope.filterWfManagerGroups();
+  };
+
+  $scope.removeWfManagerGroup = function (gid) {
+    var idx = $scope.wfManagerGroupIds.indexOf(gid);
+    if (idx !== -1) {
+      $scope.wfManagerSaved = false;
+      $scope.wfManagerGroupIds.splice(idx, 1);
+      $scope.filterWfManagerGroups();
+    }
+  };
+
+  var onDocClickWfManager = function () {
+    if ($scope.wfManagerSearch.open) {
+      $scope.$applyAsync(function () {
+        $scope.wfManagerSearch.open = false;
+      });
+    }
+  };
+  $document.on('click', onDocClickWfManager);
+  $scope.$on('$destroy', function () {
+    $document.off('click', onDocClickWfManager);
+  });
 
   Restangular.one('group').get().then(function (data) {
     $scope.wfManagerGroupsAll = _.filter((data && data.groups) || [], function (g) {
       return g.name !== 'administrators';
     });
+    $scope.filterWfManagerGroups();
   });
   Restangular.one('app/config_workflow_managers').get().then(function (data) {
     $scope.wfManagerGroupIds = (data && data.group_ids) || [];
+    $scope.filterWfManagerGroups();
   });
 
-  $scope.isWfManagerGroupSelected = function (gid) {
-    return $scope.wfManagerGroupIds.indexOf(gid) !== -1;
-  };
-  $scope.toggleWfManagerGroup = function (gid) {
-    $scope.wfManagerSaved = false;
-    var idx = $scope.wfManagerGroupIds.indexOf(gid);
-    if (idx === -1) $scope.wfManagerGroupIds.push(gid);
-    else $scope.wfManagerGroupIds.splice(idx, 1);
-  };
   $scope.saveWfManagerGroups = function () {
     $scope.wfManagerSaving = true;
     $scope.wfManagerSaved = false;
@@ -385,9 +458,11 @@ angular.module('docs').controller('SettingsConfig', function($scope, $rootScope,
     }).then(function (resp) {
       $scope.wfManagerSaving = false;
       $scope.wfManagerSaved = true;
+      $scope.wfManagerSearch.open = false;
       if (resp && resp.group_ids) {
         $scope.wfManagerGroupIds = resp.group_ids;
       }
+      $scope.filterWfManagerGroups();
     }, function () {
       $scope.wfManagerSaving = false;
     });

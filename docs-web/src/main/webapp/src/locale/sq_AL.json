@@ -604,7 +604,10 @@
       "title_workflow_managers": "Grupet menaxhuese të rrjedhave",
       "message_workflow_managers": "Anëtarët e grupeve të zgjedhura mund të menaxhojnë modelet e rrjedhave, të shohin të gjitha rrjedhat, të ricaktojnë shqyrtuesit dhe të menaxhojnë lidhjet publike PDF.",
       "workflow_managers_empty": "Nuk ka grupe të disponueshme.",
-      "workflow_managers_saved": "U ruajt"
+      "workflow_managers_saved": "U ruajt",
+      "workflow_managers_search_placeholder": "Kërko dhe shto grup...",
+      "workflow_managers_none_selected": "Nuk është zgjedhur ende asnjë grup.",
+      "workflow_managers_selected_count": "{{ count }} grup(e) të zgjedhura"
     },
     "menu_personal_settings": "Cilësimet personale",
     "menu_user_account": "Llogaria e përdoruesit",

@@ -604,7 +604,10 @@
       "title_workflow_managers": "Workflow-Manager-Gruppen",
       "message_workflow_managers": "Mitglieder ausgewählter Gruppen können Workflows verwalten, alle Workflows einsehen, Prüfer neu zuweisen und öffentliche PDF-Links umschalten.",
       "workflow_managers_empty": "Keine Gruppen verfügbar.",
-      "workflow_managers_saved": "Gespeichert"
+      "workflow_managers_saved": "Gespeichert",
+      "workflow_managers_search_placeholder": "Gruppe suchen und hinzufügen...",
+      "workflow_managers_none_selected": "Noch keine Gruppen ausgewählt.",
+      "workflow_managers_selected_count": "{{ count }} Gruppe(n) ausgewählt"
     },
     "menu_personal_settings": "Persönliche Einstellungen",
     "menu_user_account": "Benutzerkonto",

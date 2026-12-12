@@ -1996,6 +1996,43 @@ body.dark-mode .document-highlight strong {
   border-top: 1px solid #eee;
 }
 
+// Workflow Manager Groups chip picker
+.wf-mgr-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  min-height: 28px;
+}
+
+.wf-mgr-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px 3px 10px;
+  border-radius: 14px;
+  background: #e8f1fb;
+  border: 1px solid #bcd4f0;
+  color: #1f4e79;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.wf-mgr-chip-remove {
+  margin-left: 6px;
+  padding: 0 2px;
+  border: none;
+  background: transparent;
+  color: #5c7c9e;
+  cursor: pointer;
+  line-height: 1;
+  font-size: 11px;
+
+  &:hover {
+    color: #c9302c;
+  }
+}
+
 body.dark-mode {
   color-scheme: dark;
 
@@ -2177,6 +2214,20 @@ body.dark-mode {
   .utp-more-hint {
     background: #151b26;
     border-top-color: #334155;
+  }
+
+  .wf-mgr-chip {
+    background: #1e3148;
+    border-color: #335c85;
+    color: #dbeafe;
+  }
+
+  .wf-mgr-chip-remove {
+    color: #93c5fd;
+
+    &:hover {
+      color: #f87171;
+    }
   }
 
   // First-time onboarding tour popover in dark mode

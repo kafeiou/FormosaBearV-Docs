@@ -604,7 +604,10 @@
       "title_workflow_managers": "Grupy zarządzające przepływami",
       "message_workflow_managers": "Członkowie wybranych grup mogą zarządzać modelami przepływów, przeglądać wszystkie przepływy, zmieniać recenzentów i udostępniać publiczne linki PDF.",
       "workflow_managers_empty": "Brak dostępnych grup.",
-      "workflow_managers_saved": "Zapisano"
+      "workflow_managers_saved": "Zapisano",
+      "workflow_managers_search_placeholder": "Wyszukaj i dodaj grupę...",
+      "workflow_managers_none_selected": "Nie wybrano jeszcze żadnych grup.",
+      "workflow_managers_selected_count": "Wybrano grup: {{ count }}"
     },
     "menu_personal_settings": "Ustawienia prywatności",
     "menu_user_account": "Konto użytkownika",
