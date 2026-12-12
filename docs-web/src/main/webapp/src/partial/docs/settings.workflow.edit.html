@@ -19,13 +19,27 @@
       </div>
     </div>
 
+    <div class="form-group" ng-class="{ 'has-error': !editWorkflowForm.category.$valid && editWorkflowForm.$dirty }">
+      <label class="col-sm-2 control-label" for="inputCategory">{{ 'settings.workflow.edit.category' | translate }}</label>
+      <div class="col-sm-7">
+        <input name="category" type="text" id="inputCategory" class="form-control" list="workflowCategorySuggestions"
+               ng-maxlength="100" ng-attr-placeholder="{{ 'settings.workflow.edit.category_placeholder' | translate }}" ng-model="workflow.category"/>
+        <datalist id="workflowCategorySuggestions">
+          <option ng-repeat="cat in categories" value="{{ cat.name }}"></option>
+        </datalist>
+      </div>
+      <div class="col-sm-3">
+        <span class="help-block" ng-show="editWorkflowForm.category.$error.maxlength && editWorkflowForm.$dirty">{{ 'validation.too_long' | translate }}</span>
+      </div>
+    </div>
+
     <div class="panel panel-default">
       <div class="panel-heading">
         <strong><span class="fas fa-wpforms"></span> {{ 'workflow_form.init_fields_title' | translate }}</strong>
         <span class="text-muted small" style="margin-left: 8px;">{{ 'workflow_form.init_fields_hint' | translate }}</span>
       </div>
       <div class="panel-body" style="padding: 10px 12px;">
-        <workflow-form-builder fields="workflow.form_fields"></workflow-form-builder>
+        <workflow-form-builder fields="workflow.form_fields" allow-summary="true"></workflow-form-builder>
       </div>
     </div>
 
@@ -66,7 +80,14 @@
                   </div>
                 </div>
                 <div class="col-xs-6" ng-class="{ 'has-error': !editWorkflowForm['target-' + $index].$valid && editWorkflowForm.$dirty }">
-                  <div class="input-group" uib-dropdown>
+                  <div style="margin-bottom: 6px;">
+                    <select class="form-control input-sm" ng-model="step._targetMode" ng-change="onTargetModeChange(step)">
+                      <option value="STATIC">{{ 'settings.workflow.edit.target_mode_static' | translate }}</option>
+                      <option value="DIRECT_MANAGER">{{ 'settings.workflow.edit.target_mode_direct_manager' | translate }}</option>
+                      <option value="FORM_USER">{{ 'settings.workflow.edit.target_mode_form_user' | translate }}</option>
+                    </select>
+                  </div>
+                  <div class="input-group" uib-dropdown ng-if="step._targetMode === 'STATIC'">
                     <input required ng-maxlength="50" class="form-control" type="text" id="inputTarget"
                            ng-attr-placeholder="{{ 'directive.acledit.search_user_group' | translate }}" name="target-{{ $index }}" ng-model="step.target" autocomplete="off"
                            uib-typeahead="target as target.name for target in getTargetAclTypeahead($viewValue)"
@@ -86,6 +107,19 @@
                         </a>
                       </li>
                     </ul>
+                  </div>
+                  <div ng-if="step._targetMode === 'DIRECT_MANAGER'" class="well well-sm text-muted small" style="margin-bottom: 0; padding: 6px 10px;">
+                    <span class="fas fa-user-tie"></span>
+                    {{ 'settings.workflow.edit.target_direct_manager_hint' | translate }}
+                  </div>
+                  <div ng-if="step._targetMode === 'FORM_USER'">
+                    <select class="form-control" name="target-{{ $index }}" required ng-model="step._formUserKey" ng-change="onFormUserKeyChange(step)">
+                      <option value="" disabled hidden>{{ 'settings.workflow.edit.target_form_user_placeholder' | translate }}</option>
+                      <option ng-repeat="uf in getUserPickerFields()" value="{{ uf.key }}">{{ uf.label }} ({{ uf.key }})</option>
+                    </select>
+                    <span class="help-block text-warning small" ng-if="getUserPickerFields().length === 0" style="margin-bottom: 0;">
+                      {{ 'settings.workflow.edit.target_form_user_empty' | translate }}
+                    </span>
                   </div>
                 </div>
                 <div class="col-xs-1">

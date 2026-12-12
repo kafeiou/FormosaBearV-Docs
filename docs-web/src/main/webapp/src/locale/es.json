@@ -702,7 +702,9 @@
         "user_has_assets_title": "No se puede eliminar un usuario con activos propios",
         "user_has_assets_message": "Este usuario aún posee <strong>{{ documents }}</strong> documento(s), <strong>{{ tags }}</strong> etiqueta(s) y <strong>{{ files }}</strong> archivo(s).<br/>Para evitar pérdida accidental de datos, transfiera primero todos los activos a otro usuario antes de eliminar esta cuenta.",
         "name": "Nombre para mostrar",
-        "name_placeholder": "Nombre para mostrar opcional"
+        "name_placeholder": "Nombre para mostrar opcional",
+        "direct_manager": "Jefe directo",
+        "direct_manager_none": "(No configurado)"
       }
     },
     "workflow": {
@@ -728,7 +730,15 @@
         "remove_action": "Eliminar acción",
         "acl_info": "Solo los usuarios y grupos definidos aquí podrán iniciar este flujo de trabajo en un documento",
         "allow_upload": "Permitir subir archivos en este paso",
-        "require_upload": "Requerir al menos 1 archivo antes de aprobar/validar"
+        "require_upload": "Requerir al menos 1 archivo antes de aprobar/validar",
+        "target_mode_static": "Usuario o grupo específico",
+        "target_mode_direct_manager": "Jefe directo del solicitante",
+        "target_mode_form_user": "Campo de usuario del formulario",
+        "target_direct_manager_hint": "Se asigna automáticamente al jefe directo al iniciar.",
+        "target_form_user_placeholder": "Seleccione un campo de usuario...",
+        "target_form_user_empty": "Agregue primero un campo Selector de usuario arriba.",
+        "category": "Categoría",
+        "category_placeholder": "Categoría opcional (ej. RR. HH., Finanzas, TI)"
       }
     },
     "security": {
@@ -1323,6 +1333,44 @@
     "err_range_order": "{{ label }}: el fin no puede ser anterior al inicio.",
     "err_number": "{{ label }} debe ser un número válido.",
     "err_min": "{{ label }} debe ser al menos {{ min }}.",
-    "err_max": "{{ label }} debe ser como máximo {{ max }}."
+    "err_max": "{{ label }} debe ser como máximo {{ max }}.",
+    "show_in_summary": "Mostrar en el resumen de la lista de flujos"
+  },
+  "workflow_picker": {
+    "search_placeholder": "Buscar flujo o categoría...",
+    "all": "Todos",
+    "all_categories": "Todas las categorías",
+    "favorites": "Favoritos",
+    "recent": "Recientes",
+    "uncategorized": "Sin categoría",
+    "change": "Cambiar",
+    "favorite": "Añadir a favoritos",
+    "unfavorite": "Quitar de favoritos",
+    "no_match": "No se encontraron flujos coincidentes"
+  },
+  "workflow_reassign": {
+    "btn_reassign": "Cambiar revisor",
+    "select_target": "Seleccionar usuario o grupo...",
+    "group_users": "Usuarios",
+    "group_groups": "Grupos",
+    "reason_placeholder": "Motivo de reasignación (obligatorio)...",
+    "log_badge": "Reasignado",
+    "error": "Error al reasignar el paso"
+  },
+  "user_picker": {
+    "search_placeholder": "Buscar por nombre, usuario, correo o grupo...",
+    "no_match": "No se encontraron usuarios ni grupos",
+    "showing_limit": "Mostrando {{ shown }} de {{ total }} resultados — escribe para filtrar"
+  },
+  "workflow_error": {
+    "self_assignment": "No puede asignarse a sí mismo en el campo \"{{ field }}\".",
+    "manager_not_configured": "Su cuenta no tiene un jefe directo activo configurado. Contacte a un administrador.",
+    "running_route": "Ya existe un flujo de trabajo en curso para este documento.",
+    "step_already_completed": "No se pueden reasignar pasos completados o cancelados.",
+    "same_target_not_allowed": "El nuevo revisor debe ser diferente del actual.",
+    "invalid_route_model": "El modelo de flujo tiene una configuración de destino no válida.",
+    "selected_user_inactive": "El usuario seleccionado \"{{ user }}\" está inactivo.",
+    "description_required": "Por favor, ingrese una descripción.",
+    "reassign_reason_required": "Por favor, ingrese un motivo de reasignación."
   }
 }

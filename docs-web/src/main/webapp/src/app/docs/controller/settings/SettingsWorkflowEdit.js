@@ -69,10 +69,34 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $dial
       type: 'VALIDATE',
       allow_upload: false,
       require_upload: false,
-      form_fields: []
+      form_fields: [],
+      _targetMode: 'STATIC',
+      _formUserKey: ''
     };
     $scope.updateTransitions(step);
     $scope.workflow.steps.push(step);
+  };
+
+  $scope.getUserPickerFields = function () {
+    return _.filter(($scope.workflow && $scope.workflow.form_fields) || [], function (f) {
+      return f.type === 'USER_PICKER' && f.key;
+    });
+  };
+
+  $scope.onTargetModeChange = function (step) {
+    if (step._targetMode === 'DIRECT_MANAGER') {
+      step.target = { type: 'DIRECT_MANAGER', name: 'DIRECT_MANAGER' };
+    } else if (step._targetMode === 'FORM_USER') {
+      var pickers = $scope.getUserPickerFields();
+      step._formUserKey = step._formUserKey || (pickers.length > 0 ? pickers[0].key : '');
+      step.target = step._formUserKey ? { type: 'FORM_USER', name: step._formUserKey } : null;
+    } else {
+      step.target = null;
+    }
+  };
+
+  $scope.onFormUserKeyChange = function (step) {
+    step.target = step._formUserKey ? { type: 'FORM_USER', name: step._formUserKey } : null;
   };
 
   $scope.onAllowUploadChange = function (step) {
@@ -112,8 +136,16 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $dial
 
     // Cleanup the workflow data
     var workflow = angular.copy($scope.workflow);
+    workflow.category = workflow.category ? String(workflow.category).trim() : '';
     workflow.form_fields = JSON.stringify(cleanFields(workflow.form_fields));
     _.each(workflow.steps, function (step) {
+      if (step._targetMode === 'DIRECT_MANAGER') {
+        step.target = { type: 'DIRECT_MANAGER', name: 'DIRECT_MANAGER' };
+      } else if (step._targetMode === 'FORM_USER') {
+        step.target = { type: 'FORM_USER', name: step._formUserKey || '' };
+      }
+      delete step._targetMode;
+      delete step._formUserKey;
       step.allow_upload = !!step.allow_upload;
       step.require_upload = step.allow_upload && !!step.require_upload;
       step.form_fields = cleanFields(step.form_fields);
@@ -230,6 +262,16 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $dial
         step.allow_upload = !!step.allow_upload;
         step.require_upload = !!step.require_upload;
         step.form_fields = step.form_fields || [];
+        if (step.target && step.target.type === 'DIRECT_MANAGER') {
+          step._targetMode = 'DIRECT_MANAGER';
+          step._formUserKey = '';
+        } else if (step.target && step.target.type === 'FORM_USER') {
+          step._targetMode = 'FORM_USER';
+          step._formUserKey = step.target.name || '';
+        } else {
+          step._targetMode = 'STATIC';
+          step._formUserKey = '';
+        }
         if (!step.transitions) {
           // Patch for old route models
           $scope.updateTransitions(step);
@@ -238,6 +280,7 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $dial
     });
   } else {
     $scope.workflow = {
+      category: '',
       form_fields: [],
       steps: []
     };

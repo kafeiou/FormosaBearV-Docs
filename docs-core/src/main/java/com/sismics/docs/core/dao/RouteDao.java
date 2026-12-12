@@ -179,7 +179,7 @@ public class RouteDao {
      */
     @SuppressWarnings("unchecked")
     public Map<String, Object> findWorkflowItems(String scope, String userId, List<String> targetIdList,
-                                                 Date dateFrom, Date dateTo, String keyword,
+                                                 Date dateFrom, Date dateTo, String keyword, String category,
                                                  int offset, int limit) {
         EntityManager em = ThreadLocalContext.get().getEntityManager();
         Map<String, Object> params = new HashMap<>();
@@ -188,6 +188,8 @@ public class RouteDao {
 
         boolean hasKeyword = !Strings.isNullOrEmpty(keyword);
         String kwLower = hasKeyword ? ("%" + keyword.trim().toLowerCase(Locale.ROOT) + "%") : null;
+        String catTrimmed = category == null ? "" : category.trim();
+        boolean hasCategory = !catTrimmed.isEmpty();
 
         if ("reviewed".equals(scope)) {
             sql = "select r.RTE_ID_C, d.DOC_ID_C, d.DOC_TITLE_C, r.RTE_NAME_C, r.RTE_VERSION_N, "
@@ -199,9 +201,10 @@ public class RouteDao {
                     + "  else 'COMPLETED' end, "
                     + "'', "
                     + "(select max(rsm.RTP_ENDDATE_D) from T_ROUTE_STEP rsm where rsm.RTP_IDROUTE_C = r.RTE_ID_C and rsm.RTP_IDVALIDATORUSER_C = :userId and rsm.RTP_ENDDATE_D is not null and rsm.RTP_DELETEDATE_D is null), "
-                    + "r.RTE_CREATEDATE_D, uc.USE_USERNAME_C, uc.USE_NAME_C "
+                    + "r.RTE_CREATEDATE_D, uc.USE_USERNAME_C, uc.USE_NAME_C, rm.RTM_CATEGORY_C, r.RTE_FORMFIELDS_C, r.RTE_FORMDATA_C "
                     + "from T_ROUTE r "
                     + "join T_DOCUMENT d on d.DOC_ID_C = r.RTE_IDDOCUMENT_C and d.DOC_DELETEDATE_D is null "
+                    + "left join T_ROUTE_MODEL rm on rm.RTM_ID_C = r.RTE_IDROUTEMODEL_C "
                     + "left join T_AUDIT_LOG al on al.LOG_IDENTITY_C = r.RTE_ID_C and al.LOG_CLASSENTITY_C = 'Route' and al.LOG_TYPE_C = 'CREATE' "
                     + "left join T_USER uc on uc.USE_ID_C = al.LOG_IDUSER_C ";
             where.add("r.RTE_DELETEDATE_D is null");
@@ -221,8 +224,16 @@ public class RouteDao {
             existsCond.append(")");
             where.add(existsCond.toString());
             if (hasKeyword) {
-                where.add("(lower(d.DOC_TITLE_C) like :kw or lower(r.RTE_NAME_C) like :kw)");
+                where.add("(lower(d.DOC_TITLE_C) like :kw or lower(r.RTE_NAME_C) like :kw or lower(coalesce(rm.RTM_CATEGORY_C, '')) like :kw)");
                 params.put("kw", kwLower);
+            }
+            if (hasCategory) {
+                if ("__uncategorized__".equals(catTrimmed)) {
+                    where.add("(rm.RTM_CATEGORY_C is null or rm.RTM_CATEGORY_C = '')");
+                } else {
+                    where.add("rm.RTM_CATEGORY_C = :category");
+                    params.put("category", catTrimmed);
+                }
             }
             sql += " where " + Joiner.on(" and ").join(where) + " order by 10 desc";
         } else if ("pending".equals(scope)) {
@@ -234,9 +245,10 @@ public class RouteDao {
             }
             sql = "select r.RTE_ID_C, d.DOC_ID_C, d.DOC_TITLE_C, r.RTE_NAME_C, r.RTE_VERSION_N, "
                     + "rs.RTP_NAME_C, rs.RTP_TYPE_C, 'PENDING', '', "
-                    + "r.RTE_CREATEDATE_D, r.RTE_CREATEDATE_D, uc.USE_USERNAME_C, uc.USE_NAME_C "
+                    + "r.RTE_CREATEDATE_D, r.RTE_CREATEDATE_D, uc.USE_USERNAME_C, uc.USE_NAME_C, rm.RTM_CATEGORY_C, r.RTE_FORMFIELDS_C, r.RTE_FORMDATA_C "
                     + "from T_ROUTE r "
                     + "join T_DOCUMENT d on d.DOC_ID_C = r.RTE_IDDOCUMENT_C and d.DOC_DELETEDATE_D is null "
+                    + "left join T_ROUTE_MODEL rm on rm.RTM_ID_C = r.RTE_IDROUTEMODEL_C "
                     + "join T_ROUTE_STEP rs on rs.RTP_IDROUTE_C = r.RTE_ID_C and rs.RTP_ENDDATE_D is null and rs.RTP_DELETEDATE_D is null "
                     + "left join T_AUDIT_LOG al on al.LOG_IDENTITY_C = r.RTE_ID_C and al.LOG_CLASSENTITY_C = 'Route' and al.LOG_TYPE_C = 'CREATE' "
                     + "left join T_USER uc on uc.USE_ID_C = al.LOG_IDUSER_C ";
@@ -254,8 +266,16 @@ public class RouteDao {
                 params.put("dateTo", dateTo);
             }
             if (hasKeyword) {
-                where.add("(lower(d.DOC_TITLE_C) like :kw or lower(r.RTE_NAME_C) like :kw)");
+                where.add("(lower(d.DOC_TITLE_C) like :kw or lower(r.RTE_NAME_C) like :kw or lower(coalesce(rm.RTM_CATEGORY_C, '')) like :kw)");
                 params.put("kw", kwLower);
+            }
+            if (hasCategory) {
+                if ("__uncategorized__".equals(catTrimmed)) {
+                    where.add("(rm.RTM_CATEGORY_C is null or rm.RTM_CATEGORY_C = '')");
+                } else {
+                    where.add("rm.RTM_CATEGORY_C = :category");
+                    params.put("category", catTrimmed);
+                }
             }
             sql += " where " + Joiner.on(" and ").join(where) + " order by r.RTE_CREATEDATE_D desc";
         } else {
@@ -274,9 +294,10 @@ public class RouteDao {
                     + "  when exists (select 1 from T_ROUTE_STEP rs7 where rs7.RTP_IDROUTE_C = r.RTE_ID_C and rs7.RTP_TRANSITION_C = 'CANCELLED' and rs7.RTP_DELETEDATE_D is null) then 'CANCELLED' "
                     + "  else 'COMPLETED' end, "
                     + "'', "
-                    + "r.RTE_CREATEDATE_D, r.RTE_CREATEDATE_D, uc.USE_USERNAME_C, uc.USE_NAME_C "
+                    + "r.RTE_CREATEDATE_D, r.RTE_CREATEDATE_D, uc.USE_USERNAME_C, uc.USE_NAME_C, rm.RTM_CATEGORY_C, r.RTE_FORMFIELDS_C, r.RTE_FORMDATA_C "
                     + "from T_ROUTE r "
                     + "join T_DOCUMENT d on d.DOC_ID_C = r.RTE_IDDOCUMENT_C and d.DOC_DELETEDATE_D is null "
+                    + "left join T_ROUTE_MODEL rm on rm.RTM_ID_C = r.RTE_IDROUTEMODEL_C "
                     + "left join T_AUDIT_LOG al on al.LOG_IDENTITY_C = r.RTE_ID_C and al.LOG_CLASSENTITY_C = 'Route' and al.LOG_TYPE_C = 'CREATE' "
                     + "left join T_USER uc on uc.USE_ID_C = al.LOG_IDUSER_C ";
             where.add("r.RTE_DELETEDATE_D is null");
@@ -293,8 +314,16 @@ public class RouteDao {
                 params.put("dateTo", dateTo);
             }
             if (hasKeyword) {
-                where.add("(lower(d.DOC_TITLE_C) like :kw or lower(r.RTE_NAME_C) like :kw)");
+                where.add("(lower(d.DOC_TITLE_C) like :kw or lower(r.RTE_NAME_C) like :kw or lower(coalesce(rm.RTM_CATEGORY_C, '')) like :kw)");
                 params.put("kw", kwLower);
+            }
+            if (hasCategory) {
+                if ("__uncategorized__".equals(catTrimmed)) {
+                    where.add("(rm.RTM_CATEGORY_C is null or rm.RTM_CATEGORY_C = '')");
+                } else {
+                    where.add("rm.RTM_CATEGORY_C = :category");
+                    params.put("category", catTrimmed);
+                }
             }
             sql += " where " + Joiner.on(" and ").join(where) + " order by r.RTE_CREATEDATE_D desc";
         }
@@ -323,6 +352,9 @@ public class RouteDao {
             Timestamp createTs = (Timestamp) o[i++];
             String creatorUsername = (String) o[i++];
             String creatorName = (String) o[i++];
+            String routeCategory = (String) o[i++];
+            String formFields = (String) o[i++];
+            String formData = (String) o[i];
 
             String dedupKey = routeId;
             if (!seenKeys.add(dedupKey)) {
@@ -333,6 +365,7 @@ public class RouteDao {
             item.put("document_id", docId);
             item.put("document_title", Strings.nullToEmpty(docTitle));
             item.put("route_name", Strings.nullToEmpty(routeName));
+            item.put("route_category", Strings.nullToEmpty(routeCategory));
             item.put("route_version", ver == null ? 1 : ver.intValue());
             item.put("step_name", Strings.nullToEmpty(stepName));
             item.put("step_type", Strings.nullToEmpty(stepType));
@@ -342,6 +375,8 @@ public class RouteDao {
             item.put("create_date", createTs == null ? 0L : createTs.getTime());
             item.put("creator_username", Strings.nullToEmpty(creatorUsername));
             item.put("creator_name", Strings.nullToEmpty(creatorName));
+            item.put("form_fields", formFields);
+            item.put("form_data", formData);
             allItems.add(item);
         }
 
@@ -444,15 +479,16 @@ public class RouteDao {
      * with optional filtering by routeModelId, date range, and permission scope.
      */
     @SuppressWarnings("unchecked")
-    public List<Map<String, Object>> findRouteRecords(String routeModelId, Date fromDate, Date toDate,
+    public List<Map<String, Object>> findRouteRecords(String routeModelId, String category, Date fromDate, Date toDate,
                                                       String userId, List<String> targetIdList, boolean isAdmin) {
         EntityManager em = ThreadLocalContext.get().getEntityManager();
         StringBuilder sb = new StringBuilder(
                 "select r.RTE_ID_C, r.RTE_IDROUTEMODEL_C, r.RTE_IDDOCUMENT_C, d.DOC_TITLE_C, "
                         + "r.RTE_NAME_C, r.RTE_VERSION_N, r.RTE_CREATEDATE_D, r.RTE_DESCRIPTION_C, "
-                        + "r.RTE_FORMFIELDS_C, r.RTE_FORMDATA_C, uc.USE_USERNAME_C, uc.USE_NAME_C "
+                        + "r.RTE_FORMFIELDS_C, r.RTE_FORMDATA_C, uc.USE_USERNAME_C, uc.USE_NAME_C, rm.RTM_CATEGORY_C "
                         + "from T_ROUTE r "
                         + "join T_DOCUMENT d on d.DOC_ID_C = r.RTE_IDDOCUMENT_C and d.DOC_DELETEDATE_D is null "
+                        + "left join T_ROUTE_MODEL rm on rm.RTM_ID_C = r.RTE_IDROUTEMODEL_C "
                         + "left join T_AUDIT_LOG al on al.LOG_IDENTITY_C = r.RTE_ID_C and al.LOG_CLASSENTITY_C = 'Route' and al.LOG_TYPE_C = 'CREATE' "
                         + "left join T_USER uc on uc.USE_ID_C = al.LOG_IDUSER_C "
                         + "where r.RTE_DELETEDATE_D is null ");
@@ -460,6 +496,15 @@ public class RouteDao {
         if (!Strings.isNullOrEmpty(routeModelId)) {
             sb.append(" and r.RTE_IDROUTEMODEL_C = :routeModelId ");
             params.put("routeModelId", routeModelId);
+        }
+        String catTrimmed = category == null ? "" : category.trim();
+        if (!catTrimmed.isEmpty()) {
+            if ("__uncategorized__".equals(catTrimmed)) {
+                sb.append(" and (rm.RTM_CATEGORY_C is null or rm.RTM_CATEGORY_C = '') ");
+            } else {
+                sb.append(" and rm.RTM_CATEGORY_C = :category ");
+                params.put("category", catTrimmed);
+            }
         }
         if (fromDate != null) {
             sb.append(" and r.RTE_CREATEDATE_D >= :fromDate ");
@@ -505,6 +550,7 @@ public class RouteDao {
             m.put("form_data", (String) o[9]);
             m.put("creator_username", Strings.nullToEmpty((String) o[10]));
             m.put("creator_name", Strings.nullToEmpty((String) o[11]));
+            m.put("route_category", Strings.nullToEmpty((String) o[12]));
             dedup.put(rid, m);
         }
         return new ArrayList<>(dedup.values());

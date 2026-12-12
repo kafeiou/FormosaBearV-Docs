@@ -702,7 +702,9 @@
         "user_has_assets_title": "Није могуће обрисати корисника који има имовину",
         "user_has_assets_message": "Овај корисник и даље поседује <strong>{{ documents }}</strong> докумената, <strong>{{ tags }}</strong> ознака и <strong>{{ files }}</strong> датотека.<br/>Да бисте спречили случајни губитак података, прво пренесите сву имовину другом кориснику пре брисања овог налога.",
         "name": "Приказано име",
-        "name_placeholder": "Опционо приказано име"
+        "name_placeholder": "Опционо приказано име",
+        "direct_manager": "Непосредни руководилац",
+        "direct_manager_none": "(Није подешено)"
       }
     },
     "workflow": {
@@ -728,7 +730,15 @@
         "remove_action": "Уклони радњу",
         "acl_info": "Само корисници и групе дефинисани овде ће моћи да покрену овај ток рада на документу",
         "allow_upload": "Дозволи отпремање датотека у овом кораку",
-        "require_upload": "Захтевај најмање 1 датотеку пре одобравања/потврде"
+        "require_upload": "Захтевај најмање 1 датотеку пре одобравања/потврде",
+        "target_mode_static": "Одређени корисник или група",
+        "target_mode_direct_manager": "Непосредни руководилац подносиоца",
+        "target_mode_form_user": "Поље корисника из обрасца",
+        "target_direct_manager_hint": "Аутоматски се додељује руководиоцу при покретању.",
+        "target_form_user_placeholder": "Изаберите поље корисника...",
+        "target_form_user_empty": "Прво додајте поље Избор корисника изнад.",
+        "category": "Kategorija",
+        "category_placeholder": "Opciona kategorija (npr. HR, Finansije, IT)"
       }
     },
     "security": {
@@ -1323,6 +1333,44 @@
     "err_range_order": "{{ label }}: крај не може бити пре почетка.",
     "err_number": "{{ label }} мора бити важећи број.",
     "err_min": "{{ label }} мора бити најмање {{ min }}.",
-    "err_max": "{{ label }} може бити највише {{ max }}."
+    "err_max": "{{ label }} може бити највише {{ max }}.",
+    "show_in_summary": "Prikaži u sažetku liste tokova rada"
+  },
+  "workflow_picker": {
+    "search_placeholder": "Pretraži tok rada ili kategoriju...",
+    "all": "Sve",
+    "all_categories": "Sve kategorije",
+    "favorites": "Omiljeno",
+    "recent": "Nedavno",
+    "uncategorized": "Bez kategorije",
+    "change": "Promeni",
+    "favorite": "Dodaj u omiljeno",
+    "unfavorite": "Ukloni iz omiljenog",
+    "no_match": "Nisu pronađeni odgovarajući tokovi rada"
+  },
+  "workflow_reassign": {
+    "btn_reassign": "Promeni pregledača",
+    "select_target": "Izaberite korisnika ili grupu...",
+    "group_users": "Korisnici",
+    "group_groups": "Grupe",
+    "reason_placeholder": "Razlog preraspodele (obavezno)...",
+    "log_badge": "Preraspodeljeno",
+    "error": "Neuspela promena pregledača"
+  },
+  "user_picker": {
+    "search_placeholder": "Pretraži po imenu, nalogu, email-u ili grupi...",
+    "no_match": "Nema podudarnih korisnika ili grupa",
+    "showing_limit": "Prikazano {{ shown }} od {{ total }} — unesite tekst za filtriranje"
+  },
+  "workflow_error": {
+    "self_assignment": "Ne možete dodeliti sebe u polju „{{ field }}“.",
+    "manager_not_configured": "Za vaš nalog nije podešen aktivan neposredni rukovodilac. Obratite se administratoru.",
+    "running_route": "Za ovaj dokument je već pokrenut tok rada.",
+    "step_already_completed": "Završeni ili otkazani koraci se ne mogu preraspodeliti.",
+    "same_target_not_allowed": "Novi pregledač mora biti različit od trenutnog.",
+    "invalid_route_model": "Model toka rada ima neispravnu konfiguraciju cilja koraka.",
+    "selected_user_inactive": "Izabrani korisnik „{{ user }}“ nije aktivan.",
+    "description_required": "Unesite opis.",
+    "reassign_reason_required": "Unesite razlog preraspodele."
   }
 }

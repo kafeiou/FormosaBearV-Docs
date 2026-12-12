@@ -152,6 +152,7 @@ public class UserDao {
         userDb.setStorageCurrent(user.getStorageCurrent());
         userDb.setTotpKey(user.getTotpKey());
         userDb.setDisableDate(user.getDisableDate());
+        userDb.setManagerId(user.getManagerId());
         if (user.getAuthSource() != null) {
             userDb.setAuthSource(user.getAuthSource());
         }
@@ -288,6 +289,25 @@ public class UserDao {
             return null;
         }
     }
+
+    /**
+     * Gets an active (not deleted, not disabled) user by email (case-insensitive).
+     *
+     * @param email User's email
+     * @return User or null
+     */
+    @SuppressWarnings("unchecked")
+    public User getActiveByEmail(String email) {
+        if (Strings.isNullOrEmpty(email)) {
+            return null;
+        }
+        EntityManager em = ThreadLocalContext.get().getEntityManager();
+        Query q = em.createQuery("select u from User u where lower(u.email) = lower(:email) and u.deleteDate is null and u.disableDate is null");
+        q.setParameter("email", email.trim());
+        q.setMaxResults(1);
+        List<User> list = q.getResultList();
+        return list.isEmpty() ? null : list.get(0);
+    }
     
     /**
      * Deletes a user.
@@ -378,7 +398,7 @@ public class UserDao {
         
         // Add search criterias
         if (criteria.getSearch() != null) {
-            criteriaList.add("(lower(u.USE_USERNAME_C) like lower(:search) or lower(u.USE_NAME_C) like lower(:search))");
+            criteriaList.add("(lower(u.USE_USERNAME_C) like lower(:search) or lower(u.USE_NAME_C) like lower(:search) or lower(u.USE_EMAIL_C) like lower(:search))");
             parameterMap.put("search", "%" + criteria.getSearch() + "%");
         }
         if (criteria.getUserId() != null) {
@@ -431,6 +451,36 @@ public class UserDao {
             userDtoList.add(userDto);
         }
         return userDtoList;
+    }
+
+    /**
+     * Batch-loads non-common active group names for the given user IDs in a single query.
+     */
+    @SuppressWarnings("unchecked")
+    public Map<String, List<String>> findGroupNamesByUserIds(java.util.Collection<String> userIds) {
+        Map<String, List<String>> result = new HashMap<>();
+        if (userIds == null || userIds.isEmpty()) {
+            return result;
+        }
+        EntityManager em = ThreadLocalContext.get().getEntityManager();
+        List<Object[]> rows = em.createNativeQuery(
+                "select ug.UGP_IDUSER_C, g.GRP_NAME_C "
+                        + "from T_USER_GROUP ug "
+                        + "join T_GROUP g on g.GRP_ID_C = ug.UGP_IDGROUP_C and g.GRP_DELETEDATE_D is null "
+                        + "where ug.UGP_DELETEDATE_D is null "
+                        + "and lower(g.GRP_NAME_C) <> 'common' "
+                        + "and ug.UGP_IDUSER_C in (:userIds) "
+                        + "order by g.GRP_NAME_C asc")
+                .setParameter("userIds", userIds)
+                .getResultList();
+        for (Object[] row : rows) {
+            String uid = (String) row[0];
+            String gname = (String) row[1];
+            if (uid != null && gname != null) {
+                result.computeIfAbsent(uid, k -> new ArrayList<>()).add(gname);
+            }
+        }
+        return result;
     }
 
     /**

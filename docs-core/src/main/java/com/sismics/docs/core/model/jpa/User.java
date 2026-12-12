@@ -107,6 +107,12 @@ public class User implements Loggable {
     @Column(name = "USE_AUTH_SOURCE_C", nullable = false, length = 20)
     private String authSource = "INTERNAL";
 
+    /**
+     * Direct manager user ID (optional).
+     */
+    @Column(name = "USE_IDMANAGER_C", length = 36)
+    private String managerId;
+
     public String getId() {
         return id;
     }
@@ -122,6 +128,15 @@ public class User implements Loggable {
 
     public User setRoleId(String roleId) {
         this.roleId = roleId;
+        return this;
+    }
+
+    public String getManagerId() {
+        return managerId;
+    }
+
+    public User setManagerId(String managerId) {
+        this.managerId = managerId;
         return this;
     }
 

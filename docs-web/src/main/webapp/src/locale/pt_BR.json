@@ -702,7 +702,9 @@
         "user_has_assets_title": "Não é possível excluir um usuário com ativos próprios",
         "user_has_assets_message": "Este usuário ainda detém <strong>{{ documents }}</strong> documento(s), <strong>{{ tags }}</strong> etiqueta(s) e <strong>{{ files }}</strong> arquivo(s).<br/>Para evitar perda acidental de dados, transfira primeiro todos os ativos para outro usuário antes de excluir esta conta.",
         "name": "Nome de apresentação",
-        "name_placeholder": "Nome de apresentação opcional"
+        "name_placeholder": "Nome de apresentação opcional",
+        "direct_manager": "Gestor direto",
+        "direct_manager_none": "(Não configurado)"
       }
     },
     "workflow": {
@@ -728,7 +730,15 @@
         "remove_action": "Remover ação",
         "acl_info": "Apenas os usuários e grupos definidos aqui poderão iniciar este fluxo de trabalho num documento",
         "allow_upload": "Permitir envio de arquivos nesta etapa",
-        "require_upload": "Exigir pelo menos 1 arquivo antes de aprovar/validar"
+        "require_upload": "Exigir pelo menos 1 arquivo antes de aprovar/validar",
+        "target_mode_static": "Usuário ou grupo específico",
+        "target_mode_direct_manager": "Gestor direto do solicitante",
+        "target_mode_form_user": "Campo de usuário do formulário",
+        "target_direct_manager_hint": "Atribuído automaticamente ao gestor direto ao iniciar.",
+        "target_form_user_placeholder": "Selecione um campo de usuário...",
+        "target_form_user_empty": "Adicione primeiro um campo Seletor de usuário acima.",
+        "category": "Categoria",
+        "category_placeholder": "Categoria opcional (ex.: RH, Finanças, TI)"
       }
     },
     "security": {
@@ -1323,6 +1333,44 @@
     "err_range_order": "{{ label }}: o fim não pode ser anterior ao início.",
     "err_number": "{{ label }} deve ser um número válido.",
     "err_min": "{{ label }} deve ser no mínimo {{ min }}.",
-    "err_max": "{{ label }} deve ser no máximo {{ max }}."
+    "err_max": "{{ label }} deve ser no máximo {{ max }}.",
+    "show_in_summary": "Mostrar no resumo da lista de fluxos"
+  },
+  "workflow_picker": {
+    "search_placeholder": "Pesquisar fluxo ou categoria...",
+    "all": "Todos",
+    "all_categories": "Todas as categorias",
+    "favorites": "Favoritos",
+    "recent": "Recentes",
+    "uncategorized": "Sem categoria",
+    "change": "Alterar",
+    "favorite": "Adicionar aos favoritos",
+    "unfavorite": "Remover dos favoritos",
+    "no_match": "Nenhum fluxo correspondente encontrado"
+  },
+  "workflow_reassign": {
+    "btn_reassign": "Alterar revisor",
+    "select_target": "Selecionar usuário ou grupo...",
+    "group_users": "Usuários",
+    "group_groups": "Grupos",
+    "reason_placeholder": "Motivo da reatribuição (obrigatório)...",
+    "log_badge": "Reatribuído",
+    "error": "Falha ao reatribuir etapa"
+  },
+  "user_picker": {
+    "search_placeholder": "Pesquisar por nome, usuário, e-mail ou grupo...",
+    "no_match": "Nenhum usuário ou grupo encontrado",
+    "showing_limit": "Mostrando {{ shown }} de {{ total }} — digite para filtrar"
+  },
+  "workflow_error": {
+    "self_assignment": "Você não pode se atribuir no campo \"{{ field }}\".",
+    "manager_not_configured": "Sua conta não possui um gestor direto ativo configurado. Contate um administrador.",
+    "running_route": "Já existe um fluxo de trabalho em andamento neste documento.",
+    "step_already_completed": "Etapas concluídas ou canceladas não podem ser reatribuídas.",
+    "same_target_not_allowed": "O novo revisor deve ser diferente do atual.",
+    "invalid_route_model": "O modelo de fluxo possui uma configuração de destino inválida.",
+    "selected_user_inactive": "O usuário selecionado \"{{ user }}\" está inativo.",
+    "description_required": "Informe uma descrição.",
+    "reassign_reason_required": "Informe o motivo da reatribuição."
   }
 }

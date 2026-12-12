@@ -702,7 +702,9 @@
         "user_has_assets_title": "Nuk mund të fshihet përdoruesi me asete në pronësi",
         "user_has_assets_message": "Ky përdorues ende zotëron <strong>{{ documents }}</strong> dokument(e), <strong>{{ tags }}</strong> etiketë(a) dhe <strong>{{ files }}</strong> skedar(ë).<br/>Për të parandaluar humbjen aksidentale të të dhënave, ju lutemi transferoni të gjitha asetet te një përdorues tjetër përpara se ta fshini këtë llogari.",
         "name": "Emri i shfaqur",
-        "name_placeholder": "Emri i shfaqur opsional"
+        "name_placeholder": "Emri i shfaqur opsional",
+        "direct_manager": "Menaxheri direkt",
+        "direct_manager_none": "(E papërcaktuar)"
       }
     },
     "workflow": {
@@ -728,7 +730,15 @@
         "remove_action": "Hiq veprimin",
         "acl_info": "Vetëm përdoruesit dhe grupet e përcaktuara këtu do të mund të fillojnë këtë rrjedhë pune në një dokument",
         "allow_upload": "Lejo ngarkimin e skedarëve në këtë hap",
-        "require_upload": "Kërko të paktën 1 skedar para miratimit/vlefshmërisë"
+        "require_upload": "Kërko të paktën 1 skedar para miratimit/vlefshmërisë",
+        "target_mode_static": "Përdorues ose grup specifik",
+        "target_mode_direct_manager": "Menaxheri direkt i iniciuesit",
+        "target_mode_form_user": "Fusha e përdoruesit në formular",
+        "target_direct_manager_hint": "Caktohet automatikisht te menaxheri direkt në nisje.",
+        "target_form_user_placeholder": "Zgjidhni një fushë përdoruesi...",
+        "target_form_user_empty": "Shtoni fillimisht një fushë Zgjedhës përdoruesi më lart.",
+        "category": "Kategoria",
+        "category_placeholder": "Kategori opsionale (p.sh. HR, Financa, IT)"
       }
     },
     "security": {
@@ -1323,6 +1333,44 @@
     "err_range_order": "{{ label }}: fundi nuk mund të jetë para fillimit.",
     "err_number": "{{ label }} duhet të jetë numër i vlefshëm.",
     "err_min": "{{ label }} duhet të jetë të paktën {{ min }}.",
-    "err_max": "{{ label }} duhet të jetë maksimumi {{ max }}."
+    "err_max": "{{ label }} duhet të jetë maksimumi {{ max }}.",
+    "show_in_summary": "Shfaq në përmbledhjen e listës së rrjedhave"
+  },
+  "workflow_picker": {
+    "search_placeholder": "Kërko rrjedhë pune ose kategori...",
+    "all": "Të gjitha",
+    "all_categories": "Të gjitha kategoritë",
+    "favorites": "Të preferuarat",
+    "recent": "Të fundit",
+    "uncategorized": "Pa kategori",
+    "change": "Ndrysho",
+    "favorite": "Shto te të preferuarat",
+    "unfavorite": "Hiq nga të preferuarat",
+    "no_match": "Nuk u gjet asnjë rrjedhë pune"
+  },
+  "workflow_reassign": {
+    "btn_reassign": "Ndrysho shqyrtuesin",
+    "select_target": "Zgjidhni përdorues ose grup...",
+    "group_users": "Përdoruesit",
+    "group_groups": "Grupet",
+    "reason_placeholder": "Arsyeja e ricaktimit (e detyrueshme)...",
+    "log_badge": "Ricaktuar",
+    "error": "Dështoi ricaktimi i hapit"
+  },
+  "user_picker": {
+    "search_placeholder": "Kërko sipas emrit, përdoruesit, email-it ose grupit...",
+    "no_match": "Nuk u gjet asnjë përdorues ose grup",
+    "showing_limit": "Duke shfaqur {{ shown }} nga {{ total }} — shkruani për të filtruar"
+  },
+  "workflow_error": {
+    "self_assignment": "Nuk mund të caktoni veten në fushën \"{{ field }}\".",
+    "manager_not_configured": "Llogaria juaj nuk ka një menaxher direkt aktiv të konfiguruar. Kontaktoni një administrator.",
+    "running_route": "Një rrjedhë pune aktive është tashmë duke u ekzekutuar për këtë dokument.",
+    "step_already_completed": "Hapat e përfunduar ose të anuluar nuk mund të ricaktohen.",
+    "same_target_not_allowed": "Shqyrtuesi i ri duhet të jetë i ndryshëm nga aktuali.",
+    "invalid_route_model": "Modeli i rrjedhës ka një konfigurim të pavlefshëm.",
+    "selected_user_inactive": "Përdoruesi i zgjedhur \"{{ user }}\" është joaktiv.",
+    "description_required": "Ju lutemi vendosni një përshkrim.",
+    "reassign_reason_required": "Ju lutemi vendosni arsyen e ricaktimit."
   }
 }

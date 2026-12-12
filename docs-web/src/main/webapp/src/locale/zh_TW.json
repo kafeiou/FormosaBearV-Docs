@@ -702,7 +702,9 @@
         "user_has_assets_title": "無法刪除尚有資產的使用者",
         "user_has_assets_message": "此帳號名下仍擁有 <strong>{{ documents }}</strong> 份文件、<strong>{{ tags }}</strong> 個標籤與 <strong>{{ files }}</strong> 個檔案。<br/>為防止誤刪公司重要資料，請先使用下方「資產統計與所有權移轉」功能將資產過戶給其他人員後，再執行刪除。",
         "name": "顯示名稱",
-        "name_placeholder": "選填，例如真實姓名（未填則顯示使用者代號）"
+        "name_placeholder": "選填，例如真實姓名（未填則顯示使用者代號）",
+        "direct_manager": "直屬主管",
+        "direct_manager_none": "（尚未設定）"
       }
     },
     "workflow": {
@@ -728,7 +730,15 @@
         "remove_action": "移除步驟",
         "acl_info": "只有此處定義的使用者和群組才能在文件上啟動此工作流程",
         "allow_upload": "允許本關卡對象上傳檔案",
-        "require_upload": "本關卡必須至少有 1 份檔案才能送出核准／驗證"
+        "require_upload": "本關卡必須至少有 1 份檔案才能送出核准／驗證",
+        "target_mode_static": "指定人員或群組",
+        "target_mode_direct_manager": "發起人的直屬主管",
+        "target_mode_form_user": "發起表單人員欄位（如代理人）",
+        "target_direct_manager_hint": "發起流程時將自動解析並指派給發起人的直屬主管。",
+        "target_form_user_placeholder": "請選擇表單中的「系統人員選擇器」欄位...",
+        "target_form_user_empty": "請先於上方「發起表單元件」新增一個「系統人員選擇器」欄位。",
+        "category": "分類",
+        "category_placeholder": "選填分類（例如：人事、財務、資訊）"
       }
     },
     "security": {
@@ -1307,7 +1317,7 @@
     "max_placeholder": "最大值",
     "hint_placeholder": "提示文字（選填）",
     "select_placeholder": "請選擇...",
-    "select_user_placeholder": "請選擇系統人員...",
+    "select_user_placeholder": "請選擇人員...",
     "type_text": "單行文字",
     "type_textarea": "多行文字",
     "type_number": "數字 / 金額",
@@ -1323,6 +1333,44 @@
     "err_range_order": "「{{ label }}」結束時間不可早於開始時間。",
     "err_number": "「{{ label }}」必須為有效數字。",
     "err_min": "「{{ label }}」不可小於 {{ min }}。",
-    "err_max": "「{{ label }}」不可大於 {{ max }}。"
+    "err_max": "「{{ label }}」不可大於 {{ max }}。",
+    "show_in_summary": "顯示於工作流程清單摘要"
+  },
+  "workflow_picker": {
+    "search_placeholder": "搜尋工作流程或分類...",
+    "all": "全部",
+    "all_categories": "全部分類",
+    "favorites": "常用",
+    "recent": "最近使用",
+    "uncategorized": "未分類",
+    "change": "更換",
+    "favorite": "加入常用收藏",
+    "unfavorite": "取消常用收藏",
+    "no_match": "找不到符合條件的工作流程"
+  },
+  "workflow_reassign": {
+    "btn_reassign": "變更簽核對象",
+    "select_target": "請選擇人員或群組...",
+    "group_users": "人員",
+    "group_groups": "群組",
+    "reason_placeholder": "請輸入改派原因（必填）...",
+    "log_badge": "改派",
+    "error": "變更簽核對象失敗"
+  },
+  "user_picker": {
+    "search_placeholder": "搜尋姓名、帳號、Email 或部門群組...",
+    "no_match": "找不到符合的人員或群組",
+    "showing_limit": "目前顯示前 {{ shown }} 筆（共 {{ total }} 筆），請輸入關鍵字縮小範圍"
+  },
+  "workflow_error": {
+    "self_assignment": "欄位「{{ field }}」不可指派給自己。",
+    "manager_not_configured": "您的帳號尚未設定直屬主管（或直屬主管帳號已停用），請聯繫管理員設定。",
+    "running_route": "此文件已有進行中的工作流程。",
+    "step_already_completed": "已完成或已取消的關卡無法變更簽核對象。",
+    "same_target_not_allowed": "新的簽核對象不可與原對象相同。",
+    "invalid_route_model": "此工作流程模型的關卡對象設定無效。",
+    "selected_user_inactive": "所選人員「{{ user }}」已停用或無法使用。",
+    "description_required": "請輸入說明內容。",
+    "reassign_reason_required": "請輸入改派原因。"
   }
 }

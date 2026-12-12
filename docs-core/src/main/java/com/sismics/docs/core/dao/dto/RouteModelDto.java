@@ -15,6 +15,11 @@ public class RouteModelDto {
      * Name.
      */
     private String name;
+
+    /**
+     * Optional category name.
+     */
+    private String category;
     
     /**
      * Creation date.
@@ -46,6 +51,15 @@ public class RouteModelDto {
 
     public RouteModelDto setName(String name) {
         this.name = name;
+        return this;
+    }
+
+    public String getCategory() {
+        return category;
+    }
+
+    public RouteModelDto setCategory(String category) {
+        this.category = category;
         return this;
     }
 

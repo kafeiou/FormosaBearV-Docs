@@ -1,0 +1,2 @@
+update T_ROUTE_MODEL set RTM_FORMFIELDS_C = '[{"key":"leave_type","type":"SELECT","label":"Leave Type","required":true,"show_in_summary":true,"options":["Annual Leave","Sick Leave","Personal Leave","Official Leave","Marriage Leave","Bereavement Leave"]},{"key":"leave_period","type":"DATETIME_RANGE","label":"Leave Period","required":true,"show_in_summary":true},{"key":"deputy","type":"USER_PICKER","label":"Deputy","required":true}]' where RTM_ID_C = 'default-leave-request';
+update T_CONFIG set CFG_VALUE_C = '54' where CFG_ID_C = 'DB_VERSION';

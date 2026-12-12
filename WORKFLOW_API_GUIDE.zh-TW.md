@@ -18,9 +18,10 @@
   | `leave_type` | `SELECT` | `Leave Type` | 是 | `"Annual Leave"`（選項：`Annual Leave`、`Sick Leave`、`Personal Leave`、`Official Leave`、`Marriage Leave`、`Bereavement Leave`） |
   | `leave_period` | `DATETIME_RANGE` | `Leave Period` | 是 | `{"start":"2026-12-15T09:00","end":"2026-12-18T17:00"}` |
   | `deputy` | `USER_PICKER` | `Deputy` | 是 | `"bob"`（系統帳號） |
-- **簽核關卡（`T_ROUTE_STEP`）**：
-  1. **關卡 1：`Manager Approval`**（`APPROVE`，允許上傳證明附件 `allow_upload: true`）
-  2. **關卡 2：`HR Confirmation`**（`VALIDATE`，含關卡表單元件：`hr_verified` 必填勾選框、`hr_note` 選填備註）
+- **簽核關卡（`T_ROUTE_STEP`，3 關完整動態簽核）**：
+  1. **關卡 1：`Deputy Confirmation`**（`VALIDATE`，動態對象 `FORM_USER: deputy` — 自動指派給發起人選的代理人，不可選自己）
+  2. **關卡 2：`Direct Manager Approval`**（`APPROVE`，動態對象 `DIRECT_MANAGER` — 自動指派給發起人的直屬主管，允許上傳證明附件 `allow_upload: true`）
+  3. **關卡 3：`HR Confirmation`**（`VALIDATE`，群組 `GROUP: administrators`，含關卡表單元件：`hr_verified` 必填勾選框、`hr_note` 選填備註）
 
 ---
 
@@ -63,6 +64,7 @@ curl -G "https://<your-host>/api/route/records" \
 | 參數 | 必填 | 說明 | 範例 |
 |---|---|---|---|
 | `routeModelId` | 否 | 依流程模型 ID 篩選（請假範例固定為 `default-leave-request`） | `default-leave-request` |
+| `category` | 否 | 依流程模型分類篩選（傳 `__uncategorized__` 可查詢未分類流程） | `HR` |
 | `status` | 否 | 流程狀態：`PENDING`、`COMPLETED`、`REJECTED`、`CANCELLED` | `COMPLETED` |
 | `dateFrom` / `dateTo` | 否 | 發起日期（`yyyy-MM-dd`）；只傳單日則查該整天 | `2026-12-01` |
 | `tz_offset` | 否 | 時區偏移分鐘數（台灣 UTC+8 為 `-480`） | `-480` |
@@ -80,6 +82,7 @@ curl -G "https://<your-host>/api/route/records" \
       "route_id": "8e1c...9a",
       "route_model_id": "default-leave-request",
       "route_name": "Leave Request",
+      "route_category": "HR",
       "route_version": 1,
       "status": "COMPLETED",
       "document_id": "9f2a...77",
@@ -131,7 +134,45 @@ curl -G "https://<your-host>/api/route/records" \
 }
 ```
 
-### 3. 其他常用 API（以 `default-leave-request` 為例）
+### 3. 依帳號或 Email 查詢待處理工作流程數量：`GET /api/route/pending_count`
+
+適合外部入口網站、HR/ERP 儀表板或通知機器人呼叫，快速查詢指定使用者目前有多少筆待處理工作流程（同時統計「直接指派給該使用者」與「指派給其所屬群組（含巢狀父群組）」的待審關卡，與工作流程中心「待我審查」數字完全一致）。
+
+```bash
+# 依帳號查詢（不分大小寫）
+curl -G "https://<your-host>/api/route/pending_count" \
+  -H "Authorization: Bearer <ADMIN_TOKEN>" \
+  --data-urlencode "username=alice"
+
+# 依 Email 查詢（不分大小寫）
+curl -G "https://<your-host>/api/route/pending_count" \
+  -H "Authorization: Bearer <ADMIN_TOKEN>" \
+  --data-urlencode "email=alice@example.com"
+
+# 兩者皆不傳則查詢目前登入者自己的待處理數量
+curl "https://<your-host>/api/route/pending_count" \
+  -H "Authorization: Bearer <USER_TOKEN>"
+```
+
+#### 參數與權限說明
+| 參數 | 必填 | 說明 |
+|---|---|---|
+| `username` | 否 | 目標使用者帳號（不分大小寫；若同時傳 `username` 與 `email`，以 `username` 為主） |
+| `email` | 否 | 目標使用者 Email（不分大小寫） |
+
+- **權限規則**：任何已登入的非訪客使用者皆可查詢自己；若查詢**其他使用者**則須具備 `ADMIN` 權限（否則回傳 `403 ForbiddenError`）。查無此帳號／Email 或帳號已停用時回傳 `404`。
+
+#### 回傳 JSON 範例
+```json
+{
+  "username": "alice",
+  "name": "Alice Wang",
+  "email": "alice@example.com",
+  "pending_count": 3
+}
+```
+
+### 4. 其他常用 API（以 `default-leave-request` 為例）
 - **透過 API 直接發起一張請假單**：
   ```bash
   curl -X POST "https://<your-host>/api/route/quick_start" \
@@ -147,11 +188,11 @@ curl -G "https://<your-host>/api/route/records" \
 
 ## 三、直接透過資料庫（SQL）存取
 
-### 1. 核心資料表結構（DB v50）
+### 1. 核心資料表結構（DB v52）
 
 | 資料表 | 用途 | 關鍵欄位 |
 |---|---|---|
-| `T_ROUTE_MODEL` | 工作流程範本 | `RTM_ID_C`（`default-leave-request`）、`RTM_NAME_C`、`RTM_VERSION_N`、`RTM_FORMFIELDS_C`、`RTM_STEPS_C` |
+| `T_ROUTE_MODEL` | 工作流程範本 | `RTM_ID_C`（`default-leave-request`）、`RTM_NAME_C`、`RTM_CATEGORY_C`、`RTM_VERSION_N`、`RTM_FORMFIELDS_C`、`RTM_STEPS_C` |
 | `T_ROUTE` | 每一筆請假單實例（一筆假單 = 一列） | `RTE_ID_C`、`RTE_IDROUTEMODEL_C`、`RTE_IDDOCUMENT_C`、`RTE_NAME_C`、`RTE_VERSION_N`、`RTE_CREATEDATE_D`、`RTE_DESCRIPTION_C`、`RTE_FORMFIELDS_C`、`RTE_FORMDATA_C` |
 | `T_ROUTE_STEP` | 每張假單的各關卡簽核紀錄 | `RTP_ID_C`、`RTP_IDROUTE_C`、`RTP_ORDER_N`、`RTP_NAME_C`、`RTP_TYPE_C`、`RTP_TRANSITION_C`、`RTP_IDVALIDATORUSER_C`、`RTP_ENDDATE_D`、`RTP_COMMENT_C`、`RTP_FORMDATA_C` |
 | `T_DOCUMENT` | 對應文件容器（存主旨） | `DOC_ID_C`、`DOC_TITLE_C`（主旨）、`DOC_WORKFLOWONLY_B` |

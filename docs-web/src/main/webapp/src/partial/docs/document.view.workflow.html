@@ -14,48 +14,51 @@
   <strong translate="document.view.workflow.no_workflow"></strong>
 </p>
 
-<form name="startWorkflowForm" class="form-horizontal" novalidate ng-show="!document.route_step && routemodels.length > 0">
-  <div class="form-group" ng-class="{ 'has-error': !startWorkflowForm.routemodel.$valid && startWorkflowForm.$dirty }">
-    <label for="inputRouteModel" class="col-sm-3">
+<form name="startWorkflowForm" class="form-horizontal wf-compact-form" novalidate ng-show="!document.route_step && routemodels.length > 0">
+  <div class="form-group">
+    <label class="col-sm-3" ng-if="!pickingModel">
       {{ 'document.view.workflow.workflow_start_label' | translate }}
       <p ng-if="userInfo.base_functions.indexOf('ADMIN') != -1">
         <a href="#/settings/workflow">{{ 'document.view.workflow.add_more_workflow' | translate }}</a>
       </p>
     </label>
-    <div class="col-sm-6">
-      <select required class="form-control" id="inputRouteModel" name="routemodel" ng-model="routemodel">
-        <option ng-repeat="routemodel in routemodels" value="{{ routemodel.id }}">{{ routemodel.name }} (v{{ routemodel.version || 1 }})</option>
-      </select>
-    </div>
-    <div class="col-sm-3">
-      <span class="help-block" ng-show="startWorkflowForm.routemodel.$error.required && startWorkflowForm.$dirty">{{ 'validation.required' | translate }}</span>
-    </div>
-  </div>
-
-  <div class="alert alert-danger" ng-show="startError">{{ startError }}</div>
-
-  <div class="form-group" ng-if="selectedModelFields && selectedModelFields.length > 0">
-    <div class="col-sm-offset-3 col-sm-9">
-      <workflow-form-renderer fields="selectedModelFields" data="initFormData" readonly="false"></workflow-form-renderer>
+    <div ng-class="pickingModel ? 'col-sm-12' : 'col-sm-9'">
+      <div ng-if="pickingModel" style="margin-bottom: 6px;">
+        <strong>{{ 'document.view.workflow.workflow_start_label' | translate }}</strong>
+        <a ng-if="userInfo.base_functions.indexOf('ADMIN') != -1" href="#/settings/workflow" class="small" style="margin-left: 10px;">
+          {{ 'document.view.workflow.add_more_workflow' | translate }}
+        </a>
+      </div>
+      <workflow-picker models="routemodels" selected-id="routemodel" picking="pickingModel"></workflow-picker>
     </div>
   </div>
 
-  <div class="form-group">
-    <label for="inputWorkflowDescription" class="col-sm-3">
-      {{ 'workflow_center.quick_start_description' | translate }} <span class="text-danger" ng-if="selectedModelFields.length === 0">*</span>
-    </label>
-    <div class="col-sm-9">
-      <pell-editor id="inputWorkflowDescription" name="description" ng-model="workflowDescription" ng-maxlength="4000"></pell-editor>
-    </div>
-  </div>
+  <div ng-show="!pickingModel && routemodel">
+    <div class="alert alert-danger" ng-show="startError">{{ startError }}</div>
 
-  <div class="form-group">
-    <div class="col-sm-offset-3 col-sm-9">
-      <button type="submit" class="btn btn-primary"
-              ng-disabled="!startWorkflowForm.$valid || (selectedModelFields.length === 0 && isDescriptionEmpty(workflowDescription))"
-              ng-click="startWorkflow()">
-        {{ 'document.view.workflow.start_workflow_submit' | translate }}
-      </button>
+    <div class="form-group" ng-if="selectedModelFields && selectedModelFields.length > 0">
+      <div class="col-sm-offset-3 col-sm-9">
+        <workflow-form-renderer fields="selectedModelFields" data="initFormData" readonly="false"></workflow-form-renderer>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="inputWorkflowDescription" class="col-sm-3">
+        {{ 'workflow_center.quick_start_description' | translate }} <span class="text-danger" ng-if="selectedModelFields.length === 0">*</span>
+      </label>
+      <div class="col-sm-9">
+        <pell-editor id="inputWorkflowDescription" name="description" ng-model="workflowDescription" ng-maxlength="4000"></pell-editor>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <div class="col-sm-offset-3 col-sm-9">
+        <button type="submit" class="btn btn-primary"
+                ng-disabled="!routemodel || !startWorkflowForm.$valid || (selectedModelFields.length === 0 && isDescriptionEmpty(workflowDescription))"
+                ng-click="startWorkflow()">
+          {{ 'document.view.workflow.start_workflow_submit' | translate }}
+        </button>
+      </div>
     </div>
   </div>
 </form>
@@ -78,6 +81,12 @@
     <span class="text-muted small pull-right" ng-if="route.creator_name || route.creator_username">
       {{ route.creator_name || route.creator_username }}
     </span>
+    <div class="wf-summary-row" ng-if="route.summary_fields && route.summary_fields.length > 0" style="margin-top: 5px; padding-left: 18px;">
+      <span class="wf-summary-chip" ng-repeat="sf in route.summary_fields"
+            ng-attr-title="{{ sf.label + ': ' + sf.value }}">
+        <span class="wf-summary-label">{{ sf.label }}:</span> {{ sf.value }}
+      </span>
+    </div>
   </div>
   <div class="panel-body" ng-if="isRouteExpanded(route.id)" style="padding: 10px 12px;">
     <div class="well well-sm" ng-if="route.description" style="margin-bottom: 10px;">
@@ -108,6 +117,27 @@
         <td>{{ step.name }}</td>
         <td>
           <acl data="step.target"></acl>
+          <button type="button" class="btn btn-xs btn-link" style="padding: 0 4px;"
+                  ng-if="isAdmin() && !step.end_date && editingStepId !== step.id"
+                  ng-click="startReassign(step)" uib-tooltip="{{ 'workflow_reassign.btn_reassign' | translate }}">
+            <span class="fas fa-user-edit"></span>
+          </button>
+          <div class="wf-reassign-box" ng-if="isAdmin() && editingStepId === step.id">
+            <div class="alert alert-danger" style="padding: 4px 8px; margin-bottom: 6px; font-size: 12px;" ng-show="reassignError">{{ reassignError }}</div>
+            <div style="margin-bottom: 5px;">
+              <user-target-picker selected-value="reassignForm.targetKey" allow-groups="true" allow-clear="false" compact="true"
+                                  placeholder="{{ 'workflow_reassign.select_target' | translate }}"></user-target-picker>
+            </div>
+            <input type="text" class="form-control input-sm" style="margin-bottom: 5px;" maxlength="500"
+                   ng-model="reassignForm.reason" ng-attr-placeholder="{{ 'workflow_reassign.reason_placeholder' | translate }}" />
+            <div>
+              <button type="button" class="btn btn-xs btn-primary" ng-click="submitReassign(step)"
+                      ng-disabled="reassignSubmitting || !reassignForm.targetKey || !reassignForm.reason || !reassignForm.reason.trim()">
+                <span class="fas fa-circle-notch fa-spin" ng-show="reassignSubmitting"></span> {{ 'save' | translate }}
+              </button>
+              <button type="button" class="btn btn-xs btn-default" ng-click="cancelReassign()" ng-disabled="reassignSubmitting">{{ 'cancel' | translate }}</button>
+            </div>
+          </div>
         </td>
         <td>
           <span ng-show="step.end_date">
@@ -122,6 +152,13 @@
               <workflow-form-renderer fields="step.form_fields" data="step.form_data" readonly="true"></workflow-form-renderer>
             </div>
           </span>
+          <div class="wf-reassign-log" ng-repeat="rl in step.reassign_logs">
+            <span class="fas fa-exchange-alt"></span>
+            <strong>{{ 'workflow_reassign.log_badge' | translate }}</strong>
+            {{ rl.from_name }} &rarr; {{ rl.to_name }}
+            <span class="text-muted">({{ rl.by }}, {{ rl.at | date: dateTimeFormat }})</span>
+            <div ng-if="rl.reason">{{ rl.reason }}</div>
+          </div>
         </td>
       </tr>
       </tbody>

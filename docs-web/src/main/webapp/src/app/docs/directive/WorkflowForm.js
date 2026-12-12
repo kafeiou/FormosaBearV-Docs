@@ -168,6 +168,75 @@ angular.module('docs')
         }
       }
       return null;
+    },
+
+    /**
+     * Translates backend workflow REST error responses into localized user-facing messages.
+     */
+    translateError: function (err, fallbackKey, fields) {
+      var data = (err && err.data) || {};
+      var type = data.type || '';
+      var msg = data.message || '';
+
+      function resolveFieldLabel(rawKey) {
+        if (!rawKey) return '';
+        var f = _.findWhere(fields || [], { key: rawKey });
+        return (f && f.label) ? f.label : rawKey;
+      }
+
+      if (type === 'SelfAssignmentNotAllowed') {
+        var mSelf = msg.match(/field\s+'([^']+)'/i);
+        var fieldLabel = resolveFieldLabel(mSelf ? mSelf[1] : '');
+        return $translate.instant('workflow_error.self_assignment', { field: fieldLabel || '-' });
+      }
+      if (type === 'ManagerNotConfigured') {
+        return $translate.instant('workflow_error.manager_not_configured');
+      }
+      if (type === 'UploadRequired') {
+        return $translate.instant('document.view.workflow_upload_required_error');
+      }
+      if (type === 'RunningRoute') {
+        return $translate.instant('workflow_error.running_route');
+      }
+      if (type === 'StepAlreadyCompleted') {
+        return $translate.instant('workflow_error.step_already_completed');
+      }
+      if (type === 'SameTargetNotAllowed') {
+        return $translate.instant('workflow_error.same_target_not_allowed');
+      }
+      if (type === 'InvalidRouteModel') {
+        return $translate.instant('workflow_error.invalid_route_model');
+      }
+      if (msg) {
+        var mReq = msg.match(/^Field\s+'([^']+)'\s+is required$/i);
+        if (mReq) {
+          return $translate.instant('workflow_form.err_required', { label: mReq[1] });
+        }
+        var mFormUserReq = msg.match(/^Form user field\s+'([^']+)'\s+is required/i);
+        if (mFormUserReq) {
+          return $translate.instant('workflow_form.err_required', { label: resolveFieldLabel(mFormUserReq[1]) });
+        }
+        var mEndBefore = msg.match(/^Field\s+'([^']+)'\s+end date(?:-time)? cannot be before start/i);
+        if (mEndBefore) {
+          return $translate.instant('workflow_form.err_range_order', { label: mEndBefore[1] });
+        }
+        var mBoth = msg.match(/^Field\s+'([^']+)'\s+requires both start and end/i);
+        if (mBoth) {
+          return $translate.instant('workflow_form.err_range_incomplete', { label: mBoth[1] });
+        }
+        var mInactive = msg.match(/^Selected user\s+'([^']+)'\s+is not active$/i);
+        if (mInactive) {
+          return $translate.instant('workflow_error.selected_user_inactive', { user: mInactive[1] });
+        }
+        if (/^description must not be empty$/i.test(msg)) {
+          return $translate.instant('workflow_error.description_required');
+        }
+        if (/^Reassignment reason is required$/i.test(msg)) {
+          return $translate.instant('workflow_error.reassign_reason_required');
+        }
+        return msg;
+      }
+      return fallbackKey ? $translate.instant(fallbackKey) : '';
     }
   };
 })
@@ -177,11 +246,12 @@ angular.module('docs')
     restrict: 'E',
     scope: {
       fields: '=',
-      titleKey: '@'
+      titleKey: '@',
+      allowSummary: '@'
     },
     template:
       '<div class="workflow-form-builder">'
-      + '  <div ng-repeat="f in fields track by $index" style="background: #fafafa; border: 1px solid #e2e8f0; border-radius: 4px; padding: 8px 10px; margin-bottom: 8px;">'
+      + '  <div ng-repeat="f in fields track by $index" class="wf-builder-card">'
       + '    <div class="row" style="margin-left: -4px; margin-right: -4px;">'
       + '      <div class="col-sm-3" style="padding: 0 4px; margin-bottom: 6px;">'
       + '        <select class="form-control input-sm" ng-model="f.type" ng-change="onTypeChange(f)">'
@@ -227,6 +297,12 @@ angular.module('docs')
       + '      <div class="col-xs-12" style="padding: 0 4px;">'
       + '        <input type="text" class="form-control input-sm" ng-model="f.placeholder" maxlength="200" ng-attr-placeholder="{{ \'workflow_form.hint_placeholder\' | translate }}" />'
       + '      </div>'
+      + '    </div>'
+      + '    <div ng-if="allowSummary === \'true\'" style="margin-top: 4px;">'
+      + '      <label class="checkbox-inline" style="font-weight: normal; font-size: 12px; padding-left: 18px;">'
+      + '        <input type="checkbox" ng-model="f.show_in_summary" /> '
+      + '        <span class="fas fa-eye text-muted" style="margin-right: 3px;"></span>{{ \'workflow_form.show_in_summary\' | translate }}'
+      + '      </label>'
       + '    </div>'
       + '  </div>'
       + '  <button type="button" class="btn btn-xs btn-default" ng-click="addField()">'
@@ -311,10 +387,10 @@ angular.module('docs')
     template:
       '<div ng-if="fields && fields.length > 0">'
       /* READ-ONLY DISPLAY MODE */
-      + '  <table class="table table-condensed table-bordered" ng-if="isReadonly()" style="margin-bottom: 10px; background: #fff;">'
+      + '  <table class="table table-condensed table-bordered wf-readonly-table" ng-if="isReadonly()">'
       + '    <tbody>'
       + '      <tr ng-repeat="f in fields">'
-      + '        <th style="width: 30%; background: #f8fafc; font-weight: 600;">{{ f.label }}</th>'
+      + '        <th style="width: 30%; font-weight: 600;">{{ f.label }}</th>'
       + '        <td style="white-space: pre-wrap;">{{ formatValue(f) }}</td>'
       + '      </tr>'
       + '    </tbody>'
@@ -351,16 +427,32 @@ angular.module('docs')
       + '          <input type="date" class="form-control input-sm" ng-model="data[f.key].end" onchange="if(this.value){this.blur();}" />'
       + '        </div>'
       + '      </div>'
-      /* DATETIME_RANGE */
+      /* DATETIME_RANGE (split into date + 30-min time select so pickers always auto-close) */
       + '      <div ng-if="f.type === \'DATETIME_RANGE\'">'
-      + '        <div ng-if="!isCompact()" class="input-group">'
-      + '          <input type="datetime-local" class="form-control" ng-model="data[f.key].start" onchange="if(this.value){this.blur();}" />'
-      + '          <span class="input-group-addon">~</span>'
-      + '          <input type="datetime-local" class="form-control" ng-model="data[f.key].end" onchange="if(this.value){this.blur();}" />'
+      + '        <div ng-if="!isCompact()" style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">'
+      + '          <input type="date" class="form-control" style="flex: 1 1 135px; min-width: 130px;" ng-model="dtParts[f.key].startDate" ng-change="syncDateTimeRange(f.key)" onchange="if(this.value){this.blur();}" />'
+      + '          <select class="form-control" style="width: 92px; flex: 0 0 92px;" ng-model="dtParts[f.key].startTime" ng-change="syncDateTimeRange(f.key)" onchange="this.blur();">'
+      + '            <option ng-repeat="t in timeOptions" value="{{ t }}">{{ t }}</option>'
+      + '          </select>'
+      + '          <span class="text-muted" style="padding: 0 2px;">~</span>'
+      + '          <input type="date" class="form-control" style="flex: 1 1 135px; min-width: 130px;" ng-model="dtParts[f.key].endDate" ng-change="syncDateTimeRange(f.key)" onchange="if(this.value){this.blur();}" />'
+      + '          <select class="form-control" style="width: 92px; flex: 0 0 92px;" ng-model="dtParts[f.key].endTime" ng-change="syncDateTimeRange(f.key)" onchange="this.blur();">'
+      + '            <option ng-repeat="t in timeOptions" value="{{ t }}">{{ t }}</option>'
+      + '          </select>'
       + '        </div>'
       + '        <div ng-if="isCompact()">'
-      + '          <input type="datetime-local" class="form-control input-sm" ng-model="data[f.key].start" onchange="if(this.value){this.blur();}" style="margin-bottom: 4px;" />'
-      + '          <input type="datetime-local" class="form-control input-sm" ng-model="data[f.key].end" onchange="if(this.value){this.blur();}" />'
+      + '          <div style="display: flex; gap: 4px; margin-bottom: 4px;">'
+      + '            <input type="date" class="form-control input-sm" style="flex: 1;" ng-model="dtParts[f.key].startDate" ng-change="syncDateTimeRange(f.key)" onchange="if(this.value){this.blur();}" />'
+      + '            <select class="form-control input-sm" style="width: 78px; flex: 0 0 78px;" ng-model="dtParts[f.key].startTime" ng-change="syncDateTimeRange(f.key)" onchange="this.blur();">'
+      + '              <option ng-repeat="t in timeOptions" value="{{ t }}">{{ t }}</option>'
+      + '            </select>'
+      + '          </div>'
+      + '          <div style="display: flex; gap: 4px;">'
+      + '            <input type="date" class="form-control input-sm" style="flex: 1;" ng-model="dtParts[f.key].endDate" ng-change="syncDateTimeRange(f.key)" onchange="if(this.value){this.blur();}" />'
+      + '            <select class="form-control input-sm" style="width: 78px; flex: 0 0 78px;" ng-model="dtParts[f.key].endTime" ng-change="syncDateTimeRange(f.key)" onchange="this.blur();">'
+      + '              <option ng-repeat="t in timeOptions" value="{{ t }}">{{ t }}</option>'
+      + '            </select>'
+      + '          </div>'
       + '        </div>'
       + '      </div>'
       /* SELECT */
@@ -369,7 +461,7 @@ angular.module('docs')
       + '        <option ng-repeat="opt in f.options" value="{{ opt }}">{{ opt }}</option>'
       + '      </select>'
       /* CHECKBOX_GROUP */
-      + '      <div ng-if="f.type === \'CHECKBOX_GROUP\'" style="padding: 4px 8px; border: 1px solid #ddd; border-radius: 4px; background: #fff;">'
+      + '      <div ng-if="f.type === \'CHECKBOX_GROUP\'" class="wf-checkbox-group-box">'
       + '        <label class="checkbox-inline" ng-repeat="opt in f.options" style="margin-left: 0; margin-right: 12px; font-weight: normal;">'
       + '          <input type="checkbox" ng-model="data[f.key][opt]" /> {{ opt }}'
       + '        </label>'
@@ -378,11 +470,10 @@ angular.module('docs')
       + '      <div ng-if="f.type === \'CHECKBOX\'" class="checkbox" style="margin-top: 2px; margin-bottom: 2px;">'
       + '        <label><input type="checkbox" ng-model="data[f.key]" /> {{ f.placeholder || f.label }}</label>'
       + '      </div>'
-      /* USER_PICKER */
-      + '      <select ng-if="f.type === \'USER_PICKER\'" class="form-control" ng-class="{ \'input-sm\': isCompact() }" ng-model="data[f.key]" onchange="this.blur();">'
-      + '        <option value="" disabled hidden>{{ \'workflow_form.select_user_placeholder\' | translate }}</option>'
-      + '        <option ng-repeat="u in activeUsers" value="{{ u.name }}">{{ u.name }}</option>'
-      + '      </select>'
+      /* USER_PICKER (searchable user picker with display name, username, email, and non-common groups) */
+      + '      <user-target-picker ng-if="f.type === \'USER_PICKER\'" selected-value="data[f.key]" allow-groups="false" '
+      + '                          allow-clear="{{ f.required ? \'false\' : \'true\' }}" compact="{{ isCompact() ? \'true\' : \'false\' }}" '
+      + '                          placeholder="{{ \'workflow_form.select_user_placeholder\' | translate }}"></user-target-picker>'
       + '    </div>'
       + '  </div>'
       + '</div>',
@@ -394,6 +485,36 @@ angular.module('docs')
         return $scope.compact === 'true';
       };
       $scope.activeUsers = $rootScope._wfActiveUsers || [];
+      $scope.dtParts = {};
+      $scope.timeOptions = [];
+      for (var h = 0; h < 24; h++) {
+        var hh = h < 10 ? ('0' + h) : String(h);
+        $scope.timeOptions.push(hh + ':00');
+        $scope.timeOptions.push(hh + ':30');
+      }
+
+      var formatDateOnly = function (val) {
+        if (!val) return '';
+        if (angular.isDate(val)) {
+          if (isNaN(val.getTime())) return '';
+          var m = val.getMonth() + 1;
+          var d = val.getDate();
+          return val.getFullYear() + '-' + (m < 10 ? '0' + m : m) + '-' + (d < 10 ? '0' + d : d);
+        }
+        return String(val).trim();
+      };
+
+      $scope.syncDateTimeRange = function (key) {
+        if (!$scope.data) $scope.data = {};
+        if (!angular.isObject($scope.data[key])) {
+          $scope.data[key] = { start: null, end: null };
+        }
+        var p = $scope.dtParts[key] || {};
+        var sd = formatDateOnly(p.startDate);
+        var ed = formatDateOnly(p.endDate);
+        $scope.data[key].start = sd ? (sd + 'T' + (p.startTime || '09:00')) : null;
+        $scope.data[key].end = ed ? (ed + 'T' + (p.endTime || '17:00')) : null;
+      };
 
       var ensureDataObjects = function () {
         if ($scope.isReadonly() || !$scope.fields) return;
@@ -406,6 +527,14 @@ angular.module('docs')
             $scope.data[f.key] = {};
           } else if (f.type === 'USER_PICKER') {
             needsUsers = true;
+          }
+          if (f.type === 'DATETIME_RANGE') {
+            $scope.dtParts[f.key] = {
+              startDate: null,
+              startTime: '09:00',
+              endDate: null,
+              endTime: '17:00'
+            };
           }
         });
         if (needsUsers && !$rootScope._wfActiveUsers) {

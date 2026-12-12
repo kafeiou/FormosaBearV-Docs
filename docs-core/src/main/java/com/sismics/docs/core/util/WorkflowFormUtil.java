@@ -88,6 +88,7 @@ public final class WorkflowFormUtil {
             }
 
             boolean required = f.getBoolean("required", false);
+            boolean showInSummary = f.getBoolean("show_in_summary", false);
             String placeholder = f.getString("placeholder", "").trim();
             if (placeholder.length() > 200) {
                 placeholder = placeholder.substring(0, 200);
@@ -98,6 +99,9 @@ public final class WorkflowFormUtil {
                     .add("type", type)
                     .add("label", label)
                     .add("required", required);
+            if (showInSummary) {
+                fb.add("show_in_summary", true);
+            }
             if (!placeholder.isEmpty()) {
                 fb.add("placeholder", placeholder);
             }
@@ -487,6 +491,40 @@ public final class WorkflowFormUtil {
             return ((JsonString) val).getString();
         }
         return val.toString();
+    }
+
+    /**
+     * Builds up to {@code maxItems} summary field entries ({key, label, value}) for workflow list display
+     * from initiation fields marked with {@code show_in_summary: true}.
+     */
+    public static JsonArray buildSummaryFields(String formFieldsJson, String formDataJson, String lang, int maxItems) {
+        JsonArrayBuilder arr = Json.createArrayBuilder();
+        JsonArray fields = parseArrayOrEmpty(formFieldsJson);
+        JsonObject data = parseObjectOrEmpty(formDataJson);
+        if (fields.isEmpty() || data.isEmpty() || maxItems <= 0) {
+            return arr.build();
+        }
+        int count = 0;
+        for (int i = 0; i < fields.size() && count < maxItems; i++) {
+            JsonObject f = fields.getJsonObject(i);
+            if (!f.getBoolean("show_in_summary", false)) {
+                continue;
+            }
+            String key = f.getString("key", "");
+            if (key.isEmpty() || !data.containsKey(key) || data.isNull(key)) {
+                continue;
+            }
+            String formatted = formatFieldValue(f, data.get(key), lang);
+            if (formatted == null || formatted.trim().isEmpty() || "-".equals(formatted.trim())) {
+                continue;
+            }
+            arr.add(Json.createObjectBuilder()
+                    .add("key", key)
+                    .add("label", f.getString("label", key))
+                    .add("value", formatted.trim()));
+            count++;
+        }
+        return arr.build();
     }
 
     private static Set<String> extractOptions(JsonObject field) {

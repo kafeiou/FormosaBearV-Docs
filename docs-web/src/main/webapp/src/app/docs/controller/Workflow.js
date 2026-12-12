@@ -3,11 +3,13 @@
 /**
  * Workflow Center controller (#/workflow).
  */
-angular.module('docs').controller('Workflow', function ($scope, $rootScope, $state, Restangular, $translate, $uibModal, Upload, WorkflowFormService) {
+angular.module('docs').controller('Workflow', function ($scope, $rootScope, $state, Restangular, $translate, $uibModal, Upload, WorkflowFormService, WorkflowPickerStorage) {
   $scope.scope = 'pending';
   $scope.dateFrom = '';
   $scope.dateTo = '';
   $scope.keyword = '';
+  $scope.categoryFilter = '';
+  $scope.availableCategories = [];
   $scope.items = [];
   $scope.total = 0;
   $scope.offset = 0;
@@ -33,9 +35,17 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
     $scope.dateFrom = '';
     $scope.dateTo = '';
     $scope.keyword = '';
+    $scope.categoryFilter = '';
     $scope.offset = 0;
     $scope.loadList();
   };
+
+  $scope.loadCategories = function () {
+    Restangular.one('routemodel').get({ sort_column: 1, asc: true }).then(function (data) {
+      $scope.availableCategories = WorkflowPickerStorage.extractCategories(data.routemodels || []);
+    });
+  };
+  $scope.loadCategories();
 
   $scope.search = function () {
     $scope.offset = 0;
@@ -63,6 +73,9 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
     }
     if ($scope.keyword && $scope.keyword.trim()) {
       params.q = $scope.keyword.trim();
+    }
+    if ($scope.categoryFilter) {
+      params.category = $scope.categoryFilter;
     }
     Restangular.one('route/list').get(params).then(function (data) {
       $scope.items = data.items || [];
@@ -106,66 +119,66 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
   $scope.openQuickStartModal = function () {
     var parentScope = $scope;
     $uibModal.open({
-      size: 'md',
+      size: 'lg',
       backdrop: 'static',
       template:
         '<div class="modal-header">'
         + '  <button type="button" class="close" ng-click="close()" ng-disabled="submitting">&times;</button>'
         + '  <h4 class="modal-title"><span class="fas fa-paper-plane"></span> {{ "workflow_center.quick_start_title" | translate }}</h4>'
         + '</div>'
-        + '<form name="qsForm" ng-submit="submit()" novalidate>'
-        + '  <div class="modal-body">'
+        + '<form name="qsForm" class="wf-compact-form" ng-submit="submit()" novalidate>'
+        + '  <div class="modal-body" style="padding: 12px 15px; max-height: calc(100vh - 180px); overflow-y: auto;">'
         + '    <div class="alert alert-danger" ng-show="error">{{ error }}</div>'
-        + '    <div class="form-group">'
+        + '    <div class="form-group" ng-style="pickingModel ? {\'margin-bottom\': \'0\'} : {}">'
         + '      <label>{{ "workflow_center.quick_start_model" | translate }} <span class="text-danger">*</span></label>'
-        + '      <select class="form-control" ng-model="form.routeModelId" required ng-options="m.id as (m.name + \' (v\' + m.version + \')\') for m in routeModels">'
-        + '        <option value="" disabled hidden>{{ "workflow_center.quick_start_model_placeholder" | translate }}</option>'
-        + '      </select>'
+        + '      <workflow-picker models="routeModels" selected-id="form.routeModelId" picking="pickingModel"></workflow-picker>'
         + '    </div>'
-        + '    <div class="form-group">'
-        + '      <label>{{ "workflow_center.quick_start_doc_title" | translate }} <span class="text-danger">*</span></label>'
-        + '      <input type="text" class="form-control" ng-model="form.title" required maxlength="100" ng-attr-placeholder="{{ \'workflow_center.quick_start_doc_title_placeholder\' | translate }}" />'
-        + '    </div>'
-        + '    <workflow-form-renderer fields="selectedModelFields" data="formData" readonly="false"></workflow-form-renderer>'
-        + '    <div class="form-group">'
-        + '      <label>{{ "workflow_center.quick_start_description" | translate }} <span class="text-danger" ng-if="selectedModelFields.length === 0">*</span></label>'
-        + '      <pell-editor ng-model="form.description" ng-maxlength="4000"></pell-editor>'
-        + '    </div>'
-        + '    <div class="form-group">'
-        + '      <label>{{ "workflow_center.quick_start_files" | translate }}</label>'
-        + '      <div>'
-        + '        <button type="button" class="btn btn-default btn-sm" ngf-select="uploadTempFiles($files)" ngf-multiple="true" ng-disabled="uploading || submitting">'
-        + '          <span class="fas fa-upload"></span> {{ "workflow_center.quick_start_upload_btn" | translate }}'
-        + '        </button>'
-        + '        <span class="text-muted small" style="margin-left: 8px;">{{ "workflow_center.quick_start_files_hint" | translate }}</span>'
+        + '    <div ng-show="!pickingModel && form.routeModelId">'
+        + '      <div class="form-group">'
+        + '        <label>{{ "workflow_center.quick_start_doc_title" | translate }} <span class="text-danger">*</span></label>'
+        + '        <input type="text" class="form-control" ng-model="form.title" required maxlength="100" ng-attr-placeholder="{{ \'workflow_center.quick_start_doc_title_placeholder\' | translate }}" />'
         + '      </div>'
-        + '      <div class="text-muted small" ng-show="uploading" style="margin-top: 6px;"><span class="fas fa-circle-notch fa-spin"></span> {{ "loading" | translate }}</div>'
-        + '      <ul class="list-group" ng-show="uploadedFiles.length > 0" style="margin-top: 8px; margin-bottom: 0;">'
-        + '        <li class="list-group-item" style="padding: 6px 10px;" ng-repeat="f in uploadedFiles">'
-        + '          <span class="fas fa-file"></span> {{ f.name }}'
-        + '          <button type="button" class="btn btn-xs btn-link text-danger pull-right" style="padding: 0;" ng-click="removeTempFile($index)"><span class="fas fa-times"></span></button>'
-        + '        </li>'
-        + '      </ul>'
-        + '    </div>'
-        + '    <div class="form-group" ng-if="availableTags.length > 0">'
-        + '      <label ng-class="{ \'text-muted\': uploadedFiles.length === 0 }">'
-        + '        {{ "workflow_center.quick_start_tags" | translate }}'
-        + '        <span class="fas fa-info-circle text-muted" style="margin-left: 4px; cursor: help;" uib-tooltip="{{ \'workflow_center.quick_start_tags_hint\' | translate }}" tooltip-append-to-body="true"></span>'
-        + '      </label>'
-        + '      <div class="text-muted small" ng-show="uploadedFiles.length === 0" style="margin-bottom: 4px;">'
-        + '        <span class="fas fa-lock"></span> {{ "workflow_center.quick_start_tags_require_file" | translate }}'
+        + '      <workflow-form-renderer fields="selectedModelFields" data="formData" readonly="false"></workflow-form-renderer>'
+        + '      <div class="form-group">'
+        + '        <label>{{ "workflow_center.quick_start_description" | translate }} <span class="text-danger" ng-if="selectedModelFields.length === 0">*</span></label>'
+        + '        <pell-editor ng-model="form.description" ng-maxlength="4000"></pell-editor>'
         + '      </div>'
-        + '      <div ng-style="uploadedFiles.length === 0 ? { \'opacity\': 0.5, \'pointer-events\': \'none\', \'background\': \'#f9f9f9\' } : {}" style="max-height: 110px; overflow-y: auto; border: 1px solid #ddd; border-radius: 4px; padding: 6px 8px;">'
-        + '        <label class="checkbox-inline" ng-repeat="tag in availableTags" style="margin-left: 0; margin-right: 12px; margin-bottom: 4px;">'
-        + '          <input type="checkbox" ng-disabled="uploadedFiles.length === 0" ng-checked="isTagSelected(tag.id)" ng-click="toggleTag(tag.id)" />'
-        + '          <span class="label" ng-style="{ \'background\': tag.color }">{{ tag.name }}</span>'
+        + '      <div class="form-group">'
+        + '        <label>{{ "workflow_center.quick_start_files" | translate }}</label>'
+        + '        <div>'
+        + '          <button type="button" class="btn btn-default btn-sm" ngf-select="uploadTempFiles($files)" ngf-multiple="true" ng-disabled="uploading || submitting">'
+        + '            <span class="fas fa-upload"></span> {{ "workflow_center.quick_start_upload_btn" | translate }}'
+        + '          </button>'
+        + '          <span class="text-muted small" style="margin-left: 8px;">{{ "workflow_center.quick_start_files_hint" | translate }}</span>'
+        + '        </div>'
+        + '        <div class="text-muted small" ng-show="uploading" style="margin-top: 6px;"><span class="fas fa-circle-notch fa-spin"></span> {{ "loading" | translate }}</div>'
+        + '        <ul class="list-group" ng-show="uploadedFiles.length > 0" style="margin-top: 8px; margin-bottom: 0;">'
+        + '          <li class="list-group-item" style="padding: 6px 10px;" ng-repeat="f in uploadedFiles">'
+        + '            <span class="fas fa-file"></span> {{ f.name }}'
+        + '            <button type="button" class="btn btn-xs btn-link text-danger pull-right" style="padding: 0;" ng-click="removeTempFile($index)"><span class="fas fa-times"></span></button>'
+        + '          </li>'
+        + '        </ul>'
+        + '      </div>'
+        + '      <div class="form-group" ng-if="availableTags.length > 0">'
+        + '        <label ng-class="{ \'text-muted\': uploadedFiles.length === 0 }">'
+        + '          {{ "workflow_center.quick_start_tags" | translate }}'
+        + '          <span class="fas fa-info-circle text-muted" style="margin-left: 4px; cursor: help;" uib-tooltip="{{ \'workflow_center.quick_start_tags_hint\' | translate }}" tooltip-append-to-body="true"></span>'
         + '        </label>'
+        + '        <div class="text-muted small" ng-show="uploadedFiles.length === 0" style="margin-bottom: 4px;">'
+        + '          <span class="fas fa-lock"></span> {{ "workflow_center.quick_start_tags_require_file" | translate }}'
+        + '        </div>'
+        + '        <div class="wf-tags-box" ng-class="{ \'wf-tags-disabled\': uploadedFiles.length === 0 }">'
+        + '          <label class="checkbox-inline" ng-repeat="tag in availableTags" style="margin-left: 0; margin-right: 12px; margin-bottom: 4px;">'
+        + '            <input type="checkbox" ng-disabled="uploadedFiles.length === 0" ng-checked="isTagSelected(tag.id)" ng-click="toggleTag(tag.id)" />'
+        + '            <span class="label" ng-style="{ \'background\': tag.color }">{{ tag.name }}</span>'
+        + '          </label>'
+        + '        </div>'
         + '      </div>'
         + '    </div>'
         + '  </div>'
         + '  <div class="modal-footer">'
         + '    <button type="button" class="btn btn-default" ng-click="close()" ng-disabled="submitting">{{ "cancel" | translate }}</button>'
-        + '    <button type="submit" class="btn btn-primary" ng-disabled="qsForm.$invalid || (selectedModelFields.length === 0 && isDescriptionEmpty(form.description)) || uploading || submitting">'
+        + '    <button type="submit" class="btn btn-primary" ng-if="!pickingModel && form.routeModelId" ng-disabled="!form.routeModelId || qsForm.$invalid || (selectedModelFields.length === 0 && isDescriptionEmpty(form.description)) || uploading || submitting">'
         + '      <span class="fas fa-circle-notch fa-spin" ng-show="submitting"></span> '
         + '      {{ "workflow_center.quick_start_submit" | translate }}'
         + '    </button>'
@@ -173,6 +186,7 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
         + '</form>',
       controller: ['$scope', '$uibModalInstance', function ($mScope, $uibModalInstance) {
         $mScope.form = { routeModelId: '', title: '', description: '' };
+        $mScope.pickingModel = true;
         $mScope.routeModels = [];
         $mScope.selectedModelFields = [];
         $mScope.formData = {};
@@ -285,7 +299,7 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
             }
           }, function (err) {
             $mScope.submitting = false;
-            $mScope.error = (err && err.data && err.data.message) || $translate.instant('workflow_center.quick_start_error');
+            $mScope.error = WorkflowFormService.translateError(err, 'workflow_center.quick_start_error', $mScope.selectedModelFields);
           });
         };
       }]
@@ -340,14 +354,43 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
         + '          <tr ng-repeat="s in detail.steps" ng-class="{\'success\': s.transition == \'APPROVED\' || s.transition == \'VALIDATED\', \'danger\': s.transition == \'REJECTED\', \'active text-muted\': s.transition == \'CANCELLED\'}">'
         + '            <td>{{ $index + 1 }}</td>'
         + '            <td><strong>{{ s.name }}</strong> <span class="text-muted small">({{ ("workflow_type." + s.type) | translate }})</span></td>'
-        + '            <td>{{ s.target.name }}</td>'
+        + '            <td>'
+        + '              <span>{{ s.target.name }}</span>'
+        + '              <button type="button" class="btn btn-xs btn-link" style="padding: 0 4px;" ng-if="isAdmin && !s.end_date && editingStepId !== s.id"'
+        + '                      ng-click="startReassign(s)" uib-tooltip="{{ \'workflow_reassign.btn_reassign\' | translate }}">'
+        + '                <span class="fas fa-user-edit"></span>'
+        + '              </button>'
+        + '              <div class="wf-reassign-box" ng-if="isAdmin && editingStepId === s.id">'
+        + '                <div class="alert alert-danger" style="padding: 4px 8px; margin-bottom: 6px; font-size: 12px;" ng-show="reassignError">{{ reassignError }}</div>'
+        + '                <div style="margin-bottom: 5px;">'
+        + '                  <user-target-picker selected-value="reassignForm.targetKey" allow-groups="true" allow-clear="false" compact="true"'
+        + '                                      placeholder="{{ \'workflow_reassign.select_target\' | translate }}"></user-target-picker>'
+        + '                </div>'
+        + '                <input type="text" class="form-control input-sm" style="margin-bottom: 5px;" maxlength="500"'
+        + '                       ng-model="reassignForm.reason" ng-attr-placeholder="{{ \'workflow_reassign.reason_placeholder\' | translate }}" />'
+        + '                <div>'
+        + '                  <button type="button" class="btn btn-xs btn-primary" ng-click="submitReassign(s)"'
+        + '                          ng-disabled="reassignSubmitting || !reassignForm.targetKey || !reassignForm.reason || !reassignForm.reason.trim()">'
+        + '                    <span class="fas fa-circle-notch fa-spin" ng-show="reassignSubmitting"></span> {{ "save" | translate }}'
+        + '                  </button>'
+        + '                  <button type="button" class="btn btn-xs btn-default" ng-click="cancelReassign()" ng-disabled="reassignSubmitting">{{ "cancel" | translate }}</button>'
+        + '                </div>'
+        + '              </div>'
+        + '            </td>'
         + '            <td>{{ s.validator_username || "-" }}</td>'
         + '            <td><span class="label" ng-class="statusBadgeClass(s.transition || \'PENDING\')">{{ ("workflow_center.status_" + (s.transition || "PENDING").toLowerCase()) | translate }}</span></td>'
         + '            <td>{{ s.end_date ? (s.end_date | date: dateTimeFormat) : "-" }}</td>'
         + '            <td style="white-space: pre-wrap;">'
         + '              <div ng-if="s.comment">{{ s.comment }}</div>'
         + '              <workflow-form-renderer ng-if="s.end_date && s.form_fields && s.form_fields.length > 0" fields="s.form_fields" data="s.form_data" readonly="true"></workflow-form-renderer>'
-        + '              <span ng-if="!s.comment && (!s.end_date || !s.form_fields || s.form_fields.length === 0)">-</span>'
+        + '              <div class="wf-reassign-log" ng-repeat="rl in s.reassign_logs">'
+        + '                <span class="fas fa-exchange-alt"></span> '
+        + '                <strong>{{ "workflow_reassign.log_badge" | translate }}</strong> '
+        + '                {{ rl.from_name }} &rarr; {{ rl.to_name }} '
+        + '                <span class="text-muted">({{ rl.by }}, {{ rl.at | date: dateTimeFormat }})</span>'
+        + '                <div ng-if="rl.reason">{{ rl.reason }}</div>'
+        + '              </div>'
+        + '              <span ng-if="!s.comment && (!s.end_date || !s.form_fields || s.form_fields.length === 0) && (!s.reassign_logs || s.reassign_logs.length === 0)">-</span>'
         + '            </td>'
         + '          </tr>'
         + '        </tbody>'
@@ -370,6 +413,61 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
         $mScope.error = '';
         $mScope.dateTimeFormat = $rootScope.dateTimeFormat;
         $mScope.statusBadgeClass = parentScope.statusBadgeClass;
+        $mScope.isAdmin = parentScope.isAdmin();
+        $mScope.editingStepId = null;
+        $mScope.reassignForm = { targetKey: '', reason: '' };
+        $mScope.reassignError = '';
+        $mScope.reassignSubmitting = false;
+        $mScope.reassignTargets = { users: [], groups: [] };
+
+        if ($mScope.isAdmin) {
+          Restangular.one('acl/target/search').get({ search: '' }).then(function (tData) {
+            $mScope.reassignTargets = {
+              users: (tData && tData.users) || [],
+              groups: (tData && tData.groups) || []
+            };
+          });
+        }
+
+        $mScope.startReassign = function (step) {
+          $mScope.editingStepId = step.id;
+          $mScope.reassignForm = {
+            targetKey: step.target ? (step.target.type + ':' + step.target.name) : '',
+            reason: ''
+          };
+          $mScope.reassignError = '';
+        };
+
+        $mScope.cancelReassign = function () {
+          $mScope.editingStepId = null;
+          $mScope.reassignError = '';
+        };
+
+        $mScope.submitReassign = function (step) {
+          if (!$mScope.reassignForm.targetKey || !$mScope.reassignForm.reason || !$mScope.reassignForm.reason.trim()) return;
+          var idx = $mScope.reassignForm.targetKey.indexOf(':');
+          var tType = $mScope.reassignForm.targetKey.substring(0, idx);
+          var tName = $mScope.reassignForm.targetKey.substring(idx + 1);
+          $mScope.reassignSubmitting = true;
+          $mScope.reassignError = '';
+          Restangular.one('route/step', step.id).post('reassign', {
+            targetType: tType,
+            targetName: tName,
+            reason: $mScope.reassignForm.reason.trim()
+          }).then(function (resp) {
+            $mScope.reassignSubmitting = false;
+            $mScope.editingStepId = null;
+            if (resp && resp.step) {
+              step.target = resp.step.target;
+              step.reassign_logs = resp.step.reassign_logs || [];
+            }
+            $rootScope.$broadcast('workflow:updated');
+            parentScope.loadList();
+          }, function (err) {
+            $mScope.reassignSubmitting = false;
+            $mScope.reassignError = WorkflowFormService.translateError(err, 'workflow_reassign.error');
+          });
+        };
         $mScope.close = function () { $uibModalInstance.dismiss('close'); };
         $mScope.goToDoc = function () {
           $uibModalInstance.close();

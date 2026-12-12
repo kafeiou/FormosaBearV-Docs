@@ -92,6 +92,11 @@ public class RouteStepDto {
      */
     private String formData;
 
+    /**
+     * Reassignment audit log JSON array.
+     */
+    private String reassignLog;
+
     public String getId() {
         return id;
     }
@@ -236,6 +241,15 @@ public class RouteStepDto {
         return this;
     }
 
+    public String getReassignLog() {
+        return reassignLog;
+    }
+
+    public RouteStepDto setReassignLog(String reassignLog) {
+        this.reassignLog = reassignLog;
+        return this;
+    }
+
     /**
      * Transform in JSON.
      *
@@ -243,6 +257,7 @@ public class RouteStepDto {
      */
     public JsonObjectBuilder toJson() {
         JsonObjectBuilder b = Json.createObjectBuilder()
+                .add("id", JsonUtil.nullable(getId()))
                 .add("name", getName())
                 .add("type", getType().name())
                 .add("comment", JsonUtil.nullable(getComment()))
@@ -272,6 +287,15 @@ public class RouteStepDto {
             }
         } else {
             b.add("form_data", Json.createObjectBuilder());
+        }
+        if (getReassignLog() != null && !getReassignLog().trim().isEmpty()) {
+            try (jakarta.json.JsonReader r = Json.createReader(new java.io.StringReader(getReassignLog()))) {
+                b.add("reassign_logs", r.readArray());
+            } catch (Exception ignored) {
+                b.add("reassign_logs", Json.createArrayBuilder());
+            }
+        } else {
+            b.add("reassign_logs", Json.createArrayBuilder());
         }
         return b;
     }

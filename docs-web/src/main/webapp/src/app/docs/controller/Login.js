@@ -25,16 +25,22 @@ angular.module('docs').controller('Login', function(Restangular, $scope, $rootSc
     User.login($scope.user).then(function() {
       User.userInfo(true).then(function(data) {
         $rootScope.userInfo = data;
-      });
 
-      if($stateParams.redirectState !== undefined && $stateParams.redirectParams !== undefined) {
-        $state.go($stateParams.redirectState, JSON.parse($stateParams.redirectParams))
-          .catch(function() {
-            $state.go('tagadmin.default');
-          });
-      } else {
-        $state.go('tagadmin.default');
-      }
+        // First-time login: go straight to Document Search so the onboarding tour completes immediately
+        if (data && data.onboarding) {
+          $state.go('document.default');
+          return;
+        }
+
+        if ($stateParams.redirectState !== undefined && $stateParams.redirectParams !== undefined) {
+          $state.go($stateParams.redirectState, JSON.parse($stateParams.redirectParams))
+            .catch(function() {
+              $state.go('tagadmin.default');
+            });
+        } else {
+          $state.go('tagadmin.default');
+        }
+      });
     }, function(data) {
       if (data && data.data && data.data.type === 'ValidationCodeRequired') {
         // A TOTP validation code is required to login

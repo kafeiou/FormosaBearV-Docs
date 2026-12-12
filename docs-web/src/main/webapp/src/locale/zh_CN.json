@@ -702,7 +702,9 @@
         "user_has_assets_title": "无法删除尚有资产的用户",
         "user_has_assets_message": "此账号名下仍拥有 <strong>{{ documents }}</strong> 份文档、<strong>{{ tags }}</strong> 个标签与 <strong>{{ files }}</strong> 个文件。<br/>为防止误删重要数据，请先使用下方“资产统计与所有权移转”功能将资产过户给其他人员后，再执行删除。",
         "name": "显示名称",
-        "name_placeholder": "选填，例如真实姓名（未填则显示用户名）"
+        "name_placeholder": "选填，例如真实姓名（未填则显示用户名）",
+        "direct_manager": "直属主管",
+        "direct_manager_none": "（尚未设置）"
       }
     },
     "workflow": {
@@ -728,7 +730,15 @@
         "remove_action": "移除行动",
         "acl_info": "只有在此定义的用户和组才能在文档上启动此工作流程",
         "allow_upload": "允许本步骤对象上传文件",
-        "require_upload": "本步骤必须至少有 1 份文件才能提交核准/验证"
+        "require_upload": "本步骤必须至少有 1 份文件才能提交核准/验证",
+        "target_mode_static": "指定人员或群组",
+        "target_mode_direct_manager": "发起人的直属主管",
+        "target_mode_form_user": "发起表单人员字段（如代理人）",
+        "target_direct_manager_hint": "发起流程时将自动解析并指派给发起人的直属主管。",
+        "target_form_user_placeholder": "请选择表单中的“系统人员选择器”字段...",
+        "target_form_user_empty": "请先在上方“发起表单组件”新增一个“系统人员选择器”字段。",
+        "category": "分类",
+        "category_placeholder": "选填分类（例如：人事、财务、信息）"
       }
     },
     "security": {
@@ -1307,7 +1317,7 @@
     "max_placeholder": "最大值",
     "hint_placeholder": "提示文字（选填）",
     "select_placeholder": "请选择...",
-    "select_user_placeholder": "请选择系统人员...",
+    "select_user_placeholder": "请选择人员...",
     "type_text": "单行文本",
     "type_textarea": "多行文本",
     "type_number": "数字 / 金额",
@@ -1323,6 +1333,44 @@
     "err_range_order": "“{{ label }}”结束时间不能早于开始时间。",
     "err_number": "“{{ label }}”必须为有效数字。",
     "err_min": "“{{ label }}”不能小于 {{ min }}。",
-    "err_max": "“{{ label }}”不能大于 {{ max }}。"
+    "err_max": "“{{ label }}”不能大于 {{ max }}。",
+    "show_in_summary": "显示于工作流程列表摘要"
+  },
+  "workflow_picker": {
+    "search_placeholder": "搜索工作流程或分类...",
+    "all": "全部",
+    "all_categories": "全部分类",
+    "favorites": "常用",
+    "recent": "最近使用",
+    "uncategorized": "未分类",
+    "change": "更换",
+    "favorite": "加入常用收藏",
+    "unfavorite": "取消常用收藏",
+    "no_match": "找不到符合条件的工作流程"
+  },
+  "workflow_reassign": {
+    "btn_reassign": "变更签核对象",
+    "select_target": "请选择人员或群组...",
+    "group_users": "人员",
+    "group_groups": "群组",
+    "reason_placeholder": "请输入改派原因（必填）...",
+    "log_badge": "改派",
+    "error": "变更签核对象失败"
+  },
+  "user_picker": {
+    "search_placeholder": "搜索姓名、账号、Email 或部门群组...",
+    "no_match": "找不到匹配的人员或群组",
+    "showing_limit": "当前显示前 {{ shown }} 条（共 {{ total }} 条），请输入关键词缩小范围"
+  },
+  "workflow_error": {
+    "self_assignment": "字段“{{ field }}”不可指派给自己。",
+    "manager_not_configured": "您的账号尚未设置直属主管（或直属主管账号已停用），请联系管理员设置。",
+    "running_route": "此文档已有进行中的工作流程。",
+    "step_already_completed": "已完成或已取消的关卡无法变更签核对象。",
+    "same_target_not_allowed": "新的签核对象不可与原对象相同。",
+    "invalid_route_model": "此工作流程模型的关卡对象设置无效。",
+    "selected_user_inactive": "所选人员“{{ user }}”已停用或无法使用。",
+    "description_required": "请输入说明内容。",
+    "reassign_reason_required": "请输入改派原因。"
   }
 }

@@ -3,7 +3,7 @@
 /**
  * Settings group edition page controller.
  */
-angular.module('docs').controller('SettingsGroupEdit', function($scope, $rootScope, $dialog, $state, $stateParams, Restangular, $q, $translate) {
+angular.module('docs').controller('SettingsGroupEdit', function($scope, $rootScope, $dialog, $state, $stateParams, Restangular, $q, $translate, UserTargetDirectory) {
   /**
    * Returns true if in edit mode (false in add mode).
    */
@@ -58,6 +58,7 @@ angular.module('docs').controller('SettingsGroupEdit', function($scope, $rootSco
     }
     
     promise.then(function() {
+      UserTargetDirectory.invalidate();
       $scope.loadGroups();
       if ($rootScope.refreshGroupDescriptionMap) {
         $rootScope.refreshGroupDescriptionMap();

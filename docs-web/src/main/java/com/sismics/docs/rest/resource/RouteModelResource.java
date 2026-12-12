@@ -1,5 +1,6 @@
 package com.sismics.docs.rest.resource;
 
+import com.google.common.base.Strings;
 import com.google.common.collect.Lists;
 import com.sismics.docs.core.constant.*;
 import com.sismics.docs.core.dao.AclDao;
@@ -69,6 +70,7 @@ public class RouteModelResource extends BaseResource {
             routeModels.add(Json.createObjectBuilder()
                     .add("id", routeModelDto.getId())
                     .add("name", routeModelDto.getName())
+                    .add("category", Strings.nullToEmpty(routeModelDto.getCategory()))
                     .add("version", routeModelDto.getVersion())
                     .add("create_date", routeModelDto.getCreateTimestamp())
                     .add("form_fields", WorkflowFormUtil.parseArrayOrEmpty(routeModelDto.getFormFields())));
@@ -97,6 +99,7 @@ public class RouteModelResource extends BaseResource {
      */
     @PUT
     public Response add(@FormParam("name") String name,
+                        @FormParam("category") String category,
                         @FormParam("steps") String steps,
                         @FormParam("form_fields") String formFields) {
         if (!authenticate()) {
@@ -106,19 +109,21 @@ public class RouteModelResource extends BaseResource {
 
         // Validate input
         name = ValidationUtil.validateLength(name, "name", 1, 50, false);
+        category = normalizeCategory(category);
         steps = ValidationUtil.validateLength(steps, "steps", 1, 5000, false);
-        validateRouteModelSteps(steps);
         String normalizedFormFields;
         try {
             normalizedFormFields = WorkflowFormUtil.validateAndNormalizeFieldsJson(formFields);
         } catch (IllegalArgumentException e) {
             throw new ClientException("ValidationError", e.getMessage());
         }
+        validateRouteModelSteps(steps, normalizedFormFields);
 
         // Create the route model
         RouteModelDao routeModelDao = new RouteModelDao();
         String id = routeModelDao.create(new RouteModel()
                 .setName(name)
+                .setCategory(category)
                 .setSteps(steps)
                 .setFormFields(normalizedFormFields), principal.getId());
 
@@ -150,9 +155,17 @@ public class RouteModelResource extends BaseResource {
      *
      * @param steps Route model steps data
      */
-    private void validateRouteModelSteps(String steps) {
+    private void validateRouteModelSteps(String steps, String normalizedFormFields) {
         UserDao userDao = new UserDao();
         GroupDao groupDao = new GroupDao();
+        java.util.Set<String> userPickerFieldKeys = new java.util.HashSet<>();
+        JsonArray initFieldsArr = WorkflowFormUtil.parseArrayOrEmpty(normalizedFormFields);
+        for (int fi = 0; fi < initFieldsArr.size(); fi++) {
+            JsonObject f = initFieldsArr.getJsonObject(fi);
+            if ("USER_PICKER".equals(f.getString("type", ""))) {
+                userPickerFieldKeys.add(f.getString("key", ""));
+            }
+        }
 
         try (JsonReader reader = Json.createReader(new StringReader(steps))) {
             JsonArray stepsJson = reader.readArray();
@@ -219,29 +232,37 @@ public class RouteModelResource extends BaseResource {
                 if (target.size() != 2) {
                     throw new ClientException("ValidationError", "Step target is not valid");
                 }
-                AclTargetType targetType;
                 String targetTypeStr = target.getString("type");
                 String targetName = target.getString("name");
                 ValidationUtil.validateRequired(targetName, "step.target.name");
                 ValidationUtil.validateRequired(targetTypeStr, "step.target.type");
-                try {
-                    targetType = AclTargetType.valueOf(targetTypeStr);
-                } catch (IllegalArgumentException e) {
-                    throw new ClientException("ValidationError", targetTypeStr + " is not a valid ACL target type");
-                }
-                switch (targetType) {
-                    case USER:
-                        User user = userDao.getActiveByUsername(targetName);
-                        if (user == null) {
-                            throw new ClientException("ValidationError", targetName + " is not a valid user");
-                        }
-                        break;
-                    case GROUP:
-                        Group group = groupDao.getActiveByName(targetName);
-                        if (group == null) {
-                            throw new ClientException("ValidationError", targetName + " is not a valid group");
-                        }
-                        break;
+                if ("DIRECT_MANAGER".equals(targetTypeStr)) {
+                    // Valid dynamic target resolved at workflow initiation time
+                } else if ("FORM_USER".equals(targetTypeStr)) {
+                    if (!userPickerFieldKeys.contains(targetName)) {
+                        throw new ClientException("ValidationError", "FORM_USER target '" + targetName + "' must reference a USER_PICKER initiation form field");
+                    }
+                } else {
+                    AclTargetType targetType;
+                    try {
+                        targetType = AclTargetType.valueOf(targetTypeStr);
+                    } catch (IllegalArgumentException e) {
+                        throw new ClientException("ValidationError", targetTypeStr + " is not a valid ACL target type");
+                    }
+                    switch (targetType) {
+                        case USER:
+                            User user = userDao.getActiveByUsername(targetName);
+                            if (user == null) {
+                                throw new ClientException("ValidationError", targetName + " is not a valid user");
+                            }
+                            break;
+                        case GROUP:
+                            Group group = groupDao.getActiveByName(targetName);
+                            if (group == null) {
+                                throw new ClientException("ValidationError", targetName + " is not a valid group");
+                            }
+                            break;
+                    }
                 }
 
                 // Transitions
@@ -309,6 +330,17 @@ public class RouteModelResource extends BaseResource {
         }
     }
 
+    private String normalizeCategory(String category) {
+        if (category == null) {
+            return null;
+        }
+        String trimmed = category.trim();
+        if (trimmed.isEmpty()) {
+            return null;
+        }
+        return ValidationUtil.validateLength(trimmed, "category", 1, 100, false);
+    }
+
     /**
      * Update a route model.
      *
@@ -330,6 +362,7 @@ public class RouteModelResource extends BaseResource {
     @Path("{id: [a-z0-9\\-]+}")
     public Response update(@PathParam("id") String id,
                            @FormParam("name") String name,
+                           @FormParam("category") String category,
                            @FormParam("steps") String steps,
                            @FormParam("form_fields") String formFields) {
         if (!authenticate()) {
@@ -339,14 +372,15 @@ public class RouteModelResource extends BaseResource {
 
         // Validate input
         name = ValidationUtil.validateLength(name, "name", 1, 50, false);
+        category = normalizeCategory(category);
         steps = ValidationUtil.validateLength(steps, "steps", 1, 5000, false);
-        validateRouteModelSteps(steps);
         String normalizedFormFields;
         try {
             normalizedFormFields = WorkflowFormUtil.validateAndNormalizeFieldsJson(formFields);
         } catch (IllegalArgumentException e) {
             throw new ClientException("ValidationError", e.getMessage());
         }
+        validateRouteModelSteps(steps, normalizedFormFields);
 
         // Get the route model
         RouteModelDao routeModelDao = new RouteModelDao();
@@ -357,6 +391,7 @@ public class RouteModelResource extends BaseResource {
 
         // Update the route model
         RouteModel updated = routeModelDao.update(routeModel.setName(name)
+                .setCategory(category)
                 .setSteps(steps)
                 .setFormFields(normalizedFormFields), principal.getId());
 
@@ -444,6 +479,7 @@ public class RouteModelResource extends BaseResource {
         JsonObjectBuilder response = Json.createObjectBuilder()
                 .add("id", routeModel.getId())
                 .add("name", routeModel.getName())
+                .add("category", Strings.nullToEmpty(routeModel.getCategory()))
                 .add("version", routeModel.getVersion())
                 .add("create_date", routeModel.getCreateDate().getTime())
                 .add("steps", routeModel.getSteps())

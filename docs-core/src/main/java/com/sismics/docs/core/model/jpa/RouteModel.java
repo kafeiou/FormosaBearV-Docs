@@ -30,6 +30,12 @@ public class RouteModel implements Loggable {
     private String name;
 
     /**
+     * Optional lightweight category name (e.g. HR, Finance, IT).
+     */
+    @Column(name = "RTM_CATEGORY_C", length = 100)
+    private String category;
+
+    /**
      * Data.
      */
     @Column(name = "RTM_STEPS_C", nullable = false, length = 5000)
@@ -74,6 +80,15 @@ public class RouteModel implements Loggable {
 
     public RouteModel setName(String name) {
         this.name = name;
+        return this;
+    }
+
+    public String getCategory() {
+        return category;
+    }
+
+    public RouteModel setCategory(String category) {
+        this.category = category;
         return this;
     }
 

@@ -702,7 +702,9 @@
         "user_has_assets_title": "Không thể xóa người dùng còn sở hữu tài sản",
         "user_has_assets_message": "Người dùng này vẫn sở hữu <strong>{{ documents }}</strong> tài liệu, <strong>{{ tags }}</strong> thẻ và <strong>{{ files }}</strong> tập tin.<br/>Để tránh mất dữ liệu ngoài ý muốn, vui lòng bàn giao toàn bộ tài sản cho người dùng khác trước khi xóa tài khoản này.",
         "name": "Tên hiển thị",
-        "name_placeholder": "Tùy chọn (hiển thị tên đăng nhập nếu để trống)"
+        "name_placeholder": "Tùy chọn (hiển thị tên đăng nhập nếu để trống)",
+        "direct_manager": "Quản lý trực tiếp",
+        "direct_manager_none": "(Chưa thiết lập)"
       }
     },
     "workflow": {
@@ -728,7 +730,15 @@
         "remove_action": "Xóa hành động",
         "acl_info": "Chỉ những người dùng và nhóm được xác định ở đây mới có thể bắt đầu quy trình này trên tài liệu",
         "allow_upload": "Cho phép tải tệp lên ở bước này",
-        "require_upload": "Yêu cầu ít nhất 1 tệp trước khi phê duyệt/xác nhận"
+        "require_upload": "Yêu cầu ít nhất 1 tệp trước khi phê duyệt/xác nhận",
+        "target_mode_static": "Người dùng hoặc nhóm cụ thể",
+        "target_mode_direct_manager": "Quản lý trực tiếp của người khởi tạo",
+        "target_mode_form_user": "Trường người dùng trong biểu mẫu",
+        "target_direct_manager_hint": "Tự động gán cho quản lý trực tiếp khi khởi tạo quy trình.",
+        "target_form_user_placeholder": "Chọn trường người dùng...",
+        "target_form_user_empty": "Hãy thêm trường Chọn người dùng ở biểu mẫu khởi tạo trước.",
+        "category": "Danh mục",
+        "category_placeholder": "Danh mục tùy chọn (VD: Nhân sự, Tài chính, IT)"
       }
     },
     "security": {
@@ -1323,6 +1333,44 @@
     "err_range_order": "{{ label }}: kết thúc không được trước bắt đầu.",
     "err_number": "{{ label }} phải là số hợp lệ.",
     "err_min": "{{ label }} phải lớn hơn hoặc bằng {{ min }}.",
-    "err_max": "{{ label }} phải nhỏ hơn hoặc bằng {{ max }}."
+    "err_max": "{{ label }} phải nhỏ hơn hoặc bằng {{ max }}.",
+    "show_in_summary": "Hiển thị trong tóm tắt danh sách quy trình"
+  },
+  "workflow_picker": {
+    "search_placeholder": "Tìm quy trình hoặc danh mục...",
+    "all": "Tất cả",
+    "all_categories": "Tất cả danh mục",
+    "favorites": "Yêu thích",
+    "recent": "Gần đây",
+    "uncategorized": "Chưa phân loại",
+    "change": "Đổi",
+    "favorite": "Thêm vào yêu thích",
+    "unfavorite": "Bỏ khỏi yêu thích",
+    "no_match": "Không tìm thấy quy trình phù hợp"
+  },
+  "workflow_reassign": {
+    "btn_reassign": "Đổi người duyệt",
+    "select_target": "Chọn người dùng hoặc nhóm...",
+    "group_users": "Người dùng",
+    "group_groups": "Nhóm",
+    "reason_placeholder": "Lý do chuyển giao (bắt buộc)...",
+    "log_badge": "Chuyển giao",
+    "error": "Không thể đổi người duyệt"
+  },
+  "user_picker": {
+    "search_placeholder": "Tìm theo tên, tài khoản, email hoặc nhóm...",
+    "no_match": "Không tìm thấy người dùng hoặc nhóm phù hợp",
+    "showing_limit": "Đang hiển thị {{ shown }} / {{ total }} kết quả — nhập thêm để lọc"
+  },
+  "workflow_error": {
+    "self_assignment": "Bạn không thể tự chỉ định mình trong trường \"{{ field }}\".",
+    "manager_not_configured": "Tài khoản của bạn chưa cấu hình quản lý trực tiếp đang hoạt động. Vui lòng liên hệ quản trị viên.",
+    "running_route": "Tài liệu này đang có một quy trình đang chạy.",
+    "step_already_completed": "Không thể đổi người duyệt cho bước đã hoàn tất hoặc đã hủy.",
+    "same_target_not_allowed": "Người duyệt mới phải khác với người duyệt hiện tại.",
+    "invalid_route_model": "Cấu hình đối tượng bước của quy trình không hợp lệ.",
+    "selected_user_inactive": "Người dùng \"{{ user }}\" đã bị vô hiệu hóa.",
+    "description_required": "Vui lòng nhập mô tả.",
+    "reassign_reason_required": "Vui lòng nhập lý do chuyển giao."
   }
 }

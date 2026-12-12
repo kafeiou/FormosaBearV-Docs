@@ -18,9 +18,10 @@ Starting in DB v50, FormosaBearV-Docs seeds a ready-to-use **`Leave Request`** w
   | `leave_type` | `SELECT` | `Leave Type` | Yes | `"Annual Leave"` (`Annual Leave`, `Sick Leave`, `Personal Leave`, `Official Leave`, `Marriage Leave`, `Bereavement Leave`) |
   | `leave_period` | `DATETIME_RANGE` | `Leave Period` | Yes | `{"start":"2026-12-15T09:00","end":"2026-12-18T17:00"}` |
   | `deputy` | `USER_PICKER` | `Deputy` | Yes | `"bob"` (active system username) |
-- **Approval Steps (`T_ROUTE_STEP`)**:
-  1. **Step 1: `Manager Approval`** (`APPROVE`, `allow_upload: true` for supporting documents)
-  2. **Step 2: `HR Confirmation`** (`VALIDATE`, step form fields: required `hr_verified` checkbox + optional `hr_note` text)
+- **Approval Steps (`T_ROUTE_STEP`, 3-step dynamic routing)**:
+  1. **Step 1: `Deputy Confirmation`** (`VALIDATE`, dynamic `FORM_USER: deputy` — auto-assigned to the chosen deputy; self-assignment blocked)
+  2. **Step 2: `Direct Manager Approval`** (`APPROVE`, dynamic `DIRECT_MANAGER` — auto-assigned to the initiator's direct manager; `allow_upload: true`)
+  3. **Step 3: `HR Confirmation`** (`VALIDATE`, `GROUP: administrators`, step form fields: required `hr_verified` checkbox + optional `hr_note` text)
 
 ---
 
@@ -63,6 +64,7 @@ curl -G "https://<your-host>/api/route/records" \
 | Parameter | Required | Description | Example |
 |---|---|---|---|
 | `routeModelId` | No | Filter by workflow model ID (`default-leave-request` for Leave Request) | `default-leave-request` |
+| `category` | No | Filter by workflow model category (use `__uncategorized__` for models without a category) | `HR` |
 | `status` | No | Workflow status: `PENDING`, `COMPLETED`, `REJECTED`, `CANCELLED` | `COMPLETED` |
 | `dateFrom` / `dateTo` | No | Initiation date (`yyyy-MM-dd`); single date queries that whole day | `2026-12-01` |
 | `tz_offset` | No | Client timezone offset in minutes (e.g. `-480` for UTC+8) | `-480` |
@@ -80,6 +82,7 @@ curl -G "https://<your-host>/api/route/records" \
       "route_id": "8e1c...9a",
       "route_model_id": "default-leave-request",
       "route_name": "Leave Request",
+      "route_category": "HR",
       "route_version": 1,
       "status": "COMPLETED",
       "document_id": "9f2a...77",
@@ -131,7 +134,45 @@ curl -G "https://<your-host>/api/route/records" \
 }
 ```
 
-### 2.3 Related Endpoints (`default-leave-request`)
+### 2.3 Query Pending Workflow Count by Username or Email: `GET /api/route/pending_count`
+
+Use this endpoint for external portals, HR/ERP dashboards, or notification bots to check how many workflows are currently waiting for a specific user's action (including steps assigned directly to the user or to any of their groups, recursively).
+
+```bash
+# Query by username (case-insensitive)
+curl -G "https://<your-host>/api/route/pending_count" \
+  -H "Authorization: Bearer <ADMIN_TOKEN>" \
+  --data-urlencode "username=alice"
+
+# Query by email (case-insensitive)
+curl -G "https://<your-host>/api/route/pending_count" \
+  -H "Authorization: Bearer <ADMIN_TOKEN>" \
+  --data-urlencode "email=alice@example.com"
+
+# Omit both parameters to query the authenticated user's own pending count
+curl "https://<your-host>/api/route/pending_count" \
+  -H "Authorization: Bearer <USER_TOKEN>"
+```
+
+#### Query Parameters & Permissions
+| Parameter | Required | Description |
+|---|---|---|
+| `username` | No | Target user's username (case-insensitive). Takes precedence if both `username` and `email` are provided. |
+| `email` | No | Target user's email address (case-insensitive). |
+
+- **Permissions**: Any authenticated non-guest user can query their own count. Querying **another user** requires `ADMIN` permission (returns `403 ForbiddenError` otherwise). Returns `404` if the user does not exist or is disabled.
+
+#### Response JSON Example
+```json
+{
+  "username": "alice",
+  "name": "Alice Wang",
+  "email": "alice@example.com",
+  "pending_count": 3
+}
+```
+
+### 2.4 Related Endpoints (`default-leave-request`)
 - **Submit a Leave Request directly via API**:
   ```bash
   curl -X POST "https://<your-host>/api/route/quick_start" \
@@ -147,11 +188,11 @@ curl -G "https://<your-host>/api/route/records" \
 
 ## 3. Direct Database Access (SQL)
 
-### 3.1 Core Tables (DB v50)
+### 3.1 Core Tables (DB v52)
 
 | Table | Purpose | Key Columns |
 |---|---|---|
-| `T_ROUTE_MODEL` | Workflow templates | `RTM_ID_C` (`default-leave-request`), `RTM_NAME_C`, `RTM_VERSION_N`, `RTM_FORMFIELDS_C`, `RTM_STEPS_C` |
+| `T_ROUTE_MODEL` | Workflow templates | `RTM_ID_C` (`default-leave-request`), `RTM_NAME_C`, `RTM_CATEGORY_C`, `RTM_VERSION_N`, `RTM_FORMFIELDS_C`, `RTM_STEPS_C` |
 | `T_ROUTE` | Leave Request instances (1 request = 1 row) | `RTE_ID_C`, `RTE_IDROUTEMODEL_C`, `RTE_IDDOCUMENT_C`, `RTE_NAME_C`, `RTE_VERSION_N`, `RTE_CREATEDATE_D`, `RTE_DESCRIPTION_C`, `RTE_FORMFIELDS_C`, `RTE_FORMDATA_C` |
 | `T_ROUTE_STEP` | Per-step approval records | `RTP_ID_C`, `RTP_IDROUTE_C`, `RTP_ORDER_N`, `RTP_NAME_C`, `RTP_TYPE_C`, `RTP_TRANSITION_C`, `RTP_IDVALIDATORUSER_C`, `RTP_ENDDATE_D`, `RTP_COMMENT_C`, `RTP_FORMDATA_C` |
 | `T_DOCUMENT` | Document container (holds subject) | `DOC_ID_C`, `DOC_TITLE_C`, `DOC_WORKFLOWONLY_B` |

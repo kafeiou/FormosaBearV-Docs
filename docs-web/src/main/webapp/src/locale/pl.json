@@ -702,7 +702,9 @@
         "user_has_assets_title": "Nie można usunąć użytkownika posiadającego zasoby",
         "user_has_assets_message": "Ten użytkownik nadal posiada <strong>{{ documents }}</strong> dokument(y/ów), <strong>{{ tags }}</strong> etykiet(y/a) oraz <strong>{{ files }}</strong> plik(i/ów).<br/>Aby zapobiec przypadkowej utracie danych, najpierw przekaż wszystkie zasoby innemu użytkownikowi przed usunięciem tego konta.",
         "name": "Nazwa wyświetlana",
-        "name_placeholder": "Opcjonalna nazwa wyświetlana"
+        "name_placeholder": "Opcjonalna nazwa wyświetlana",
+        "direct_manager": "Bezpośredni przełożony",
+        "direct_manager_none": "(Nie ustawiono)"
       }
     },
     "workflow": {
@@ -728,7 +730,15 @@
         "remove_action": "Usuń akcję",
         "acl_info": "Tylko użytkownicy i grupy zdefiniowane tutaj mogą wystartować przepływ na dokumencie.",
         "allow_upload": "Zezwól na przesyłanie plików w tym kroku",
-        "require_upload": "Wymagaj co najmniej 1 pliku przed zatwierdzeniem/walidacją"
+        "require_upload": "Wymagaj co najmniej 1 pliku przed zatwierdzeniem/walidacją",
+        "target_mode_static": "Wybrany użytkownik lub grupa",
+        "target_mode_direct_manager": "Bezpośredni przełożony wnioskodawcy",
+        "target_mode_form_user": "Pole użytkownika formularza",
+        "target_direct_manager_hint": "Automatycznie przypisywane do bezpośredniego przełożonego przy starcie.",
+        "target_form_user_placeholder": "Wybierz pole użytkownika...",
+        "target_form_user_empty": "Najpierw dodaj pole Wybór użytkownika powyżej.",
+        "category": "Kategoria",
+        "category_placeholder": "Opcjonalna kategoria (np. HR, Finanse, IT)"
       }
     },
     "security": {
@@ -1323,6 +1333,44 @@
     "err_range_order": "{{ label }}: koniec nie może być przed początkiem.",
     "err_number": "{{ label }} musi być liczbą.",
     "err_min": "{{ label }} musi wynosić co najmniej {{ min }}.",
-    "err_max": "{{ label }} może wynosić najwyżej {{ max }}."
+    "err_max": "{{ label }} może wynosić najwyżej {{ max }}.",
+    "show_in_summary": "Pokaż w podsumowaniu listy przepływów"
+  },
+  "workflow_picker": {
+    "search_placeholder": "Szukaj przepływu lub kategorii...",
+    "all": "Wszystkie",
+    "all_categories": "Wszystkie kategorie",
+    "favorites": "Ulubione",
+    "recent": "Ostatnie",
+    "uncategorized": "Bez kategorii",
+    "change": "Zmień",
+    "favorite": "Dodaj do ulubionych",
+    "unfavorite": "Usuń z ulubionych",
+    "no_match": "Nie znaleziono pasujących przepływów"
+  },
+  "workflow_reassign": {
+    "btn_reassign": "Zmień recenzenta",
+    "select_target": "Wybierz użytkownika lub grupę...",
+    "group_users": "Użytkownicy",
+    "group_groups": "Grupy",
+    "reason_placeholder": "Powód ponownego przypisania (wymagany)...",
+    "log_badge": "Przekazano",
+    "error": "Nie udało się zmienić recenzenta"
+  },
+  "user_picker": {
+    "search_placeholder": "Szukaj wg nazwy, loginu, e-maila lub grupy...",
+    "no_match": "Brak pasujących użytkowników lub grup",
+    "showing_limit": "Wyświetlono {{ shown }} z {{ total }} — wpisz, aby zawęzić"
+  },
+  "workflow_error": {
+    "self_assignment": "Nie możesz przypisać siebie w polu „{{ field }}”.",
+    "manager_not_configured": "Twoje konto nie ma skonfigurowanego aktywnego bezpośredniego przełożonego. Skontaktuj się z administratorem.",
+    "running_route": "Dla tego dokumentu działa już aktywny przepływ pracy.",
+    "step_already_completed": "Zakończonych lub anulowanych kroków nie można ponownie przypisać.",
+    "same_target_not_allowed": "Nowy recenzent musi być inny niż obecny.",
+    "invalid_route_model": "Model przepływu ma nieprawidłową konfigurację celu kroku.",
+    "selected_user_inactive": "Wybrany użytkownik „{{ user }}” jest nieaktywny.",
+    "description_required": "Wprowadź opis.",
+    "reassign_reason_required": "Wprowadź powód ponownego przypisania."
   }
 }

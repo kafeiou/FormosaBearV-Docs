@@ -110,6 +110,21 @@
     </div>
   </div>
 
+  <div class="form-group">
+    <label class="col-sm-2 control-label">{{ 'settings.user.edit.direct_manager' | translate }}</label>
+    <div class="col-sm-7">
+      <p class="form-control-static">
+        <span ng-if="userInfo.manager_username">
+          <span class="fas fa-user-tie text-muted"></span>
+          {{ userInfo.manager_name ? (userInfo.manager_name + ' (' + userInfo.manager_username + ')') : userInfo.manager_username }}
+        </span>
+        <span ng-if="!userInfo.manager_username" class="text-muted">
+          {{ 'settings.user.edit.direct_manager_none' | translate }}
+        </span>
+      </p>
+    </div>
+  </div>
+
   <div class="form-group" ng-if="userInfo.auth_source != 'LDAP'" ng-class="{ 'has-error': !editUserForm.accountPassword.$valid && editUserForm.$dirty, success: editUserForm.accountPassword.$valid }">
     <label class="col-sm-2 control-label" for="inputAccountPassword">{{ 'settings.account.password' | translate }}</label>
     <div class="col-sm-7">

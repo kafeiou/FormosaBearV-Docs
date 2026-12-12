@@ -58,6 +58,21 @@ public class UserDto {
      */
     private String authSource;
 
+    /**
+     * Direct manager user ID.
+     */
+    private String managerId;
+
+    /**
+     * Direct manager username.
+     */
+    private String managerUsername;
+
+    /**
+     * Direct manager display name.
+     */
+    private String managerName;
+
     public String getId() {
         return id;
     }
@@ -129,6 +144,30 @@ public class UserDto {
 
     public void setTotpKey(String totpKey) {
         this.totpKey = totpKey;
+    }
+
+    public String getManagerId() {
+        return managerId;
+    }
+
+    public void setManagerId(String managerId) {
+        this.managerId = managerId;
+    }
+
+    public String getManagerUsername() {
+        return managerUsername;
+    }
+
+    public void setManagerUsername(String managerUsername) {
+        this.managerUsername = managerUsername;
+    }
+
+    public String getManagerName() {
+        return managerName;
+    }
+
+    public void setManagerName(String managerName) {
+        this.managerName = managerName;
     }
 
     public String getAuthSource() {

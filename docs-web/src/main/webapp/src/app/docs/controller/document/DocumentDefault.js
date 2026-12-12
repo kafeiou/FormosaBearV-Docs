@@ -175,53 +175,76 @@ angular.module('docs').controller('DocumentDefault', function ($scope, $rootScop
     $scope.documentsWorkflow = data.documents;
   });
 
-  // Onboarding
+  // Onboarding (defer until after admin's one-time file encryption prompt closes so modals never overlap)
+  var launchOnboarding = function () {
+    if (!$rootScope.userInfo || !$rootScope.userInfo.onboarding || $(window).width() < 1000) {
+      return;
+    }
+    Restangular.one('user').post('onboarded');
+    $rootScope.userInfo.onboarding = false;
+
+    $rootScope.onboardingEnabled = true;
+
+    $rootScope.onboardingSteps = [
+      {
+        title: $translate.instant('onboarding.step1.title'),
+        description: $translate.instant('onboarding.step1.description'),
+        position: 'centered',
+        width: 300
+      },
+      {
+        title: $translate.instant('onboarding.step2.title'),
+        description: $translate.instant('onboarding.step2.description'),
+        attachTo: '#document-add-btn',
+        position: 'right',
+        width: 300
+      },
+      {
+        title: $translate.instant('onboarding.step3.title'),
+        description: $translate.instant('onboarding.step3.description'),
+        attachTo: '#quick-upload-zone',
+        position: 'left',
+        width: 300
+      },
+      {
+        title: $translate.instant('onboarding.step4.title'),
+        description: $translate.instant('onboarding.step4.description'),
+        attachTo: '#search-box',
+        position: 'right',
+        width: 300
+      },
+      {
+        title: $translate.instant('onboarding.step5.title'),
+        description: $translate.instant('onboarding.step5.description'),
+        attachTo: '#navigation-tag',
+        position: "right",
+        width: 300
+      }
+    ];
+  };
+
   $translate('onboarding.step1.title').then(function () {
     User.userInfo().then(function(userData) {
       if (!userData.onboarding || $(window).width() < 1000) {
         return;
       }
-      Restangular.one('user').post('onboarded');
-      $rootScope.userInfo.onboarding = false;
-
-      $rootScope.onboardingEnabled = true;
-
-      $rootScope.onboardingSteps = [
-        {
-          title: $translate.instant('onboarding.step1.title'),
-          description: $translate.instant('onboarding.step1.description'),
-          position: 'centered',
-          width: 300
-        },
-        {
-          title: $translate.instant('onboarding.step2.title'),
-          description: $translate.instant('onboarding.step2.description'),
-          attachTo: '#document-add-btn',
-          position: 'right',
-          width: 300
-        },
-        {
-          title: $translate.instant('onboarding.step3.title'),
-          description: $translate.instant('onboarding.step3.description'),
-          attachTo: '#quick-upload-zone',
-          position: 'left',
-          width: 300
-        },
-        {
-          title: $translate.instant('onboarding.step4.title'),
-          description: $translate.instant('onboarding.step4.description'),
-          attachTo: '#search-box',
-          position: 'right',
-          width: 300
-        },
-        {
-          title: $translate.instant('onboarding.step5.title'),
-          description: $translate.instant('onboarding.step5.description'),
-          attachTo: '#navigation-tag',
-          position: "right",
-          width: 300
-        }
-      ];
+      var isAdmin = userData.base_functions && userData.base_functions.indexOf('ADMIN') !== -1;
+      if (isAdmin && !$rootScope._encryptPromptDone) {
+        Restangular.one('app').get().then(function (appData) {
+          if (appData && appData.file_encrypt_locked === false && !$rootScope._encryptPromptDone) {
+            var unsub = $scope.$on('encryptPrompt:closed', function () {
+              unsub();
+              launchOnboarding();
+            });
+          } else {
+            launchOnboarding();
+          }
+        }, function () {
+          launchOnboarding();
+        });
+      } else {
+        launchOnboarding();
+      }
     });
   });
 });

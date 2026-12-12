@@ -103,6 +103,12 @@ public class RouteStep {
     private String formData;
 
     /**
+     * JSON array of admin reassignment audit entries for this step.
+     */
+    @Column(name = "RTP_REASSIGNLOG_C", length = 4000)
+    private String reassignLog;
+
+    /**
      * Creation date.
      */
     @Column(name = "RTP_CREATEDATE_D", nullable = false)
@@ -270,6 +276,15 @@ public class RouteStep {
 
     public RouteStep setFormData(String formData) {
         this.formData = formData;
+        return this;
+    }
+
+    public String getReassignLog() {
+        return reassignLog;
+    }
+
+    public RouteStep setReassignLog(String reassignLog) {
+        this.reassignLog = reassignLog;
         return this;
     }
 

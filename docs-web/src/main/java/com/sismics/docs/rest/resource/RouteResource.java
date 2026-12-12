@@ -3,9 +3,11 @@ package com.sismics.docs.rest.resource;
 import com.google.common.base.Strings;
 import com.sismics.docs.core.constant.*;
 import com.sismics.docs.core.dao.*;
+import com.sismics.docs.core.dao.criteria.GroupCriteria;
 import com.sismics.docs.core.dao.criteria.RouteCriteria;
 import com.sismics.docs.core.dao.criteria.RouteStepCriteria;
 import com.sismics.docs.core.dao.dto.DocumentDto;
+import com.sismics.docs.core.dao.dto.GroupDto;
 import com.sismics.docs.core.dao.dto.RouteDto;
 import com.sismics.docs.core.dao.dto.RouteStepDto;
 import com.sismics.docs.core.event.DocumentCreatedAsyncEvent;
@@ -360,14 +362,44 @@ public class RouteResource extends BaseResource {
         RouteDao routeDao = new RouteDao();
         routeDao.create(route, principal.getId());
 
-        // Create the steps (snapshotting allow_upload / require_upload / form_fields)
+        // Create the steps (snapshotting allow_upload / require_upload / form_fields & resolving dynamic targets)
+        JsonObject formDataObj = WorkflowFormUtil.parseObjectOrEmpty(formData);
+        UserDao userDao = new UserDao();
         try (JsonReader reader = Json.createReader(new StringReader(routeModel.getSteps()))) {
             JsonArray stepsJson = reader.readArray();
             for (int order = 0; order < stepsJson.size(); order++) {
                 JsonObject step = stepsJson.getJsonObject(order);
                 JsonObject target = step.getJsonObject("target");
-                AclTargetType targetType = AclTargetType.valueOf(target.getString("type"));
+                String targetTypeStr = target.getString("type");
                 String targetName = target.getString("name");
+                String resolvedTargetId;
+                if ("DIRECT_MANAGER".equals(targetTypeStr)) {
+                    User initiator = userDao.getById(principal.getId());
+                    if (initiator == null || Strings.isNullOrEmpty(initiator.getManagerId())) {
+                        throw new ClientException("ManagerNotConfigured", "No direct manager is configured for your account");
+                    }
+                    User manager = userDao.getById(initiator.getManagerId());
+                    if (manager == null || manager.getDeleteDate() != null || manager.getDisableDate() != null) {
+                        throw new ClientException("ManagerNotConfigured", "Your direct manager account is inactive or unavailable");
+                    }
+                    resolvedTargetId = manager.getId();
+                } else if ("FORM_USER".equals(targetTypeStr)) {
+                    String pickedUsername = formDataObj.getString(targetName, "").trim();
+                    if (pickedUsername.isEmpty()) {
+                        throw new ClientException("ValidationError", "Form user field '" + targetName + "' is required for workflow routing");
+                    }
+                    User pickedUser = userDao.getActiveByUsername(pickedUsername);
+                    if (pickedUser == null || pickedUser.getDisableDate() != null) {
+                        throw new ClientException("ValidationError", "Selected user '" + pickedUsername + "' is not active");
+                    }
+                    if (pickedUser.getId().equals(principal.getId())) {
+                        throw new ClientException("SelfAssignmentNotAllowed", "You cannot assign yourself in field '" + targetName + "'");
+                    }
+                    resolvedTargetId = pickedUser.getId();
+                } else {
+                    AclTargetType targetType = AclTargetType.valueOf(targetTypeStr);
+                    resolvedTargetId = SecurityUtil.getTargetIdFromName(targetName, targetType);
+                }
                 String transitions = null;
                 if (step.containsKey("transitions")) {
                     transitions = step.getJsonArray("transitions").toString();
@@ -391,7 +423,7 @@ public class RouteResource extends BaseResource {
                         .setAllowUpload(allowUpload)
                         .setRequireUpload(requireUpload)
                         .setFormFields(stepFormFields)
-                        .setTargetId(SecurityUtil.getTargetIdFromName(targetName, targetType));
+                        .setTargetId(resolvedTargetId);
 
                 if (routeStep.getTargetId() == null) {
                     throw new ClientException("InvalidRouteModel", "A step has an invalid target");
@@ -586,6 +618,7 @@ public class RouteResource extends BaseResource {
                     .add("description", Strings.nullToEmpty(routeDto.getDescription()))
                     .add("form_fields", WorkflowFormUtil.parseArrayOrEmpty(routeDto.getFormFields()))
                     .add("form_data", WorkflowFormUtil.parseObjectOrEmpty(routeDto.getFormData()))
+                    .add("summary_fields", WorkflowFormUtil.buildSummaryFields(routeDto.getFormFields(), routeDto.getFormData(), null, 4))
                     .add("status", computeRouteStatus(routeStepDtoList))
                     .add("creator_username", Strings.nullToEmpty(routeDto.getCreatorUsername()))
                     .add("creator_name", Strings.nullToEmpty(routeDto.getCreatorName()))
@@ -615,6 +648,55 @@ public class RouteResource extends BaseResource {
     }
 
     /**
+     * Returns the number of pending workflows assigned to a user (directly or via groups),
+     * looked up by {@code username} or {@code email} (or the current authenticated user if omitted).
+     * Querying another user requires {@code ADMIN} base function.
+     */
+    @GET
+    @Path("pending_count")
+    public Response pendingCount(@QueryParam("username") String username,
+                                 @QueryParam("email") String email) {
+        if (!authenticate() || principal.isGuest() || "guest".equalsIgnoreCase(principal.getName())) {
+            throw new ForbiddenClientException();
+        }
+
+        String trimmedUsername = Strings.nullToEmpty(username).trim();
+        String trimmedEmail = Strings.nullToEmpty(email).trim();
+        UserDao userDao = new UserDao();
+        User targetUser;
+        if (!trimmedUsername.isEmpty()) {
+            targetUser = userDao.getActiveByUsername(trimmedUsername);
+        } else if (!trimmedEmail.isEmpty()) {
+            targetUser = userDao.getActiveByEmail(trimmedEmail);
+        } else {
+            targetUser = userDao.getById(principal.getId());
+        }
+
+        if (targetUser == null || targetUser.getDeleteDate() != null || targetUser.getDisableDate() != null) {
+            throw new NotFoundException();
+        }
+        if (!targetUser.getId().equals(principal.getId())) {
+            checkBaseFunction(BaseFunction.ADMIN);
+        }
+
+        List<String> targetIdList = new ArrayList<>();
+        targetIdList.add(targetUser.getId());
+        List<GroupDto> groups = new GroupDao().findByCriteria(
+                new GroupCriteria().setUserId(targetUser.getId()).setRecursive(true), null);
+        for (GroupDto g : groups) {
+            targetIdList.add(g.getId());
+        }
+
+        long pendingCount = new RouteDao().countPendingRoutes(targetIdList);
+        return Response.ok().entity(Json.createObjectBuilder()
+                .add("username", Strings.nullToEmpty(targetUser.getUsername()))
+                .add("name", Strings.nullToEmpty(targetUser.getName()))
+                .add("email", Strings.nullToEmpty(targetUser.getEmail()))
+                .add("pending_count", pendingCount)
+                .build()).build();
+    }
+
+    /**
      * Lists workflow items for the Workflow Center (pending / initiated / reviewed / all [admin only]),
      * supporting single-day or date-range filtering (dateFrom / dateTo) and keyword search.
      */
@@ -625,6 +707,7 @@ public class RouteResource extends BaseResource {
                          @QueryParam("dateTo") String dateToStr,
                          @QueryParam("tz_offset") Integer tzOffset,
                          @QueryParam("q") String keyword,
+                         @QueryParam("category") String category,
                          @QueryParam("offset") Integer offset,
                          @QueryParam("limit") Integer limit) {
         if (!authenticate()) {
@@ -671,7 +754,7 @@ public class RouteResource extends BaseResource {
         RouteDao routeDao = new RouteDao();
         Map<String, Object> result = routeDao.findWorkflowItems(
                 resolvedScope, principal.getId(), getTargetIdList(null),
-                dateFrom, dateTo, keyword, resolvedOffset, resolvedLimit);
+                dateFrom, dateTo, keyword, category, resolvedOffset, resolvedLimit);
 
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> items = (List<Map<String, Object>>) result.get("items");
@@ -682,6 +765,7 @@ public class RouteResource extends BaseResource {
                     .add("document_id", String.valueOf(it.get("document_id")))
                     .add("document_title", String.valueOf(it.get("document_title")))
                     .add("route_name", String.valueOf(it.get("route_name")))
+                    .add("route_category", String.valueOf(it.get("route_category")))
                     .add("route_version", ((Number) it.get("route_version")).intValue())
                     .add("step_name", String.valueOf(it.get("step_name")))
                     .add("step_type", String.valueOf(it.get("step_type")))
@@ -690,7 +774,9 @@ public class RouteResource extends BaseResource {
                     .add("action_date", ((Number) it.get("action_date")).longValue())
                     .add("create_date", ((Number) it.get("create_date")).longValue())
                     .add("creator_username", String.valueOf(it.get("creator_username")))
-                    .add("creator_name", String.valueOf(it.get("creator_name"))));
+                    .add("creator_name", String.valueOf(it.get("creator_name")))
+                    .add("summary_fields", WorkflowFormUtil.buildSummaryFields(
+                            (String) it.get("form_fields"), (String) it.get("form_data"), null, 4)));
         }
 
         return Response.ok().entity(Json.createObjectBuilder()
@@ -761,6 +847,7 @@ public class RouteResource extends BaseResource {
     @GET
     @Path("records")
     public Response records(@QueryParam("routeModelId") String routeModelId,
+                            @QueryParam("category") String category,
                             @QueryParam("status") String statusFilter,
                             @QueryParam("dateFrom") String dateFromStr,
                             @QueryParam("dateTo") String dateToStr,
@@ -804,7 +891,7 @@ public class RouteResource extends BaseResource {
         RouteDao routeDao = new RouteDao();
         RouteStepDao routeStepDao = new RouteStepDao();
         List<Map<String, Object>> candidates = routeDao.findRouteRecords(
-                routeModelId, fromUtc, toUtc, principal.getId(), getTargetIdList(null), hasBaseFunction(BaseFunction.ADMIN));
+                routeModelId, category, fromUtc, toUtc, principal.getId(), getTargetIdList(null), hasBaseFunction(BaseFunction.ADMIN));
 
         List<JsonObject> matched = new ArrayList<>();
         for (Map<String, Object> rec : candidates) {
@@ -840,6 +927,7 @@ public class RouteResource extends BaseResource {
                 StringBuilder hay = new StringBuilder();
                 hay.append(rec.get("subject")).append(' ')
                    .append(rec.get("route_name")).append(' ')
+                   .append(rec.get("route_category")).append(' ')
                    .append(rec.get("description")).append(' ')
                    .append(rec.get("creator_username")).append(' ')
                    .append(rec.get("creator_name")).append(' ')
@@ -861,6 +949,7 @@ public class RouteResource extends BaseResource {
                     .add("route_id", rid)
                     .add("route_model_id", String.valueOf(rec.get("route_model_id")))
                     .add("route_name", String.valueOf(rec.get("route_name")))
+                    .add("route_category", String.valueOf(rec.get("route_category")))
                     .add("route_version", ((Number) rec.get("route_version")).intValue())
                     .add("status", status)
                     .add("document_id", String.valueOf(rec.get("document_id")))
@@ -887,6 +976,161 @@ public class RouteResource extends BaseResource {
                 .add("total", total)
                 .add("records", recordsArr)
                 .build()).build();
+    }
+
+    /**
+     * Admin-only endpoint to reassign any pending (unended) route step to another active user or group,
+     * requiring a mandatory audit reason that is persisted on the step and printed in exported PDFs.
+     */
+    @POST
+    @Path("step/{stepId: [a-z0-9\\-]+}/reassign")
+    public Response reassignStep(@PathParam("stepId") String stepId,
+                                 @FormParam("targetType") String targetTypeStr,
+                                 @FormParam("targetName") String targetName,
+                                 @FormParam("reason") String reason) {
+        if (!authenticate()) {
+            throw new ForbiddenClientException();
+        }
+        checkBaseFunction(BaseFunction.ADMIN);
+
+        targetTypeStr = ValidationUtil.validateLength(targetTypeStr, "targetType", 1, 20, false).trim().toUpperCase(java.util.Locale.ROOT);
+        targetName = ValidationUtil.validateLength(targetName, "targetName", 1, 100, false).trim();
+        reason = reason == null ? "" : reason.trim();
+        if (reason.isEmpty()) {
+            throw new ClientException("ValidationError", "Reassignment reason is required");
+        }
+        reason = ValidationUtil.validateLength(reason, "reason", 1, 500, false);
+
+        AclTargetType targetType;
+        try {
+            targetType = AclTargetType.valueOf(targetTypeStr);
+        } catch (IllegalArgumentException e) {
+            throw new ClientException("ValidationError", "Invalid targetType: " + targetTypeStr);
+        }
+
+        String newTargetId;
+        String resolvedTargetName;
+        if (targetType == AclTargetType.USER) {
+            User u = new UserDao().getActiveByUsername(targetName);
+            if (u == null) {
+                throw new ClientException("ValidationError", "Target user not found or disabled: " + targetName);
+            }
+            newTargetId = u.getId();
+            resolvedTargetName = u.getUsername();
+        } else if (targetType == AclTargetType.GROUP) {
+            com.sismics.docs.core.model.jpa.Group g = new GroupDao().getActiveByName(targetName);
+            if (g == null) {
+                throw new ClientException("ValidationError", "Target group not found: " + targetName);
+            }
+            newTargetId = g.getId();
+            resolvedTargetName = g.getName();
+        } else {
+            throw new ClientException("ValidationError", "Unsupported targetType: " + targetTypeStr);
+        }
+
+        RouteStepDao routeStepDao = new RouteStepDao();
+        RouteStep step = routeStepDao.getActiveById(stepId);
+        if (step == null) {
+            throw new NotFoundException();
+        }
+        if (step.getEndDate() != null) {
+            throw new ClientException("StepAlreadyCompleted", "Completed or cancelled steps cannot be reassigned");
+        }
+        if (newTargetId.equals(step.getTargetId())) {
+            throw new ClientException("SameTargetNotAllowed", "New target must be different from the current target");
+        }
+
+        // Resolve route & document + previous target label
+        RouteDao routeDao = new RouteDao();
+        Map<String, Object> header = routeDao.findRouteHeaderById(step.getRouteId());
+        if (header == null) {
+            throw new NotFoundException();
+        }
+        String documentId = String.valueOf(header.get("document_id"));
+
+        String prevTargetType = "USER";
+        String prevTargetName = step.getTargetId();
+        User prevUser = new UserDao().getById(step.getTargetId());
+        if (prevUser != null) {
+            prevTargetType = "USER";
+            prevTargetName = prevUser.getUsername();
+        } else {
+            com.sismics.docs.core.model.jpa.Group prevGroup = new GroupDao().getActiveById(step.getTargetId());
+            if (prevGroup != null) {
+                prevTargetType = "GROUP";
+                prevTargetName = prevGroup.getName();
+            }
+        }
+
+        // Check if this step is the currently active step before updating
+        RouteStepDto currentBefore = routeStepDao.getCurrentStep(documentId);
+        boolean isCurrentStep = currentBefore != null && stepId.equals(currentBefore.getId());
+
+        // Append reassignment entry to JSON array (with 4000-char safe cap keeping newest entries)
+        List<JsonObject> logEntries = new ArrayList<>();
+        JsonArray existingLogs = WorkflowFormUtil.parseArrayOrEmpty(step.getReassignLog());
+        for (int i = 0; i < existingLogs.size(); i++) {
+            logEntries.add(existingLogs.getJsonObject(i));
+        }
+        JsonObject newEntry = Json.createObjectBuilder()
+                .add("at", System.currentTimeMillis())
+                .add("by", principal.getName())
+                .add("from_type", prevTargetType)
+                .add("from_name", prevTargetName)
+                .add("to_type", targetType.name())
+                .add("to_name", resolvedTargetName)
+                .add("reason", reason)
+                .build();
+        logEntries.add(newEntry);
+
+        String serializedLogs = buildCappedJsonArray(logEntries, 3950);
+        routeStepDao.reassignTarget(stepId, newTargetId, serializedLogs);
+
+        // Audit log on parent Route
+        Route routeEntity = ThreadLocalContext.get().getEntityManager().find(Route.class, step.getRouteId());
+        if (routeEntity != null) {
+            com.sismics.docs.core.util.AuditLogUtil.create(routeEntity, AuditLogType.UPDATE, principal.getId());
+        }
+
+        // Reload updated step DTO
+        List<RouteStepDto> stepList = routeStepDao.findByCriteria(
+                new RouteStepCriteria().setRouteId(step.getRouteId()), new SortCriteria(6, true));
+        RouteStepDto updatedDto = null;
+        for (RouteStepDto dto : stepList) {
+            if (stepId.equals(dto.getId())) {
+                updatedDto = dto;
+                break;
+            }
+        }
+        if (updatedDto != null) {
+            // Ensure new target has READ ACL on the document (without revoking old target's existing ACLs)
+            RoutingUtil.updateAcl(documentId, updatedDto, null, principal.getId());
+            if (isCurrentStep) {
+                RoutingUtil.sendRouteStepEmail(documentId, updatedDto);
+            }
+        }
+
+        JsonObjectBuilder resp = Json.createObjectBuilder()
+                .add("status", "ok")
+                .add("is_current_step", isCurrentStep);
+        if (updatedDto != null) {
+            resp.add("step", updatedDto.toJson());
+        }
+        return Response.ok().entity(resp.build()).build();
+    }
+
+    private static String buildCappedJsonArray(List<JsonObject> entries, int maxLen) {
+        List<JsonObject> copy = new ArrayList<>(entries);
+        while (copy.size() > 1) {
+            JsonArrayBuilder b = Json.createArrayBuilder();
+            for (JsonObject o : copy) b.add(o);
+            String s = b.build().toString();
+            if (s.length() <= maxLen) return s;
+            copy.remove(0);
+        }
+        JsonArrayBuilder b = Json.createArrayBuilder();
+        for (JsonObject o : copy) b.add(o);
+        return b.build().toString();
     }
 
     private static boolean matchesFieldFilter(JsonObject data, String fieldKey, String fieldValueLower) {

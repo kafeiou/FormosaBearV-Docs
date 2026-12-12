@@ -47,6 +47,13 @@
       <label for="wfDateTo" style="margin-right: 6px;">{{ 'workflow_center.date_to' | translate }}</label>
       <input type="date" id="wfDateTo" class="form-control input-sm" ng-model="dateTo" />
     </div>
+    <div class="form-group" style="margin-right: 10px; margin-bottom: 6px;" ng-if="availableCategories.length > 0">
+      <select class="form-control input-sm" ng-model="categoryFilter" ng-change="search()">
+        <option value="">{{ 'workflow_picker.all_categories' | translate }}</option>
+        <option ng-repeat="cat in availableCategories" value="{{ cat.name }}">{{ cat.name }}</option>
+        <option value="__uncategorized__">{{ 'workflow_picker.uncategorized' | translate }}</option>
+      </select>
+    </div>
     <div class="form-group" style="margin-right: 10px; margin-bottom: 6px;">
       <input type="text" class="form-control input-sm" style="min-width: 220px;"
              ng-model="keyword" ng-attr-placeholder="{{ 'workflow_center.keyword_placeholder' | translate }}" />
@@ -87,10 +94,19 @@
         <tr ng-repeat="it in items" ng-click="onRowClick(it)" style="cursor: pointer;">
           <td>{{ it.action_date | date: dateTimeFormat }}</td>
           <td>
+            <span class="label label-default" ng-if="it.route_category" style="margin-right: 4px;">{{ it.route_category }}</span>
             {{ it.route_name }}
             <span class="label label-info">v{{ it.route_version }}</span>
           </td>
-          <td><strong>{{ it.document_title }}</strong></td>
+          <td>
+            <strong>{{ it.document_title }}</strong>
+            <div class="wf-summary-row" ng-if="it.summary_fields && it.summary_fields.length > 0">
+              <span class="wf-summary-chip" ng-repeat="sf in it.summary_fields"
+                    ng-attr-title="{{ sf.label + ': ' + sf.value }}">
+                <span class="wf-summary-label">{{ sf.label }}:</span> {{ sf.value }}
+              </span>
+            </div>
+          </td>
           <td ng-show="scope == 'pending'">{{ it.step_name }}</td>
           <td>{{ it.creator_name || it.creator_username || '-' }}</td>
           <td>

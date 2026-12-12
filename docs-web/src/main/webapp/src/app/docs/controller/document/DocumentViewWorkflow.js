@@ -9,6 +9,74 @@ angular.module('docs').controller('DocumentViewWorkflow', function ($scope, $roo
   $scope.initFormData = {};
   $scope.startError = '';
   $scope.expandedRoutes = {};
+  $scope.pickingModel = true;
+  $scope.editingStepId = null;
+  $scope.reassignForm = { targetKey: '', reason: '' };
+  $scope.reassignError = '';
+  $scope.reassignSubmitting = false;
+  $scope.reassignTargets = { users: [], groups: [] };
+
+  $scope.isAdmin = function () {
+    return $rootScope.userInfo && $rootScope.userInfo.base_functions
+      && $rootScope.userInfo.base_functions.indexOf('ADMIN') !== -1;
+  };
+
+  if ($scope.isAdmin()) {
+    Restangular.one('acl/target/search').get({ search: '' }).then(function (tData) {
+      $scope.reassignTargets = {
+        users: (tData && tData.users) || [],
+        groups: (tData && tData.groups) || []
+      };
+    });
+  }
+
+  $scope.startReassign = function (step) {
+    $scope.editingStepId = step.id;
+    $scope.reassignForm = {
+      targetKey: step.target ? (step.target.type + ':' + step.target.name) : '',
+      reason: ''
+    };
+    $scope.reassignError = '';
+  };
+
+  $scope.cancelReassign = function () {
+    $scope.editingStepId = null;
+    $scope.reassignError = '';
+  };
+
+  $scope.submitReassign = function (step) {
+    if (!$scope.reassignForm.targetKey || !$scope.reassignForm.reason || !$scope.reassignForm.reason.trim()) return;
+    var idx = $scope.reassignForm.targetKey.indexOf(':');
+    var tType = $scope.reassignForm.targetKey.substring(0, idx);
+    var tName = $scope.reassignForm.targetKey.substring(idx + 1);
+    $scope.reassignSubmitting = true;
+    $scope.reassignError = '';
+    Restangular.one('route/step', step.id).post('reassign', {
+      targetType: tType,
+      targetName: tName,
+      reason: $scope.reassignForm.reason.trim()
+    }).then(function (resp) {
+      $scope.reassignSubmitting = false;
+      $scope.editingStepId = null;
+      if (resp && resp.step) {
+        step.target = resp.step.target;
+        step.reassign_logs = resp.step.reassign_logs || [];
+        if (resp.is_current_step && $scope.document && $scope.document.route_step) {
+          $scope.document.route_step.target = resp.step.target;
+          // Refresh document so transitionable flag reflects the new target accurately
+          Restangular.one('document', $stateParams.id).get().then(function (docData) {
+            if (docData && docData.route_step) {
+              $scope.document.route_step = docData.route_step;
+            }
+          });
+        }
+      }
+      $rootScope.$broadcast('workflow:updated');
+    }, function (err) {
+      $scope.reassignSubmitting = false;
+      $scope.reassignError = WorkflowFormService.translateError(err, 'workflow_reassign.error');
+    });
+  };
 
   $scope.$watch('routemodel', function (newId) {
     var found = _.findWhere($scope.routemodels || [], { id: newId });
@@ -68,11 +136,13 @@ angular.module('docs').controller('DocumentViewWorkflow', function ($scope, $roo
     Restangular.one('route').post('start', payload).then(function (data) {
       $scope.workflowDescription = '';
       $scope.initFormData = {};
+      $scope.routemodel = '';
+      $scope.pickingModel = true;
       $scope.document.route_step = data.route_step;
       $scope.loadRoutes();
       $rootScope.$broadcast('workflow:updated');
     }, function (err) {
-      $scope.startError = (err && err.data && err.data.message) || $translate.instant('workflow_center.quick_start_error');
+      $scope.startError = WorkflowFormService.translateError(err, 'workflow_center.quick_start_error', $scope.selectedModelFields);
     });
   };
 

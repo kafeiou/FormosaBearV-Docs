@@ -52,6 +52,7 @@ angular.module('docs').controller('Navigation', function($scope, $state, $stateP
       $rootScope.app = appData;
       if (appData && appData.file_encrypt_locked === false && !encryptPromptShown) {
         encryptPromptShown = true;
+        $rootScope._encryptPromptActive = true;
         $translate('settings.config.first_time_encrypt_title').then(function() {
           var title = $translate.instant('settings.config.first_time_encrypt_title');
           var msg = $translate.instant('settings.config.first_time_encrypt_message');
@@ -78,14 +79,21 @@ angular.module('docs').controller('Navigation', function($scope, $state, $stateP
                   $rootScope.app.file_encrypt = encryptChoice;
                   $rootScope.app.file_encrypt_locked = true;
                 }
+                $rootScope._encryptPromptActive = false;
+                $rootScope._encryptPromptDone = true;
                 processingModal.close();
+                $rootScope.$broadcast('encryptPrompt:closed');
                 $state.reload();
               }, function() {
+                $rootScope._encryptPromptActive = false;
                 processingModal.close();
                 encryptPromptShown = false;
               });
             } else {
+              $rootScope._encryptPromptActive = false;
+              $rootScope._encryptPromptDone = true;
               encryptPromptShown = false;
+              $rootScope.$broadcast('encryptPrompt:closed');
             }
           });
         });

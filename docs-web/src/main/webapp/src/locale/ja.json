@@ -702,7 +702,9 @@
         "user_has_assets_title": "資産を所有しているユーザーは削除できません",
         "user_has_assets_message": "このアカウントはまだドキュメント <strong>{{ documents }}</strong> 件、タグ <strong>{{ tags }}</strong> 個、ファイル <strong>{{ files }}</strong> 個を所有しています。<br/>誤削除によるデータ損失を防ぐため、アカウントを削除する前に上記の「資産引き継ぎ」機能で引き継ぎを行ってください。",
         "name": "表示名",
-        "name_placeholder": "任意（未入力時はユーザー名を表示）"
+        "name_placeholder": "任意（未入力時はユーザー名を表示）",
+        "direct_manager": "直属の上長",
+        "direct_manager_none": "（未設定）"
       }
     },
     "workflow": {
@@ -728,7 +730,15 @@
         "remove_action": "アクションを削除",
         "acl_info": "ここで指定されたユーザーまたはグループのみがドキュメントでこのワークフローを開始できます",
         "allow_upload": "このステップでのファイルアップロードを許可",
-        "require_upload": "承認/確認前に少なくとも1つのファイルを必須にする"
+        "require_upload": "承認/確認前に少なくとも1つのファイルを必須にする",
+        "target_mode_static": "指定ユーザーまたはグループ",
+        "target_mode_direct_manager": "申請者の直属の上長",
+        "target_mode_form_user": "フォームのユーザー項目（代理者など）",
+        "target_direct_manager_hint": "ワークフロー開始時に申請者の直属の上長へ自動的に割り当てられます。",
+        "target_form_user_placeholder": "ユーザー選択項目を選んでください...",
+        "target_form_user_empty": "先に上の開始フォームへ「ユーザー選択」項目を追加してください。",
+        "category": "カテゴリ",
+        "category_placeholder": "任意カテゴリ（例：人事、経理、IT）"
       }
     },
     "security": {
@@ -1323,6 +1333,44 @@
     "err_range_order": "「{{ label }}」の終了は開始より前にできません。",
     "err_number": "「{{ label }}」は有効な数値である必要があります。",
     "err_min": "「{{ label }}」は {{ min }} 以上にしてください。",
-    "err_max": "「{{ label }}」は {{ max }} 以下にしてください。"
+    "err_max": "「{{ label }}」は {{ max }} 以下にしてください。",
+    "show_in_summary": "ワークフロー一覧の要約に表示"
+  },
+  "workflow_picker": {
+    "search_placeholder": "ワークフローまたはカテゴリを検索...",
+    "all": "すべて",
+    "all_categories": "すべてのカテゴリ",
+    "favorites": "お気に入り",
+    "recent": "最近使用",
+    "uncategorized": "未分類",
+    "change": "変更",
+    "favorite": "お気に入りに追加",
+    "unfavorite": "お気に入りから削除",
+    "no_match": "一致するワークフローがありません"
+  },
+  "workflow_reassign": {
+    "btn_reassign": "承認者を変更",
+    "select_target": "ユーザーまたはグループを選択...",
+    "group_users": "ユーザー",
+    "group_groups": "グループ",
+    "reason_placeholder": "変更理由を入力（必須）...",
+    "log_badge": "変更",
+    "error": "承認者の変更に失敗しました"
+  },
+  "user_picker": {
+    "search_placeholder": "氏名、ユーザー名、メール、グループで検索...",
+    "no_match": "一致するユーザーまたはグループがありません",
+    "showing_limit": "{{ total }}件中 上位{{ shown }}件を表示中 — キーワードで絞り込んでください"
+  },
+  "workflow_error": {
+    "self_assignment": "項目「{{ field }}」に自分自身を指定することはできません。",
+    "manager_not_configured": "直属の上長が設定されていないか無効になっています。管理者にお問い合わせください。",
+    "running_route": "このドキュメントではすでにワークフローが進行中です。",
+    "step_already_completed": "完了またはキャンセル済みのステップは変更できません。",
+    "same_target_not_allowed": "新しい承認者は現在の承認者と異なる必要があります。",
+    "invalid_route_model": "ワークフローモデルのステップ対象設定が無効です。",
+    "selected_user_inactive": "選択されたユーザー「{{ user }}」は無効または利用できません。",
+    "description_required": "説明を入力してください。",
+    "reassign_reason_required": "変更理由を入力してください。"
   }
 }

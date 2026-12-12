@@ -247,6 +247,32 @@ public class WorkflowPdfExportService {
                         }
                     }
                 }
+                JsonArray reassignLogs = WorkflowFormUtil.parseArrayOrEmpty(step.getReassignLog());
+                if (!reassignLogs.isEmpty()) {
+                    for (int ri = 0; ri < reassignLogs.size(); ri++) {
+                        JsonObject rl = reassignLogs.getJsonObject(ri);
+                        if (commentAndForm.length() > 0) {
+                            commentAndForm.append("\n");
+                        }
+                        String atStr = rl.containsKey("at") ? sdf.format(new Date(rl.getJsonNumber("at").longValue())) : "";
+                        String by = rl.getString("by", "");
+                        String fromName = rl.getString("from_name", "");
+                        String toName = rl.getString("to_name", "");
+                        String rReason = rl.getString("reason", "");
+                        String prefix = (lang != null && lang.toLowerCase(Locale.ROOT).startsWith("zh"))
+                                ? "[改派] " : "[Reassigned] ";
+                        commentAndForm.append(prefix)
+                                .append(fromName).append(" -> ").append(toName)
+                                .append(" (").append(by);
+                        if (!atStr.isEmpty()) {
+                            commentAndForm.append(", ").append(atStr);
+                        }
+                        commentAndForm.append(")");
+                        if (!rReason.isEmpty()) {
+                            commentAndForm.append(": ").append(rReason);
+                        }
+                    }
+                }
                 addCell(stepsTable, commentAndForm.length() == 0 ? "-" : commentAndForm.toString(), tdFont, Element.ALIGN_LEFT);
             }
             pdfDoc.add(stepsTable);

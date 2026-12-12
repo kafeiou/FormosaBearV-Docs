@@ -46,11 +46,12 @@ public class TestRouteModelResource extends BaseJerseyTest {
         JsonArray routeModels = json.getJsonArray("routemodels");
         Assert.assertEquals(2, routeModels.size());
 
-        // Create a route model without actions
+        // Create a route model without actions (with lightweight category)
         json = target().path("/routemodel").request()
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
                 .put(Entity.form(new Form()
                         .param("name", "Workflow validation 1")
+                        .param("category", "  Finance  ")
                         .param("steps", "[{\"type\":\"VALIDATE\",\"transitions\":[{\"name\":\"VALIDATED\",\"actions\":[]}],\"target\":{\"name\":\"administrators\",\"type\":\"GROUP\"},\"name\":\"Check the document's metadata\"}]")), JsonObject.class);
         String routeModelId = json.getString("id");
 
@@ -65,8 +66,9 @@ public class TestRouteModelResource extends BaseJerseyTest {
         Assert.assertEquals(3, routeModels.size());
         Assert.assertEquals(routeModelId, routeModels.getJsonObject(0).getString("id"));
         Assert.assertEquals("Workflow validation 1", routeModels.getJsonObject(0).getString("name"));
+        Assert.assertEquals("Finance", routeModels.getJsonObject(0).getString("category"));
 
-        // Get all route models with routeModel1 (sees default-leave-request via public READ ACL)
+        // Get all route models with routeModel1 (sees default-leave-request via public READ ACL, category = HR)
         json = target().path("/routemodel")
                 .queryParam("sort_column", "2")
                 .queryParam("asc", "false")
@@ -76,6 +78,7 @@ public class TestRouteModelResource extends BaseJerseyTest {
         routeModels = json.getJsonArray("routemodels");
         Assert.assertEquals(1, routeModels.size());
         Assert.assertEquals("default-leave-request", routeModels.getJsonObject(0).getString("id"));
+        Assert.assertEquals("HR", routeModels.getJsonObject(0).getString("category"));
 
         // Add an ACL READ for routeModel1 with admin
         target().path("/acl").request()
@@ -107,11 +110,12 @@ public class TestRouteModelResource extends BaseJerseyTest {
         JsonArray acls = json.getJsonArray("acls");
         Assert.assertEquals(3, acls.size());// 2 for admin, 1 for routeModel1
 
-        // Update the route model with actions
+        // Update the route model with actions and updated category
         target().path("/routemodel/" + routeModelId).request()
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
                 .post(Entity.form(new Form()
                         .param("name", "Workflow validation 2")
+                        .param("category", "IT")
                         .param("steps", "[{\"type\":\"APPROVE\",\"transitions\":[{\"name\":\"APPROVED\",\"actions\":[{\"type\":\"ADD_TAG\",\"tag\":\"" + tagRouteId + "\"}]},{\"name\":\"REJECTED\",\"actions\":[]}],\"target\":{\"name\":\"administrators\",\"type\":\"GROUP\"},\"name\":\"Check the document's metadata\"}]")), JsonObject.class);
 
         // Get the route model
@@ -121,6 +125,7 @@ public class TestRouteModelResource extends BaseJerseyTest {
                 .get(JsonObject.class);
         Assert.assertEquals(routeModelId, json.getString("id"));
         Assert.assertEquals("Workflow validation 2", json.getString("name"));
+        Assert.assertEquals("IT", json.getString("category"));
         Assert.assertEquals("[{\"type\":\"APPROVE\",\"transitions\":[{\"name\":\"APPROVED\",\"actions\":[{\"type\":\"ADD_TAG\",\"tag\":\"" + tagRouteId + "\"}]},{\"name\":\"REJECTED\",\"actions\":[]}],\"target\":{\"name\":\"administrators\",\"type\":\"GROUP\"},\"name\":\"Check the document's metadata\"}]", json.getString("steps"));
 
         // Delete the route model

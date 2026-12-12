@@ -258,11 +258,7 @@ angular.module('docs').controller('DocumentView', function ($scope, $rootScope, 
         }
       }
     }, function (err) {
-      if (err && err.data && err.data.type === 'UploadRequired') {
-        $scope.stepUploadError = $translate.instant('document.view.workflow_upload_required_error');
-      } else if (err && err.data && err.data.message) {
-        $scope.stepUploadError = err.data.message;
-      }
+      $scope.stepUploadError = WorkflowFormService.translateError(err, 'workflow_center.quick_start_error', stepFields);
     });
   };
 });

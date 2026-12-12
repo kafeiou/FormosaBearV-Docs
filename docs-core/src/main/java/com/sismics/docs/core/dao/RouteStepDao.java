@@ -68,7 +68,7 @@ public class RouteStepDao {
         Map<String, Object> parameterMap = new HashMap<>();
         List<String> criteriaList = new ArrayList<>();
 
-        StringBuilder sb = new StringBuilder("select rs.RTP_ID_C, rs.RTP_NAME_C c0, rs.RTP_TYPE_C c1, rs.RTP_TRANSITION_C c2, rs.RTP_COMMENT_C c3, rs.RTP_IDTARGET_C c4, u.USE_USERNAME_C as targetUsername, g.GRP_NAME_C, rs.RTP_ENDDATE_D c5, uv.USE_USERNAME_C as validatorUsername, rs.RTP_IDROUTE_C, rs.RTP_TRANSITIONS_C, rs.RTP_ORDER_N c6, rs.RTP_ALLOWUPLOAD_B, rs.RTP_REQUIREUPLOAD_B, rs.RTP_FORMFIELDS_C, rs.RTP_FORMDATA_C")
+        StringBuilder sb = new StringBuilder("select rs.RTP_ID_C, rs.RTP_NAME_C c0, rs.RTP_TYPE_C c1, rs.RTP_TRANSITION_C c2, rs.RTP_COMMENT_C c3, rs.RTP_IDTARGET_C c4, u.USE_USERNAME_C as targetUsername, g.GRP_NAME_C, rs.RTP_ENDDATE_D c5, uv.USE_USERNAME_C as validatorUsername, rs.RTP_IDROUTE_C, rs.RTP_TRANSITIONS_C, rs.RTP_ORDER_N c6, rs.RTP_ALLOWUPLOAD_B, rs.RTP_REQUIREUPLOAD_B, rs.RTP_FORMFIELDS_C, rs.RTP_FORMDATA_C, rs.RTP_REASSIGNLOG_C")
             .append(" from T_ROUTE_STEP rs ")
             .append(" join T_ROUTE r on r.RTE_ID_C = rs.RTP_IDROUTE_C ")
             .append(" left join T_USER uv on uv.USE_ID_C = rs.RTP_IDVALIDATORUSER_C ")
@@ -128,7 +128,8 @@ public class RouteStepDao {
             dto.setAllowUpload(Boolean.TRUE.equals(o[i++]));
             dto.setRequireUpload(Boolean.TRUE.equals(o[i++]));
             dto.setFormFields((String) o[i++]);
-            dto.setFormData((String) o[i]);
+            dto.setFormData((String) o[i++]);
+            dto.setReassignLog((String) o[i]);
             dtoList.add(dto);
         }
         return dtoList;
@@ -163,6 +164,32 @@ public class RouteStepDao {
         q.setParameter("formData", formData);
         q.setParameter("id", id);
         q.executeUpdate();
+    }
+
+    /**
+     * Gets an active (non-deleted) route step entity by ID.
+     */
+    public RouteStep getActiveById(String id) {
+        EntityManager em = ThreadLocalContext.get().getEntityManager();
+        RouteStep step = em.find(RouteStep.class, id);
+        if (step == null || step.getDeleteDate() != null) {
+            return null;
+        }
+        return step;
+    }
+
+    /**
+     * Reassigns a pending route step's target and persists the updated reassignment log JSON.
+     */
+    public void reassignTarget(String id, String newTargetId, String reassignLogJson) {
+        EntityManager em = ThreadLocalContext.get().getEntityManager();
+        em.createNativeQuery(
+                "update T_ROUTE_STEP set RTP_IDTARGET_C = :targetId, RTP_REASSIGNLOG_C = :reassignLog "
+                        + "where RTP_ID_C = :id and RTP_ENDDATE_D is null and RTP_DELETEDATE_D is null")
+                .setParameter("targetId", newTargetId)
+                .setParameter("reassignLog", reassignLogJson)
+                .setParameter("id", id)
+                .executeUpdate();
     }
 
     /**

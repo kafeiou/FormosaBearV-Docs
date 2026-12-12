@@ -702,7 +702,9 @@
         "user_has_assets_title": "Cannot Delete User with Owned Assets",
         "user_has_assets_message": "This user still owns <strong>{{ documents }}</strong> document(s), <strong>{{ tags }}</strong> tag(s), and <strong>{{ files }}</strong> file(s).<br/>To prevent accidental data loss, please transfer all assets to another user first before deleting this account.",
         "name": "Display Name",
-        "name_placeholder": "Optional display name (e.g. full name)"
+        "name_placeholder": "Optional display name (e.g. full name)",
+        "direct_manager": "Direct Manager",
+        "direct_manager_none": "(Not configured)"
       }
     },
     "workflow": {
@@ -728,7 +730,15 @@
         "remove_action": "Remove action",
         "acl_info": "Only users and groups defined here will be able to start this workflow on a document",
         "allow_upload": "Allow file upload in this step",
-        "require_upload": "Require at least 1 file before approving/validating"
+        "require_upload": "Require at least 1 file before approving/validating",
+        "target_mode_static": "Specific User or Group",
+        "target_mode_direct_manager": "Initiator's Direct Manager",
+        "target_mode_form_user": "Form User Field (e.g. Deputy)",
+        "target_direct_manager_hint": "Automatically assigned to the initiator's Direct Manager when started.",
+        "target_form_user_placeholder": "Select a System User Picker field...",
+        "target_form_user_empty": "Add a System User Picker field to the Initiation Form above first.",
+        "category": "Category",
+        "category_placeholder": "Optional category (e.g. HR, Finance, IT)"
       }
     },
     "security": {
@@ -1323,6 +1333,44 @@
     "err_range_order": "{{ label }}: end cannot be earlier than start.",
     "err_number": "{{ label }} must be a valid number.",
     "err_min": "{{ label }} must be at least {{ min }}.",
-    "err_max": "{{ label }} must be at most {{ max }}."
+    "err_max": "{{ label }} must be at most {{ max }}.",
+    "show_in_summary": "Show in workflow list summary"
+  },
+  "workflow_picker": {
+    "search_placeholder": "Search workflow or category...",
+    "all": "All",
+    "all_categories": "All categories",
+    "favorites": "Favorites",
+    "recent": "Recent",
+    "uncategorized": "Uncategorized",
+    "change": "Change",
+    "favorite": "Add to favorites",
+    "unfavorite": "Remove from favorites",
+    "no_match": "No matching workflows found"
+  },
+  "workflow_reassign": {
+    "btn_reassign": "Change reviewer",
+    "select_target": "Select user or group...",
+    "group_users": "Users",
+    "group_groups": "Groups",
+    "reason_placeholder": "Reason for reassignment (required)...",
+    "log_badge": "Reassigned",
+    "error": "Failed to reassign workflow step"
+  },
+  "user_picker": {
+    "search_placeholder": "Search by name, username, email, or group...",
+    "no_match": "No matching users or groups",
+    "showing_limit": "Showing top {{ shown }} of {{ total }} matches — type to narrow down"
+  },
+  "workflow_error": {
+    "self_assignment": "You cannot assign yourself in field \"{{ field }}\".",
+    "manager_not_configured": "Your account has no active direct manager configured. Please contact an administrator.",
+    "running_route": "An active workflow is already running on this document.",
+    "step_already_completed": "Completed or cancelled steps cannot be reassigned.",
+    "same_target_not_allowed": "The new reviewer must be different from the current reviewer.",
+    "invalid_route_model": "This workflow model has an invalid step target configuration.",
+    "selected_user_inactive": "Selected user \"{{ user }}\" is inactive or unavailable.",
+    "description_required": "Please enter a description.",
+    "reassign_reason_required": "Please enter a reason for reassignment."
   }
 }

@@ -84,7 +84,8 @@ public class UserResource extends BaseResource {
         @FormParam("name") String name,
         @FormParam("password") String password,
         @FormParam("email") String email,
-        @FormParam("storage_quota") String storageQuotaStr) {
+        @FormParam("storage_quota") String storageQuotaStr,
+        @FormParam("manager_username") String managerUsername) {
         if (!authenticate()) {
             throw new ForbiddenClientException();
         }
@@ -111,6 +112,14 @@ public class UserResource extends BaseResource {
         user.setEmail(email);
         user.setStorageQuota(storageQuota);
         user.setOnboarding(true);
+        if (StringUtils.isNotBlank(managerUsername)) {
+            UserDao mgrDao = new UserDao();
+            User mgr = mgrDao.getActiveByUsername(managerUsername.trim());
+            if (mgr == null || mgr.getDisableDate() != null) {
+                throw new ClientException("ValidationError", "Direct manager user not found or disabled");
+            }
+            user.setManagerId(mgr.getId());
+        }
 
         // Create the user
         UserDao userDao = new UserDao();
@@ -227,7 +236,8 @@ public class UserResource extends BaseResource {
         @FormParam("email") String email,
         @FormParam("storage_quota") String storageQuotaStr,
         @FormParam("disabled") Boolean disabled,
-        @FormParam("auth_source") String authSource) {
+        @FormParam("auth_source") String authSource,
+        @FormParam("manager_username") String managerUsername) {
         if (!authenticate()) {
             throw new ForbiddenClientException();
         }
@@ -280,6 +290,32 @@ public class UserResource extends BaseResource {
                 if (!Constants.ADMIN_USER_ID.equals(user.getId()) && !"admin".equalsIgnoreCase(username)) {
                     user.setAuthSource("LDAP");
                 }
+            }
+        }
+        if (managerUsername != null) {
+            String trimmedMgr = managerUsername.trim();
+            if (trimmedMgr.isEmpty()) {
+                user.setManagerId(null);
+            } else {
+                User mgr = userDao.getActiveByUsername(trimmedMgr);
+                if (mgr == null || mgr.getDisableDate() != null) {
+                    throw new ClientException("ValidationError", "Direct manager user not found or disabled");
+                }
+                if (mgr.getId().equals(user.getId())) {
+                    throw new ClientException("ValidationError", "User cannot be their own direct manager");
+                }
+                // Cycle guard: walk up manager chain to ensure no loop back to user.getId()
+                String cursorId = mgr.getManagerId();
+                int depth = 0;
+                while (cursorId != null && depth < 50) {
+                    if (cursorId.equals(user.getId())) {
+                        throw new ClientException("ValidationError", "Circular manager hierarchy is not allowed");
+                    }
+                    User ancestor = userDao.getById(cursorId);
+                    cursorId = (ancestor != null && ancestor.getDeleteDate() == null) ? ancestor.getManagerId() : null;
+                    depth++;
+                }
+                user.setManagerId(mgr.getId());
             }
         }
         user = userDao.update(user, principal.getId());
@@ -824,6 +860,10 @@ public class UserResource extends BaseResource {
                     .setUserId(user.getId())
                     .setRecursive(true), null);
 
+            User manager = user.getManagerId() != null ? userDao.getById(user.getManagerId()) : null;
+            if (manager != null && (manager.getDeleteDate() != null || manager.getDisableDate() != null)) {
+                manager = null;
+            }
             response.add("username", user.getUsername())
                     .add("name", JsonUtil.nullable(user.getName()))
                     .add("email", user.getEmail())
@@ -832,7 +872,9 @@ public class UserResource extends BaseResource {
                     .add("totp_enabled", user.getTotpKey() != null)
                     .add("onboarding", user.isOnboarding())
                     .add("auth_source", user.getAuthSource() != null ? user.getAuthSource() : "INTERNAL")
-                    .add("is_ldap", "LDAP".equals(user.getAuthSource()));
+                    .add("is_ldap", "LDAP".equals(user.getAuthSource()))
+                    .add("manager_username", JsonUtil.nullable(manager != null ? manager.getUsername() : null))
+                    .add("manager_name", JsonUtil.nullable(manager != null ? manager.getName() : null));
 
             // Base functions
             JsonArrayBuilder baseFunctions = Json.createArrayBuilder();
@@ -907,6 +949,10 @@ public class UserResource extends BaseResource {
         int tagCount = tagDao.findByUserId(user.getId()).size();
         int fileCount = fileDao.findByUserId(user.getId()).size();
 
+        User manager = user.getManagerId() != null ? userDao.getById(user.getManagerId()) : null;
+        if (manager != null && manager.getDeleteDate() != null) {
+            manager = null;
+        }
         JsonObjectBuilder response = Json.createObjectBuilder()
                 .add("username", user.getUsername())
                 .add("name", JsonUtil.nullable(user.getName()))
@@ -918,6 +964,8 @@ public class UserResource extends BaseResource {
                 .add("disabled", user.getDisableDate() != null)
                 .add("auth_source", user.getAuthSource() != null ? user.getAuthSource() : "INTERNAL")
                 .add("is_ldap", "LDAP".equals(user.getAuthSource()))
+                .add("manager_username", JsonUtil.nullable(manager != null ? manager.getUsername() : null))
+                .add("manager_name", JsonUtil.nullable(manager != null ? manager.getName() : null))
                 .add("document_count", documentCount)
                 .add("tag_count", tagCount)
                 .add("file_count", fileCount);

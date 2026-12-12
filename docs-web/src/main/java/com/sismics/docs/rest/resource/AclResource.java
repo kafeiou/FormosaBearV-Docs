@@ -236,17 +236,35 @@ public class AclResource extends BaseResource {
         List<UserDto> userDtoList = userDao.findByCriteria(
                 new UserCriteria().setSearch(search).setExcludeDisabled(!isAdmin),
                 sortCriteria);
+        List<UserDto> eligibleUsers = new java.util.ArrayList<>();
+        List<String> eligibleUserIds = new java.util.ArrayList<>();
         for (UserDto userDto : userDtoList) {
             // Skip users who will skip ACL check anyways (and disabled users for non-admins)
             if ((isAdmin || userDto.getDisableTimestamp() == null) && !SecurityUtil.skipAclCheck(Lists.newArrayList(userDto.getId()))) {
-                JsonObjectBuilder userJson = Json.createObjectBuilder()
-                        .add("name", userDto.getUsername())
-                        .add("disabled", userDto.getDisableTimestamp() != null);
-                if (userDto.getName() != null && !userDto.getName().isEmpty()) {
-                    userJson.add("display_name", userDto.getName());
-                }
-                users.add(userJson);
+                eligibleUsers.add(userDto);
+                eligibleUserIds.add(userDto.getId());
             }
+        }
+        java.util.Map<String, List<String>> userGroupMap = userDao.findGroupNamesByUserIds(eligibleUserIds);
+        for (UserDto userDto : eligibleUsers) {
+            JsonObjectBuilder userJson = Json.createObjectBuilder()
+                    .add("name", userDto.getUsername())
+                    .add("disabled", userDto.getDisableTimestamp() != null);
+            if (userDto.getName() != null && !userDto.getName().isEmpty()) {
+                userJson.add("display_name", userDto.getName());
+            }
+            if (userDto.getEmail() != null && !userDto.getEmail().isEmpty()) {
+                userJson.add("email", userDto.getEmail());
+            }
+            JsonArrayBuilder grpArr = Json.createArrayBuilder();
+            List<String> grpNames = userGroupMap.get(userDto.getId());
+            if (grpNames != null) {
+                for (String gn : grpNames) {
+                    grpArr.add(gn);
+                }
+            }
+            userJson.add("groups", grpArr);
+            users.add(userJson);
         }
         
         // Search groups

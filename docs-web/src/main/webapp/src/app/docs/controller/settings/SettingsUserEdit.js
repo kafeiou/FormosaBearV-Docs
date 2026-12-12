@@ -3,7 +3,7 @@
 /**
  * Settings user edition page controller.
  */
-angular.module('docs').controller('SettingsUserEdit', function($scope, $rootScope, $dialog, $state, $stateParams, Restangular, $translate, User) {
+angular.module('docs').controller('SettingsUserEdit', function($scope, $rootScope, $dialog, $state, $stateParams, Restangular, $translate, User, UserTargetDirectory) {
   /**
    * Returns true if in edit mode (false in add mode).
    */
@@ -20,6 +20,7 @@ angular.module('docs').controller('SettingsUserEdit', function($scope, $rootScop
   $scope.reloadCurrentUser = function () {
     return Restangular.one('user', $stateParams.username).get().then(function (data) {
       data.storage_quota /= 1000000;
+      data.manager_username = data.manager_username || '';
       $scope.user = data;
       if ($scope.editUserForm) {
         $scope.editUserForm.$setPristine();
@@ -30,7 +31,7 @@ angular.module('docs').controller('SettingsUserEdit', function($scope, $rootScop
   if ($scope.isEdit()) {
     $scope.reloadCurrentUser();
   } else {
-    $scope.user = {}; // Very important otherwise ng-if in template will make a new scope variable
+    $scope.user = { manager_username: '' }; // Very important otherwise ng-if in template will make a new scope variable
   }
 
   /**
@@ -40,6 +41,9 @@ angular.module('docs').controller('SettingsUserEdit', function($scope, $rootScop
     var promise = null;
     var user = angular.copy($scope.user);
     user.storage_quota *= 1000000;
+    if (user.manager_username === undefined || user.manager_username === null) {
+      user.manager_username = '';
+    }
     
     if ($scope.isEdit()) {
       promise = Restangular
@@ -52,6 +56,7 @@ angular.module('docs').controller('SettingsUserEdit', function($scope, $rootScop
     }
     
     promise.then(function () {
+      UserTargetDirectory.invalidate();
       $scope.loadUsers();
       if ($rootScope.refreshUserDisplayMap) {
         $rootScope.refreshUserDisplayMap();
@@ -91,6 +96,7 @@ angular.module('docs').controller('SettingsUserEdit', function($scope, $rootScop
     $dialog.messageBox(title, msg, btns, function (result) {
       if (result === 'ok') {
         Restangular.one('user', $stateParams.username).remove().then(function () {
+          UserTargetDirectory.invalidate();
           $scope.loadUsers();
           $state.go('settings.user');
         }, function(e) {

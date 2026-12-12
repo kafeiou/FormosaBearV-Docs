@@ -702,7 +702,9 @@
         "user_has_assets_title": "Benutzer mit eigenen Beständen kann nicht gelöscht werden",
         "user_has_assets_message": "Dieser Benutzer besitzt noch <strong>{{ documents }}</strong> Dokument(e), <strong>{{ tags }}</strong> Tag(s) und <strong>{{ files }}</strong> Datei(en).<br/>Um versehentlichen Datenverlust zu vermeiden, übertragen Sie bitte zuerst alle Bestände an einen anderen Benutzer, bevor Sie dieses Konto löschen.",
         "name": "Anzeigename",
-        "name_placeholder": "Optionaler Anzeigename (Standard: Benutzername)"
+        "name_placeholder": "Optionaler Anzeigename (Standard: Benutzername)",
+        "direct_manager": "Direkter Vorgesetzter",
+        "direct_manager_none": "(Nicht festgelegt)"
       }
     },
     "workflow": {
@@ -728,7 +730,15 @@
         "remove_action": "Aktion entfernen",
         "acl_info": "Nur hier definierte Benutzer und Gruppen können diesen Workflow für ein Dokument starten",
         "allow_upload": "Datei-Upload in diesem Schritt erlauben",
-        "require_upload": "Mindestens 1 Datei vor Genehmigung/Validierung erforderlich"
+        "require_upload": "Mindestens 1 Datei vor Genehmigung/Validierung erforderlich",
+        "target_mode_static": "Bestimmter Benutzer / Gruppe",
+        "target_mode_direct_manager": "Direkter Vorgesetzter des Antragstellers",
+        "target_mode_form_user": "Formular-Benutzerfeld (z.B. Vertreter)",
+        "target_direct_manager_hint": "Wird beim Start automatisch dem direkten Vorgesetzten zugewiesen.",
+        "target_form_user_placeholder": "Benutzerfeld wählen...",
+        "target_form_user_empty": "Fügen Sie oben zuerst ein Benutzerfeld hinzu.",
+        "category": "Kategorie",
+        "category_placeholder": "Optionale Kategorie (z. B. HR, Finanzen, IT)"
       }
     },
     "security": {
@@ -1323,6 +1333,44 @@
     "err_range_order": "{{ label }}: Ende darf nicht vor Start liegen.",
     "err_number": "{{ label }} muss eine gültige Zahl sein.",
     "err_min": "{{ label }} muss mindestens {{ min }} sein.",
-    "err_max": "{{ label }} darf höchstens {{ max }} sein."
+    "err_max": "{{ label }} darf höchstens {{ max }} sein.",
+    "show_in_summary": "In der Workflow-Listenübersicht anzeigen"
+  },
+  "workflow_picker": {
+    "search_placeholder": "Workflow oder Kategorie suchen...",
+    "all": "Alle",
+    "all_categories": "Alle Kategorien",
+    "favorites": "Favoriten",
+    "recent": "Zuletzt",
+    "uncategorized": "Ohne Kategorie",
+    "change": "Ändern",
+    "favorite": "Zu Favoriten hinzufügen",
+    "unfavorite": "Aus Favoriten entfernen",
+    "no_match": "Keine passenden Workflows gefunden"
+  },
+  "workflow_reassign": {
+    "btn_reassign": "Prüfer ändern",
+    "select_target": "Benutzer oder Gruppe wählen...",
+    "group_users": "Benutzer",
+    "group_groups": "Gruppen",
+    "reason_placeholder": "Grund für Neuzuweisung (erforderlich)...",
+    "log_badge": "Neu zugewiesen",
+    "error": "Neuzuweisung fehlgeschlagen"
+  },
+  "user_picker": {
+    "search_placeholder": "Nach Name, Benutzername, E-Mail oder Gruppe suchen...",
+    "no_match": "Keine passenden Benutzer oder Gruppen",
+    "showing_limit": "Zeige Top {{ shown }} von {{ total }} Treffern — zum Filtern tippen"
+  },
+  "workflow_error": {
+    "self_assignment": "Sie können sich im Feld \"{{ field }}\" nicht selbst zuweisen.",
+    "manager_not_configured": "Für Ihr Konto ist kein aktiver direkter Vorgesetzter konfiguriert. Bitte wenden Sie sich an einen Administrator.",
+    "running_route": "Für dieses Dokument läuft bereits ein Workflow.",
+    "step_already_completed": "Abgeschlossene oder abgebrochene Schritte können nicht neu zugewiesen werden.",
+    "same_target_not_allowed": "Der neue Prüfer muss sich vom aktuellen unterscheiden.",
+    "invalid_route_model": "Ungültige Zielkonfiguration im Workflow-Modell.",
+    "selected_user_inactive": "Der ausgewählte Benutzer \"{{ user }}\" ist inaktiv.",
+    "description_required": "Bitte geben Sie eine Beschreibung ein.",
+    "reassign_reason_required": "Bitte geben Sie einen Grund für die Neuzuweisung ein."
   }
 }

@@ -702,7 +702,9 @@
         "user_has_assets_title": "Impossible de supprimer un utilisateur possédant des actifs",
         "user_has_assets_message": "Cet utilisateur possède encore <strong>{{ documents }}</strong> document(s), <strong>{{ tags }}</strong> tag(s) et <strong>{{ files }}</strong> fichier(s).<br/>Pour éviter toute perte accidentelle de données, veuillez d'abord transférer tous les actifs vers un autre utilisateur avant de supprimer ce compte.",
         "name": "Nom affiché",
-        "name_placeholder": "Nom affiché facultatif"
+        "name_placeholder": "Nom affiché facultatif",
+        "direct_manager": "Responsable direct",
+        "direct_manager_none": "(Non défini)"
       }
     },
     "workflow": {
@@ -728,7 +730,15 @@
         "remove_action": "Supprimer l'action",
         "acl_info": "Seulement les utilisateurs et les groupes définis ici pourront démarrer ce workflow sur un document",
         "allow_upload": "Autoriser l'envoi de fichiers à cette étape",
-        "require_upload": "Exiger au moins 1 fichier avant d'approuver/valider"
+        "require_upload": "Exiger au moins 1 fichier avant d'approuver/valider",
+        "target_mode_static": "Utilisateur ou groupe spécifique",
+        "target_mode_direct_manager": "Responsable direct du demandeur",
+        "target_mode_form_user": "Champ utilisateur du formulaire",
+        "target_direct_manager_hint": "Attribué automatiquement au responsable direct lors du démarrage.",
+        "target_form_user_placeholder": "Sélectionner un champ utilisateur...",
+        "target_form_user_empty": "Ajoutez d'abord un champ Sélecteur d'utilisateur ci-dessus.",
+        "category": "Catégorie",
+        "category_placeholder": "Catégorie facultative (ex. RH, Finance, IT)"
       }
     },
     "security": {
@@ -1323,6 +1333,44 @@
     "err_range_order": "{{ label }} : la fin ne peut pas précéder le début.",
     "err_number": "{{ label }} doit être un nombre valide.",
     "err_min": "{{ label }} doit être au moins {{ min }}.",
-    "err_max": "{{ label }} doit être au plus {{ max }}."
+    "err_max": "{{ label }} doit être au plus {{ max }}.",
+    "show_in_summary": "Afficher dans le résumé de la liste des workflows"
+  },
+  "workflow_picker": {
+    "search_placeholder": "Rechercher un workflow ou une catégorie...",
+    "all": "Tous",
+    "all_categories": "Toutes les catégories",
+    "favorites": "Favoris",
+    "recent": "Récents",
+    "uncategorized": "Sans catégorie",
+    "change": "Changer",
+    "favorite": "Ajouter aux favoris",
+    "unfavorite": "Retirer des favoris",
+    "no_match": "Aucun workflow correspondant"
+  },
+  "workflow_reassign": {
+    "btn_reassign": "Changer le valideur",
+    "select_target": "Sélectionner un utilisateur ou groupe...",
+    "group_users": "Utilisateurs",
+    "group_groups": "Groupes",
+    "reason_placeholder": "Motif de réaffectation (requis)...",
+    "log_badge": "Réaffecté",
+    "error": "Échec de la réaffectation"
+  },
+  "user_picker": {
+    "search_placeholder": "Rechercher par nom, identifiant, e-mail ou groupe...",
+    "no_match": "Aucun utilisateur ou groupe correspondant",
+    "showing_limit": "Affichage des {{ shown }} premiers sur {{ total }} — saisissez pour filtrer"
+  },
+  "workflow_error": {
+    "self_assignment": "Vous ne pouvez pas vous désigner dans le champ « {{ field }} ».",
+    "manager_not_configured": "Aucun supérieur hiérarchique actif n'est configuré pour votre compte. Veuillez contacter un administrateur.",
+    "running_route": "Un workflow est déjà en cours sur ce document.",
+    "step_already_completed": "Les étapes terminées ou annulées ne peuvent pas être réaffectées.",
+    "same_target_not_allowed": "Le nouveau valideur doit être différent du valideur actuel.",
+    "invalid_route_model": "La configuration des étapes de ce modèle de workflow est invalide.",
+    "selected_user_inactive": "L'utilisateur sélectionné « {{ user }} » est inactif.",
+    "description_required": "Veuillez saisir une description.",
+    "reassign_reason_required": "Veuillez saisir un motif de réaffectation."
   }
 }

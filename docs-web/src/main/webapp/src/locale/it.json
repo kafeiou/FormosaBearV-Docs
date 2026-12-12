@@ -702,7 +702,9 @@
         "user_has_assets_title": "Impossibile eliminare l'utente con risorse di proprietà",
         "user_has_assets_message": "Questo utente possiede ancora <strong>{{ documents }}</strong> documento/i, <strong>{{ tags }}</strong> tag e <strong>{{ files }}</strong> file.<br/>Per evitare perdite accidentali di dati, trasferisci prima tutte le risorse a un altro utente prima di eliminare questo account.",
         "name": "Nome visualizzato",
-        "name_placeholder": "Nome visualizzato facoltativo"
+        "name_placeholder": "Nome visualizzato facoltativo",
+        "direct_manager": "Responsabile diretto",
+        "direct_manager_none": "(Non configurato)"
       }
     },
     "workflow": {
@@ -728,7 +730,15 @@
         "remove_action": "Rimuovi azione",
         "acl_info": "Solo gli utenti e i gruppi definiti qua saranno abilitati ad iniziare questo flusso di lavoro su un documento",
         "allow_upload": "Consenti caricamento file in questo passaggio",
-        "require_upload": "Richiedi almeno 1 file prima di approvare/validare"
+        "require_upload": "Richiedi almeno 1 file prima di approvare/validare",
+        "target_mode_static": "Utente o gruppo specifico",
+        "target_mode_direct_manager": "Responsabile diretto del richiedente",
+        "target_mode_form_user": "Campo utente del modulo",
+        "target_direct_manager_hint": "Assegnato automaticamente al responsabile diretto all'avvio.",
+        "target_form_user_placeholder": "Seleziona un campo utente...",
+        "target_form_user_empty": "Aggiungi prima un campo Selettore utente sopra.",
+        "category": "Categoria",
+        "category_placeholder": "Categoria facoltativa (es. HR, Finanza, IT)"
       }
     },
     "security": {
@@ -1323,6 +1333,44 @@
     "err_range_order": "{{ label }}: la fine non può precedere l'inizio.",
     "err_number": "{{ label }} deve essere un numero valido.",
     "err_min": "{{ label }} deve essere almeno {{ min }}.",
-    "err_max": "{{ label }} deve essere al massimo {{ max }}."
+    "err_max": "{{ label }} deve essere al massimo {{ max }}.",
+    "show_in_summary": "Mostra nel riepilogo elenco flussi"
+  },
+  "workflow_picker": {
+    "search_placeholder": "Cerca flusso o categoria...",
+    "all": "Tutti",
+    "all_categories": "Tutte le categorie",
+    "favorites": "Preferiti",
+    "recent": "Recenti",
+    "uncategorized": "Senza categoria",
+    "change": "Cambia",
+    "favorite": "Aggiungi ai preferiti",
+    "unfavorite": "Rimuovi dai preferiti",
+    "no_match": "Nessun flusso corrispondente trovato"
+  },
+  "workflow_reassign": {
+    "btn_reassign": "Cambia revisore",
+    "select_target": "Seleziona utente o gruppo...",
+    "group_users": "Utenti",
+    "group_groups": "Gruppi",
+    "reason_placeholder": "Motivo della riassegnazione (obbligatorio)...",
+    "log_badge": "Riassegnato",
+    "error": "Riassegnazione non riuscita"
+  },
+  "user_picker": {
+    "search_placeholder": "Cerca per nome, utente, email o gruppo...",
+    "no_match": "Nessun utente o gruppo corrispondente",
+    "showing_limit": "Visualizzati i primi {{ shown }} di {{ total }} — digita per filtrare"
+  },
+  "workflow_error": {
+    "self_assignment": "Non puoi assegnare te stesso nel campo \"{{ field }}\".",
+    "manager_not_configured": "Nessun responsabile diretto attivo configurato per il tuo account. Contatta un amministratore.",
+    "running_route": "Esiste già un flusso di lavoro attivo su questo documento.",
+    "step_already_completed": "I passaggi completati o annullati non possono essere riassegnati.",
+    "same_target_not_allowed": "Il nuovo revisore deve essere diverso da quello attuale.",
+    "invalid_route_model": "Configurazione del destinatario non valida nel modello di flusso.",
+    "selected_user_inactive": "L'utente selezionato \"{{ user }}\" non è attivo.",
+    "description_required": "Inserisci una descrizione.",
+    "reassign_reason_required": "Inserisci un motivo per la riassegnazione."
   }
 }

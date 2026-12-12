@@ -5,6 +5,15 @@
 
 <div class="row">
   <div class="col-md-4 well">
+    <div style="margin-bottom: 10px;">
+      <input type="text" class="form-control input-sm" style="margin-bottom: 6px;"
+             ng-model="filter.query" ng-attr-placeholder="{{ 'workflow_picker.search_placeholder' | translate }}" />
+      <select class="form-control input-sm" ng-model="filter.category" ng-if="categories.length > 0">
+        <option value="">{{ 'workflow_picker.all_categories' | translate }}</option>
+        <option ng-repeat="cat in categories" value="{{ cat.name }}">{{ cat.name }} ({{ cat.count }})</option>
+        <option value="__uncategorized__">{{ 'workflow_picker.uncategorized' | translate }}</option>
+      </select>
+    </div>
     <table class="table table-hover table-users">
       <thead>
         <tr>
@@ -13,9 +22,12 @@
         </tr>
       </thead>
       <tbody>
-        <tr ng-repeat="workflow in workflows | orderBy: 'name'" ng-click="editWorkflow(workflow)"
+        <tr ng-repeat="workflow in workflows | filter: matchesWorkflowFilter | orderBy: 'name'" ng-click="editWorkflow(workflow)"
             ng-class="{ active: $stateParams.id == workflow.id }">
-          <td>{{ workflow.name }} <span class="label label-info">v{{ workflow.version || 1 }}</span></td>
+          <td>
+            <span class="label label-default" ng-if="workflow.category" style="margin-right: 4px;">{{ workflow.category }}</span>
+            {{ workflow.name }} <span class="label label-info">v{{ workflow.version || 1 }}</span>
+          </td>
           <td>{{ workflow.create_date | date: dateFormat }}</td>
         </tr>
       </tbody>
