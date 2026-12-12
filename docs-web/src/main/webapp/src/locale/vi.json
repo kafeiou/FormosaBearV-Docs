@@ -607,7 +607,18 @@
       "workflow_managers_saved": "Đã lưu",
       "workflow_managers_search_placeholder": "Tìm kiếm và thêm nhóm...",
       "workflow_managers_none_selected": "Chưa chọn nhóm nào.",
-      "workflow_managers_selected_count": "Đã chọn {{ count }} nhóm"
+      "workflow_managers_selected_count": "Đã chọn {{ count }} nhóm",
+      "title_org_labels": "Tên cấp tổ chức & cấp bậc",
+      "message_org_labels": "Tùy chỉnh tên hiển thị cho các cấp tổ chức (L1–L4) và cấp bậc (1–10) theo ngôn ngữ.",
+      "org_labels_open_btn": "Cấu hình nhãn tổ chức & cấp bậc",
+      "org_labels_modal_title": "Cấu hình nhãn cấp tổ chức & cấp bậc",
+      "org_labels_language": "Ngôn ngữ",
+      "org_labels_empty_hint": "Để trống để sử dụng nhãn mặc định.",
+      "org_labels_tab_org": "Cấp tổ chức (L1–L4)",
+      "org_labels_tab_rank": "Cấp bậc (1–10)",
+      "org_labels_reset": "Đặt lại ngôn ngữ này",
+      "org_labels_col_rank_name": "Tên cấp bậc",
+      "org_labels_col_default_title": "Chức danh mặc định"
     },
     "menu_personal_settings": "Cài đặt cá nhân",
     "menu_user_account": "Tài khoản người dùng",
@@ -712,7 +723,10 @@
         "name": "Tên hiển thị",
         "name_placeholder": "Tùy chọn (hiển thị tên đăng nhập nếu để trống)",
         "direct_manager": "Quản lý trực tiếp",
-        "direct_manager_none": "(Chưa thiết lập)"
+        "direct_manager_none": "(Chưa thiết lập)",
+        "job_title_rank": "Chức danh / Cấp bậc",
+        "job_title_placeholder": "Chức danh (tùy chọn)",
+        "job_rank_none": "-- Cấp bậc (tùy chọn) --"
       }
     },
     "workflow": {
@@ -757,7 +771,15 @@
         "saved": "Đã lưu",
         "require_files": "Yêu cầu đính kèm ít nhất một tệp khi khởi tạo",
         "allow_reject": "Cho phép từ chối",
-        "allow_reassign": "Cho phép người duyệt chuyển giao (người dùng hoặc nhóm)"
+        "allow_reassign": "Cho phép người duyệt chuyển giao (người dùng hoặc nhóm)",
+        "target_mode_org_manager": "Quản lý theo cấp tổ chức",
+        "target_mode_rank_manager": "Quản lý theo cấp bậc (>= Bậc)",
+        "target_mode_group_manager": "Quản lý của nhóm chỉ định",
+        "target_org_manager_hint": "Tìm lên cây tổ chức từ đơn vị của người nộp đơn đến quản lý hợp lệ ở cấp này trở lên.",
+        "target_rank_manager_hint": "Tìm lên cây tổ chức từ đơn vị của người nộp đơn đến quản lý có cấp bậc đạt yêu cầu.",
+        "target_group_manager_placeholder": "Chọn một nhóm...",
+        "target_group_manager_hint": "Chuyển đến quản lý của nhóm này (hoặc tìm lên nhóm cha nếu chưa gán/trùng bản thân).",
+        "skip_if_unassigned": "Tự động bỏ qua nếu không tìm thấy quản lý phù hợp"
       }
     },
     "security": {
@@ -815,7 +837,15 @@
         "department_manager_placeholder": "Select department manager (optional)",
         "department_manager_help": "The manager does not need to be a member of this group. If disabled or left empty, workflows escalate to parent departments.",
         "group_cycle_error": "Circular parent group hierarchy is not allowed.",
-        "manager_not_found_error": "Selected department manager user was not found or is disabled."
+        "manager_not_found_error": "Selected department manager user was not found or is disabled.",
+        "org_level_label": "Cấp tổ chức",
+        "org_level_help": "Nhóm chức năng dùng cho phân quyền. Cấp 1–4 biểu thị cơ cấu công ty cho định tuyến quy trình (nhóm cha phải có cấp cao hơn).",
+        "display_names_label": "Tên đa ngôn ngữ",
+        "display_names_toggle": "Cấu hình tên hiển thị đa ngôn ngữ",
+        "display_names_help": "Tùy chọn. Hiển thị theo ngôn ngữ người dùng trong UI và PDF; để trống sẽ dùng mã nhóm.",
+        "display_name_placeholder": "Tên hiển thị bản địa hóa",
+        "select_language": "Chọn ngôn ngữ...",
+        "invalid_org_hierarchy_error": "Cấu trúc cấp tổ chức không hợp lệ: đơn vị cha phải có cấp cao hơn đơn vị con và cấp Công ty không thể có đơn vị cha."
       },
       "department_badge": "Department"
     },
@@ -1337,7 +1367,11 @@
     "applicant_department": "Department",
     "applicant_department_placeholder": "Select department for this request",
     "status_skipped": "Skipped",
-    "auto_skipped_note": "Auto-skipped (same reviewer as previous step)"
+    "auto_skipped_note": "Auto-skipped (same reviewer as previous step)",
+    "auto_skipped_no_target": "Tự động bỏ qua (không tìm thấy quản lý phù hợp)",
+    "per_page": "trang",
+    "jump_page": "Trang",
+    "go": "Đi"
   },
   "workflow_form": {
     "init_fields_title": "Trường biểu mẫu khởi tạo (tùy chọn)",
@@ -1427,5 +1461,36 @@
     "modal_hint": "Chọn kết thúc quy trình hoặc trả về bước trước đó:",
     "terminate_option": "Từ chối và kết thúc quy trình này",
     "return_to_step": "Trả về bước {{ num }}: {{ name }}"
+  },
+  "org_level": {
+    "l0": "Nhóm chức năng / Vai trò",
+    "l1": "Tổ / Nhóm",
+    "l2": "Phòng ban",
+    "l3": "Khối / Bộ phận",
+    "l4": "Công ty / Trụ sở"
+  },
+  "job_rank": {
+    "r1": "Bậc 1",
+    "r2": "Bậc 2",
+    "r3": "Bậc 3",
+    "r4": "Bậc 4",
+    "r5": "Bậc 5",
+    "r6": "Bậc 6",
+    "r7": "Bậc 7",
+    "r8": "Bậc 8",
+    "r9": "Bậc 9",
+    "r10": "Bậc 10"
+  },
+  "job_rank_title": {
+    "r1": "Nhân viên",
+    "r2": "Chuyên viên",
+    "r3": "Chuyên viên cao cấp",
+    "r4": "Tổ trưởng",
+    "r5": "Trợ lý quản lý",
+    "r6": "Phó phòng",
+    "r7": "Trưởng phòng",
+    "r8": "Trưởng phòng cao cấp",
+    "r9": "Giám đốc khối",
+    "r10": "Phó TGĐ / TGĐ"
   }
 }

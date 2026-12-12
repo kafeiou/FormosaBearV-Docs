@@ -607,7 +607,18 @@
       "workflow_managers_saved": "Sačuvano",
       "workflow_managers_search_placeholder": "Претражите и додајте групу...",
       "workflow_managers_none_selected": "Још увек није изабрана ниједна група.",
-      "workflow_managers_selected_count": "Изабрано група: {{ count }}"
+      "workflow_managers_selected_count": "Изабрано група: {{ count }}",
+      "title_org_labels": "Organizacioni nivoi i rangovi",
+      "message_org_labels": "Prilagodite oznake nivoa (L1–L4) i rangova (1–10) po jeziku.",
+      "org_labels_open_btn": "Podesi oznake organizacije",
+      "org_labels_modal_title": "Oznake nivoa i rangova",
+      "org_labels_language": "Jezik",
+      "org_labels_empty_hint": "Ostavite prazno za podrazumevanu oznaku.",
+      "org_labels_tab_org": "Nivoi (L1–L4)",
+      "org_labels_tab_rank": "Rangovi (1–10)",
+      "org_labels_reset": "Resetuj jezik",
+      "org_labels_col_rank_name": "Naziv ranga",
+      "org_labels_col_default_title": "Podrazumevano zvanje"
     },
     "menu_personal_settings": "Лична подешавања",
     "menu_user_account": "Кориснички налог",
@@ -712,7 +723,10 @@
         "name": "Приказано име",
         "name_placeholder": "Опционо приказано име",
         "direct_manager": "Непосредни руководилац",
-        "direct_manager_none": "(Није подешено)"
+        "direct_manager_none": "(Није подешено)",
+        "job_title_rank": "Zvanje / Rang",
+        "job_title_placeholder": "Zvanje (opciono)",
+        "job_rank_none": "-- Rang (opciono) --"
       }
     },
     "workflow": {
@@ -757,7 +771,15 @@
         "saved": "Сачувано",
         "require_files": "Захтевај најмање једну датотеку за покретање",
         "allow_reject": "Дозволи одбијање",
-        "allow_reassign": "Дозволи одобраваоцу преусмеравање (корисник или група)"
+        "allow_reassign": "Дозволи одобраваоцу преусмеравање (корисник или група)",
+        "target_mode_org_manager": "Rukovodilac organizacionog nivoa",
+        "target_mode_rank_manager": "Rukovodilac po rangu (>= Rang)",
+        "target_mode_group_manager": "Rukovodilac određene grupe",
+        "target_org_manager_hint": "Traži naviše u hijerarhiji prvog aktivnog rukovodioca ovog ili višeg nivoa.",
+        "target_rank_manager_hint": "Traži naviše u hijerarhiji prvog aktivnog rukovodioca sa najmanje ovim rangom.",
+        "target_group_manager_placeholder": "Izaberite grupu...",
+        "target_group_manager_hint": "Šalje rukovodiocu ove grupe (ili naviše ako nije podešen).",
+        "skip_if_unassigned": "Automatski preskoči ako nije pronađen odgovarajući rukovodilac"
       }
     },
     "security": {
@@ -815,7 +837,15 @@
         "department_manager_placeholder": "Select department manager (optional)",
         "department_manager_help": "The manager does not need to be a member of this group. If disabled or left empty, workflows escalate to parent departments.",
         "group_cycle_error": "Circular parent group hierarchy is not allowed.",
-        "manager_not_found_error": "Selected department manager user was not found or is disabled."
+        "manager_not_found_error": "Selected department manager user was not found or is disabled.",
+        "org_level_label": "Organizacioni nivo",
+        "org_level_help": "Funkcionalne grupe kontrolišu dozvole. Nivoi 1–4 definišu hijerarhiju za tokove rada.",
+        "display_names_label": "Višejezični nazivi",
+        "display_names_toggle": "Podesi višejezične nazive",
+        "display_names_help": "Opciono. Prikazuje se u interfejsu i PDF-u prema jeziku.",
+        "display_name_placeholder": "Lokalizovani naziv",
+        "select_language": "Izaberi jezik...",
+        "invalid_org_hierarchy_error": "Nevažeća hijerarhija: nadređena grupa mora imati viši nivo."
       },
       "department_badge": "Department"
     },
@@ -1337,7 +1367,11 @@
     "applicant_department": "Department",
     "applicant_department_placeholder": "Select department for this request",
     "status_skipped": "Skipped",
-    "auto_skipped_note": "Auto-skipped (same reviewer as previous step)"
+    "auto_skipped_note": "Auto-skipped (same reviewer as previous step)",
+    "auto_skipped_no_target": "Automatski preskočeno (nije pronađen rukovodilac)",
+    "per_page": "str.",
+    "jump_page": "Str.",
+    "go": "Idi"
   },
   "workflow_form": {
     "init_fields_title": "Поља почетног обрасца (опционо)",
@@ -1427,5 +1461,36 @@
     "modal_hint": "Изаберите да ли желите да прекинете ток или да га вратите на претходни корак:",
     "terminate_option": "Одбиј и прекини овај ток посла",
     "return_to_step": "Врати на корак {{ num }}: {{ name }}"
+  },
+  "org_level": {
+    "l0": "Funkcionalna / Uloga grupa",
+    "l1": "Odsek / Tim",
+    "l2": "Odeljenje",
+    "l3": "Sektor / Divizija",
+    "l4": "Kompanija / Centrala"
+  },
+  "job_rank": {
+    "r1": "Rang 1",
+    "r2": "Rang 2",
+    "r3": "Rang 3",
+    "r4": "Rang 4",
+    "r5": "Rang 5",
+    "r6": "Rang 6",
+    "r7": "Rang 7",
+    "r8": "Rang 8",
+    "r9": "Rang 9",
+    "r10": "Rang 10"
+  },
+  "job_rank_title": {
+    "r1": "Asistent",
+    "r2": "Specijalista",
+    "r3": "Viši specijalista",
+    "r4": "Supervizor",
+    "r5": "Pomoćnik menadžera",
+    "r6": "Zamenik menadžera",
+    "r7": "Menadžer",
+    "r8": "Viši menadžer",
+    "r9": "Direktor",
+    "r10": "Potpredsednik / Uprava"
   }
 }

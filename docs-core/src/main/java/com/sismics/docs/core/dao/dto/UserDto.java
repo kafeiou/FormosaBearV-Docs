@@ -73,6 +73,16 @@ public class UserDto {
      */
     private String managerName;
 
+    /**
+     * Optional job title.
+     */
+    private String jobTitle;
+
+    /**
+     * Optional job rank (1..10).
+     */
+    private Integer jobRank;
+
     public String getId() {
         return id;
     }
@@ -168,6 +178,24 @@ public class UserDto {
 
     public void setManagerName(String managerName) {
         this.managerName = managerName;
+    }
+
+    public String getJobTitle() {
+        return jobTitle;
+    }
+
+    public UserDto setJobTitle(String jobTitle) {
+        this.jobTitle = jobTitle;
+        return this;
+    }
+
+    public Integer getJobRank() {
+        return jobRank;
+    }
+
+    public UserDto setJobRank(Integer jobRank) {
+        this.jobRank = jobRank;
+        return this;
     }
 
     public String getAuthSource() {

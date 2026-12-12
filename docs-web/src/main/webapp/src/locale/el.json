@@ -607,7 +607,18 @@
       "workflow_managers_saved": "Αποθηκεύτηκε",
       "workflow_managers_search_placeholder": "Αναζήτηση και προσθήκη ομάδας...",
       "workflow_managers_none_selected": "Δεν έχουν επιλεγεί ομάδες ακόμη.",
-      "workflow_managers_selected_count": "Επιλέχθηκαν {{ count }} ομάδα/ες"
+      "workflow_managers_selected_count": "Επιλέχθηκαν {{ count }} ομάδα/ες",
+      "title_org_labels": "Οργανωτικά επίπεδα & βαθμοί",
+      "message_org_labels": "Προσαρμόστε τις ετικέτες επιπέδων (L1–L4) και βαθμών (1–10) ανά γλώσσα.",
+      "org_labels_open_btn": "Ρύθμιση ετικετών οργάνωσης",
+      "org_labels_modal_title": "Ετικέτες επιπέδων & βαθμών",
+      "org_labels_language": "Γλώσσα",
+      "org_labels_empty_hint": "Αφήστε κενό για την προεπιλογή.",
+      "org_labels_tab_org": "Επίπεδα (L1–L4)",
+      "org_labels_tab_rank": "Βαθμοί (1–10)",
+      "org_labels_reset": "Επαναφορά γλώσσας",
+      "org_labels_col_rank_name": "Ετικέτα βαθμού",
+      "org_labels_col_default_title": "Προεπιλεγμένος τίτλος"
     },
     "menu_personal_settings": "Προσωπικές ρυθμίσεις",
     "menu_user_account": "Λογαριασμός χρήστη",
@@ -712,7 +723,10 @@
         "name": "Εμφανιζόμενο όνομα",
         "name_placeholder": "Προαιρετικό εμφανιζόμενο όνομα",
         "direct_manager": "Άμεσος προϊστάμενος",
-        "direct_manager_none": "(Μη ορισμένο)"
+        "direct_manager_none": "(Μη ορισμένο)",
+        "job_title_rank": "Τίτλος / Βαθμός",
+        "job_title_placeholder": "Τίτλος θέσης (προαιρετικό)",
+        "job_rank_none": "-- Βαθμός (προαιρετικό) --"
       }
     },
     "workflow": {
@@ -757,7 +771,15 @@
         "saved": "Αποθηκεύτηκε",
         "require_files": "Απαίτηση τουλάχιστον ενός αρχείου για εκκίνηση",
         "allow_reject": "Επιτρέπεται απόρριψη",
-        "allow_reassign": "Επιτρέπεται ανακατεύθυνση από τον αξιολογητή (χρήστης ή ομάδα)"
+        "allow_reassign": "Επιτρέπεται ανακατεύθυνση από τον αξιολογητή (χρήστης ή ομάδα)",
+        "target_mode_org_manager": "Υπεύθυνος οργανωτικού επιπέδου",
+        "target_mode_rank_manager": "Υπεύθυνος κατά βαθμό (>= Βαθμός)",
+        "target_mode_group_manager": "Υπεύθυνος συγκεκριμένης ομάδας",
+        "target_org_manager_hint": "Αναζητά προς τα πάνω τον πρώτο ενεργό υπεύθυνο αυτού του επιπέδου ή ανώτερου.",
+        "target_rank_manager_hint": "Αναζητά προς τα πάνω τον πρώτο ενεργό υπεύθυνο με τουλάχιστον αυτόν τον βαθμό.",
+        "target_group_manager_placeholder": "Επιλέξτε ομάδα...",
+        "target_group_manager_hint": "Δρομολογεί στον υπεύθυνο της ομάδας (ή προς τα πάνω αν δεν ορίστηκε).",
+        "skip_if_unassigned": "Αυτόματη παράλειψη αν δεν βρεθεί κατάλληλος υπεύθυνος"
       }
     },
     "security": {
@@ -815,7 +837,15 @@
         "department_manager_placeholder": "Select department manager (optional)",
         "department_manager_help": "The manager does not need to be a member of this group. If disabled or left empty, workflows escalate to parent departments.",
         "group_cycle_error": "Circular parent group hierarchy is not allowed.",
-        "manager_not_found_error": "Selected department manager user was not found or is disabled."
+        "manager_not_found_error": "Selected department manager user was not found or is disabled.",
+        "org_level_label": "Οργανωτικό επίπεδο",
+        "org_level_help": "Οι λειτουργικές ομάδες ορίζουν δικαιώματα. Τα επίπεδα 1–4 ορίζουν την ιεραρχία ροών.",
+        "display_names_label": "Πολύγλωσσα ονόματα",
+        "display_names_toggle": "Ρύθμιση πολύγλωσσων ονομάτων",
+        "display_names_help": "Προαιρετικό. Εμφανίζεται στο UI και στα PDF ανά γλώσσα.",
+        "display_name_placeholder": "Τοπικοποιημένο όνομα",
+        "select_language": "Επιλογή γλώσσας...",
+        "invalid_org_hierarchy_error": "Μη έγκυρη ιεραρχία: η γονική ομάδα πρέπει να έχει υψηλότερο επίπεδο."
       },
       "department_badge": "Department"
     },
@@ -1337,7 +1367,11 @@
     "applicant_department": "Department",
     "applicant_department_placeholder": "Select department for this request",
     "status_skipped": "Skipped",
-    "auto_skipped_note": "Auto-skipped (same reviewer as previous step)"
+    "auto_skipped_note": "Auto-skipped (same reviewer as previous step)",
+    "auto_skipped_no_target": "Αυτόματη παράλειψη (δεν βρέθηκε υπεύθυνος)",
+    "per_page": "σελ.",
+    "jump_page": "Σελ.",
+    "go": "Μετάβαση"
   },
   "workflow_form": {
     "init_fields_title": "Πεδία φόρμας έναρξης (προαιρετικό)",
@@ -1427,5 +1461,36 @@
     "modal_hint": "Επιλέξτε αν θα τερματιστεί η ροή ή θα επιστραφεί σε προηγούμενο βήμα:",
     "terminate_option": "Απόρριψη και τερματισμός αυτής της ροής",
     "return_to_step": "Επιστροφή στο βήμα {{ num }}: {{ name }}"
+  },
+  "org_level": {
+    "l0": "Λειτουργική / Ομάδα Ρόλου",
+    "l1": "Τμήμα / Ομάδα",
+    "l2": "Διεύθυνση",
+    "l3": "Τομέας",
+    "l4": "Εταιρεία / Κεντρικά"
+  },
+  "job_rank": {
+    "r1": "Βαθμός 1",
+    "r2": "Βαθμός 2",
+    "r3": "Βαθμός 3",
+    "r4": "Βαθμός 4",
+    "r5": "Βαθμός 5",
+    "r6": "Βαθμός 6",
+    "r7": "Βαθμός 7",
+    "r8": "Βαθμός 8",
+    "r9": "Βαθμός 9",
+    "r10": "Βαθμός 10"
+  },
+  "job_rank_title": {
+    "r1": "Βοηθός",
+    "r2": "Ειδικός",
+    "r3": "Ανώτερος Ειδικός",
+    "r4": "Επόπτης",
+    "r5": "Υποδιευθυντής",
+    "r6": "Αναπληρωτής Προϊστάμενος",
+    "r7": "Προϊστάμενος",
+    "r8": "Ανώτερος Προϊστάμενος",
+    "r9": "Διευθυντής",
+    "r10": "Αντιπρόεδρος / ΔΣ"
   }
 }

@@ -367,6 +367,12 @@
       <li><strong>发起必含文件与内置 <code>DCC</code> 部门</strong>：流程模型可勾选“发起时必须附带至少一个文件”（内置 <code>Document review</code> 默认开启并由 <code>DCC</code> 文管中心部门审批，同时保留原 <code>HR</code> 部门与请假单）。</li>
       <li><strong>严格取消权限与必填原因</strong>：仅<strong>发起人本人</strong>、系统管理员或工作流程管理群组可取消进行中流程，且必须填写取消原因留存审计。</li>
     </ul>
+    <h3>8.5 多层级组织架构、个人职等与群组多语言名称</h3>
+    <ul>
+      <li><strong>群组组织层级（L0～L4）与多语言名称</strong>：群组可设为 <code>功能／角色群组</code>（权限／ACL 用）或 <code>L1 课／组</code> → <code>L2 部／部门</code> → <code>L3 处／事业部</code> → <code>L4 公司／总部</code>（父层级须严格高于子层级），并支持多语言显示名称（界面、搜索与导出 PDF 自动按语言显示）。</li>
+      <li><strong>个人职称与 1～10 职等</strong>：管理员可在用户编辑页设置选填“职称”与“1～10 职等”，并可在“设置 → 系统配置 → 组织层级与职等名称”按语言自定义显示名称。</li>
+      <li><strong>进阶动态审批与智能底层单位去重</strong>：流程设计器支持 <strong>组织层级主管（L1～L4）</strong>、<strong>达指定职等主管（1～10 职等）</strong> 与 <strong>指定群组之主管</strong>；若员工同时隶属子单位与上级单位，系统自动以最底层单位起算。</li>
+    </ul>
   </div>
 
   <div class="footer-meta">FormosaBearV 3.0 User Manual (zh_CN)</div>

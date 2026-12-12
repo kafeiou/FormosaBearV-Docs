@@ -153,6 +153,8 @@ public class UserDao {
         userDb.setTotpKey(user.getTotpKey());
         userDb.setDisableDate(user.getDisableDate());
         userDb.setManagerId(user.getManagerId());
+        userDb.setJobTitle(user.getJobTitle());
+        userDb.setJobRank(user.getJobRank());
         if (user.getAuthSource() != null) {
             userDb.setAuthSource(user.getAuthSource());
         }
@@ -393,7 +395,7 @@ public class UserDao {
         Map<String, Object> parameterMap = new HashMap<>();
         List<String> criteriaList = new ArrayList<>();
         
-        StringBuilder sb = new StringBuilder("select u.USE_ID_C as c0, u.USE_USERNAME_C as c1, u.USE_EMAIL_C as c2, u.USE_CREATEDATE_D as c3, u.USE_STORAGECURRENT_N as c4, u.USE_STORAGEQUOTA_N as c5, u.USE_TOTPKEY_C as c6, u.USE_DISABLEDATE_D as c7, u.USE_AUTH_SOURCE_C as c8, u.USE_NAME_C as c9");
+        StringBuilder sb = new StringBuilder("select u.USE_ID_C as c0, u.USE_USERNAME_C as c1, u.USE_EMAIL_C as c2, u.USE_CREATEDATE_D as c3, u.USE_STORAGECURRENT_N as c4, u.USE_STORAGEQUOTA_N as c5, u.USE_TOTPKEY_C as c6, u.USE_DISABLEDATE_D as c7, u.USE_AUTH_SOURCE_C as c8, u.USE_NAME_C as c9, u.USE_JOBTITLE_C, u.USE_JOBRANK_N");
         sb.append(" from T_USER u ");
         
         // Add search criterias
@@ -448,6 +450,9 @@ public class UserDao {
             i++;
             userDto.setAuthSource((String) o[i++]);
             userDto.setName((String) o[i++]);
+            userDto.setJobTitle((String) o[i++]);
+            Number jr = (Number) o[i++];
+            userDto.setJobRank(jr == null ? null : jr.intValue());
             userDtoList.add(userDto);
         }
         return userDtoList;

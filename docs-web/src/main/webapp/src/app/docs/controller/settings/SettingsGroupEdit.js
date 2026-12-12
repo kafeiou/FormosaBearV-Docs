@@ -31,20 +31,67 @@ angular.module('docs').controller('SettingsGroupEdit', function($scope, $rootSco
   };
   $scope.loadAllUsers();
 
+  $scope.showDisplayNames = false;
+  $scope.displayNameRows = [];
+  $scope.newDisplayName = { lang: '', value: '' };
+
+  function syncDisplayNameRowsFromGroup(groupData) {
+    var rows = [];
+    if (groupData && groupData.display_names && angular.isObject(groupData.display_names)) {
+      angular.forEach(groupData.display_names, function(val, lang) {
+        if (val && String(val).trim()) {
+          rows.push({ lang: lang, value: String(val) });
+        }
+      });
+    }
+    $scope.displayNameRows = rows;
+  }
+
+  $scope.getLangLabel = function(code) {
+    var found = _.find($rootScope.SUPPORTED_I18N_LANGS || [], function(l) { return l.code === code; });
+    return found ? found.label : code;
+  };
+
+  $scope.getAvailableLangs = function() {
+    var used = {};
+    angular.forEach($scope.displayNameRows, function(r) { used[r.lang] = true; });
+    return _.filter($rootScope.SUPPORTED_I18N_LANGS || [], function(l) { return !used[l.code]; });
+  };
+
+  $scope.addDisplayNameRow = function() {
+    if (!$scope.newDisplayName.lang || !$scope.newDisplayName.value || !$scope.newDisplayName.value.trim()) {
+      return;
+    }
+    $scope.displayNameRows.push({
+      lang: $scope.newDisplayName.lang,
+      value: $scope.newDisplayName.value.trim()
+    });
+    $scope.newDisplayName = { lang: '', value: '' };
+  };
+
+  $scope.removeDisplayNameRow = function(idx) {
+    $scope.displayNameRows.splice(idx, 1);
+  };
+
   /**
    * In edit mode, load the current group.
    */
   if ($scope.isEdit()) {
     Restangular.one('group', $stateParams.name).get().then(function(data) {
+      data.org_level = angular.isNumber(data.org_level) ? data.org_level : (data.is_department ? 2 : 0);
       $scope.group = data;
+      syncDisplayNameRowsFromGroup(data);
     });
   } else {
-    $scope.group = { is_department: false, manager_username: '' };
+    $scope.group = { org_level: 0, is_department: false, manager_username: '', display_names: {} };
   }
 
-  $scope.onDepartmentToggle = function() {
-    if ($scope.group && !$scope.group.is_department) {
-      $scope.group.manager_username = '';
+  $scope.onOrgLevelChange = function() {
+    if ($scope.group) {
+      $scope.group.is_department = $scope.group.org_level > 0;
+      if ($scope.group.org_level <= 0) {
+        $scope.group.manager_username = '';
+      }
     }
   };
 
@@ -54,8 +101,24 @@ angular.module('docs').controller('SettingsGroupEdit', function($scope, $rootSco
   $scope.edit = function() {
     var promise = null;
     var group = angular.copy($scope.group);
-    group.is_department = !!group.is_department;
-    group.manager_username = group.is_department ? (group.manager_username || '') : '';
+    var orgLevel = parseInt(group.org_level, 10);
+    if (isNaN(orgLevel) || orgLevel < 0 || orgLevel > 4) {
+      orgLevel = 0;
+    }
+    group.org_level = orgLevel;
+    group.is_department = orgLevel > 0;
+    group.manager_username = orgLevel > 0 ? (group.manager_username || '') : '';
+
+    var dnMap = {};
+    angular.forEach($scope.displayNameRows, function(row) {
+      if (row.lang && row.value && row.value.trim()) {
+        dnMap[row.lang] = row.value.trim();
+      }
+    });
+    if ($scope.newDisplayName.lang && $scope.newDisplayName.value && $scope.newDisplayName.value.trim()) {
+      dnMap[$scope.newDisplayName.lang] = $scope.newDisplayName.value.trim();
+    }
+    group.display_names = JSON.stringify(dnMap);
 
     if ($scope.isEdit()) {
       promise = Restangular
@@ -78,7 +141,10 @@ angular.module('docs').controller('SettingsGroupEdit', function($scope, $rootSco
           $state.go('settings.group.edit', { name: group.name });
         } else {
           Restangular.one('group', $stateParams.name).get().then(function(data) {
+            data.org_level = angular.isNumber(data.org_level) ? data.org_level : (data.is_department ? 2 : 0);
             $scope.group = data;
+            syncDisplayNameRowsFromGroup(data);
+            $scope.newDisplayName = { lang: '', value: '' };
             if ($scope.editGroupForm) {
               $scope.editGroupForm.$setPristine();
             }
@@ -107,6 +173,11 @@ angular.module('docs').controller('SettingsGroupEdit', function($scope, $rootSco
       } else if (e.data.type === 'ManagerNotFound') {
         var title = $translate.instant('settings.group.edit.edit_group_failed_title');
         var msg = $translate.instant('settings.group.edit.manager_not_found_error');
+        var btns = [{result: 'ok', label: $translate.instant('ok'), cssClass: 'btn-primary'}];
+        $dialog.messageBox(title, msg, btns);
+      } else if (e.data.type === 'InvalidOrgHierarchy') {
+        var title = $translate.instant('settings.group.edit.edit_group_failed_title');
+        var msg = $translate.instant('settings.group.edit.invalid_org_hierarchy_error');
         var btns = [{result: 'ok', label: $translate.instant('ok'), cssClass: 'btn-primary'}];
         $dialog.messageBox(title, msg, btns);
       }

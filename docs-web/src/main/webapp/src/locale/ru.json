@@ -607,7 +607,18 @@
       "workflow_managers_saved": "Сохранено",
       "workflow_managers_search_placeholder": "Найти и добавить группу...",
       "workflow_managers_none_selected": "Группы ещё не выбраны.",
-      "workflow_managers_selected_count": "Выбрано групп: {{ count }}"
+      "workflow_managers_selected_count": "Выбрано групп: {{ count }}",
+      "title_org_labels": "Уровни организации и ранги",
+      "message_org_labels": "Настройте названия уровней организации (L1–L4) и рангов (1–10) для каждого языка.",
+      "org_labels_open_btn": "Настроить названия уровней и рангов",
+      "org_labels_modal_title": "Названия уровней и рангов",
+      "org_labels_language": "Язык",
+      "org_labels_empty_hint": "Оставьте пустым для значения по умолчанию.",
+      "org_labels_tab_org": "Уровни (L1–L4)",
+      "org_labels_tab_rank": "Ранги (1–10)",
+      "org_labels_reset": "Сбросить язык",
+      "org_labels_col_rank_name": "Название ранга",
+      "org_labels_col_default_title": "Должность по умолчанию"
     },
     "menu_personal_settings": "Персональные настройки",
     "menu_user_account": "Учетная запись пользователя",
@@ -712,7 +723,10 @@
         "name": "Отображаемое имя",
         "name_placeholder": "Необязательное отображаемое имя",
         "direct_manager": "Непосредственный руководитель",
-        "direct_manager_none": "(Не задан)"
+        "direct_manager_none": "(Не задан)",
+        "job_title_rank": "Должность / Ранг",
+        "job_title_placeholder": "Должность (необязательно)",
+        "job_rank_none": "-- Ранг (необязательно) --"
       }
     },
     "workflow": {
@@ -757,7 +771,15 @@
         "saved": "Сохранено",
         "require_files": "Требовать хотя бы один файл для запуска",
         "allow_reject": "Разрешить отклонение",
-        "allow_reassign": "Разрешить проверяющему переназначение (пользователь или группа)"
+        "allow_reassign": "Разрешить проверяющему переназначение (пользователь или группа)",
+        "target_mode_org_manager": "Руководитель уровня организации",
+        "target_mode_rank_manager": "Руководитель по рангу (>= Ранг)",
+        "target_mode_group_manager": "Руководитель указанной группы",
+        "target_org_manager_hint": "Ищет вверх по структуре первого активного руководителя этого уровня или выше.",
+        "target_rank_manager_hint": "Ищет вверх по структуре первого активного руководителя с рангом не ниже указанного.",
+        "target_group_manager_placeholder": "Выберите группу...",
+        "target_group_manager_hint": "Направляет руководителю этой группы (или выше по иерархии).",
+        "skip_if_unassigned": "Автопропуск, если подходящий руководитель не найден"
       }
     },
     "security": {
@@ -815,7 +837,15 @@
         "department_manager_placeholder": "Select department manager (optional)",
         "department_manager_help": "The manager does not need to be a member of this group. If disabled or left empty, workflows escalate to parent departments.",
         "group_cycle_error": "Circular parent group hierarchy is not allowed.",
-        "manager_not_found_error": "Selected department manager user was not found or is disabled."
+        "manager_not_found_error": "Selected department manager user was not found or is disabled.",
+        "org_level_label": "Уровень организации",
+        "org_level_help": "Функциональные группы используются для прав доступа. Уровни 1–4 задают оргструктуру для маршрутизации.",
+        "display_names_label": "Многоязычные названия",
+        "display_names_toggle": "Настроить многоязычные названия",
+        "display_names_help": "Необязательно. Отображается в интерфейсе и PDF по языку пользователя.",
+        "display_name_placeholder": "Локализованное название",
+        "select_language": "Выберите язык...",
+        "invalid_org_hierarchy_error": "Некорректная иерархия: уровень родительской группы должен быть строго выше."
       },
       "department_badge": "Department"
     },
@@ -1337,7 +1367,11 @@
     "applicant_department": "Department",
     "applicant_department_placeholder": "Select department for this request",
     "status_skipped": "Skipped",
-    "auto_skipped_note": "Auto-skipped (same reviewer as previous step)"
+    "auto_skipped_note": "Auto-skipped (same reviewer as previous step)",
+    "auto_skipped_no_target": "Автоматически пропущено (подходящий руководитель не найден)",
+    "per_page": "стр.",
+    "jump_page": "Стр.",
+    "go": "Перейти"
   },
   "workflow_form": {
     "init_fields_title": "Поля стартовой формы (необязательно)",
@@ -1427,5 +1461,36 @@
     "modal_hint": "Выберите: завершить процесс или вернуть его на предыдущий этап:",
     "terminate_option": "Отклонить и завершить процесс",
     "return_to_step": "Вернуть на этап {{ num }}: {{ name }}"
+  },
+  "org_level": {
+    "l0": "Функциональная / Ролевая группа",
+    "l1": "Отделение / Команда",
+    "l2": "Отдел",
+    "l3": "Департамент",
+    "l4": "Компания / Головной офис"
+  },
+  "job_rank": {
+    "r1": "Ранг 1",
+    "r2": "Ранг 2",
+    "r3": "Ранг 3",
+    "r4": "Ранг 4",
+    "r5": "Ранг 5",
+    "r6": "Ранг 6",
+    "r7": "Ранг 7",
+    "r8": "Ранг 8",
+    "r9": "Ранг 9",
+    "r10": "Ранг 10"
+  },
+  "job_rank_title": {
+    "r1": "Ассистент",
+    "r2": "Специалист",
+    "r3": "Ведущий специалист",
+    "r4": "Супервайзер",
+    "r5": "Зам. руководителя",
+    "r6": "Руководитель группы",
+    "r7": "Менеджер",
+    "r8": "Старший менеджер",
+    "r9": "Директор",
+    "r10": "Вице-президент"
   }
 }

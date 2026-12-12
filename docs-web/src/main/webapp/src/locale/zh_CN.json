@@ -607,7 +607,18 @@
       "workflow_managers_saved": "已保存",
       "workflow_managers_search_placeholder": "搜索并添加群组...",
       "workflow_managers_none_selected": "尚未指定任何群组。",
-      "workflow_managers_selected_count": "已选择 {{ count }} 个群组"
+      "workflow_managers_selected_count": "已选择 {{ count }} 个群组",
+      "title_org_labels": "组织层级与职等名称",
+      "message_org_labels": "自定义各语言的组织层级（L1～L4）与职等（1～10）显示名称，不影响现有工作流绑定。",
+      "org_labels_open_btn": "设置组织层级与职等名称",
+      "org_labels_modal_title": "组织层级与职等名称设置",
+      "org_labels_language": "编辑语言",
+      "org_labels_empty_hint": "留空则使用系统内置默认名称。",
+      "org_labels_tab_org": "组织层级（L1～L4）",
+      "org_labels_tab_rank": "个人职等（1～10）",
+      "org_labels_reset": "恢复此语言默认值",
+      "org_labels_col_rank_name": "职等显示名称",
+      "org_labels_col_default_title": "默认职称"
     },
     "menu_personal_settings": "个人设置",
     "menu_user_account": "用户帐号",
@@ -712,7 +723,10 @@
         "name": "显示名称",
         "name_placeholder": "选填，例如真实姓名（未填则显示用户名）",
         "direct_manager": "直属主管",
-        "direct_manager_none": "（尚未设置）"
+        "direct_manager_none": "（尚未设置）",
+        "job_title_rank": "职称／职等",
+        "job_title_placeholder": "职称（选填，例如：经理）",
+        "job_rank_none": "-- 职等（选填） --"
       }
     },
     "workflow": {
@@ -757,7 +771,15 @@
         "saved": "已保存",
         "require_files": "发起时必须附带至少一个文件",
         "allow_reject": "允许驳回",
-        "allow_reassign": "允许审批人转派（人员或群组）"
+        "allow_reassign": "允许审批人转派（人员或群组）",
+        "target_mode_org_manager": "申请人组织层级主管",
+        "target_mode_rank_manager": "申请人达指定职等主管",
+        "target_mode_group_manager": "指定群组之主管",
+        "target_org_manager_hint": "从申请人所属组织单位向上查找，第一个达此层级（含以上）且有启用中非本人主管者。",
+        "target_rank_manager_hint": "从申请人所属组织单位向上查找，第一位职等达此等级（含以上）的启用中非本人主管。",
+        "target_group_manager_placeholder": "请选择群组...",
+        "target_group_manager_hint": "派送给此群组的单位主管（若未设置或为申请人本人，则自动向其上级群组查找）。",
+        "skip_if_unassigned": "若找不到符合条件之主管则自动略过"
       }
     },
     "security": {
@@ -815,7 +837,15 @@
         "department_manager_placeholder": "请选择部门主管（选填）",
         "department_manager_help": "不强制主管为本群组成员；若未设置或主管停用，签核时将自动沿父部门向上寻找。",
         "group_cycle_error": "不允许形成循环的父子群组层级。",
-        "manager_not_found_error": "指定的部门主管账号不存在或已停用。"
+        "manager_not_found_error": "指定的部门主管账号不存在或已停用。",
+        "org_level_label": "组织层级",
+        "org_level_help": "功能／角色群组用于权限与数据访问控制；层级 1～4 代表公司组织架构，供工作流向上查找主管（父群组层级必须高于子群组）。",
+        "display_names_label": "多语言名称",
+        "display_names_toggle": "设置多语言显示名称",
+        "display_names_help": "选填。界面与导出 PDF 将按用户语言显示对应名称，未设置则显示群组代码。",
+        "display_name_placeholder": "输入该语言显示名称",
+        "select_language": "选择语言...",
+        "invalid_org_hierarchy_error": "组织层级结构不合法：上级群组的组织层级必须严格高于下级群组，且最高层级（公司／总部）不可设置上级群组。"
       },
       "department_badge": "部门"
     },
@@ -1337,7 +1367,11 @@
     "applicant_department": "申请部门",
     "applicant_department_placeholder": "请选择本次申请代表部门",
     "status_skipped": "已略过",
-    "auto_skipped_note": "系统自动略过（与前一关签核人相同）"
+    "auto_skipped_note": "系统自动略过（与前一关签核人相同）",
+    "auto_skipped_no_target": "系统自动略过（查无符合条件之签核主管）",
+    "per_page": "页",
+    "jump_page": "页码",
+    "go": "前往"
   },
   "workflow_form": {
     "init_fields_title": "发起表单组件（选填）",
@@ -1427,5 +1461,36 @@
     "modal_hint": "请选择直接退件终止整笔流程，或退回至前面指定关卡：",
     "terminate_option": "直接退件并终止整笔流程",
     "return_to_step": "退回第 {{ num }} 关：{{ name }}"
+  },
+  "org_level": {
+    "l0": "功能／角色群组",
+    "l1": "课／组",
+    "l2": "部／部门",
+    "l3": "处／事业部",
+    "l4": "公司／总部"
+  },
+  "job_rank": {
+    "r1": "一职等",
+    "r2": "二职等",
+    "r3": "三职等",
+    "r4": "四职等",
+    "r5": "五职等",
+    "r6": "六职等",
+    "r7": "七职等",
+    "r8": "八职等",
+    "r9": "九职等",
+    "r10": "十职等"
+  },
+  "job_rank_title": {
+    "r1": "办事员／助理",
+    "r2": "专员",
+    "r3": "资深专员",
+    "r4": "课长／组长",
+    "r5": "襄理",
+    "r6": "副理",
+    "r7": "经理",
+    "r8": "资深经理",
+    "r9": "协理／处长",
+    "r10": "副总／总经理"
   }
 }

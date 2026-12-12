@@ -8,13 +8,13 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
   $scope.dateFrom = '';
   $scope.dateTo = '';
   $scope.keyword = '';
-  $scope.categoryFilter = '';
-  $scope.filters = { unassignedOnly: false };
+  $scope.filters = { unassignedOnly: false, category: '' };
   $scope.availableCategories = [];
   $scope.items = [];
   $scope.total = 0;
   $scope.offset = 0;
   $scope.limit = 50;
+  $scope.pager = { currentPage: 1, totalPages: 1, jumpInput: '', pages: [] };
   $scope.loading = false;
   $scope.errorMsg = '';
 
@@ -38,7 +38,7 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
     $scope.dateFrom = '';
     $scope.dateTo = '';
     $scope.keyword = '';
-    $scope.categoryFilter = '';
+    $scope.filters.category = '';
     $scope.filters.unassignedOnly = false;
     $scope.offset = 0;
     $scope.loadList();
@@ -78,8 +78,8 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
     if ($scope.keyword && $scope.keyword.trim()) {
       params.q = $scope.keyword.trim();
     }
-    if ($scope.categoryFilter) {
-      params.category = $scope.categoryFilter;
+    if ($scope.filters.category) {
+      params.category = $scope.filters.category;
     }
     if ($scope.scope === 'all' && $scope.filters.unassignedOnly) {
       params.unassignedOnly = true;
@@ -87,6 +87,7 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
     Restangular.one('route/list').get(params).then(function (data) {
       $scope.items = data.items || [];
       $scope.total = data.total || 0;
+      $scope.updatePager();
       $scope.loading = false;
       if ($scope.scope === 'pending') {
         $rootScope.$broadcast('workflow:updated');
@@ -97,16 +98,63 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
     });
   };
 
-  $scope.prevPage = function () {
-    if ($scope.offset <= 0) return;
-    $scope.offset = Math.max(0, $scope.offset - $scope.limit);
+  $scope.updatePager = function () {
+    var totalPages = Math.max(1, Math.ceil(($scope.total || 0) / ($scope.limit || 50)));
+    var currentPage = Math.min(totalPages, Math.floor(($scope.offset || 0) / ($scope.limit || 50)) + 1);
+    var pages = [];
+    if (totalPages <= 7) {
+      for (var i = 1; i <= totalPages; i++) {
+        pages.push(i);
+      }
+    } else {
+      pages.push(1);
+      var start = Math.max(2, currentPage - 2);
+      var end = Math.min(totalPages - 1, currentPage + 2);
+      if (start > 2) {
+        pages.push('...');
+      }
+      for (var j = start; j <= end; j++) {
+        pages.push(j);
+      }
+      if (end < totalPages - 1) {
+        pages.push('...');
+      }
+      pages.push(totalPages);
+    }
+    $scope.pager.currentPage = currentPage;
+    $scope.pager.totalPages = totalPages;
+    $scope.pager.pages = pages;
+  };
+
+  $scope.goToPage = function (page) {
+    var p = parseInt(page, 10);
+    if (isNaN(p)) return;
+    p = Math.max(1, Math.min($scope.pager.totalPages || 1, p));
+    var newOffset = (p - 1) * $scope.limit;
+    if (newOffset === $scope.offset) return;
+    $scope.offset = newOffset;
     $scope.loadList();
   };
 
-  $scope.nextPage = function () {
-    if ($scope.offset + $scope.limit >= $scope.total) return;
-    $scope.offset += $scope.limit;
+  $scope.jumpToPage = function () {
+    if ($scope.pager.jumpInput === '' || $scope.pager.jumpInput === null || $scope.pager.jumpInput === undefined) {
+      return;
+    }
+    $scope.goToPage($scope.pager.jumpInput);
+    $scope.pager.jumpInput = '';
+  };
+
+  $scope.onPageSizeChange = function () {
+    $scope.offset = 0;
     $scope.loadList();
+  };
+
+  $scope.prevPage = function () {
+    $scope.goToPage($scope.pager.currentPage - 1);
+  };
+
+  $scope.nextPage = function () {
+    $scope.goToPage($scope.pager.currentPage + 1);
   };
 
   $scope.onRowClick = function (item) {
@@ -150,7 +198,7 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
         + '        <label><span class="fas fa-building"></span> {{ "workflow_center.applicant_department" | translate }} <span class="text-danger">*</span></label>'
         + '        <select class="form-control" ng-model="form.departmentGroupId" required>'
         + '          <option value="" disabled hidden>{{ "workflow_center.applicant_department_placeholder" | translate }}</option>'
-        + '          <option ng-repeat="d in userDepartments" value="{{ d.id }}">{{ d.name }}</option>'
+        + '          <option ng-repeat="d in userDepartments" value="{{ d.id }}">{{ $root.formatGroupDisplay(d.name, d.display_names) }}</option>'
         + '        </select>'
         + '      </div>'
         + '      <workflow-form-renderer fields="selectedModelFields" data="formData" readonly="false"></workflow-form-renderer>'
@@ -361,7 +409,7 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
         + '    <div class="wf-header-banner" ng-if="detail.header">{{ detail.header }}</div>'
         + '    <p class="text-muted small" style="margin-bottom: 12px;">'
         + '      <strong>{{ "workflow_center.col_initiator" | translate }}:</strong> {{ detail.creator_name || detail.creator_username || "-" }}'
-        + '      <span ng-if="detail.department_name"> &nbsp;|&nbsp; <strong>{{ "workflow_center.applicant_department" | translate }}:</strong> <span class="label label-info">{{ detail.department_name }}</span></span>'
+        + '      <span ng-if="detail.department_name"> &nbsp;|&nbsp; <strong>{{ "workflow_center.applicant_department" | translate }}:</strong> <span class="label label-info">{{ $root.formatGroupDisplay(detail.department_name) }}</span></span>'
         + '      &nbsp;|&nbsp; <strong>{{ "workflow_center.col_date" | translate }}:</strong> {{ detail.create_date | date: dateTimeFormat }}'
         + '    </p>'
         + '    <div class="well well-sm" ng-if="detail.description" style="margin-bottom: 12px;">'
@@ -415,7 +463,7 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
         + '            <td><span class="label" ng-class="statusBadgeClass(s.transition || \'PENDING\')">{{ ("workflow_center.status_" + (s.transition || "PENDING").toLowerCase()) | translate }}</span></td>'
         + '            <td>{{ s.end_date ? (s.end_date | date: dateTimeFormat) : "-" }}</td>'
         + '            <td style="white-space: pre-wrap;">'
-        + '              <div ng-if="s.comment">{{ s.comment === \'AUTO_SKIPPED_SAME_REVIEWER\' ? ("workflow_center.auto_skipped_note" | translate) : s.comment }}</div>'
+        + '              <div ng-if="s.comment">{{ s.comment === \'AUTO_SKIPPED_SAME_REVIEWER\' ? ("workflow_center.auto_skipped_note" | translate) : (s.comment === \'AUTO_SKIPPED_NO_TARGET\' ? ("workflow_center.auto_skipped_no_target" | translate) : s.comment) }}</div>'
         + '              <workflow-form-renderer ng-if="s.end_date && s.form_fields && s.form_fields.length > 0" fields="s.form_fields" data="s.form_data" readonly="true"></workflow-form-renderer>'
         + '              <div class="wf-reassign-log" ng-repeat="rl in s.reassign_logs">'
         + '                <span class="fas fa-exchange-alt"></span> '

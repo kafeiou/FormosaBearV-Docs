@@ -359,4 +359,117 @@ public class TestGroupResource extends BaseJerseyTest {
         target().path("/user/member_a").request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete();
         target().path("/user/tag_editor_only").request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete();
     }
+
+    @Test
+    public void testOrgHierarchyDisplayNamesAndLabels() {
+        String adminToken = adminToken();
+
+        // 1. Create L4 -> L3 -> L2 -> L1 hierarchy with multi-language display_names
+        Response rHq = target().path("/group").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form()
+                        .param("name", "v58_hq")
+                        .param("org_level", "4")
+                        .param("display_names", "{\"zh_TW\":\"總部\",\"en\":\"Headquarters\"}")));
+        Assert.assertEquals(Response.Status.OK.getStatusCode(), rHq.getStatus());
+
+        // L4 cannot have a parent
+        Response rHqWithParent = target().path("/group").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form()
+                        .param("name", "v58_hq2")
+                        .param("org_level", "4")
+                        .param("parent", "v58_hq")));
+        Assert.assertEquals(Response.Status.BAD_REQUEST.getStatusCode(), rHqWithParent.getStatus());
+        Assert.assertEquals("InvalidOrgHierarchy", rHqWithParent.readEntity(JsonObject.class).getString("type"));
+
+        // L2 under L4 is valid (4 > 2)
+        Response rDept = target().path("/group").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form()
+                        .param("name", "v58_rd")
+                        .param("org_level", "2")
+                        .param("parent", "v58_hq")
+                        .param("display_names", "{\"zh_TW\":\"研發部\",\"en\":\"R&D Department\"}")));
+        Assert.assertEquals(Response.Status.OK.getStatusCode(), rDept.getStatus());
+
+        // L3 under L2 is invalid (2 <= 3)
+        Response rBadDiv = target().path("/group").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form()
+                        .param("name", "v58_bad_div")
+                        .param("org_level", "3")
+                        .param("parent", "v58_rd")));
+        Assert.assertEquals(Response.Status.BAD_REQUEST.getStatusCode(), rBadDiv.getStatus());
+        Assert.assertEquals("InvalidOrgHierarchy", rBadDiv.readEntity(JsonObject.class).getString("type"));
+
+        // L1 under L2 is valid
+        Response rSec = target().path("/group").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form()
+                        .param("name", "v58_rd_sec1")
+                        .param("org_level", "1")
+                        .param("parent", "v58_rd")));
+        Assert.assertEquals(Response.Status.OK.getStatusCode(), rSec.getStatus());
+
+        // Lowering v58_rd from L2 to L1 when it has L1 child v58_rd_sec1 -> 400 InvalidOrgHierarchy
+        Response rLowerFail = target().path("/group/v58_rd").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .post(Entity.form(new Form()
+                        .param("name", "v58_rd")
+                        .param("org_level", "1")
+                        .param("parent", "v58_hq")));
+        Assert.assertEquals(Response.Status.BAD_REQUEST.getStatusCode(), rLowerFail.getStatus());
+        Assert.assertEquals("InvalidOrgHierarchy", rLowerFail.readEntity(JsonObject.class).getString("type"));
+
+        // Verify GET /group/v58_rd returns org_level=2 and display_names
+        JsonObject rdJson = target().path("/group/v58_rd").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .get(JsonObject.class);
+        Assert.assertEquals(2, rdJson.getInt("org_level"));
+        Assert.assertTrue(rdJson.getBoolean("is_department"));
+        Assert.assertEquals("研發部", rdJson.getJsonObject("display_names").getString("zh_TW"));
+
+        // Verify cross-language search via /acl/target/search?search=研發部
+        JsonObject searchRes = target().path("/acl/target/search").queryParam("search", "研發部").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .get(JsonObject.class);
+        JsonArray matchedGroups = searchRes.getJsonArray("groups");
+        boolean foundRd = false;
+        for (int i = 0; i < matchedGroups.size(); i++) {
+            if ("v58_rd".equals(matchedGroups.getJsonObject(i).getString("name"))) {
+                foundRd = true;
+                Assert.assertEquals(2, matchedGroups.getJsonObject(i).getInt("org_level"));
+                Assert.assertEquals("研發部", matchedGroups.getJsonObject(i).getJsonObject("display_names").getString("zh_TW"));
+            }
+        }
+        Assert.assertTrue("Cross-language search should match display_names", foundRd);
+
+        // Verify custom org_levels & job_ranks config API
+        Response rBadLabel = target().path("/app/config_org_labels").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .post(Entity.form(new Form().param("org_levels", "{\"5\":{\"en\":\"Invalid\"}}")));
+        Assert.assertEquals(Response.Status.BAD_REQUEST.getStatusCode(), rBadLabel.getStatus());
+
+        Response rSaveLabels = target().path("/app/config_org_labels").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .post(Entity.form(new Form()
+                        .param("org_levels", "{\"2\":{\"zh_TW\":\"事業部\"}}")
+                        .param("job_ranks", "{\"7\":{\"zh_TW\":\"資深經理\"}}")
+                        .param("job_rank_titles", "{\"7\":{\"zh_TW\":\"研發經理\"}}")));
+        Assert.assertEquals(Response.Status.OK.getStatusCode(), rSaveLabels.getStatus());
+
+        JsonObject appInfo = target().path("/app").request().get(JsonObject.class);
+        Assert.assertEquals("事業部", appInfo.getJsonObject("org_levels").getJsonObject("2").getString("zh_TW"));
+        Assert.assertEquals("資深經理", appInfo.getJsonObject("job_ranks").getJsonObject("7").getString("zh_TW"));
+        Assert.assertEquals("研發經理", appInfo.getJsonObject("job_rank_titles").getJsonObject("7").getString("zh_TW"));
+
+        // Reset custom labels & cleanup
+        target().path("/app/config_org_labels").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .post(Entity.form(new Form().param("org_levels", "{}").param("job_ranks", "{}").param("job_rank_titles", "{}")));
+        target().path("/group/v58_rd_sec1").request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete();
+        target().path("/group/v58_rd").request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete();
+        target().path("/group/v58_hq").request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete();
+    }
 }

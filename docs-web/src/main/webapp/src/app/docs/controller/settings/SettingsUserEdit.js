@@ -17,10 +17,27 @@ angular.module('docs').controller('SettingsUserEdit', function($scope, $rootScop
   $scope.transferData = { targetUsername: '' };
   $scope.isTransferring = false;
 
+  $scope.lastAutoFilledTitle = '';
+
+  $scope.onJobRankChange = function () {
+    if (!$scope.user || !$scope.user.job_rank) {
+      return;
+    }
+    var currentTitle = ($scope.user.job_title || '').trim();
+    var defaultTitle = $rootScope.getJobRankDefaultTitle($scope.user.job_rank) || '';
+    if (!currentTitle || currentTitle === $scope.lastAutoFilledTitle) {
+      $scope.user.job_title = defaultTitle;
+      $scope.lastAutoFilledTitle = defaultTitle;
+    }
+  };
+
   $scope.reloadCurrentUser = function () {
     return Restangular.one('user', $stateParams.username).get().then(function (data) {
       data.storage_quota /= 1000000;
       data.manager_username = data.manager_username || '';
+      data.job_title = data.job_title || '';
+      data.job_rank = angular.isNumber(data.job_rank) ? data.job_rank : null;
+      $scope.lastAutoFilledTitle = data.job_rank ? ($rootScope.getJobRankDefaultTitle(data.job_rank) || '') : '';
       $scope.user = data;
       if ($scope.editUserForm) {
         $scope.editUserForm.$setPristine();
@@ -31,7 +48,7 @@ angular.module('docs').controller('SettingsUserEdit', function($scope, $rootScop
   if ($scope.isEdit()) {
     $scope.reloadCurrentUser();
   } else {
-    $scope.user = { manager_username: '' }; // Very important otherwise ng-if in template will make a new scope variable
+    $scope.user = { manager_username: '', job_title: '', job_rank: null }; // Very important otherwise ng-if in template will make a new scope variable
   }
 
   /**
@@ -43,6 +60,12 @@ angular.module('docs').controller('SettingsUserEdit', function($scope, $rootScop
     user.storage_quota *= 1000000;
     if (user.manager_username === undefined || user.manager_username === null) {
       user.manager_username = '';
+    }
+    if (user.job_title === undefined || user.job_title === null) {
+      user.job_title = '';
+    }
+    if (user.job_rank === undefined || user.job_rank === null) {
+      user.job_rank = '';
     }
     
     if ($scope.isEdit()) {

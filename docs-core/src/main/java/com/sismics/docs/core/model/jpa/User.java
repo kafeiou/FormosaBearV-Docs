@@ -113,6 +113,18 @@ public class User implements Loggable {
     @Column(name = "USE_IDMANAGER_C", length = 36)
     private String managerId;
 
+    /**
+     * Optional job title (e.g. Senior Manager).
+     */
+    @Column(name = "USE_JOBTITLE_C", length = 100)
+    private String jobTitle;
+
+    /**
+     * Optional job rank (1..10).
+     */
+    @Column(name = "USE_JOBRANK_N")
+    private Integer jobRank;
+
     public String getId() {
         return id;
     }
@@ -137,6 +149,24 @@ public class User implements Loggable {
 
     public User setManagerId(String managerId) {
         this.managerId = managerId;
+        return this;
+    }
+
+    public String getJobTitle() {
+        return jobTitle;
+    }
+
+    public User setJobTitle(String jobTitle) {
+        this.jobTitle = jobTitle;
+        return this;
+    }
+
+    public Integer getJobRank() {
+        return jobRank;
+    }
+
+    public User setJobRank(Integer jobRank) {
+        this.jobRank = jobRank;
         return this;
     }
 

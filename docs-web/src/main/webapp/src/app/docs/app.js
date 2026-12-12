@@ -1068,20 +1068,46 @@ angular.module('docs',
     }
   };
 
+  $rootScope.groupDisplayNamesMap = {};
+  $rootScope.SUPPORTED_I18N_LANGS = [
+    { code: 'zh_TW', label: '繁體中文 (zh_TW)' },
+    { code: 'zh_CN', label: '简体中文 (zh_CN)' },
+    { code: 'en', label: 'English (en)' },
+    { code: 'ja', label: '日本語 (ja)' },
+    { code: 'vi', label: 'Tiếng Việt (vi)' },
+    { code: 'de', label: 'Deutsch (de)' },
+    { code: 'fr', label: 'Français (fr)' },
+    { code: 'es', label: 'Español (es)' },
+    { code: 'it', label: 'Italiano (it)' },
+    { code: 'pt', label: 'Português (pt)' },
+    { code: 'pt_BR', label: 'Português BR (pt_BR)' },
+    { code: 'pl', label: 'Polski (pl)' },
+    { code: 'ru', label: 'Русский (ru)' },
+    { code: 'el', label: 'Ελληνικά (el)' },
+    { code: 'sq_AL', label: 'Shqip (sq_AL)' },
+    { code: 'sr', label: 'Srpski (sr)' }
+  ];
+
   $rootScope.refreshGroupDescriptionMap = function() {
     if ($rootScope.userInfo && !$rootScope.userInfo.anonymous && $rootScope.userInfo.username !== 'guest') {
       Restangular.one('group').get().then(function(data) {
-        var map = {};
+        var descMap = {};
+        var dnMap = {};
         if (data && data.groups) {
           angular.forEach(data.groups, function(g) {
             if (g.name && g.description) {
-              map[g.name] = g.description;
+              descMap[g.name] = g.description;
+            }
+            if (g.name && g.display_names && angular.isObject(g.display_names)) {
+              dnMap[g.name] = g.display_names;
             }
           });
         }
-        $rootScope.groupDescriptionMap = map;
+        $rootScope.groupDescriptionMap = descMap;
+        $rootScope.groupDisplayNamesMap = dnMap;
       }, function() {
         $rootScope.groupDescriptionMap = {};
+        $rootScope.groupDisplayNamesMap = {};
       });
     }
   };
@@ -1146,19 +1172,98 @@ angular.module('docs',
     return displayName ? (displayName + ' (' + username + ')') : username;
   };
 
-  $rootScope.formatGroupFull = function(groupName, explicitDesc) {
-    if (!groupName) {
+  var resolveLocalizedMapValue = function(langMap) {
+    if (!langMap || !angular.isObject(langMap)) {
       return '';
     }
-    var desc = explicitDesc || ($rootScope.groupDescriptionMap && $rootScope.groupDescriptionMap[groupName]);
-    return desc ? (groupName + ' (' + desc + ')') : groupName;
+    var lang = ($translate.use() || '').replace('-', '_');
+    if (lang && langMap[lang]) {
+      return langMap[lang];
+    }
+    if (lang && lang.indexOf('_') > 0) {
+      var shortLang = lang.substring(0, lang.indexOf('_'));
+      if (langMap[shortLang]) {
+        return langMap[shortLang];
+      }
+    }
+    return '';
   };
 
-  $rootScope.getGroupTooltip = function(groupName, explicitDesc) {
+  $rootScope.formatGroupDisplay = function(groupName, explicitDisplayNames) {
     if (!groupName) {
       return '';
     }
-    return explicitDesc || ($rootScope.groupDescriptionMap && $rootScope.groupDescriptionMap[groupName]) || '';
+    var dn = explicitDisplayNames || ($rootScope.groupDisplayNamesMap && $rootScope.groupDisplayNamesMap[groupName]);
+    var localized = resolveLocalizedMapValue(dn);
+    return localized || groupName;
+  };
+
+  $rootScope.formatGroupFull = function(groupName, explicitDesc, explicitDisplayNames) {
+    if (!groupName) {
+      return '';
+    }
+    var display = $rootScope.formatGroupDisplay(groupName, explicitDisplayNames);
+    var desc = explicitDesc || ($rootScope.groupDescriptionMap && $rootScope.groupDescriptionMap[groupName]);
+    var label = (display && display !== groupName) ? (display + ' [' + groupName + ']') : groupName;
+    return desc ? (label + ' (' + desc + ')') : label;
+  };
+
+  $rootScope.getGroupTooltip = function(groupName, explicitDesc, explicitDisplayNames) {
+    if (!groupName) {
+      return '';
+    }
+    var display = $rootScope.formatGroupDisplay(groupName, explicitDisplayNames);
+    var desc = explicitDesc || ($rootScope.groupDescriptionMap && $rootScope.groupDescriptionMap[groupName]) || '';
+    var parts = [];
+    if (display && display !== groupName) {
+      parts.push(groupName);
+    }
+    if (desc) {
+      parts.push(desc);
+    }
+    return parts.join(' — ');
+  };
+
+  $rootScope.getOrgLevelLabel = function(level) {
+    var lvl = parseInt(level, 10);
+    if (isNaN(lvl) || lvl <= 0) {
+      return $translate.instant('org_level.l0');
+    }
+    if ($rootScope.app && $rootScope.app.org_levels && $rootScope.app.org_levels[String(lvl)]) {
+      var custom = resolveLocalizedMapValue($rootScope.app.org_levels[String(lvl)]);
+      if (custom) {
+        return custom;
+      }
+    }
+    return $translate.instant('org_level.l' + lvl);
+  };
+
+  $rootScope.getJobRankLabel = function(rank) {
+    var r = parseInt(rank, 10);
+    if (isNaN(r) || r < 1 || r > 10) {
+      return '';
+    }
+    if ($rootScope.app && $rootScope.app.job_ranks && $rootScope.app.job_ranks[String(r)]) {
+      var custom = resolveLocalizedMapValue($rootScope.app.job_ranks[String(r)]);
+      if (custom) {
+        return custom;
+      }
+    }
+    return $translate.instant('job_rank.r' + r);
+  };
+
+  $rootScope.getJobRankDefaultTitle = function(rank) {
+    var r = parseInt(rank, 10);
+    if (isNaN(r) || r < 1 || r > 10) {
+      return '';
+    }
+    if ($rootScope.app && $rootScope.app.job_rank_titles && $rootScope.app.job_rank_titles[String(r)]) {
+      var custom = resolveLocalizedMapValue($rootScope.app.job_rank_titles[String(r)]);
+      if (custom) {
+        return custom;
+      }
+    }
+    return $translate.instant('job_rank_title.r' + r);
   };
 
   /**

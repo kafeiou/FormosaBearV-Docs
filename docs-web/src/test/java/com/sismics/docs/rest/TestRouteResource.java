@@ -1888,7 +1888,7 @@ public class TestRouteResource extends BaseJerseyTest {
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
                 .put(Entity.form(new Form()
                         .param("name", "DivTech")
-                        .param("is_department", "true")
+                        .param("org_level", "3")
                         .param("manager_username", "dm_vp")), JsonObject.class);
         target().path("/group").request()
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
@@ -1910,7 +1910,7 @@ public class TestRouteResource extends BaseJerseyTest {
                 .post(Entity.form(new Form()
                         .param("name", "DivTech")
                         .param("parent", "DeptRD")
-                        .param("is_department", "true")
+                        .param("org_level", "3")
                         .param("manager_username", "dm_vp")));
         Assert.assertEquals(Response.Status.BAD_REQUEST.getStatusCode(), cycleGrp.getStatus());
         Assert.assertEquals("GroupCycleNotAllowed", cycleGrp.readEntity(JsonObject.class).getString("type"));
@@ -2167,12 +2167,13 @@ public class TestRouteResource extends BaseJerseyTest {
     public void testRejectReturnToStepReviewerReassignRequireFilesAndCancelAudit() throws Exception {
         String adminToken = adminToken();
 
-        // 1. Verify DCC department group exists and is marked as department
+        // 1. Verify DCC group exists and defaults to Functional/Role group (org_level = 0) in DB v58
         JsonObject dccGroup = target().path("/group/DCC").request()
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
                 .get(JsonObject.class);
         Assert.assertEquals("DCC", dccGroup.getString("name"));
-        Assert.assertTrue(dccGroup.getBoolean("is_department"));
+        Assert.assertEquals(0, dccGroup.getInt("org_level"));
+        Assert.assertFalse(dccGroup.getBoolean("is_department"));
 
         // 2. Create users & a target group for reviewer transfer
         clientUtil.createUser("v57_init");
@@ -2378,6 +2379,188 @@ public class TestRouteResource extends BaseJerseyTest {
         target().path("/document/" + docId).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete(JsonObject.class);
         target().path("/document/" + doc2Id).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete(JsonObject.class);
         target().path("/routemodel/" + rmId).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete(JsonObject.class);
+    }
+
+    @Test
+    public void testOrgLevelRankAndGroupManagerRouting() {
+        String adminToken = adminToken();
+
+        // Create users with job_title & job_rank
+        clientUtil.createUser("v58_emp");
+        clientUtil.createUser("v58_lead");
+        clientUtil.createUser("v58_mgr");
+        clientUtil.createUser("v58_dir");
+        clientUtil.createUser("v58_fin_mgr");
+
+        // Invalid job_rank (11) -> 400
+        Response badRank = target().path("/user/v58_lead").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .post(Entity.form(new Form().param("job_rank", "11")));
+        Assert.assertEquals(Response.Status.BAD_REQUEST.getStatusCode(), badRank.getStatus());
+
+        // Assign valid job_title & job_rank
+        Assert.assertEquals(200, target().path("/user/v58_lead").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .post(Entity.form(new Form().param("job_title", "Section Lead").param("job_rank", "4"))).getStatus());
+        Assert.assertEquals(200, target().path("/user/v58_mgr").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .post(Entity.form(new Form().param("job_title", "Dept Manager").param("job_rank", "7"))).getStatus());
+        Assert.assertEquals(200, target().path("/user/v58_dir").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .post(Entity.form(new Form().param("job_title", "Division Director").param("job_rank", "9"))).getStatus());
+
+        // Verify GET /user/v58_dir exposes job_title & job_rank
+        JsonObject dirInfo = target().path("/user/v58_dir").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .get(JsonObject.class);
+        Assert.assertEquals("Division Director", dirInfo.getString("job_title"));
+        Assert.assertEquals(9, dirInfo.getInt("job_rank"));
+
+        // Create L3 -> L2 -> L1 hierarchy + separate Finance L2 group
+        Assert.assertEquals(200, target().path("/group").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form().param("name", "v58_div").param("org_level", "3").param("manager_username", "v58_dir"))).getStatus());
+        Assert.assertEquals(200, target().path("/group").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form().param("name", "v58_dept").param("org_level", "2").param("parent", "v58_div").param("manager_username", "v58_mgr"))).getStatus());
+        Assert.assertEquals(200, target().path("/group").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form().param("name", "v58_sec").param("org_level", "1").param("parent", "v58_dept").param("manager_username", "v58_lead"))).getStatus());
+        Assert.assertEquals(200, target().path("/group").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form().param("name", "v58_fin").param("org_level", "2").param("manager_username", "v58_fin_mgr"))).getStatus());
+
+        // Add v58_emp directly to BOTH L1 (v58_sec) and its ancestor L2 (v58_dept) -> smart leaf deduplication should leave only v58_sec!
+        Assert.assertEquals(200, target().path("/group/v58_sec").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form().param("username", "v58_emp"))).getStatus());
+        Assert.assertEquals(200, target().path("/group/v58_dept").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form().param("username", "v58_emp"))).getStatus());
+
+        String empToken = clientUtil.login("v58_emp");
+        JsonObject empInfo = target().path("/user").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, empToken)
+                .get(JsonObject.class);
+        JsonArray empDepts = empInfo.getJsonArray("departments");
+        Assert.assertEquals("Smart leaf deduplication should prune ancestor L2 and keep only leaf L1", 1, empDepts.size());
+        Assert.assertEquals("v58_sec", empDepts.getJsonObject(0).getString("name"));
+
+        // Create workflow model using ORG_MANAGER(1), ORG_MANAGER(2), RANK_MANAGER(8), GROUP_MANAGER(v58_fin)
+        String stepsJson = "["
+                + "{\"type\":\"APPROVE\",\"name\":\"Section Review\",\"transitions\":[{\"name\":\"APPROVED\",\"actions\":[]},{\"name\":\"REJECTED\",\"actions\":[]}],\"target\":{\"type\":\"ORG_MANAGER\",\"name\":\"1\"}},"
+                + "{\"type\":\"APPROVE\",\"name\":\"Dept Review\",\"transitions\":[{\"name\":\"APPROVED\",\"actions\":[]},{\"name\":\"REJECTED\",\"actions\":[]}],\"target\":{\"type\":\"ORG_MANAGER\",\"name\":\"2\"}},"
+                + "{\"type\":\"APPROVE\",\"name\":\"Rank 8+ Review\",\"transitions\":[{\"name\":\"APPROVED\",\"actions\":[]},{\"name\":\"REJECTED\",\"actions\":[]}],\"target\":{\"type\":\"RANK_MANAGER\",\"name\":\"8\"}},"
+                + "{\"type\":\"VALIDATE\",\"name\":\"Finance Manager Check\",\"transitions\":[{\"name\":\"VALIDATED\",\"actions\":[]}],\"target\":{\"type\":\"GROUP_MANAGER\",\"name\":\"v58_fin\"}}"
+                + "]";
+        JsonObject rmResp = target().path("/routemodel").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form().param("name", "v58_org_rank_wf").param("steps", stepsJson)), JsonObject.class);
+        String rmId = rmResp.getString("id");
+        Assert.assertEquals(200, target().path("/acl").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form().param("source", rmId).param("perm", "READ").param("target", "v58_emp").param("type", "USER"))).getStatus());
+
+        // GROUP_MANAGER protects v58_fin from deletion
+        Response delFinBlocked = target().path("/group/v58_fin").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .delete();
+        Assert.assertEquals(Response.Status.BAD_REQUEST.getStatusCode(), delFinBlocked.getStatus());
+        Assert.assertEquals("GroupUsedInRouteModel", delFinBlocked.readEntity(JsonObject.class).getString("type"));
+
+        // Start workflow as v58_emp WITHOUT departmentGroupId (auto-resolved via smart leaf deduplication)
+        JsonObject startResp = target().path("/route/quick_start").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, empToken)
+                .post(Entity.form(new Form()
+                        .param("routeModelId", rmId)
+                        .param("title", "v58 Dynamic Routing Test")
+                        .param("description", "Testing org level, rank, and group manager")), JsonObject.class);
+        String docId = startResp.getString("document_id");
+
+        // Verify all 4 steps resolved to the exact expected managers
+        JsonObject routesResp = target().path("/route").queryParam("documentId", docId).request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, empToken)
+                .get(JsonObject.class);
+        JsonObject route0 = routesResp.getJsonArray("routes").getJsonObject(0);
+        Assert.assertEquals("v58_sec", route0.getString("department_name"));
+        JsonArray steps = route0.getJsonArray("steps");
+        Assert.assertEquals(4, steps.size());
+        Assert.assertEquals("v58_lead", steps.getJsonObject(0).getJsonObject("target").getString("name"));
+        Assert.assertEquals("v58_mgr", steps.getJsonObject(1).getJsonObject("target").getString("name"));
+        Assert.assertEquals("v58_dir", steps.getJsonObject(2).getJsonObject("target").getString("name"));
+        Assert.assertEquals("v58_fin_mgr", steps.getJsonObject(3).getJsonObject("target").getString("name"));
+
+        // Test skip_if_unassigned on an L2-only branch (v58_fin has NO L3 parent):
+        // Step 1: ORG_MANAGER(2) -> v58_fin_mgr; Step 2: ORG_MANAGER(3, skip_if_unassigned=true) -> auto SKIPPED; Step 3: USER admin
+        clientUtil.createUser("v58_fin_emp");
+        Assert.assertEquals(200, target().path("/group/v58_fin").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form().param("username", "v58_fin_emp"))).getStatus());
+        String finEmpToken = clientUtil.login("v58_fin_emp");
+        String finMgrToken = clientUtil.login("v58_fin_mgr");
+
+        String skipStepsJson = "["
+                + "{\"type\":\"APPROVE\",\"name\":\"Dept Approval\",\"transitions\":[{\"name\":\"APPROVED\",\"actions\":[]},{\"name\":\"REJECTED\",\"actions\":[]}],\"target\":{\"type\":\"ORG_MANAGER\",\"name\":\"2\"}},"
+                + "{\"type\":\"APPROVE\",\"name\":\"Optional Div Approval\",\"skip_if_unassigned\":true,\"transitions\":[{\"name\":\"APPROVED\",\"actions\":[]},{\"name\":\"REJECTED\",\"actions\":[]}],\"target\":{\"type\":\"ORG_MANAGER\",\"name\":\"3\"}},"
+                + "{\"type\":\"VALIDATE\",\"name\":\"Final Check\",\"transitions\":[{\"name\":\"VALIDATED\",\"actions\":[]}],\"target\":{\"type\":\"USER\",\"name\":\"admin\"}}"
+                + "]";
+        JsonObject rmSkipResp = target().path("/routemodel").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form().param("name", "v58_skip_unassigned_wf").param("steps", skipStepsJson)), JsonObject.class);
+        String rmSkipId = rmSkipResp.getString("id");
+        Assert.assertEquals(200, target().path("/acl").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form().param("source", rmSkipId).param("perm", "READ").param("target", "v58_fin_emp").param("type", "USER"))).getStatus());
+
+        JsonObject skipStart = target().path("/route/quick_start").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, finEmpToken)
+                .post(Entity.form(new Form()
+                        .param("routeModelId", rmSkipId)
+                        .param("title", "v58 Skip Unassigned Test")
+                        .param("description", "L2-only branch skips L3")), JsonObject.class);
+        String skipDocId = skipStart.getString("document_id");
+        JsonArray skipSteps = target().path("/route").queryParam("documentId", skipDocId).request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, finEmpToken)
+                .get(JsonObject.class).getJsonArray("routes").getJsonObject(0).getJsonArray("steps");
+        Assert.assertEquals("v58_fin_mgr", skipSteps.getJsonObject(0).getJsonObject("target").getString("name"));
+        Assert.assertEquals("SKIPPED", skipSteps.getJsonObject(1).getString("transition"));
+        Assert.assertEquals("AUTO_SKIPPED_NO_TARGET", skipSteps.getJsonObject(1).getString("comment"));
+
+        // Approve step 1 -> should jump directly over SKIPPED step 2 to step 3 (admin)
+        Assert.assertEquals(200, target().path("/route/validate").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, finMgrToken)
+                .post(Entity.form(new Form().param("documentId", skipDocId).param("transition", "APPROVED"))).getStatus());
+        JsonObject docAfterApprove = target().path("/document/" + skipDocId).request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .get(JsonObject.class);
+        Assert.assertEquals("Final Check", docAfterApprove.getJsonObject("route_step").getString("name"));
+
+        // Guardrail: single-step workflow with skip_if_unassigned=true on L2-only branch must NOT auto-complete (stays UNASSIGNED)
+        String allSkipStepsJson = "[{\"type\":\"APPROVE\",\"name\":\"Only Div\",\"skip_if_unassigned\":true,\"transitions\":[{\"name\":\"APPROVED\",\"actions\":[]},{\"name\":\"REJECTED\",\"actions\":[]}],\"target\":{\"type\":\"ORG_MANAGER\",\"name\":\"3\"}}]";
+        JsonObject rmAllSkip = target().path("/routemodel").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form().param("name", "v58_all_skip_guard").param("steps", allSkipStepsJson)), JsonObject.class);
+        String rmAllSkipId = rmAllSkip.getString("id");
+        Assert.assertEquals(200, target().path("/acl").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form().param("source", rmAllSkipId).param("perm", "READ").param("target", "v58_fin_emp").param("type", "USER"))).getStatus());
+        JsonObject guardStart = target().path("/route/quick_start").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, finEmpToken)
+                .post(Entity.form(new Form().param("routeModelId", rmAllSkipId).param("title", "All Skip Guard").param("description", "Must stay unassigned")), JsonObject.class);
+        String guardDocId = guardStart.getString("document_id");
+        Assert.assertEquals("UNASSIGNED", guardStart.getJsonObject("route_step").getJsonObject("target").getString("type"));
+
+        // Cleanup
+        target().path("/document/" + guardDocId).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete();
+        target().path("/routemodel/" + rmAllSkipId).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete();
+        target().path("/document/" + skipDocId).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete();
+        target().path("/routemodel/" + rmSkipId).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete();
+        target().path("/document/" + docId).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete();
+        target().path("/routemodel/" + rmId).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete();
+        target().path("/group/v58_sec").request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete();
+        target().path("/group/v58_dept").request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete();
+        target().path("/group/v58_div").request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete();
+        target().path("/group/v58_fin").request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete();
     }
 
     private JsonObject findDocById(JsonArray documents, String id) {

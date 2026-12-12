@@ -192,6 +192,7 @@ public class RouteModelResource extends BaseResource {
                             && !"transitions".equals(key) && !"allow_upload".equals(key)
                             && !"require_upload".equals(key) && !"skip_if_same_as_previous".equals(key)
                             && !"allow_reject".equals(key) && !"allow_reassign".equals(key)
+                            && !"skip_if_unassigned".equals(key)
                             && !"form_fields".equals(key)) {
                         throw new ClientException("ValidationError", "Steps data not valid");
                     }
@@ -235,6 +236,12 @@ public class RouteModelResource extends BaseResource {
                         throw new ClientException("ValidationError", "step.skip_if_same_as_previous must be a boolean");
                     }
                 }
+                if (step.containsKey("skip_if_unassigned")) {
+                    JsonValue val = step.get("skip_if_unassigned");
+                    if (val.getValueType() != JsonValue.ValueType.TRUE && val.getValueType() != JsonValue.ValueType.FALSE) {
+                        throw new ClientException("ValidationError", "step.skip_if_unassigned must be a boolean");
+                    }
+                }
                 Boolean allowRejectVal = null;
                 if (step.containsKey("allow_reject")) {
                     JsonValue val = step.get("allow_reject");
@@ -273,6 +280,29 @@ public class RouteModelResource extends BaseResource {
                 ValidationUtil.validateRequired(targetTypeStr, "step.target.type");
                 if ("DIRECT_MANAGER".equals(targetTypeStr) || "DEPARTMENT_MANAGER".equals(targetTypeStr)) {
                     // Valid dynamic target resolved at workflow initiation time
+                } else if ("ORG_MANAGER".equals(targetTypeStr)) {
+                    try {
+                        int lvl = Integer.parseInt(targetName);
+                        if (lvl < 1 || lvl > 4) {
+                            throw new ClientException("ValidationError", "ORG_MANAGER target level must be between 1 and 4");
+                        }
+                    } catch (NumberFormatException e) {
+                        throw new ClientException("ValidationError", "ORG_MANAGER target level must be an integer between 1 and 4");
+                    }
+                } else if ("RANK_MANAGER".equals(targetTypeStr)) {
+                    try {
+                        int rank = Integer.parseInt(targetName);
+                        if (rank < 1 || rank > 10) {
+                            throw new ClientException("ValidationError", "RANK_MANAGER target rank must be between 1 and 10");
+                        }
+                    } catch (NumberFormatException e) {
+                        throw new ClientException("ValidationError", "RANK_MANAGER target rank must be an integer between 1 and 10");
+                    }
+                } else if ("GROUP_MANAGER".equals(targetTypeStr)) {
+                    Group grp = groupDao.getActiveByName(targetName);
+                    if (grp == null) {
+                        throw new ClientException("ValidationError", targetName + " is not a valid group");
+                    }
                 } else if ("FORM_USER".equals(targetTypeStr)) {
                     if (!userPickerFieldKeys.contains(targetName)) {
                         throw new ClientException("ValidationError", "FORM_USER target '" + targetName + "' must reference a USER_PICKER initiation form field");

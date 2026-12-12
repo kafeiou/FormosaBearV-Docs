@@ -367,25 +367,26 @@ public class RouteResource extends BaseResource {
             stepsJson = reader.readArray();
         }
 
-        // Check if any step uses DEPARTMENT_MANAGER and resolve applicant department (Scheme C)
-        boolean usesDeptManager = false;
+        // Check if any step uses an applicant-org-unit dynamic target (DEPARTMENT_MANAGER, ORG_MANAGER, RANK_MANAGER)
+        boolean usesApplicantOrgUnit = false;
         for (int i = 0; i < stepsJson.size(); i++) {
             JsonObject target = stepsJson.getJsonObject(i).getJsonObject("target");
-            if (target != null && "DEPARTMENT_MANAGER".equals(target.getString("type", ""))) {
-                usesDeptManager = true;
+            String tType = target != null ? target.getString("type", "") : "";
+            if ("DEPARTMENT_MANAGER".equals(tType) || "ORG_MANAGER".equals(tType) || "RANK_MANAGER".equals(tType)) {
+                usesApplicantOrgUnit = true;
                 break;
             }
         }
         String selectedDeptId = null;
         String selectedDeptName = null;
-        if (usesDeptManager) {
-            List<com.sismics.docs.core.dao.dto.GroupDto> directDepts = groupDao.findDirectDepartmentsByUserId(principal.getId());
-            if (directDepts.size() == 1) {
-                selectedDeptId = directDepts.get(0).getId();
-                selectedDeptName = directDepts.get(0).getName();
-            } else if (directDepts.size() >= 2) {
+        if (usesApplicantOrgUnit) {
+            List<com.sismics.docs.core.dao.dto.GroupDto> leafOrgUnits = groupDao.findEffectiveLeafOrgUnitsByUserId(principal.getId());
+            if (leafOrgUnits.size() == 1) {
+                selectedDeptId = leafOrgUnits.get(0).getId();
+                selectedDeptName = leafOrgUnits.get(0).getName();
+            } else if (leafOrgUnits.size() >= 2) {
                 String trimmedDeptId = Strings.nullToEmpty(departmentGroupId).trim();
-                for (com.sismics.docs.core.dao.dto.GroupDto d : directDepts) {
+                for (com.sismics.docs.core.dao.dto.GroupDto d : leafOrgUnits) {
                     if (d.getId().equals(trimmedDeptId)) {
                         selectedDeptId = d.getId();
                         selectedDeptName = d.getName();
@@ -396,7 +397,7 @@ public class RouteResource extends BaseResource {
                     throw new ClientException("DepartmentRequired", "Please select the department you are submitting this workflow on behalf of");
                 }
             }
-            // If directDepts.isEmpty() (N == 0): proceed without blocking; DEPARTMENT_MANAGER step becomes UNASSIGNED
+            // If leafOrgUnits.isEmpty() (N == 0): proceed without blocking; dynamic org steps become UNASSIGNED
         }
 
         Route route = new Route()
@@ -409,11 +410,15 @@ public class RouteResource extends BaseResource {
                 .setFormData(formData)
                 .setHeader(routeModel.getHeader())
                 .setFooter(routeModel.getFooter())
+                .setDepartmentGroupId(selectedDeptId)
                 .setDepartmentName(selectedDeptName);
         RouteDao routeDao = new RouteDao();
         routeDao.create(route, principal.getId());
 
         // Create the steps (snapshotting allow_upload / require_upload / skip_if_same_as_previous / form_fields & resolving dynamic targets)
+        List<RouteStep> preparedSteps = new ArrayList<>();
+        List<Boolean> shouldAutoSkipUnassigned = new ArrayList<>();
+        int nonSkippedCount = 0;
         for (int order = 0; order < stepsJson.size(); order++) {
             JsonObject step = stepsJson.getJsonObject(order);
             JsonObject target = step.getJsonObject("target");
@@ -431,7 +436,18 @@ public class RouteResource extends BaseResource {
                     resolvedTargetId = manager.getId();
                 }
             } else if ("DEPARTMENT_MANAGER".equals(targetTypeStr)) {
-                resolvedTargetId = resolveDepartmentManagerTargetId(selectedDeptId, principal.getId(), groupDao, userDao);
+                resolvedTargetId = resolveOrgLevelManagerTargetId(selectedDeptId, 2, principal.getId(), groupDao, userDao);
+            } else if ("ORG_MANAGER".equals(targetTypeStr)) {
+                int targetLevel = Integer.parseInt(targetName);
+                resolvedTargetId = resolveOrgLevelManagerTargetId(selectedDeptId, targetLevel, principal.getId(), groupDao, userDao);
+            } else if ("RANK_MANAGER".equals(targetTypeStr)) {
+                int targetRank = Integer.parseInt(targetName);
+                resolvedTargetId = resolveRankManagerTargetId(selectedDeptId, targetRank, principal.getId(), groupDao, userDao);
+            } else if ("GROUP_MANAGER".equals(targetTypeStr)) {
+                com.sismics.docs.core.model.jpa.Group targetGrp = groupDao.getActiveByName(targetName);
+                resolvedTargetId = targetGrp != null
+                        ? resolveGroupManagerTargetId(targetGrp.getId(), principal.getId(), groupDao, userDao)
+                        : RoutingUtil.UNASSIGNED_TARGET_ID;
             } else if ("FORM_USER".equals(targetTypeStr)) {
                 String pickedUsername = formDataObj.getString(targetName, "").trim();
                 if (pickedUsername.isEmpty()) {
@@ -456,6 +472,7 @@ public class RouteResource extends BaseResource {
             boolean allowUpload = step.getBoolean("allow_upload", false);
             boolean requireUpload = step.getBoolean("require_upload", false);
             boolean skipIfSame = order > 0 && step.getBoolean("skip_if_same_as_previous", false);
+            boolean skipIfUnassigned = step.getBoolean("skip_if_unassigned", false);
             RouteStepType stepType = RouteStepType.valueOf(step.getString("type"));
             boolean allowReject = stepType == RouteStepType.APPROVE && step.getBoolean("allow_reject", true);
             boolean allowReassign = step.getBoolean("allow_reassign", false);
@@ -485,6 +502,24 @@ public class RouteResource extends BaseResource {
                 throw new ClientException("InvalidRouteModel", "A step has an invalid target");
             }
 
+            boolean willSkip = skipIfUnassigned && RoutingUtil.UNASSIGNED_TARGET_ID.equals(resolvedTargetId);
+            if (!willSkip) {
+                nonSkippedCount++;
+            }
+            preparedSteps.add(routeStep);
+            shouldAutoSkipUnassigned.add(willSkip);
+        }
+
+        // Guardrail: if ALL steps would be auto-skipped (0 human reviewers), keep the last step UNASSIGNED for admin assignment
+        Date skipNow = new Date();
+        for (int i = 0; i < preparedSteps.size(); i++) {
+            RouteStep routeStep = preparedSteps.get(i);
+            boolean autoSkip = shouldAutoSkipUnassigned.get(i);
+            if (autoSkip && (nonSkippedCount > 0 || i < preparedSteps.size() - 1)) {
+                routeStep.setEndDate(skipNow);
+                routeStep.setTransition(RouteStepTransition.SKIPPED);
+                routeStep.setComment("AUTO_SKIPPED_NO_TARGET");
+            }
             routeStepDao.create(routeStep);
         }
 
@@ -496,23 +531,84 @@ public class RouteResource extends BaseResource {
     }
 
     /**
-     * Walks up the department group parent hierarchy (max 20 hops, cycle-safe) to find the nearest active
-     * department manager who is enabled and is not the initiator themselves; returns UNASSIGNED if none found.
+     * Walks up the organizational unit parent hierarchy (max 20 hops, cycle-safe) from the starting unit
+     * to find the nearest unit with orgLevel >= minOrgLevel that has an active, enabled, non-self manager.
+     * Returns UNASSIGNED if none found.
      */
-    private static String resolveDepartmentManagerTargetId(String startDeptGroupId, String initiatorUserId,
-                                                           GroupDao groupDao, UserDao userDao) {
-        if (Strings.isNullOrEmpty(startDeptGroupId)) {
+    private static String resolveOrgLevelManagerTargetId(String startGroupId, int minOrgLevel, String initiatorUserId,
+                                                         GroupDao groupDao, UserDao userDao) {
+        if (Strings.isNullOrEmpty(startGroupId)) {
             return RoutingUtil.UNASSIGNED_TARGET_ID;
         }
         Set<String> visited = new HashSet<>();
-        String cursorId = startDeptGroupId;
+        String cursorId = startGroupId;
         int depth = 0;
         while (cursorId != null && depth++ < 20 && visited.add(cursorId)) {
             com.sismics.docs.core.model.jpa.Group grp = groupDao.getActiveById(cursorId);
             if (grp == null) {
                 break;
             }
-            if (grp.isDepartment() && !Strings.isNullOrEmpty(grp.getManagerId())) {
+            if (grp.getOrgLevel() >= minOrgLevel && !Strings.isNullOrEmpty(grp.getManagerId())) {
+                User mgr = userDao.getById(grp.getManagerId());
+                if (mgr != null && mgr.getDeleteDate() == null && mgr.getDisableDate() == null
+                        && !mgr.getId().equals(initiatorUserId)) {
+                    return mgr.getId();
+                }
+            }
+            cursorId = grp.getParentId();
+        }
+        return RoutingUtil.UNASSIGNED_TARGET_ID;
+    }
+
+    /**
+     * Walks up the organizational unit parent hierarchy (max 20 hops, cycle-safe) from the starting unit
+     * to find the nearest unit whose active, enabled, non-self manager has jobRank >= minJobRank.
+     * Returns UNASSIGNED if none found.
+     */
+    private static String resolveRankManagerTargetId(String startGroupId, int minJobRank, String initiatorUserId,
+                                                     GroupDao groupDao, UserDao userDao) {
+        if (Strings.isNullOrEmpty(startGroupId)) {
+            return RoutingUtil.UNASSIGNED_TARGET_ID;
+        }
+        Set<String> visited = new HashSet<>();
+        String cursorId = startGroupId;
+        int depth = 0;
+        while (cursorId != null && depth++ < 20 && visited.add(cursorId)) {
+            com.sismics.docs.core.model.jpa.Group grp = groupDao.getActiveById(cursorId);
+            if (grp == null) {
+                break;
+            }
+            if (grp.getOrgLevel() > 0 && !Strings.isNullOrEmpty(grp.getManagerId())) {
+                User mgr = userDao.getById(grp.getManagerId());
+                if (mgr != null && mgr.getDeleteDate() == null && mgr.getDisableDate() == null
+                        && !mgr.getId().equals(initiatorUserId)
+                        && mgr.getJobRank() != null && mgr.getJobRank() >= minJobRank) {
+                    return mgr.getId();
+                }
+            }
+            cursorId = grp.getParentId();
+        }
+        return RoutingUtil.UNASSIGNED_TARGET_ID;
+    }
+
+    /**
+     * Resolves the manager of a specific target group; if unset, disabled, or the initiator themselves,
+     * walks up that group's parent hierarchy (max 20 hops, cycle-safe) until a valid active non-self manager is found.
+     */
+    private static String resolveGroupManagerTargetId(String targetGroupId, String initiatorUserId,
+                                                      GroupDao groupDao, UserDao userDao) {
+        if (Strings.isNullOrEmpty(targetGroupId)) {
+            return RoutingUtil.UNASSIGNED_TARGET_ID;
+        }
+        Set<String> visited = new HashSet<>();
+        String cursorId = targetGroupId;
+        int depth = 0;
+        while (cursorId != null && depth++ < 20 && visited.add(cursorId)) {
+            com.sismics.docs.core.model.jpa.Group grp = groupDao.getActiveById(cursorId);
+            if (grp == null) {
+                break;
+            }
+            if (!Strings.isNullOrEmpty(grp.getManagerId())) {
                 User mgr = userDao.getById(grp.getManagerId());
                 if (mgr != null && mgr.getDeleteDate() == null && mgr.getDisableDate() == null
                         && !mgr.getId().equals(initiatorUserId)) {

@@ -177,7 +177,10 @@ public class RouteModelDao {
             dto.setHeader((String) o[i++]);
             dto.setFooter((String) o[i++]);
             String stepsJson = (String) o[i++];
-            dto.setUsesDepartmentManager(stepsJson != null && stepsJson.contains("\"DEPARTMENT_MANAGER\""));
+            dto.setUsesDepartmentManager(stepsJson != null && (
+                    stepsJson.contains("\"DEPARTMENT_MANAGER\"")
+                    || stepsJson.contains("\"ORG_MANAGER\"")
+                    || stepsJson.contains("\"RANK_MANAGER\"")));
             dto.setRequireFiles(Boolean.TRUE.equals(o[i]));
             dtoList.add(dto);
         }

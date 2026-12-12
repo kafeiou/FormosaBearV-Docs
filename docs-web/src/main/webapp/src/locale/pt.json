@@ -607,7 +607,18 @@
       "workflow_managers_saved": "Guardado",
       "workflow_managers_search_placeholder": "Pesquisar e adicionar grupo...",
       "workflow_managers_none_selected": "Nenhum grupo selecionado ainda.",
-      "workflow_managers_selected_count": "{{ count }} grupo(s) selecionado(s)"
+      "workflow_managers_selected_count": "{{ count }} grupo(s) selecionado(s)",
+      "title_org_labels": "Níveis organizacionais e cargos",
+      "message_org_labels": "Personalize os nomes dos níveis (L1–L4) e escalões (1–10) por idioma.",
+      "org_labels_open_btn": "Configurar rótulos organizacionais",
+      "org_labels_modal_title": "Rótulos de níveis e escalões",
+      "org_labels_language": "Idioma",
+      "org_labels_empty_hint": "Deixe vazio para usar o padrão.",
+      "org_labels_tab_org": "Níveis (L1–L4)",
+      "org_labels_tab_rank": "Escalões (1–10)",
+      "org_labels_reset": "Repor idioma",
+      "org_labels_col_rank_name": "Nome do escalão",
+      "org_labels_col_default_title": "Cargo predefinido"
     },
     "menu_personal_settings": "Definições pessoais",
     "menu_user_account": "Conta de utilizador",
@@ -712,7 +723,10 @@
         "name": "Nome de apresentação",
         "name_placeholder": "Nome de apresentação opcional",
         "direct_manager": "Superior direto",
-        "direct_manager_none": "(Não configurado)"
+        "direct_manager_none": "(Não configurado)",
+        "job_title_rank": "Cargo / Nível",
+        "job_title_placeholder": "Cargo (opcional)",
+        "job_rank_none": "-- Nível (opcional) --"
       }
     },
     "workflow": {
@@ -757,7 +771,15 @@
         "saved": "Guardado",
         "require_files": "Exigir pelo menos um ficheiro para iniciar",
         "allow_reject": "Permitir rejeição",
-        "allow_reassign": "Permitir que o revisor reatribua (utilizador ou grupo)"
+        "allow_reassign": "Permitir que o revisor reatribua (utilizador ou grupo)",
+        "target_mode_org_manager": "Responsável de nível organizacional",
+        "target_mode_rank_manager": "Responsável por escalão (>= Nível)",
+        "target_mode_group_manager": "Responsável de grupo específico",
+        "target_org_manager_hint": "Sobe na hierarquia até ao primeiro responsável ativo deste nível ou superior.",
+        "target_rank_manager_hint": "Sobe na hierarquia até ao primeiro responsável ativo com este escalão ou superior.",
+        "target_group_manager_placeholder": "Selecionar grupo...",
+        "target_group_manager_hint": "Envia ao responsável deste grupo (ou sobe ao pai se não definido).",
+        "skip_if_unassigned": "Ignorar automaticamente se não for encontrado responsável adequado"
       }
     },
     "security": {
@@ -815,7 +837,15 @@
         "department_manager_placeholder": "Select department manager (optional)",
         "department_manager_help": "The manager does not need to be a member of this group. If disabled or left empty, workflows escalate to parent departments.",
         "group_cycle_error": "Circular parent group hierarchy is not allowed.",
-        "manager_not_found_error": "Selected department manager user was not found or is disabled."
+        "manager_not_found_error": "Selected department manager user was not found or is disabled.",
+        "org_level_label": "Nível organizacional",
+        "org_level_help": "Grupos funcionais gerem permissões. Níveis 1–4 representam a hierarquia da empresa.",
+        "display_names_label": "Nomes multilingue",
+        "display_names_toggle": "Configurar nomes multilingue",
+        "display_names_help": "Opcional. Mostrado na interface e PDF conforme o idioma.",
+        "display_name_placeholder": "Nome localizado",
+        "select_language": "Selecionar idioma...",
+        "invalid_org_hierarchy_error": "Hierarquia inválida: o grupo pai deve ter um nível superior."
       },
       "department_badge": "Department"
     },
@@ -1337,7 +1367,11 @@
     "applicant_department": "Department",
     "applicant_department_placeholder": "Select department for this request",
     "status_skipped": "Skipped",
-    "auto_skipped_note": "Auto-skipped (same reviewer as previous step)"
+    "auto_skipped_note": "Auto-skipped (same reviewer as previous step)",
+    "auto_skipped_no_target": "Ignorado automaticamente (nenhum responsável encontrado)",
+    "per_page": "pág.",
+    "jump_page": "Pág.",
+    "go": "Ir"
   },
   "workflow_form": {
     "init_fields_title": "Campos do formulário inicial (opcional)",
@@ -1427,5 +1461,36 @@
     "modal_hint": "Escolha terminar este fluxo ou devolvê-lo a uma etapa anterior:",
     "terminate_option": "Rejeitar e terminar este fluxo",
     "return_to_step": "Devolver à etapa {{ num }}: {{ name }}"
+  },
+  "org_level": {
+    "l0": "Grupo funcional / Função",
+    "l1": "Secção / Equipa",
+    "l2": "Departamento",
+    "l3": "Divisão",
+    "l4": "Empresa / Sede"
+  },
+  "job_rank": {
+    "r1": "Nível 1",
+    "r2": "Nível 2",
+    "r3": "Nível 3",
+    "r4": "Nível 4",
+    "r5": "Nível 5",
+    "r6": "Nível 6",
+    "r7": "Nível 7",
+    "r8": "Nível 8",
+    "r9": "Nível 9",
+    "r10": "Nível 10"
+  },
+  "job_rank_title": {
+    "r1": "Assistente",
+    "r2": "Especialista",
+    "r3": "Especialista Sr.",
+    "r4": "Supervisor",
+    "r5": "Subchefe",
+    "r6": "Coordenador",
+    "r7": "Gerente",
+    "r8": "Gerente Sr.",
+    "r9": "Diretor",
+    "r10": "VP / Executivo"
   }
 }

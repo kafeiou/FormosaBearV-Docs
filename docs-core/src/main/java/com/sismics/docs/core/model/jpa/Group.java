@@ -59,6 +59,18 @@ public class Group implements Loggable {
      */
     @Column(name = "GRP_IDMANAGER_C", length = 36)
     private String managerId;
+
+    /**
+     * Organization level: 0=Functional/Role, 1=Section/Team, 2=Department, 3=Division, 4=Company.
+     */
+    @Column(name = "GRP_ORGLEVEL_N", nullable = false)
+    private int orgLevel;
+
+    /**
+     * Optional multi-language display names JSON object (e.g. {"zh_TW":"...","en":"..."}).
+     */
+    @Column(name = "GRP_DISPLAYNAMES_C", length = 4000)
+    private String displayNames;
     
     /**
      * Deletion date.
@@ -136,6 +148,25 @@ public class Group implements Loggable {
 
     public Group setManagerId(String managerId) {
         this.managerId = managerId;
+        return this;
+    }
+
+    public int getOrgLevel() {
+        return orgLevel;
+    }
+
+    public Group setOrgLevel(int orgLevel) {
+        this.orgLevel = orgLevel;
+        this.department = orgLevel > 0;
+        return this;
+    }
+
+    public String getDisplayNames() {
+        return displayNames;
+    }
+
+    public Group setDisplayNames(String displayNames) {
+        this.displayNames = displayNames;
         return this;
     }
 

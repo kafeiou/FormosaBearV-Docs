@@ -157,7 +157,10 @@ public class AppResource extends BaseResource {
                 .add("free_memory", Runtime.getRuntime().freeMemory())
                 .add("document_count", documentDao.getDocumentCount())
                 .add("active_user_count", userDao.getActiveUserCount())
-                .add("global_storage_current", userDao.getGlobalStorageCurrent());
+                .add("global_storage_current", userDao.getGlobalStorageCurrent())
+                .add("org_levels", parseConfigJsonObject(getOptionalConfigString(ConfigType.ORG_LEVELS)))
+                .add("job_ranks", parseConfigJsonObject(getOptionalConfigString(ConfigType.JOB_RANKS)))
+                .add("job_rank_titles", parseConfigJsonObject(getOptionalConfigString(ConfigType.JOB_RANK_TITLES)));
         if (globalQuota > 0) {
             response.add("global_storage_quota", globalQuota);
         }
@@ -656,6 +659,134 @@ public class AppResource extends BaseResource {
                 .add("status", "ok")
                 .add("group_ids", arr)
                 .build()).build();
+    }
+
+    @GET
+    @Path("config_org_labels")
+    public Response getConfigOrgLabels() {
+        if (!authenticate()) {
+            throw new ForbiddenClientException();
+        }
+        checkBaseFunction(BaseFunction.ADMIN);
+
+        return Response.ok().entity(Json.createObjectBuilder()
+                .add("org_levels", parseConfigJsonObject(getOptionalConfigString(ConfigType.ORG_LEVELS)))
+                .add("job_ranks", parseConfigJsonObject(getOptionalConfigString(ConfigType.JOB_RANKS)))
+                .add("job_rank_titles", parseConfigJsonObject(getOptionalConfigString(ConfigType.JOB_RANK_TITLES)))
+                .build()).build();
+    }
+
+    @POST
+    @Path("config_org_labels")
+    public Response postConfigOrgLabels(
+            @FormParam("org_levels") String orgLevelsJson,
+            @FormParam("job_ranks") String jobRanksJson,
+            @FormParam("job_rank_titles") String jobRankTitlesJson) {
+        if (!authenticate()) {
+            throw new ForbiddenClientException();
+        }
+        checkBaseFunction(BaseFunction.ADMIN);
+
+        ConfigDao configDao = new ConfigDao();
+        jakarta.json.JsonObject validatedOrgLevels = null;
+        jakarta.json.JsonObject validatedJobRanks = null;
+        jakarta.json.JsonObject validatedJobRankTitles = null;
+
+        if (orgLevelsJson != null) {
+            validatedOrgLevels = validateAndNormalizeLabelMap(orgLevelsJson, 1, 4, "org_levels");
+            configDao.update(ConfigType.ORG_LEVELS, validatedOrgLevels.toString());
+        } else {
+            validatedOrgLevels = parseConfigJsonObject(getOptionalConfigString(ConfigType.ORG_LEVELS));
+        }
+
+        if (jobRanksJson != null) {
+            validatedJobRanks = validateAndNormalizeLabelMap(jobRanksJson, 1, 10, "job_ranks");
+            configDao.update(ConfigType.JOB_RANKS, validatedJobRanks.toString());
+        } else {
+            validatedJobRanks = parseConfigJsonObject(getOptionalConfigString(ConfigType.JOB_RANKS));
+        }
+
+        if (jobRankTitlesJson != null) {
+            validatedJobRankTitles = validateAndNormalizeLabelMap(jobRankTitlesJson, 1, 10, "job_rank_titles");
+            configDao.update(ConfigType.JOB_RANK_TITLES, validatedJobRankTitles.toString());
+        } else {
+            validatedJobRankTitles = parseConfigJsonObject(getOptionalConfigString(ConfigType.JOB_RANK_TITLES));
+        }
+
+        return Response.ok().entity(Json.createObjectBuilder()
+                .add("status", "ok")
+                .add("org_levels", validatedOrgLevels)
+                .add("job_ranks", validatedJobRanks)
+                .add("job_rank_titles", validatedJobRankTitles)
+                .build()).build();
+    }
+
+    private String getOptionalConfigString(ConfigType configType) {
+        com.sismics.docs.core.model.jpa.Config cfg = new ConfigDao().getById(configType);
+        return cfg != null ? cfg.getValue() : null;
+    }
+
+    private jakarta.json.JsonObject parseConfigJsonObject(String raw) {
+        if (Strings.isNullOrEmpty(raw)) {
+            return Json.createObjectBuilder().build();
+        }
+        try (jakarta.json.JsonReader reader = Json.createReader(new java.io.StringReader(raw))) {
+            return reader.readObject();
+        } catch (Exception e) {
+            return Json.createObjectBuilder().build();
+        }
+    }
+
+    private jakarta.json.JsonObject validateAndNormalizeLabelMap(String rawJson, int minId, int maxId, String paramName) {
+        if (Strings.isNullOrEmpty(rawJson) || rawJson.trim().isEmpty()) {
+            return Json.createObjectBuilder().build();
+        }
+        jakarta.json.JsonObject parsed;
+        try (jakarta.json.JsonReader reader = Json.createReader(new java.io.StringReader(rawJson.trim()))) {
+            parsed = reader.readObject();
+        } catch (Exception e) {
+            throw new ClientException("ValidationError", paramName + " must be a valid JSON object");
+        }
+
+        JsonObjectBuilder normalized = Json.createObjectBuilder();
+        for (java.util.Map.Entry<String, jakarta.json.JsonValue> entry : parsed.entrySet()) {
+            String key = entry.getKey() != null ? entry.getKey().trim() : "";
+            int id;
+            try {
+                id = Integer.parseInt(key);
+            } catch (NumberFormatException e) {
+                throw new ClientException("ValidationError", "Invalid key '" + key + "' in " + paramName);
+            }
+            if (id < minId || id > maxId) {
+                throw new ClientException("ValidationError", "Key '" + key + "' out of range (" + minId + ".." + maxId + ") in " + paramName);
+            }
+            if (entry.getValue().getValueType() != jakarta.json.JsonValue.ValueType.OBJECT) {
+                throw new ClientException("ValidationError", "Value for key '" + key + "' in " + paramName + " must be a language map object");
+            }
+            jakarta.json.JsonObject langObj = entry.getValue().asJsonObject();
+            JsonObjectBuilder cleanLangs = Json.createObjectBuilder();
+            boolean hasAny = false;
+            for (java.util.Map.Entry<String, jakarta.json.JsonValue> langEntry : langObj.entrySet()) {
+                String lang = langEntry.getKey() != null ? langEntry.getKey().trim() : "";
+                if (lang.isEmpty() || lang.length() > 16 || !lang.matches("[a-zA-Z0-9_-]+")) {
+                    throw new ClientException("ValidationError", "Invalid language code '" + lang + "' in " + paramName);
+                }
+                if (langEntry.getValue().getValueType() == jakarta.json.JsonValue.ValueType.STRING) {
+                    String val = ((jakarta.json.JsonString) langEntry.getValue()).getString().trim();
+                    if (val.length() > 100) {
+                        throw new ClientException("ValidationError", "Label for '" + key + "." + lang + "' exceeds 100 characters");
+                    }
+                    if (!val.isEmpty()) {
+                        cleanLangs.add(lang, val);
+                        hasAny = true;
+                    }
+                }
+            }
+            if (hasAny) {
+                normalized.add(String.valueOf(id), cleanLangs);
+            }
+        }
+        return normalized.build();
     }
 
     /**

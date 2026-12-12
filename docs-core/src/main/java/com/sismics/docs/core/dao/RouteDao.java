@@ -67,7 +67,7 @@ public class RouteDao {
                 "select r.RTE_ID_C c0, r.RTE_NAME_C c1, r.RTE_CREATEDATE_D c2, r.RTE_VERSION_N c3, "
                         + "uc.USE_USERNAME_C, uc.USE_NAME_C, r.RTE_DESCRIPTION_C, r.RTE_IDROUTEMODEL_C, r.RTE_FORMFIELDS_C, r.RTE_FORMDATA_C, "
                         + "coalesce(r.RTE_IDCREATOR_C, al.LOG_IDUSER_C), r.RTE_HEADER_C, r.RTE_FOOTER_C, r.RTE_SHARETOKEN_C, r.RTE_DEPTNAME_C, "
-                        + "r.RTE_CANCELREASON_C, r.RTE_CANCELUSER_C, ucan.USE_USERNAME_C");
+                        + "r.RTE_CANCELREASON_C, r.RTE_CANCELUSER_C, ucan.USE_USERNAME_C, r.RTE_IDDEPTGROUP_C");
         sb.append(" from T_ROUTE r ");
         sb.append(" left join T_AUDIT_LOG al on al.LOG_IDENTITY_C = r.RTE_ID_C and al.LOG_CLASSENTITY_C = 'Route' and al.LOG_TYPE_C = 'CREATE' ");
         sb.append(" left join T_USER uc on uc.USE_ID_C = coalesce(r.RTE_IDCREATOR_C, al.LOG_IDUSER_C) ");
@@ -115,7 +115,8 @@ public class RouteDao {
             dto.setDepartmentName((String) o[i++]);
             dto.setCancelReason((String) o[i++]);
             dto.setCancelUserId((String) o[i++]);
-            dto.setCancelUsername((String) o[i]);
+            dto.setCancelUsername((String) o[i++]);
+            dto.setDepartmentGroupId((String) o[i]);
             seen.put(id, dto);
         }
         return new ArrayList<>(seen.values());
@@ -499,7 +500,7 @@ public class RouteDao {
                         + "coalesce(r.RTE_IDCREATOR_C, al.LOG_IDUSER_C), uc.USE_USERNAME_C, uc.USE_NAME_C, r.RTE_DESCRIPTION_C, "
                         + "r.RTE_IDROUTEMODEL_C, r.RTE_FORMFIELDS_C, r.RTE_FORMDATA_C, "
                         + "r.RTE_HEADER_C, r.RTE_FOOTER_C, r.RTE_SHARETOKEN_C, r.RTE_DEPTNAME_C, "
-                        + "r.RTE_CANCELREASON_C, r.RTE_CANCELUSER_C, ucan.USE_USERNAME_C "
+                        + "r.RTE_CANCELREASON_C, r.RTE_CANCELUSER_C, ucan.USE_USERNAME_C, r.RTE_IDDEPTGROUP_C "
                         + "from T_ROUTE r "
                         + "join T_DOCUMENT d on d.DOC_ID_C = r.RTE_IDDOCUMENT_C and d.DOC_DELETEDATE_D is null "
                         + "left join T_AUDIT_LOG al on al.LOG_IDENTITY_C = r.RTE_ID_C and al.LOG_CLASSENTITY_C = 'Route' and al.LOG_TYPE_C = 'CREATE' "
@@ -535,7 +536,8 @@ public class RouteDao {
         m.put("department_name", Strings.nullToEmpty((String) o[i++]));
         m.put("cancel_reason", Strings.nullToEmpty((String) o[i++]));
         m.put("cancel_user_id", Strings.nullToEmpty((String) o[i++]));
-        m.put("cancel_username", Strings.nullToEmpty((String) o[i]));
+        m.put("cancel_username", Strings.nullToEmpty((String) o[i++]));
+        m.put("department_group_id", Strings.nullToEmpty((String) o[i]));
         return m;
     }
 

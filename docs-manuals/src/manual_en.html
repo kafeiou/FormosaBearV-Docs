@@ -367,6 +367,12 @@
       <li><strong>Require Files &amp; Built-in <code>DCC</code> Department</strong>: Models can enable <em>Require at least one file to start</em> (enabled on built-in <code>Document review</code> with <code>ISO9001</code>/<code>ISO13485</code> types and <code>DCC</code> Document Control Center approval, alongside the built-in <code>HR</code> department and <code>Leave Request</code>).</li>
       <li><strong>Strict Cancellation &amp; Mandatory Reason</strong>: Only the <strong>workflow initiator</strong>, Administrators, or Workflow Manager groups may cancel a running workflow, and a non-empty cancellation reason is strictly required and audited.</li>
     </ul>
+    <h3>8.5 Multi-Tier Organization Hierarchy, Job Ranks &amp; Multi-Language Groups</h3>
+    <ul>
+      <li><strong>Group Organization Levels (L0–L4) &amp; Multi-Language Names</strong>: Groups can be configured as <code>Functional / Role</code> (for permissions &amp; ACLs) or <code>L1 Section</code> &rarr; <code>L2 Department</code> &rarr; <code>L3 Division</code> &rarr; <code>L4 Company</code> (parent level must strictly exceed child level), with optional multi-language display names rendered across the UI, search, and exported PDFs.</li>
+      <li><strong>User Job Title &amp; Ranks (1–10)</strong>: Administrators can assign an optional job title and 1–10 job rank per user, and customize L1–L4 and 1–10 labels per language in <em>Settings &rarr; System Configuration &rarr; Organization levels &amp; job ranks</em>.</li>
+      <li><strong>Extended Dynamic Routing &amp; Smart Leaf Deduplication</strong>: Workflow steps support <strong>Org-Level Manager (L1–L4)</strong>, <strong>Rank Manager (&ge; Rank 1–10)</strong>, and <strong>Specific Group's Manager</strong>; if an employee belongs to both a child unit and its ancestor, the system automatically resolves from the leaf unit without redundant prompts.</li>
+    </ul>
   </div>
 
   <div class="footer-meta">FormosaBearV 3.0 User Manual (en)</div>

@@ -330,3 +330,21 @@ ORDER BY rs.RTP_ORDER_N ASC;
   - 可選填 `returnToStepId` 指定退回當前輪次前面已走過的關卡，完整保留歷次簽核／駁回紀錄（重簽核准後正確結案為 `COMPLETED`）。若目標關卡為 `USER` 且對象為目前簽核人本人則阻擋（`400 ReturnToSelfNotAllowed`）；若目標為 `GROUP` 群組關卡則允許退回。
 - **簽核人自行轉派（`allow_reassign` ＋ `POST /api/route/step/{stepId}/reassign`）**：當目前待簽關卡啟用 `allow_reassign=true`，該關卡待簽核人（個人或目標群組成員）可填寫必填 `reason` 轉派給其他啟用中的 `USER` 或 `GROUP`（支援連續轉派；`ADMIN` 與工作流程管理群組不受限制）。
 - **嚴格取消權限與必填原因（`DELETE /api/route?documentId=...&comment=...`）**：僅限**發起人本人**、`ADMIN` 與工作流程管理群組可執行（其餘具文件 `WRITE` 權限者回 `403 ForbiddenError`），且 `comment`（取消原因）為**必填**（空白回 `400 ValidationError`）並留存於 `RTE_CANCELREASON_C` / `RTE_CANCELUSER_C`。
+
+---
+
+## 多層級組織架構、個人職稱職等與群組多語系名稱（DB v58）
+
+- **群組組織層級（`org_level: 0..4`）**：
+  - `0` = 功能／角色群組（用於系統功能權限與文件／流程 ACL，無父子層級限制）。
+  - `1` = 課／組、`2` = 部／部門、`3` = 處／事業部、`4` = 公司／總部。既有 `is_department=true` 群組（如 `HR`）自動升級為 `org_level=2`（`is_department` 持續與 `org_level > 0` 同步），而內建 `DCC` 群組預設為 `org_level=0`（功能／角色群組），避免跨部門兼任文管人員被誤判為多部門。
+  - 嚴格階層防呆（`400 InvalidOrgHierarchy`）：層級 `1..4` 之 `L4` 不可設定父群組、父群組層級須嚴格高於子群組，且不得將層級調降至 `<= 子群組層級`。
+- **群組多語系顯示名稱（`display_names`）**：儲存於 `T_GROUP.GRP_DISPLAYNAMES_C` 的選填 JSON 物件（`{"zh_TW":"...","en":"..."}`）；`GRP_NAME_C` 維持為穩定不變之系統代碼，介面與匯出 PDF 依語系自動顯示對應名稱（無設定則顯示代碼），`/api/acl/target/search` 支援跨語系搜尋。內建 `HR`、`DCC`、`common` 已預填 16 國語系名稱。
+- **使用者職稱與 1～10 職等（`job_title`、`job_rank`）**：於 `PUT /api/user` 與 `POST /api/user/{username}` 選填（`job_rank` 限 `1..10`，越界回 `400 ValidationError`），於 `/api/user`、`/api/user/{username}`、`/api/user/list`、`/api/acl/target/search`、人員選擇器與匯出 PDF 顯示。
+- **自訂多語系層級與職等標籤（`GET/POST /api/app/config_org_labels`）**：管理者可逐語系覆寫 L1～L4 與 1～10 職等顯示名稱（透過 `GET /api/app` 回傳 `org_levels` / `job_ranks`），不破壞任何既有工作流程綁定。
+- **進階動態簽核對象（`PUT/POST /api/routemodel`）**：
+  - `ORG_MANAGER`（`name: "1"|"2"|"3"|"4"`）：從申請人最底層組織單位沿父節點向上找第一個 `org_level >= K` 且具啟用中非本人主管者；既有 `DEPARTMENT_MANAGER` 無縫對應 `ORG_MANAGER (2)`。
+  - `RANK_MANAGER`（`name: "1".."10"`）：從申請人最底層組織單位沿父節點向上找第一位 `job_rank >= R` 且啟用中非本人主管者。
+  - `GROUP_MANAGER`（`name: "<groupCode>"`）：派送給指定群組之單位主管（未設／停用／本人則沿其上層群組尋找），並保護該群組不可被刪除或改名（`400 GroupUsedInRouteModel`）。
+  - **智慧底層單位去重**：若申請人同時直接加入子單位（如 `L1` 課）與上層單位（如 `L2` 部），`GET /api/user`（`departments`）與發起流程時自動扣除上層重複單位、僅保留最底層單位，僅跨 2 個以上無上下游關係單位時才要求選擇。
+  - **查無符合條件主管時自動略過（`skip_if_unassigned`）**：動態主管關卡（`DIRECT_MANAGER`、`ORG_MANAGER`、`RANK_MANAGER`、`GROUP_MANAGER`）可選填此開關；開啟且查無符合主管時（例如某分支最高僅到 `L2` 部、未設 `L3` 處），自動標記該關為 `SKIPPED`（`AUTO_SKIPPED_NO_TARGET`）並推進下一關（防呆：若全流程所有關卡皆會被略過，系統強制保留最後一關為 `UNASSIGNED` 待管理者指派）。

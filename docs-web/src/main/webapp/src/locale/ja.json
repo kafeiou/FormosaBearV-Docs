@@ -607,7 +607,18 @@
       "workflow_managers_saved": "保存しました",
       "workflow_managers_search_placeholder": "グループを検索して追加...",
       "workflow_managers_none_selected": "まだグループが選択されていません。",
-      "workflow_managers_selected_count": "{{ count }} 件のグループを選択中"
+      "workflow_managers_selected_count": "{{ count }} 件のグループを選択中",
+      "title_org_labels": "組織階層・等級ラベル",
+      "message_org_labels": "各言語の組織階層（L1〜L4）と等級（1〜10）の表示名をカスタマイズします。",
+      "org_labels_open_btn": "組織階層・等級ラベルを設定",
+      "org_labels_modal_title": "組織階層・等級ラベル設定",
+      "org_labels_language": "言語",
+      "org_labels_empty_hint": "空欄の場合はシステム標準ラベルを使用します。",
+      "org_labels_tab_org": "組織階層 (L1–L4)",
+      "org_labels_tab_rank": "等級 (1–10)",
+      "org_labels_reset": "この言語をリセット",
+      "org_labels_col_rank_name": "等級表示名",
+      "org_labels_col_default_title": "デフォルト役職"
     },
     "menu_personal_settings": "個人設定",
     "menu_user_account": "アカウント",
@@ -712,7 +723,10 @@
         "name": "表示名",
         "name_placeholder": "任意（未入力時はユーザー名を表示）",
         "direct_manager": "直属の上長",
-        "direct_manager_none": "（未設定）"
+        "direct_manager_none": "（未設定）",
+        "job_title_rank": "役職／等級",
+        "job_title_placeholder": "役職（任意、例：部長）",
+        "job_rank_none": "-- 等級（任意） --"
       }
     },
     "workflow": {
@@ -757,7 +771,15 @@
         "saved": "保存済み",
         "require_files": "開始時に少なくとも1つの添付ファイルを必須にする",
         "allow_reject": "却下を許可",
-        "allow_reassign": "承認者による再割り当てを許可（ユーザーまたはグループ）"
+        "allow_reassign": "承認者による再割り当てを許可（ユーザーまたはグループ）",
+        "target_mode_org_manager": "申請者の組織階層上長",
+        "target_mode_rank_manager": "申請者の指定等級以上の上長",
+        "target_mode_group_manager": "指定グループの責任者",
+        "target_org_manager_hint": "申請者の所属組織から上位へ辿り、指定階層以上の有効な上長（本人除く）を割り当てます。",
+        "target_rank_manager_hint": "申請者の所属組織から上位へ辿り、指定等級以上の有効な上長（本人除く）を割り当てます。",
+        "target_group_manager_placeholder": "グループを選択...",
+        "target_group_manager_hint": "指定グループの責任者（未設定または本人の場合は親グループへ遡ります）に割り当てます。",
+        "skip_if_unassigned": "該当する上長がいない場合は自動スキップ"
       }
     },
     "security": {
@@ -815,7 +837,15 @@
         "department_manager_placeholder": "部門長を選択（任意）",
         "department_manager_help": "部門長はこのグループのメンバーである必要はありません。未設定または無効の場合は上位部署へエスカレーションします。",
         "group_cycle_error": "循環する親グループ階層は許可されていません。",
-        "manager_not_found_error": "指定された部門長アカウントが見つからないか無効です。"
+        "manager_not_found_error": "指定された部門長アカウントが見つからないか無効です。",
+        "org_level_label": "組織階層",
+        "org_level_help": "機能／ロールグループは権限管理用です。階層1〜4は承認ルート検索用の組織階層です（親は子より高い階層である必要があります）。",
+        "display_names_label": "多言語表示名",
+        "display_names_toggle": "多言語表示名を設定",
+        "display_names_help": "任意。UIやPDFで言語別名称を表示します。未設定時はグループコードを表示します。",
+        "display_name_placeholder": "表示名を入力",
+        "select_language": "言語を選択...",
+        "invalid_org_hierarchy_error": "組織階層が不正です。親グループの階層は子グループより高くする必要があり、最上位（会社）に親は設定できません。"
       },
       "department_badge": "部署"
     },
@@ -1337,7 +1367,11 @@
     "applicant_department": "申請部署",
     "applicant_department_placeholder": "申請する部署を選択してください",
     "status_skipped": "スキップ",
-    "auto_skipped_note": "自動スキップ（前ステップと同じ承認者）"
+    "auto_skipped_note": "自動スキップ（前ステップと同じ承認者）",
+    "auto_skipped_no_target": "自動スキップ（該当する承認者なし）",
+    "per_page": "ページ",
+    "jump_page": "ページ",
+    "go": "移動"
   },
   "workflow_form": {
     "init_fields_title": "開始フォーム項目（任意）",
@@ -1427,5 +1461,36 @@
     "modal_hint": "ワークフローを終了するか、前のステップに差し戻すかを選択してください：",
     "terminate_option": "却下してワークフローを終了する",
     "return_to_step": "ステップ {{ num }} に差し戻す：{{ name }}"
+  },
+  "org_level": {
+    "l0": "機能／ロールグループ",
+    "l1": "課／チーム",
+    "l2": "部／部門",
+    "l3": "事業部／本部",
+    "l4": "会社／本社"
+  },
+  "job_rank": {
+    "r1": "等級1",
+    "r2": "等級2",
+    "r3": "等級3",
+    "r4": "等級4",
+    "r5": "等級5",
+    "r6": "等級6",
+    "r7": "等級7",
+    "r8": "等級8",
+    "r9": "等級9",
+    "r10": "等級10"
+  },
+  "job_rank_title": {
+    "r1": "一般",
+    "r2": "担当",
+    "r3": "主任",
+    "r4": "係長",
+    "r5": "課長代理",
+    "r6": "課長",
+    "r7": "次長",
+    "r8": "部長",
+    "r9": "本部長",
+    "r10": "役員"
   }
 }

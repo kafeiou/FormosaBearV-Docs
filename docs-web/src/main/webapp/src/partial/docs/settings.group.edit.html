@@ -54,24 +54,71 @@
     </div>
 
     <div class="form-group">
-      <label class="col-sm-2 control-label">{{ 'settings.group.edit.department_label' | translate }}</label>
+      <label class="col-sm-2 control-label" for="inputOrgLevel">{{ 'settings.group.edit.org_level_label' | translate }}</label>
       <div class="col-sm-7">
-        <div class="checkbox" style="margin-top: 0;">
-          <label>
-            <input type="checkbox" ng-model="group.is_department" ng-change="onDepartmentToggle()" />
-            {{ 'settings.group.edit.is_department' | translate }}
-          </label>
-        </div>
-        <span class="help-block small text-muted">{{ 'settings.group.edit.is_department_help' | translate }}</span>
+        <select name="org_level" id="inputOrgLevel" class="form-control"
+                ng-model="group.org_level"
+                ng-options="lvl as $root.getOrgLevelLabel(lvl) for lvl in [0, 1, 2, 3, 4]"
+                ng-change="onOrgLevelChange()">
+        </select>
+        <span class="help-block small text-muted">{{ 'settings.group.edit.org_level_help' | translate }}</span>
       </div>
     </div>
 
-    <div class="form-group" ng-if="group.is_department">
+    <div class="form-group" ng-if="group.org_level > 0">
       <label class="col-sm-2 control-label">{{ 'settings.group.edit.department_manager' | translate }}</label>
       <div class="col-sm-7">
         <user-target-picker selected-value="group.manager_username" allow-groups="false" allow-clear="true"
                             placeholder="{{ 'settings.group.edit.department_manager_placeholder' | translate }}"></user-target-picker>
         <span class="help-block small text-muted">{{ 'settings.group.edit.department_manager_help' | translate }}</span>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="col-sm-2 control-label">{{ 'settings.group.edit.display_names_label' | translate }}</label>
+      <div class="col-sm-7">
+        <button type="button" class="btn btn-default btn-sm" ng-click="showDisplayNames = !showDisplayNames">
+          <span class="fas" ng-class="showDisplayNames ? 'fa-chevron-up' : 'fa-globe'"></span>
+          {{ 'settings.group.edit.display_names_toggle' | translate }}
+          <span class="badge" ng-if="displayNameRows.length > 0" style="margin-left: 4px;">{{ displayNameRows.length }}</span>
+        </button>
+        <div ng-if="showDisplayNames" class="well well-sm" style="margin-top: 8px; margin-bottom: 0;">
+          <p class="small text-muted" style="margin-bottom: 8px;">{{ 'settings.group.edit.display_names_help' | translate }}</p>
+          <div class="row" ng-repeat="row in displayNameRows track by row.lang" style="margin-bottom: 6px;">
+            <div class="col-xs-4">
+              <span class="form-control input-sm" style="background: transparent; border: none; box-shadow: none; padding-left: 0;">
+                <strong>{{ getLangLabel(row.lang) }}</strong>
+              </span>
+            </div>
+            <div class="col-xs-6">
+              <input type="text" class="form-control input-sm" ng-model="row.value" maxlength="100"
+                     ng-attr-placeholder="{{ 'settings.group.edit.display_name_placeholder' | translate }}" />
+            </div>
+            <div class="col-xs-2">
+              <button type="button" class="btn btn-default btn-sm" ng-click="removeDisplayNameRow($index)">
+                <span class="fas fa-times text-danger"></span>
+              </button>
+            </div>
+          </div>
+          <div class="row" ng-if="getAvailableLangs().length > 0" style="margin-top: 8px;">
+            <div class="col-xs-4">
+              <select class="form-control input-sm" ng-model="newDisplayName.lang">
+                <option value="">{{ 'settings.group.edit.select_language' | translate }}</option>
+                <option ng-repeat="l in getAvailableLangs()" value="{{ l.code }}">{{ l.label }}</option>
+              </select>
+            </div>
+            <div class="col-xs-6">
+              <input type="text" class="form-control input-sm" ng-model="newDisplayName.value" maxlength="100"
+                     ng-attr-placeholder="{{ 'settings.group.edit.display_name_placeholder' | translate }}" />
+            </div>
+            <div class="col-xs-2">
+              <button type="button" class="btn btn-default btn-sm" ng-click="addDisplayNameRow()"
+                      ng-disabled="!newDisplayName.lang || !newDisplayName.value">
+                <span class="fas fa-plus"></span>
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 

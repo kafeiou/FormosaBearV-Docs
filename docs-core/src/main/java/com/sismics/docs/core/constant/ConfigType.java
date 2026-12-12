@@ -92,6 +92,18 @@ public enum ConfigType {
      * Comma-separated list of group IDs delegated full workflow management permissions.
      */
     WORKFLOW_MANAGER_GROUPS,
+    /**
+     * JSON map of custom multi-language labels overriding built-in org levels (1..4).
+     */
+    ORG_LEVELS,
+    /**
+     * JSON map of custom multi-language labels overriding built-in job ranks (1..10).
+     */
+    JOB_RANKS,
+    /**
+     * JSON map of custom multi-language default job titles per job rank (1..10).
+     */
+    JOB_RANK_TITLES,
 
     /**
      * Inbox scanning configuration.

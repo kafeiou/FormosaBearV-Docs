@@ -163,7 +163,7 @@ public class GroupDao {
         Map<String, Object> parameterMap = new HashMap<>();
         List<String> criteriaList = new ArrayList<>();
         
-        StringBuilder sb = new StringBuilder("select g.GRP_ID_C as c0, g.GRP_NAME_C as c1, g.GRP_IDPARENT_C as c2, gp.GRP_NAME_C as c3, g.GRP_IDROLE_C, g.GRP_DESCRIPTION_C, g.GRP_ISDEPARTMENT_B, g.GRP_IDMANAGER_C, um.USE_USERNAME_C, um.USE_NAME_C ");
+        StringBuilder sb = new StringBuilder("select g.GRP_ID_C as c0, g.GRP_NAME_C as c1, g.GRP_IDPARENT_C as c2, gp.GRP_NAME_C as c3, g.GRP_IDROLE_C, g.GRP_DESCRIPTION_C, g.GRP_ISDEPARTMENT_B, g.GRP_IDMANAGER_C, um.USE_USERNAME_C, um.USE_NAME_C, g.GRP_ORGLEVEL_N, g.GRP_DISPLAYNAMES_C ");
         if (criteria.getUserId() != null) {
             sb.append(" , ug.UGP_ID_C ");
         }
@@ -171,9 +171,9 @@ public class GroupDao {
         sb.append(" left join T_GROUP gp on g.GRP_IDPARENT_C = gp.GRP_ID_C ");
         sb.append(" left join T_USER um on g.GRP_IDMANAGER_C = um.USE_ID_C and um.USE_DELETEDATE_D is null ");
         
-        // Add search criterias
+        // Add search criterias (cross-language search across code, display_names JSON, and description)
         if (criteria.getSearch() != null) {
-            criteriaList.add("lower(g.GRP_NAME_C) like lower(:search)");
+            criteriaList.add("(lower(g.GRP_NAME_C) like lower(:search) or lower(g.GRP_DISPLAYNAMES_C) like lower(:search) or lower(g.GRP_DESCRIPTION_C) like lower(:search))");
             parameterMap.put("search", "%" + criteria.getSearch() + "%");
         }
         if (criteria.getUserId() != null) {
@@ -208,7 +208,11 @@ public class GroupDao {
                 .setDepartment(Boolean.TRUE.equals(o[i++]))
                 .setManagerId((String) o[i++])
                 .setManagerUsername((String) o[i++])
-                .setManagerName((String) o[i++]);
+                .setManagerName((String) o[i++])
+                .setOrgLevel(o[i] == null ? 0 : ((Number) o[i]).intValue());
+            i++;
+            groupDto.setDisplayNames((String) o[i++]);
+            groupDto.setDepartment(groupDto.getOrgLevel() > 0 || groupDto.isDepartment());
             groupDtoList.add(groupDto);
             if (criteria.getUserId() != null && o[i] != null) {
                 userGroupDtoList.add(groupDto);
@@ -268,8 +272,10 @@ public class GroupDao {
         groupDb.setName(group.getName());
         groupDb.setParentId(group.getParentId());
         groupDb.setDescription(group.getDescription());
-        groupDb.setDepartment(group.isDepartment());
-        groupDb.setManagerId(group.isDepartment() ? group.getManagerId() : null);
+        groupDb.setOrgLevel(group.getOrgLevel());
+        groupDb.setDepartment(group.getOrgLevel() > 0);
+        groupDb.setManagerId(group.getOrgLevel() > 0 ? group.getManagerId() : null);
+        groupDb.setDisplayNames(group.getDisplayNames());
         
         // Create audit log
         AuditLogUtil.create(groupDb, AuditLogType.UPDATE, userId);
@@ -278,7 +284,21 @@ public class GroupDao {
     }
 
     /**
-     * Returns active department groups that the user directly belongs to (non-recursive).
+     * Returns active child groups directly under the given parent ID.
+     */
+    @SuppressWarnings("unchecked")
+    public List<Group> findActiveChildrenByParentId(String parentId) {
+        if (parentId == null) {
+            return new ArrayList<>();
+        }
+        EntityManager em = ThreadLocalContext.get().getEntityManager();
+        Query q = em.createQuery("select g from Group g where g.parentId = :parentId and g.deleteDate is null");
+        q.setParameter("parentId", parentId);
+        return q.getResultList();
+    }
+
+    /**
+     * Returns active organization groups (org_level > 0) that the user directly belongs to (non-recursive).
      */
     @SuppressWarnings("unchecked")
     public List<GroupDto> findDirectDepartmentsByUserId(String userId) {
@@ -287,27 +307,69 @@ public class GroupDao {
         }
         EntityManager em = ThreadLocalContext.get().getEntityManager();
         Query q = em.createNativeQuery(
-                "select g.GRP_ID_C, g.GRP_NAME_C, g.GRP_IDPARENT_C, g.GRP_IDMANAGER_C, um.USE_USERNAME_C, um.USE_NAME_C "
+                "select g.GRP_ID_C, g.GRP_NAME_C, g.GRP_IDPARENT_C, g.GRP_IDMANAGER_C, um.USE_USERNAME_C, um.USE_NAME_C, g.GRP_ORGLEVEL_N, g.GRP_DISPLAYNAMES_C "
                         + "from T_GROUP g "
                         + "join T_USER_GROUP ug on ug.UGP_IDGROUP_C = g.GRP_ID_C and ug.UGP_IDUSER_C = :userId and ug.UGP_DELETEDATE_D is null "
                         + "left join T_USER um on um.USE_ID_C = g.GRP_IDMANAGER_C and um.USE_DELETEDATE_D is null "
-                        + "where g.GRP_DELETEDATE_D is null and g.GRP_ISDEPARTMENT_B = true "
-                        + "order by g.GRP_NAME_C asc");
+                        + "where g.GRP_DELETEDATE_D is null and (g.GRP_ORGLEVEL_N > 0 or g.GRP_ISDEPARTMENT_B = true) "
+                        + "order by g.GRP_ORGLEVEL_N asc, g.GRP_NAME_C asc");
         q.setParameter("userId", userId);
         List<Object[]> rows = q.getResultList();
         List<GroupDto> result = new ArrayList<>();
         for (Object[] o : rows) {
             int i = 0;
-            result.add(new GroupDto()
+            GroupDto dto = new GroupDto()
                     .setId((String) o[i++])
                     .setName((String) o[i++])
                     .setParentId((String) o[i++])
                     .setDepartment(true)
                     .setManagerId((String) o[i++])
                     .setManagerUsername((String) o[i++])
-                    .setManagerName((String) o[i]));
+                    .setManagerName((String) o[i++]);
+            Number lvl = (Number) o[i++];
+            dto.setOrgLevel(lvl == null ? 2 : lvl.intValue());
+            dto.setDisplayNames((String) o[i]);
+            result.add(dto);
         }
         return result;
+    }
+
+    /**
+     * Smart leaf-unit deduplication: returns the user's direct org units (org_level > 0),
+     * pruning any unit that is an ancestor of another unit in the same list.
+     * Example: if user belongs to both Backend Section (L1) and its parent Software Dept (L2),
+     * only Backend Section (L1) is returned so the user is not prompted unnecessarily.
+     */
+    public List<GroupDto> findEffectiveLeafOrgUnitsByUserId(String userId) {
+        List<GroupDto> direct = findDirectDepartmentsByUserId(userId);
+        if (direct.size() <= 1) {
+            return direct;
+        }
+        Set<String> directIds = new HashSet<>();
+        for (GroupDto d : direct) {
+            directIds.add(d.getId());
+        }
+        Set<String> ancestorIdsToPrune = new HashSet<>();
+        for (GroupDto d : direct) {
+            String curParent = d.getParentId();
+            Set<String> visited = new HashSet<>();
+            visited.add(d.getId());
+            int hops = 0;
+            while (curParent != null && !curParent.isEmpty() && hops++ < 20 && visited.add(curParent)) {
+                if (directIds.contains(curParent)) {
+                    ancestorIdsToPrune.add(curParent);
+                }
+                Group parentGrp = getActiveById(curParent);
+                curParent = parentGrp != null ? parentGrp.getParentId() : null;
+            }
+        }
+        List<GroupDto> leaves = new ArrayList<>();
+        for (GroupDto d : direct) {
+            if (!ancestorIdsToPrune.contains(d.getId())) {
+                leaves.add(d);
+            }
+        }
+        return leaves.isEmpty() ? direct : leaves;
     }
 }
 

@@ -26,7 +26,7 @@
     </li>
     <li ng-class="{ active: scope == 'reviewed' }">
       <a href="" ng-click="selectScope('reviewed')">
-        <span class="fas fa-check-double"></span>
+        <span class="fas fa-check-circle"></span>
         {{ 'workflow_center.tab_reviewed' | translate }}
       </a>
     </li>
@@ -49,7 +49,7 @@
       <input type="date" id="wfDateTo" class="form-control input-sm" ng-model="dateTo" />
     </div>
     <div class="form-group" style="margin-right: 10px; margin-bottom: 6px;" ng-if="availableCategories.length > 0">
-      <select class="form-control input-sm" ng-model="categoryFilter" ng-change="search()">
+      <select class="form-control input-sm" ng-model="filters.category" ng-change="search()">
         <option value="">{{ 'workflow_picker.all_categories' | translate }}</option>
         <option ng-repeat="cat in availableCategories" value="{{ cat.name }}">{{ cat.name }}</option>
         <option value="__uncategorized__">{{ 'workflow_picker.uncategorized' | translate }}</option>
@@ -85,8 +85,40 @@
     {{ 'workflow_center.empty' | translate }}
   </div>
 
-  <div class="table-responsive" ng-show="!loading && items.length > 0">
-    <table class="table table-hover table-striped">
+  <div ng-show="!loading && items.length > 0">
+    <div class="clearfix wf-pagination-bar" style="margin-bottom: 10px;">
+      <div class="pull-left form-inline" style="margin-top: 2px;">
+        <span class="text-muted small" style="margin-right: 10px;">
+          {{ offset + 1 }} - {{ offset + items.length }} / {{ total }}
+        </span>
+        <select class="form-control input-sm" style="display: inline-block; width: auto; height: 28px; padding: 2px 8px;"
+                ng-model="limit" ng-options="sz as (sz + ' / ' + ('workflow_center.per_page' | translate)) for sz in [20, 50, 100, 200]"
+                ng-change="onPageSizeChange()">
+        </select>
+      </div>
+      <div class="pull-right form-inline" ng-if="pager.totalPages > 1">
+        <div class="btn-group btn-group-sm" style="margin-right: 8px;">
+          <button type="button" class="btn btn-default" ng-disabled="pager.currentPage <= 1" ng-click="goToPage(1)" title="1">&laquo;</button>
+          <button type="button" class="btn btn-default" ng-disabled="pager.currentPage <= 1" ng-click="prevPage()">&lsaquo;</button>
+          <button type="button" class="btn" ng-repeat="p in pager.pages track by $index"
+                  ng-class="p === pager.currentPage ? 'btn-primary' : 'btn-default'"
+                  ng-disabled="p === '...'" ng-click="p !== '...' && goToPage(p)">{{ p }}</button>
+          <button type="button" class="btn btn-default" ng-disabled="pager.currentPage >= pager.totalPages" ng-click="nextPage()">&rsaquo;</button>
+          <button type="button" class="btn btn-default" ng-disabled="pager.currentPage >= pager.totalPages" ng-click="goToPage(pager.totalPages)" title="{{ pager.totalPages }}">&raquo;</button>
+        </div>
+        <div class="input-group input-group-sm" style="width: 112px; display: inline-table; vertical-align: middle;">
+          <input type="number" min="1" ng-attr-max="{{ pager.totalPages }}" class="form-control"
+                 ng-model="pager.jumpInput" ng-keypress="$event.which === 13 && jumpToPage()"
+                 ng-attr-placeholder="{{ 'workflow_center.jump_page' | translate }}" />
+          <span class="input-group-btn">
+            <button type="button" class="btn btn-default" ng-click="jumpToPage()">{{ 'workflow_center.go' | translate }}</button>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-hover table-striped">
       <thead>
         <tr>
           <th>{{ 'workflow_center.col_date' | translate }}</th>
@@ -153,19 +185,37 @@
           </td>
         </tr>
       </tbody>
-    </table>
+      </table>
+    </div>
 
-    <div class="clearfix" ng-show="total > limit">
-      <div class="pull-left text-muted small" style="margin-top: 6px;">
-        {{ offset + 1 }} - {{ (offset + items.length) }} / {{ total }}
+    <div class="clearfix wf-pagination-bar" style="margin-top: 8px;">
+      <div class="pull-left form-inline" style="margin-top: 2px;">
+        <span class="text-muted small" style="margin-right: 10px;">
+          {{ offset + 1 }} - {{ offset + items.length }} / {{ total }}
+        </span>
+        <select class="form-control input-sm" style="display: inline-block; width: auto; height: 28px; padding: 2px 8px;"
+                ng-model="limit" ng-options="sz as (sz + ' / ' + ('workflow_center.per_page' | translate)) for sz in [20, 50, 100, 200]"
+                ng-change="onPageSizeChange()">
+        </select>
       </div>
-      <div class="pull-right">
-        <button type="button" class="btn btn-default btn-sm" ng-disabled="offset <= 0" ng-click="prevPage()">
-          &laquo;
-        </button>
-        <button type="button" class="btn btn-default btn-sm" ng-disabled="offset + limit >= total" ng-click="nextPage()">
-          &raquo;
-        </button>
+      <div class="pull-right form-inline" ng-if="pager.totalPages > 1">
+        <div class="btn-group btn-group-sm" style="margin-right: 8px;">
+          <button type="button" class="btn btn-default" ng-disabled="pager.currentPage <= 1" ng-click="goToPage(1)" title="1">&laquo;</button>
+          <button type="button" class="btn btn-default" ng-disabled="pager.currentPage <= 1" ng-click="prevPage()">&lsaquo;</button>
+          <button type="button" class="btn" ng-repeat="p in pager.pages track by $index"
+                  ng-class="p === pager.currentPage ? 'btn-primary' : 'btn-default'"
+                  ng-disabled="p === '...'" ng-click="p !== '...' && goToPage(p)">{{ p }}</button>
+          <button type="button" class="btn btn-default" ng-disabled="pager.currentPage >= pager.totalPages" ng-click="nextPage()">&rsaquo;</button>
+          <button type="button" class="btn btn-default" ng-disabled="pager.currentPage >= pager.totalPages" ng-click="goToPage(pager.totalPages)" title="{{ pager.totalPages }}">&raquo;</button>
+        </div>
+        <div class="input-group input-group-sm" style="width: 112px; display: inline-table; vertical-align: middle;">
+          <input type="number" min="1" ng-attr-max="{{ pager.totalPages }}" class="form-control"
+                 ng-model="pager.jumpInput" ng-keypress="$event.which === 13 && jumpToPage()"
+                 ng-attr-placeholder="{{ 'workflow_center.jump_page' | translate }}" />
+          <span class="input-group-btn">
+            <button type="button" class="btn btn-default" ng-click="jumpToPage()">{{ 'workflow_center.go' | translate }}</button>
+          </span>
+        </div>
       </div>
     </div>
   </div>

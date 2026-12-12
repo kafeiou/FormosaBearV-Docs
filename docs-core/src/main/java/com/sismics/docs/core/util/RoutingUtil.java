@@ -135,7 +135,9 @@ public class RoutingUtil {
                     JsonObject target = step.getJsonObject("target");
                     String routeTargetTypeStr = target != null ? target.getString("type", "") : "";
                     String routeTargetName = target != null ? target.getString("name", "") : "";
-                    if (targetType.name().equals(routeTargetTypeStr) && targetName.equals(routeTargetName)) {
+                    boolean typeMatches = targetType.name().equals(routeTargetTypeStr)
+                            || (targetType == AclTargetType.GROUP && "GROUP_MANAGER".equals(routeTargetTypeStr));
+                    if (typeMatches && targetName.equals(routeTargetName)) {
                         return routeModel.getName();
                     }
                 }

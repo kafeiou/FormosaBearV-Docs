@@ -93,8 +93,9 @@
           <div class="utp-item" ng-repeat="g in wfManagerVisibleGroups track by g.id" ng-click="addWfManagerGroup(g)">
             <div class="utp-item-top">
               <div class="utp-item-title">
-                <span class="fas" ng-class="g.is_department ? 'fa-building text-primary' : 'fa-users text-info'" style="margin-right: 6px;"></span>
-                <strong>{{ g.name }}</strong>
+                <span class="fas" ng-class="g.org_level > 0 ? 'fa-building text-primary' : 'fa-users text-info'" style="margin-right: 6px;"></span>
+                <strong>{{ $root.formatGroupDisplay(g.name, g.display_names) }}</strong>
+                <span class="small text-muted" ng-if="$root.formatGroupDisplay(g.name, g.display_names) !== g.name"> [{{ g.name }}]</span>
               </div>
               <span class="small text-muted" ng-if="g.parent">{{ g.parent }}</span>
             </div>
@@ -112,6 +113,14 @@
   <span class="text-success small" style="margin-left: 8px;" ng-show="wfManagerSaved">
     <span class="fas fa-check"></span> {{ 'settings.config.workflow_managers_saved' | translate }}
   </span>
+</div>
+
+<h2 translate="settings.config.title_org_labels"></h2>
+<p translate="settings.config.message_org_labels"></p>
+<div style="margin-bottom: 18px;">
+  <button type="button" class="btn btn-default" ng-click="openOrgLabelsModal()">
+    <span class="fas fa-sitemap"></span> {{ 'settings.config.org_labels_open_btn' | translate }}
+  </button>
 </div>
 
 <h2>

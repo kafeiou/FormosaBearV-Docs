@@ -85,7 +85,9 @@ public class UserResource extends BaseResource {
         @FormParam("password") String password,
         @FormParam("email") String email,
         @FormParam("storage_quota") String storageQuotaStr,
-        @FormParam("manager_username") String managerUsername) {
+        @FormParam("manager_username") String managerUsername,
+        @FormParam("job_title") String jobTitle,
+        @FormParam("job_rank") String jobRankStr) {
         if (!authenticate()) {
             throw new ForbiddenClientException();
         }
@@ -95,6 +97,8 @@ public class UserResource extends BaseResource {
         username = ValidationUtil.validateLength(username, "username", 3, 50);
         ValidationUtil.validateUsername(username, "username");
         name = ValidationUtil.validateLength(name, "name", 0, 100, true);
+        jobTitle = ValidationUtil.validateLength(jobTitle, "job_title", 0, 100, true);
+        Integer jobRank = parseAndValidateJobRank(jobRankStr);
         password = ValidationUtil.validateLength(password, "password", 8, 50);
         email = ValidationUtil.validateLength(email, "email", 1, 100);
         Long storageQuota = ValidationUtil.validateLong(storageQuotaStr, "storage_quota");
@@ -108,6 +112,11 @@ public class UserResource extends BaseResource {
             String trimmedName = name.trim();
             user.setName(trimmedName.isEmpty() ? null : trimmedName);
         }
+        if (jobTitle != null) {
+            String trimmedTitle = jobTitle.trim();
+            user.setJobTitle(trimmedTitle.isEmpty() ? null : trimmedTitle);
+        }
+        user.setJobRank(jobRank);
         user.setPassword(password);
         user.setEmail(email);
         user.setStorageQuota(storageQuota);
@@ -237,7 +246,9 @@ public class UserResource extends BaseResource {
         @FormParam("storage_quota") String storageQuotaStr,
         @FormParam("disabled") Boolean disabled,
         @FormParam("auth_source") String authSource,
-        @FormParam("manager_username") String managerUsername) {
+        @FormParam("manager_username") String managerUsername,
+        @FormParam("job_title") String jobTitle,
+        @FormParam("job_rank") String jobRankStr) {
         if (!authenticate()) {
             throw new ForbiddenClientException();
         }
@@ -245,6 +256,8 @@ public class UserResource extends BaseResource {
 
         // Validate the input data
         name = ValidationUtil.validateLength(name, "name", 0, 100, true);
+        jobTitle = ValidationUtil.validateLength(jobTitle, "job_title", 0, 100, true);
+        Integer parsedJobRank = jobRankStr != null ? parseAndValidateJobRank(jobRankStr) : null;
         password = ValidationUtil.validateLength(password, "password", 8, 50, true);
         email = ValidationUtil.validateLength(email, "email", 1, 100, true);
 
@@ -259,6 +272,13 @@ public class UserResource extends BaseResource {
         if (name != null) {
             String trimmedName = name.trim();
             user.setName(trimmedName.isEmpty() ? null : trimmedName);
+        }
+        if (jobTitle != null) {
+            String trimmedTitle = jobTitle.trim();
+            user.setJobTitle(trimmedTitle.isEmpty() ? null : trimmedTitle);
+        }
+        if (jobRankStr != null) {
+            user.setJobRank(parsedJobRank);
         }
         if (email != null) {
             user.setEmail(email);
@@ -864,6 +884,7 @@ public class UserResource extends BaseResource {
             }
             response.add("username", user.getUsername())
                     .add("name", JsonUtil.nullable(user.getName()))
+                    .add("job_title", JsonUtil.nullable(user.getJobTitle()))
                     .add("email", user.getEmail())
                     .add("storage_quota", user.getStorageQuota())
                     .add("storage_current", user.getStorageCurrent())
@@ -874,6 +895,11 @@ public class UserResource extends BaseResource {
                     .add("manager_username", JsonUtil.nullable(manager != null ? manager.getUsername() : null))
                     .add("manager_name", JsonUtil.nullable(manager != null ? manager.getName() : null))
                     .add("can_manage_workflows", canManageWorkflows());
+            if (user.getJobRank() != null) {
+                response.add("job_rank", user.getJobRank());
+            } else {
+                response.addNull("job_rank");
+            }
 
             // Base functions
             JsonArrayBuilder baseFunctions = Json.createArrayBuilder();
@@ -887,12 +913,15 @@ public class UserResource extends BaseResource {
                 groups.add(groupDto.getName());
             }
 
-            // Direct company departments (non-recursive)
+            // Effective leaf organizational units (deduplicated)
             JsonArrayBuilder departments = Json.createArrayBuilder();
-            for (GroupDto deptDto : groupDao.findDirectDepartmentsByUserId(user.getId())) {
-                departments.add(Json.createObjectBuilder()
+            for (GroupDto deptDto : groupDao.findEffectiveLeafOrgUnitsByUserId(user.getId())) {
+                JsonObjectBuilder deptJson = Json.createObjectBuilder()
                         .add("id", deptDto.getId())
-                        .add("name", deptDto.getName()));
+                        .add("name", deptDto.getName())
+                        .add("org_level", deptDto.getOrgLevel())
+                        .add("display_names", parseJsonObjectOrEmpty(deptDto.getDisplayNames()));
+                departments.add(deptJson);
             }
             response.add("departments", departments);
 
@@ -964,6 +993,7 @@ public class UserResource extends BaseResource {
         JsonObjectBuilder response = Json.createObjectBuilder()
                 .add("username", user.getUsername())
                 .add("name", JsonUtil.nullable(user.getName()))
+                .add("job_title", JsonUtil.nullable(user.getJobTitle()))
                 .add("groups", groups)
                 .add("email", user.getEmail())
                 .add("totp_enabled", user.getTotpKey() != null)
@@ -977,6 +1007,11 @@ public class UserResource extends BaseResource {
                 .add("document_count", documentCount)
                 .add("tag_count", tagCount)
                 .add("file_count", fileCount);
+        if (user.getJobRank() != null) {
+            response.add("job_rank", user.getJobRank());
+        } else {
+            response.addNull("job_rank");
+        }
         return Response.ok().entity(response.build()).build();
     }
 
@@ -1039,10 +1074,11 @@ public class UserResource extends BaseResource {
             if (Constants.GUEST_USER_ID.equals(userDto.getId()) || "guest".equalsIgnoreCase(userDto.getUsername())) {
                 continue;
             }
-            users.add(Json.createObjectBuilder()
+            JsonObjectBuilder userBuilder = Json.createObjectBuilder()
                     .add("id", userDto.getId())
                     .add("username", userDto.getUsername())
                     .add("name", JsonUtil.nullable(userDto.getName()))
+                    .add("job_title", JsonUtil.nullable(userDto.getJobTitle()))
                     .add("email", userDto.getEmail())
                     .add("totp_enabled", userDto.getTotpKey() != null)
                     .add("storage_quota", userDto.getStorageQuota())
@@ -1050,12 +1086,44 @@ public class UserResource extends BaseResource {
                     .add("create_date", userDto.getCreateTimestamp())
                     .add("disabled", userDto.getDisableTimestamp() != null)
                     .add("auth_source", userDto.getAuthSource() != null ? userDto.getAuthSource() : "INTERNAL")
-                    .add("is_ldap", "LDAP".equals(userDto.getAuthSource())));
+                    .add("is_ldap", "LDAP".equals(userDto.getAuthSource()));
+            if (userDto.getJobRank() != null) {
+                userBuilder.add("job_rank", userDto.getJobRank());
+            } else {
+                userBuilder.addNull("job_rank");
+            }
+            users.add(userBuilder);
         }
 
         JsonObjectBuilder response = Json.createObjectBuilder()
                 .add("users", users);
         return Response.ok().entity(response.build()).build();
+    }
+
+    private Integer parseAndValidateJobRank(String jobRankStr) {
+        if (StringUtils.isBlank(jobRankStr)) {
+            return null;
+        }
+        try {
+            int rank = Integer.parseInt(jobRankStr.trim());
+            if (rank < 1 || rank > 10) {
+                throw new ClientException("ValidationError", "job_rank must be between 1 and 10");
+            }
+            return rank;
+        } catch (NumberFormatException e) {
+            throw new ClientException("ValidationError", "job_rank must be an integer between 1 and 10");
+        }
+    }
+
+    private jakarta.json.JsonObject parseJsonObjectOrEmpty(String raw) {
+        if (StringUtils.isBlank(raw)) {
+            return Json.createObjectBuilder().build();
+        }
+        try (jakarta.json.JsonReader reader = Json.createReader(new java.io.StringReader(raw))) {
+            return reader.readObject();
+        } catch (Exception e) {
+            return Json.createObjectBuilder().build();
+        }
     }
 
     /**

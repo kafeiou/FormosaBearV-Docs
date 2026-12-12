@@ -607,7 +607,18 @@
       "workflow_managers_saved": "Saved",
       "workflow_managers_search_placeholder": "Search and add group...",
       "workflow_managers_none_selected": "No groups selected yet.",
-      "workflow_managers_selected_count": "{{ count }} group(s) selected"
+      "workflow_managers_selected_count": "{{ count }} group(s) selected",
+      "title_org_labels": "Organization levels & job ranks",
+      "message_org_labels": "Customize display names for organization levels (L1–L4) and job ranks (1–10) per language without breaking workflow bindings.",
+      "org_labels_open_btn": "Configure organization & rank labels",
+      "org_labels_modal_title": "Organization Levels & Job Ranks Labels",
+      "org_labels_language": "Language",
+      "org_labels_empty_hint": "Leave blank to use built-in default label.",
+      "org_labels_tab_org": "Organization Levels (L1–L4)",
+      "org_labels_tab_rank": "Job Ranks (1–10)",
+      "org_labels_reset": "Reset current language",
+      "org_labels_col_rank_name": "Job Rank Label",
+      "org_labels_col_default_title": "Default Job Title"
     },
     "menu_personal_settings": "Personal settings",
     "menu_user_account": "User account",
@@ -712,7 +723,10 @@
         "name": "Display Name",
         "name_placeholder": "Optional display name (e.g. full name)",
         "direct_manager": "Direct Manager",
-        "direct_manager_none": "(Not configured)"
+        "direct_manager_none": "(Not configured)",
+        "job_title_rank": "Job title / Rank",
+        "job_title_placeholder": "Job title (optional, e.g. Manager)",
+        "job_rank_none": "-- Job rank (optional) --"
       }
     },
     "workflow": {
@@ -757,7 +771,15 @@
         "saved": "Saved",
         "require_files": "Require at least one file to start",
         "allow_reject": "Allow rejection",
-        "allow_reassign": "Allow reviewer to reassign (user or group)"
+        "allow_reassign": "Allow reviewer to reassign (user or group)",
+        "target_mode_org_manager": "Applicant's Org-Level Manager",
+        "target_mode_rank_manager": "Applicant's Rank Manager (>= Rank)",
+        "target_mode_group_manager": "Specific Group's Manager",
+        "target_org_manager_hint": "Walks up the applicant's org hierarchy to the nearest active unit manager at or above this level.",
+        "target_rank_manager_hint": "Walks up the applicant's org hierarchy to the nearest active unit manager whose job rank meets or exceeds this rank.",
+        "target_group_manager_placeholder": "Select a group...",
+        "target_group_manager_hint": "Routes to this group's manager (or walks up its parent hierarchy if unset/self).",
+        "skip_if_unassigned": "Auto-skip if no matching manager is found"
       }
     },
     "security": {
@@ -815,7 +837,15 @@
         "department_manager_placeholder": "Select department manager (optional)",
         "department_manager_help": "The manager does not need to be a member of this group. If disabled or left empty, workflows escalate to parent departments.",
         "group_cycle_error": "Circular parent group hierarchy is not allowed.",
-        "manager_not_found_error": "Selected department manager user was not found or is disabled."
+        "manager_not_found_error": "Selected department manager user was not found or is disabled.",
+        "org_level_label": "Organization level",
+        "org_level_help": "Functional / Role groups are used for permissions & ACLs. Levels 1–4 represent company hierarchy for workflow routing (parent must have a higher level).",
+        "display_names_label": "Multi-language names",
+        "display_names_toggle": "Configure multi-language display names",
+        "display_names_help": "Optional localized names shown in UI and PDFs. Leave empty to display the group code.",
+        "display_name_placeholder": "Localized display name",
+        "select_language": "Select language...",
+        "invalid_org_hierarchy_error": "Invalid organization hierarchy: parent unit must have a strictly higher organization level than its child units, and a top-level Company unit cannot have a parent."
       },
       "department_badge": "Department"
     },
@@ -1337,7 +1367,11 @@
     "applicant_department": "Department",
     "applicant_department_placeholder": "Select department for this request",
     "status_skipped": "Skipped",
-    "auto_skipped_note": "Auto-skipped (same reviewer as previous step)"
+    "auto_skipped_note": "Auto-skipped (same reviewer as previous step)",
+    "auto_skipped_no_target": "Auto-skipped (no matching manager found)",
+    "per_page": "page",
+    "jump_page": "Page #",
+    "go": "Go"
   },
   "workflow_form": {
     "init_fields_title": "Initiation Form Fields (optional)",
@@ -1427,5 +1461,36 @@
     "modal_hint": "Choose whether to terminate this workflow or return it to an earlier step:",
     "terminate_option": "Reject and terminate this workflow",
     "return_to_step": "Return to Step {{ num }}: {{ name }}"
+  },
+  "org_level": {
+    "l0": "Functional / Role Group",
+    "l1": "Section / Team",
+    "l2": "Department",
+    "l3": "Division",
+    "l4": "Company / HQ"
+  },
+  "job_rank": {
+    "r1": "Rank 1",
+    "r2": "Rank 2",
+    "r3": "Rank 3",
+    "r4": "Rank 4",
+    "r5": "Rank 5",
+    "r6": "Rank 6",
+    "r7": "Rank 7",
+    "r8": "Rank 8",
+    "r9": "Rank 9",
+    "r10": "Rank 10"
+  },
+  "job_rank_title": {
+    "r1": "Associate",
+    "r2": "Specialist",
+    "r3": "Senior Specialist",
+    "r4": "Supervisor",
+    "r5": "Assistant Manager",
+    "r6": "Deputy Manager",
+    "r7": "Manager",
+    "r8": "Senior Manager",
+    "r9": "Director",
+    "r10": "VP / Executive"
   }
 }

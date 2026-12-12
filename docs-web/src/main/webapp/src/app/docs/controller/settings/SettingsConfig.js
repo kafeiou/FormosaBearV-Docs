@@ -90,6 +90,129 @@ angular.module('docs').controller('SettingsConfig', function($scope, $rootScope,
     });
   };
 
+  $scope.openOrgLabelsModal = function () {
+    $uibModal.open({
+      size: 'lg',
+      template:
+        '<div class="modal-header">'
+        + '  <button type="button" class="close" ng-click="cancel()">&times;</button>'
+        + '  <h4 class="modal-title"><span class="fas fa-sitemap"></span> {{ \'settings.config.org_labels_modal_title\' | translate }}</h4>'
+        + '</div>'
+        + '<div class="modal-body">'
+        + '  <div class="form-inline" style="margin-bottom: 12px;">'
+        + '    <label style="margin-right: 8px;">{{ \'settings.config.org_labels_language\' | translate }}:</label>'
+        + '    <select class="form-control input-sm" ng-model="activeLang">'
+        + '      <option ng-repeat="l in supportedLangs" value="{{ l.code }}">{{ l.label }}</option>'
+        + '    </select>'
+        + '    <span class="small text-muted" style="margin-left: 10px;">{{ \'settings.config.org_labels_empty_hint\' | translate }}</span>'
+        + '  </div>'
+        + '  <ul class="nav nav-tabs" style="margin-bottom: 12px;">'
+        + '    <li ng-class="{ active: activeTab === \'org\' }"><a href ng-click="activeTab = \'org\'">{{ \'settings.config.org_labels_tab_org\' | translate }}</a></li>'
+        + '    <li ng-class="{ active: activeTab === \'rank\' }"><a href ng-click="activeTab = \'rank\'">{{ \'settings.config.org_labels_tab_rank\' | translate }}</a></li>'
+        + '  </ul>'
+        + '  <div ng-if="activeTab === \'org\'">'
+        + '    <div class="form-horizontal">'
+        + '      <div class="form-group" ng-repeat="lvl in [1, 2, 3, 4]">'
+        + '        <label class="col-sm-3 control-label">L{{ lvl }}</label>'
+        + '        <div class="col-sm-9">'
+        + '          <input type="text" class="form-control input-sm" maxlength="100"'
+        + '                 ng-model="orgLevels[lvl][activeLang]"'
+        + '                 ng-attr-placeholder="{{ (\'org_level.l\' + lvl) | translate }}" />'
+        + '        </div>'
+        + '      </div>'
+        + '    </div>'
+        + '  </div>'
+        + '  <div ng-if="activeTab === \'rank\'">'
+        + '    <div class="row small text-muted" style="margin-bottom: 6px; font-weight: 600;">'
+        + '      <div class="col-xs-2">#</div>'
+        + '      <div class="col-xs-5">{{ \'settings.config.org_labels_col_rank_name\' | translate }}</div>'
+        + '      <div class="col-xs-5">{{ \'settings.config.org_labels_col_default_title\' | translate }}</div>'
+        + '    </div>'
+        + '    <div class="row" ng-repeat="r in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]" style="margin-bottom: 6px;">'
+        + '      <div class="col-xs-2" style="padding-top: 5px;"><strong>#{{ r }}</strong></div>'
+        + '      <div class="col-xs-5">'
+        + '        <input type="text" class="form-control input-sm" maxlength="100"'
+        + '               ng-model="jobRanks[r][activeLang]"'
+        + '               ng-attr-placeholder="{{ (\'job_rank.r\' + r) | translate }}" />'
+        + '      </div>'
+        + '      <div class="col-xs-5">'
+        + '        <input type="text" class="form-control input-sm" maxlength="100"'
+        + '               ng-model="jobRankTitles[r][activeLang]"'
+        + '               ng-attr-placeholder="{{ (\'job_rank_title.r\' + r) | translate }}" />'
+        + '      </div>'
+        + '    </div>'
+        + '  </div>'
+        + '  <div class="alert alert-danger small" ng-if="errorMsg" style="margin-top: 10px; margin-bottom: 0;">{{ errorMsg }}</div>'
+        + '</div>'
+        + '<div class="modal-footer">'
+        + '  <button type="button" class="btn btn-warning pull-left" ng-click="resetDefaults()" ng-disabled="saving">'
+        + '    <span class="fas fa-undo"></span> {{ \'settings.config.org_labels_reset\' | translate }}'
+        + '  </button>'
+        + '  <button type="button" class="btn btn-default" ng-click="cancel()">{{ \'cancel\' | translate }}</button>'
+        + '  <button type="button" class="btn btn-primary" ng-click="save()" ng-disabled="saving">'
+        + '    <span class="fas fa-save"></span> {{ \'save\' | translate }}'
+        + '  </button>'
+        + '</div>',
+      controller: function ($scope, $uibModalInstance) {
+        $scope.supportedLangs = $rootScope.SUPPORTED_I18N_LANGS || [];
+        var curLang = ($translate.use() || 'en').replace('-', '_');
+        var matchedLang = _.find($scope.supportedLangs, function (l) { return l.code === curLang; });
+        $scope.activeLang = matchedLang ? matchedLang.code : 'en';
+        $scope.activeTab = 'org';
+        $scope.saving = false;
+        $scope.errorMsg = '';
+        $scope.orgLevels = { 1: {}, 2: {}, 3: {}, 4: {} };
+        $scope.jobRanks = { 1: {}, 2: {}, 3: {}, 4: {}, 5: {}, 6: {}, 7: {}, 8: {}, 9: {}, 10: {} };
+        $scope.jobRankTitles = { 1: {}, 2: {}, 3: {}, 4: {}, 5: {}, 6: {}, 7: {}, 8: {}, 9: {}, 10: {} };
+
+        Restangular.one('app/config_org_labels').get().then(function (data) {
+          angular.forEach([1, 2, 3, 4], function (lvl) {
+            $scope.orgLevels[lvl] = angular.copy((data.org_levels && data.org_levels[String(lvl)]) || {});
+          });
+          angular.forEach([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], function (r) {
+            $scope.jobRanks[r] = angular.copy((data.job_ranks && data.job_ranks[String(r)]) || {});
+            $scope.jobRankTitles[r] = angular.copy((data.job_rank_titles && data.job_rank_titles[String(r)]) || {});
+          });
+        });
+
+        $scope.resetDefaults = function () {
+          angular.forEach([1, 2, 3, 4], function (lvl) {
+            delete $scope.orgLevels[lvl][$scope.activeLang];
+          });
+          angular.forEach([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], function (r) {
+            delete $scope.jobRanks[r][$scope.activeLang];
+            delete $scope.jobRankTitles[r][$scope.activeLang];
+          });
+        };
+
+        $scope.save = function () {
+          $scope.saving = true;
+          $scope.errorMsg = '';
+          Restangular.one('app/config_org_labels').post('', {
+            org_levels: JSON.stringify($scope.orgLevels),
+            job_ranks: JSON.stringify($scope.jobRanks),
+            job_rank_titles: JSON.stringify($scope.jobRankTitles)
+          }).then(function (res) {
+            $scope.saving = false;
+            if ($rootScope.app) {
+              $rootScope.app.org_levels = res.org_levels || {};
+              $rootScope.app.job_ranks = res.job_ranks || {};
+              $rootScope.app.job_rank_titles = res.job_rank_titles || {};
+            }
+            $uibModalInstance.close(res);
+          }, function (err) {
+            $scope.saving = false;
+            $scope.errorMsg = (err && err.data && err.data.message) || $translate.instant('error.general');
+          });
+        };
+
+        $scope.cancel = function () {
+          $uibModalInstance.dismiss('cancel');
+        };
+      }
+    });
+  };
+
   // Load detailed OCR provider config (admin-only)
   $scope.ocrAvailableModels = [];
   $scope.ocrTestResult = null;

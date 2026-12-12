@@ -16,12 +16,15 @@
             ng-class="{ active: $stateParams.name == group.name }">
           <td>
             <div>
-              {{ group.name }}
-              <span class="label label-info" ng-if="group.is_department" style="margin-left: 4px;">
-                <span class="fas fa-building"></span> {{ 'settings.group.department_badge' | translate }}
+              <strong>{{ $root.formatGroupDisplay(group.name, group.display_names) }}</strong>
+              <span class="small text-muted" ng-if="$root.formatGroupDisplay(group.name, group.display_names) !== group.name"> [{{ group.name }}]</span>
+              <span class="label" ng-if="group.org_level > 0"
+                    ng-class="{ 'label-default': group.org_level === 1, 'label-info': group.org_level === 2, 'label-primary': group.org_level === 3, 'label-warning': group.org_level === 4 }"
+                    style="margin-left: 4px;">
+                <span class="fas fa-sitemap"></span> {{ $root.getOrgLevelLabel(group.org_level) }}
               </span>
             </div>
-            <div class="small text-muted" ng-if="group.is_department && (group.manager_name || group.manager_username)">
+            <div class="small text-muted" ng-if="group.org_level > 0 && (group.manager_name || group.manager_username)">
               <span class="fas fa-user-tie"></span> {{ group.manager_name || group.manager_username }}
             </div>
             <div class="small text-muted" ng-if="group.description">{{ group.description }}</div>

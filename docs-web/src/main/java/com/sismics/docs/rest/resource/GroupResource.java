@@ -71,6 +71,8 @@ public class GroupResource extends BaseResource {
             @FormParam("name") String name,
             @FormParam("description") String description,
             @FormParam("is_department") Boolean isDepartment,
+            @FormParam("org_level") Integer orgLevelParam,
+            @FormParam("display_names") String displayNamesJson,
             @FormParam("manager_username") String managerUsername) {
         if (!authenticate()) {
             throw new ForbiddenClientException();
@@ -81,6 +83,8 @@ public class GroupResource extends BaseResource {
         name = ValidationUtil.validateLength(name, "name", 1, 50, false);
         ValidationUtil.validateAlphanumeric(name, "name");
         description = ValidationUtil.validateLength(description, "description", 0, 200, true);
+        int orgLevel = resolveOrgLevel(orgLevelParam, isDepartment, 0);
+        String normalizedDisplayNames = validateAndNormalizeDisplayNames(displayNamesJson);
         
         // Avoid duplicates
         GroupDao groupDao = new GroupDao();
@@ -89,18 +93,20 @@ public class GroupResource extends BaseResource {
             throw new ClientException("GroupAlreadyExists", MessageFormat.format("This group already exists: {0}", name));
         }
         
-        // Validate parent
+        // Validate parent & strict org hierarchy
         String parentId = null;
+        Group parentGroup = null;
         if (!Strings.isNullOrEmpty(parentName)) {
-            Group parentGroup = groupDao.getActiveByName(parentName);
+            parentGroup = groupDao.getActiveByName(parentName);
             if (parentGroup == null) {
                 throw new ClientException("ParentGroupNotFound", MessageFormat.format("This group does not exists: {0}", parentName));
             }
             parentId = parentGroup.getId();
         }
+        validateOrgHierarchy(orgLevel, parentGroup, null, groupDao);
 
-        // Validate optional department manager
-        boolean dept = Boolean.TRUE.equals(isDepartment);
+        // Validate optional org manager
+        boolean dept = orgLevel > 0;
         String managerId = resolveManagerId(dept, managerUsername);
         
         // Create the group
@@ -108,7 +114,8 @@ public class GroupResource extends BaseResource {
                 .setName(name)
                 .setDescription(description)
                 .setParentId(parentId)
-                .setDepartment(dept)
+                .setOrgLevel(orgLevel)
+                .setDisplayNames(normalizedDisplayNames)
                 .setManagerId(managerId), principal.getId());
         
         // Always return OK
@@ -143,6 +150,8 @@ public class GroupResource extends BaseResource {
             @FormParam("name") String name,
             @FormParam("description") String description,
             @FormParam("is_department") Boolean isDepartment,
+            @FormParam("org_level") Integer orgLevelParam,
+            @FormParam("display_names") String displayNamesJson,
             @FormParam("manager_username") String managerUsername) {
         if (!authenticate()) {
             throw new ForbiddenClientException();
@@ -160,6 +169,10 @@ public class GroupResource extends BaseResource {
         if (group == null) {
             throw new NotFoundException();
         }
+        int orgLevel = resolveOrgLevel(orgLevelParam, isDepartment, group.getOrgLevel());
+        String normalizedDisplayNames = displayNamesJson != null
+                ? validateAndNormalizeDisplayNames(displayNamesJson)
+                : group.getDisplayNames();
         
         // Avoid duplicates
         Group existingGroup = groupDao.getActiveByName(name);
@@ -167,10 +180,11 @@ public class GroupResource extends BaseResource {
             throw new ClientException("GroupAlreadyExists", MessageFormat.format("This group already exists: {0}", name));
         }
         
-        // Validate parent (including self & cycle detection)
+        // Validate parent (including self & cycle detection + strict org hierarchy)
         String parentId = null;
+        Group parentGroup = null;
         if (!Strings.isNullOrEmpty(parentName)) {
-            Group parentGroup = groupDao.getActiveByName(parentName);
+            parentGroup = groupDao.getActiveByName(parentName);
             if (parentGroup == null) {
                 throw new ClientException("ParentGroupNotFound", MessageFormat.format("This group does not exists: {0}", parentName));
             }
@@ -190,6 +204,7 @@ public class GroupResource extends BaseResource {
             }
             parentId = parentGroup.getId();
         }
+        validateOrgHierarchy(orgLevel, parentGroup, group, groupDao);
 
         // Protect built-in system groups from being renamed
         if (("administrators".equalsIgnoreCase(group.getName())
@@ -207,8 +222,8 @@ public class GroupResource extends BaseResource {
             }
         }
 
-        boolean dept = isDepartment != null ? isDepartment : group.isDepartment();
-        String managerId = isDepartment != null || managerUsername != null
+        boolean dept = orgLevel > 0;
+        String managerId = orgLevelParam != null || isDepartment != null || managerUsername != null
                 ? resolveManagerId(dept, managerUsername)
                 : (dept ? group.getManagerId() : null);
         
@@ -216,7 +231,8 @@ public class GroupResource extends BaseResource {
         groupDao.update(group.setName(name)
                 .setDescription(description != null ? description : group.getDescription())
                 .setParentId(parentId)
-                .setDepartment(dept)
+                .setOrgLevel(orgLevel)
+                .setDisplayNames(normalizedDisplayNames)
                 .setManagerId(managerId), principal.getId());
         
         // Always return OK
@@ -457,6 +473,8 @@ public class GroupResource extends BaseResource {
             .add("description", JsonUtil.nullable(groupDto.getDescription()))
             .add("parent", JsonUtil.nullable(groupDto.getParentName()))
             .add("is_department", groupDto.isDepartment())
+            .add("org_level", groupDto.getOrgLevel())
+            .add("display_names", parseJsonObjectOrEmpty(groupDto.getDisplayNames()))
             .add("manager_username", JsonUtil.nullable(groupDto.getManagerUsername()))
             .add("manager_name", JsonUtil.nullable(groupDto.getManagerName())));
         }
@@ -524,6 +542,8 @@ public class GroupResource extends BaseResource {
                 .add("name", group.getName())
                 .add("description", JsonUtil.nullable(group.getDescription()))
                 .add("is_department", group.isDepartment())
+                .add("org_level", group.getOrgLevel())
+                .add("display_names", parseJsonObjectOrEmpty(group.getDisplayNames()))
                 .add("manager_username", JsonUtil.nullable(manager != null ? manager.getUsername() : null))
                 .add("manager_name", JsonUtil.nullable(manager != null ? manager.getName() : null));
         
@@ -553,5 +573,92 @@ public class GroupResource extends BaseResource {
             throw new ClientException("ManagerNotFound", MessageFormat.format("Department manager user not found or disabled: {0}", managerUsername));
         }
         return manager.getId();
+    }
+
+    private int resolveOrgLevel(Integer orgLevelParam, Boolean isDepartmentParam, int fallback) {
+        if (orgLevelParam != null) {
+            if (orgLevelParam < 0 || orgLevelParam > 4) {
+                throw new ClientException("ValidationError", "org_level must be between 0 and 4");
+            }
+            return orgLevelParam;
+        }
+        if (isDepartmentParam != null) {
+            return isDepartmentParam ? 2 : 0;
+        }
+        return fallback;
+    }
+
+    private void validateOrgHierarchy(int orgLevel, Group parentGroup, Group selfGroup, GroupDao groupDao) {
+        if (orgLevel > 0) {
+            if (orgLevel == 4 && parentGroup != null) {
+                throw new ClientException("InvalidOrgHierarchy", "Top-level company group (L4) cannot have a parent group");
+            }
+            if (parentGroup != null && parentGroup.getOrgLevel() <= orgLevel) {
+                throw new ClientException("InvalidOrgHierarchy", "Parent group must have a strictly higher organization level");
+            }
+        }
+        if (selfGroup != null) {
+            List<Group> children = groupDao.findActiveChildrenByParentId(selfGroup.getId());
+            for (Group child : children) {
+                if (child.getOrgLevel() > 0 && (orgLevel == 0 || orgLevel <= child.getOrgLevel())) {
+                    throw new ClientException("InvalidOrgHierarchy", "Cannot set org_level <= child org group level: " + child.getName());
+                }
+            }
+        }
+    }
+
+    private String validateAndNormalizeDisplayNames(String raw) {
+        if (raw == null || raw.trim().isEmpty()) {
+            return null;
+        }
+        try (jakarta.json.JsonReader reader = Json.createReader(new java.io.StringReader(raw.trim()))) {
+            jakarta.json.JsonObject obj = reader.readObject();
+            JsonObjectBuilder clean = Json.createObjectBuilder();
+            int count = 0;
+            for (String k : obj.keySet()) {
+                String lang = k == null ? "" : k.trim();
+                if (lang.isEmpty() || lang.length() > 16) {
+                    throw new ClientException("ValidationError", "Invalid language key in display_names: " + k);
+                }
+                if (obj.isNull(k)) {
+                    continue;
+                }
+                if (obj.get(k).getValueType() != jakarta.json.JsonValue.ValueType.STRING) {
+                    throw new ClientException("ValidationError", "display_names values must be strings");
+                }
+                String val = obj.getString(k).trim();
+                if (val.isEmpty()) {
+                    continue;
+                }
+                if (val.length() > 100) {
+                    throw new ClientException("ValidationError", "display_names value too long for " + lang);
+                }
+                clean.add(lang, val);
+                count++;
+            }
+            if (count == 0) {
+                return null;
+            }
+            String serialized = clean.build().toString();
+            if (serialized.length() > 4000) {
+                throw new ClientException("ValidationError", "display_names JSON exceeds 4000 characters");
+            }
+            return serialized;
+        } catch (ClientException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new ClientException("ValidationError", "Invalid display_names JSON");
+        }
+    }
+
+    private jakarta.json.JsonObject parseJsonObjectOrEmpty(String raw) {
+        if (raw == null || raw.trim().isEmpty()) {
+            return Json.createObjectBuilder().build();
+        }
+        try (jakarta.json.JsonReader reader = Json.createReader(new java.io.StringReader(raw))) {
+            return reader.readObject();
+        } catch (Exception ignored) {
+            return Json.createObjectBuilder().build();
+        }
     }
 }

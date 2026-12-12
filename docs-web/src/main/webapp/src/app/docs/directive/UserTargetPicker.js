@@ -63,8 +63,9 @@ angular.module('docs').directive('userTargetPicker', function (UserTargetDirecto
       + '    <div class="form-control utp-trigger" ng-class="{ \'input-sm\': isCompact() }" ng-click="toggle($event)">'
       + '      <span ng-if="selectedItem">'
       + '        <span class="fas" ng-class="selectedItem._type === \'GROUP\' ? \'fa-users text-info\' : \'fa-user text-primary\'" style="margin-right: 5px;"></span>'
-      + '        <strong>{{ selectedItem.display_name || selectedItem.name }}</strong>'
-      + '        <span class="text-muted small" ng-if="selectedItem.display_name && selectedItem.display_name !== selectedItem.name"> ({{ selectedItem.name }})</span>'
+      + '        <strong>{{ selectedItem._type === \'GROUP\' ? $root.formatGroupDisplay(selectedItem.name, selectedItem.display_names) : (selectedItem.display_name || selectedItem.name) }}</strong>'
+      + '        <span class="text-muted small" ng-if="selectedItem._type === \'USER\' && selectedItem.job_title"> · {{ selectedItem.job_title }}</span>'
+      + '        <span class="text-muted small" ng-if="selectedItem._type === \'USER\' && selectedItem.display_name && selectedItem.display_name !== selectedItem.name"> ({{ selectedItem.name }})</span>'
       + '      </span>'
       + '      <span ng-if="!selectedItem && selectedValue">'
       + '        <span>{{ fallbackLabel() }}</span>'
@@ -100,8 +101,10 @@ angular.module('docs').directive('userTargetPicker', function (UserTargetDirecto
       + '        <div class="utp-item-top">'
       + '          <div class="utp-item-title">'
       + '            <span class="fas" ng-class="it._type === \'GROUP\' ? \'fa-users text-info\' : \'fa-user text-primary\'" style="margin-right: 5px;"></span>'
-      + '            <strong>{{ it.display_name || it.name }}</strong>'
+      + '            <strong>{{ it._type === \'GROUP\' ? $root.formatGroupDisplay(it.name, it.display_names) : (it.display_name || it.name) }}</strong>'
+      + '            <span class="text-muted small" ng-if="it._type === \'USER\' && it.job_title"> · {{ it.job_title }}</span>'
       + '            <span class="text-muted small" ng-if="it._type === \'USER\' && it.display_name && it.display_name !== it.name"> ({{ it.name }})</span>'
+      + '            <span class="text-muted small" ng-if="it._type === \'GROUP\' && $root.formatGroupDisplay(it.name, it.display_names) !== it.name"> [{{ it.name }}]</span>'
       + '          </div>'
       + '          <div class="utp-item-groups" ng-if="it._type === \'USER\' && it.groups && it.groups.length > 0">'
       + '            <span class="label label-default utp-grp-badge" ng-repeat="g in it.groups | limitTo: 3">{{ g }}</span>'
@@ -170,16 +173,25 @@ angular.module('docs').directive('userTargetPicker', function (UserTargetDirecto
               _type: 'USER',
               name: u.name,
               display_name: u.display_name || '',
+              job_title: u.job_title || '',
+              job_rank: u.job_rank || null,
               email: u.email || '',
               groups: u.groups || []
             });
           });
           if ($scope.isAllowGroups()) {
             _.each(dir.groups || [], function (g) {
+              var allLocalized = '';
+              if (g.display_names && angular.isObject(g.display_names)) {
+                allLocalized = _.values(g.display_names).join(' ');
+              }
               list.push({
                 _type: 'GROUP',
                 name: g.name,
                 display_name: '',
+                display_names: g.display_names || {},
+                org_level: g.org_level || 0,
+                all_localized: allLocalized,
                 description: g.description || '',
                 groups: []
               });
@@ -200,7 +212,8 @@ angular.module('docs').directive('userTargetPicker', function (UserTargetDirecto
           matched = $scope.allItems;
         } else {
           matched = _.filter($scope.allItems, function (it) {
-            var hay = (it.name + ' ' + (it.display_name || '') + ' ' + (it.email || '') + ' '
+            var hay = (it.name + ' ' + (it.display_name || '') + ' ' + (it.job_title || '') + ' '
+              + (it.all_localized || '') + ' ' + (it.email || '') + ' '
               + (it.description || '') + ' ' + (it.groups || []).join(' ')).toLowerCase();
             return hay.indexOf(q) !== -1;
           });

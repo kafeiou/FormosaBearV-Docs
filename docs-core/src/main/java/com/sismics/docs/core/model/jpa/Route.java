@@ -90,6 +90,12 @@ public class Route implements Loggable {
     private String departmentName;
 
     /**
+     * Selected applicant organization group ID (optional, for dynamic multi-language display).
+     */
+    @Column(name = "RTE_IDDEPTGROUP_C", length = 36)
+    private String departmentGroupId;
+
+    /**
      * Initiator user ID.
      */
     @Column(name = "RTE_IDCREATOR_C", length = 36)
@@ -224,6 +230,15 @@ public class Route implements Loggable {
 
     public Route setDepartmentName(String departmentName) {
         this.departmentName = departmentName;
+        return this;
+    }
+
+    public String getDepartmentGroupId() {
+        return departmentGroupId;
+    }
+
+    public Route setDepartmentGroupId(String departmentGroupId) {
+        this.departmentGroupId = departmentGroupId;
         return this;
     }
 

@@ -62,6 +62,26 @@
     </div>
 
     <div class="form-group" ng-if="user.username != 'guest'">
+      <label class="col-sm-2 control-label" for="inputJobTitle">{{ 'settings.user.edit.job_title_rank' | translate }}</label>
+      <div class="col-sm-7">
+        <div class="row">
+          <div class="col-sm-7" style="margin-bottom: 4px;">
+            <input name="jobTitle" type="text" id="inputJobTitle" class="form-control"
+                   ng-maxlength="100" ng-attr-placeholder="{{ 'settings.user.edit.job_title_placeholder' | translate }}" ng-model="user.job_title"/>
+          </div>
+          <div class="col-sm-5">
+            <select name="jobRank" id="inputJobRank" class="form-control"
+                    ng-model="user.job_rank"
+                    ng-change="onJobRankChange()"
+                    ng-options="r as $root.getJobRankLabel(r) for r in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]">
+              <option value="">{{ 'settings.user.edit.job_rank_none' | translate }}</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-group" ng-if="user.username != 'guest'">
       <label class="col-sm-2 control-label" for="inputDirectManager">{{ 'settings.user.edit.direct_manager' | translate }}</label>
       <div class="col-sm-7">
         <user-target-picker selected-value="user.manager_username" allow-groups="false" allow-clear="true"

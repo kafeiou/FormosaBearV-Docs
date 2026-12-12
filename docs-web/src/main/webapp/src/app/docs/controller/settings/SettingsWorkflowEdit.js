@@ -16,6 +16,7 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $dial
   };
 
   $scope.allTargets = [];
+  $scope.allGroups = [];
   $scope.loadAllTargets = function() {
     Restangular.one('acl/target/search')
       .get({ search: '' })
@@ -25,11 +26,13 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $dial
           user.type = 'USER';
           return user;
         }));
-        output.push.apply(output, _.map(data.groups, function(group) {
+        var groups = _.map(data.groups, function(group) {
           group.type = 'GROUP';
           return group;
-        }));
+        });
+        output.push.apply(output, groups);
         $scope.allTargets = output;
+        $scope.allGroups = groups;
       });
   };
   $scope.loadAllTargets();
@@ -70,11 +73,15 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $dial
       allow_upload: false,
       require_upload: false,
       skip_if_same_as_previous: false,
+      skip_if_unassigned: false,
       allow_reject: false,
       allow_reassign: false,
       form_fields: [],
       _targetMode: 'STATIC',
-      _formUserKey: ''
+      _formUserKey: '',
+      _orgLevel: '2',
+      _jobRank: '6',
+      _groupManagerName: ''
     };
     $scope.updateTransitions(step);
     $scope.workflow.steps.push(step);
@@ -89,8 +96,15 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $dial
   $scope.onTargetModeChange = function (step) {
     if (step._targetMode === 'DIRECT_MANAGER') {
       step.target = { type: 'DIRECT_MANAGER', name: 'DIRECT_MANAGER' };
-    } else if (step._targetMode === 'DEPARTMENT_MANAGER') {
-      step.target = { type: 'DEPARTMENT_MANAGER', name: 'DEPARTMENT_MANAGER' };
+    } else if (step._targetMode === 'ORG_MANAGER') {
+      step._orgLevel = step._orgLevel || '2';
+      step.target = { type: 'ORG_MANAGER', name: String(step._orgLevel) };
+    } else if (step._targetMode === 'RANK_MANAGER') {
+      step._jobRank = step._jobRank || '6';
+      step.target = { type: 'RANK_MANAGER', name: String(step._jobRank) };
+    } else if (step._targetMode === 'GROUP_MANAGER') {
+      step._groupManagerName = step._groupManagerName || '';
+      step.target = step._groupManagerName ? { type: 'GROUP_MANAGER', name: step._groupManagerName } : null;
     } else if (step._targetMode === 'FORM_USER') {
       var pickers = $scope.getUserPickerFields();
       step._formUserKey = step._formUserKey || (pickers.length > 0 ? pickers[0].key : '');
@@ -98,6 +112,18 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $dial
     } else {
       step.target = null;
     }
+  };
+
+  $scope.onOrgLevelTargetChange = function (step) {
+    step.target = step._orgLevel ? { type: 'ORG_MANAGER', name: String(step._orgLevel) } : null;
+  };
+
+  $scope.onRankTargetChange = function (step) {
+    step.target = step._jobRank ? { type: 'RANK_MANAGER', name: String(step._jobRank) } : null;
+  };
+
+  $scope.onGroupManagerTargetChange = function (step) {
+    step.target = step._groupManagerName ? { type: 'GROUP_MANAGER', name: step._groupManagerName } : null;
   };
 
   $scope.onFormUserKeyChange = function (step) {
@@ -149,16 +175,26 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $dial
     _.each(workflow.steps, function (step, idx) {
       if (step._targetMode === 'DIRECT_MANAGER') {
         step.target = { type: 'DIRECT_MANAGER', name: 'DIRECT_MANAGER' };
-      } else if (step._targetMode === 'DEPARTMENT_MANAGER') {
-        step.target = { type: 'DEPARTMENT_MANAGER', name: 'DEPARTMENT_MANAGER' };
+      } else if (step._targetMode === 'ORG_MANAGER') {
+        step.target = { type: 'ORG_MANAGER', name: String(step._orgLevel || '2') };
+      } else if (step._targetMode === 'RANK_MANAGER') {
+        step.target = { type: 'RANK_MANAGER', name: String(step._jobRank || '6') };
+      } else if (step._targetMode === 'GROUP_MANAGER') {
+        step.target = { type: 'GROUP_MANAGER', name: step._groupManagerName || '' };
       } else if (step._targetMode === 'FORM_USER') {
         step.target = { type: 'FORM_USER', name: step._formUserKey || '' };
       }
       delete step._targetMode;
       delete step._formUserKey;
+      delete step._orgLevel;
+      delete step._jobRank;
+      delete step._groupManagerName;
       step.allow_upload = !!step.allow_upload;
       step.require_upload = step.allow_upload && !!step.require_upload;
       step.skip_if_same_as_previous = idx > 0 && !!step.skip_if_same_as_previous;
+      var isDynamicMgr = step.target && (step.target.type === 'DIRECT_MANAGER' || step.target.type === 'DEPARTMENT_MANAGER'
+        || step.target.type === 'ORG_MANAGER' || step.target.type === 'RANK_MANAGER' || step.target.type === 'GROUP_MANAGER');
+      step.skip_if_unassigned = isDynamicMgr && !!step.skip_if_unassigned;
       step.allow_reject = step.type === 'APPROVE' && !!step.allow_reject;
       step.allow_reassign = !!step.allow_reassign;
       step.form_fields = cleanFields(step.form_fields);
@@ -296,14 +332,31 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $dial
         step.allow_upload = !!step.allow_upload;
         step.require_upload = !!step.require_upload;
         step.skip_if_same_as_previous = !!step.skip_if_same_as_previous;
+        step.skip_if_unassigned = !!step.skip_if_unassigned;
         step.allow_reject = step.type === 'APPROVE' ? (step.allow_reject !== false) : false;
         step.allow_reassign = !!step.allow_reassign;
         step.form_fields = step.form_fields || [];
+        step._orgLevel = '2';
+        step._jobRank = '6';
+        step._groupManagerName = '';
         if (step.target && step.target.type === 'DIRECT_MANAGER') {
           step._targetMode = 'DIRECT_MANAGER';
           step._formUserKey = '';
         } else if (step.target && step.target.type === 'DEPARTMENT_MANAGER') {
-          step._targetMode = 'DEPARTMENT_MANAGER';
+          step._targetMode = 'ORG_MANAGER';
+          step._orgLevel = '2';
+          step._formUserKey = '';
+        } else if (step.target && step.target.type === 'ORG_MANAGER') {
+          step._targetMode = 'ORG_MANAGER';
+          step._orgLevel = String(step.target.name || '2');
+          step._formUserKey = '';
+        } else if (step.target && step.target.type === 'RANK_MANAGER') {
+          step._targetMode = 'RANK_MANAGER';
+          step._jobRank = String(step.target.name || '6');
+          step._formUserKey = '';
+        } else if (step.target && step.target.type === 'GROUP_MANAGER') {
+          step._targetMode = 'GROUP_MANAGER';
+          step._groupManagerName = step.target.name || '';
           step._formUserKey = '';
         } else if (step.target && step.target.type === 'FORM_USER') {
           step._targetMode = 'FORM_USER';

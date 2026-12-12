@@ -607,7 +607,18 @@
       "workflow_managers_saved": "U ruajt",
       "workflow_managers_search_placeholder": "Kërko dhe shto grup...",
       "workflow_managers_none_selected": "Nuk është zgjedhur ende asnjë grup.",
-      "workflow_managers_selected_count": "{{ count }} grup(e) të zgjedhura"
+      "workflow_managers_selected_count": "{{ count }} grup(e) të zgjedhura",
+      "title_org_labels": "Nivelet organizative & gradat",
+      "message_org_labels": "Përshtatni etiketat e niveleve (L1–L4) dhe gradave (1–10) sipas gjuhës.",
+      "org_labels_open_btn": "Konfiguro etiketat organizative",
+      "org_labels_modal_title": "Etiketat e niveleve & gradave",
+      "org_labels_language": "Gjuha",
+      "org_labels_empty_hint": "Lëreni bosh për vlerën e parazgjedhur.",
+      "org_labels_tab_org": "Nivelet (L1–L4)",
+      "org_labels_tab_rank": "Gradat (1–10)",
+      "org_labels_reset": "Rivendos gjuhën",
+      "org_labels_col_rank_name": "Emri i gradës",
+      "org_labels_col_default_title": "Titulli i parazgjedhur"
     },
     "menu_personal_settings": "Cilësimet personale",
     "menu_user_account": "Llogaria e përdoruesit",
@@ -712,7 +723,10 @@
         "name": "Emri i shfaqur",
         "name_placeholder": "Emri i shfaqur opsional",
         "direct_manager": "Menaxheri direkt",
-        "direct_manager_none": "(E papërcaktuar)"
+        "direct_manager_none": "(E papërcaktuar)",
+        "job_title_rank": "Titulli / Grada",
+        "job_title_placeholder": "Titulli i punës (opsionale)",
+        "job_rank_none": "-- Grada (opsionale) --"
       }
     },
     "workflow": {
@@ -757,7 +771,15 @@
         "saved": "U ruajt",
         "require_files": "Kërko të paktën një skedar për të filluar",
         "allow_reject": "Lejo refuzimin",
-        "allow_reassign": "Lejo shqyrtuesin të ricaktojë (përdorues ose grup)"
+        "allow_reassign": "Lejo shqyrtuesin të ricaktojë (përdorues ose grup)",
+        "target_mode_org_manager": "Menaxheri i nivelit organizativ",
+        "target_mode_rank_manager": "Menaxheri sipas gradës (>= Grada)",
+        "target_mode_group_manager": "Menaxheri i një grupi specifik",
+        "target_org_manager_hint": "Kërkon lart në hierarki menaxherin e parë aktiv në këtë nivel ose më lart.",
+        "target_rank_manager_hint": "Kërkon lart në hierarki menaxherin e parë aktiv me të paktën këtë gradë.",
+        "target_group_manager_placeholder": "Zgjidhni një grup...",
+        "target_group_manager_hint": "Dërgon te menaxheri i këtij grupi (ose lart te prindi nëse mungon).",
+        "skip_if_unassigned": "Anashkalo automatikisht nëse nuk gjendet menaxher"
       }
     },
     "security": {
@@ -815,7 +837,15 @@
         "department_manager_placeholder": "Select department manager (optional)",
         "department_manager_help": "The manager does not need to be a member of this group. If disabled or left empty, workflows escalate to parent departments.",
         "group_cycle_error": "Circular parent group hierarchy is not allowed.",
-        "manager_not_found_error": "Selected department manager user was not found or is disabled."
+        "manager_not_found_error": "Selected department manager user was not found or is disabled.",
+        "org_level_label": "Niveli organizativ",
+        "org_level_help": "Grupet funksionale kontrollojnë lejet. Nivelet 1–4 përcaktojnë hierarkinë e kompanisë.",
+        "display_names_label": "Emra shumëgjuhësh",
+        "display_names_toggle": "Konfiguro emrat shumëgjuhësh",
+        "display_names_help": "Opsionale. Shfaqet në UI dhe PDF sipas gjuhës.",
+        "display_name_placeholder": "Emri i lokalizuar",
+        "select_language": "Zgjidh gjuhën...",
+        "invalid_org_hierarchy_error": "Hierarki e pavlefshme: grupi prind duhet të ketë nivel më të lartë."
       },
       "department_badge": "Department"
     },
@@ -1337,7 +1367,11 @@
     "applicant_department": "Department",
     "applicant_department_placeholder": "Select department for this request",
     "status_skipped": "Skipped",
-    "auto_skipped_note": "Auto-skipped (same reviewer as previous step)"
+    "auto_skipped_note": "Auto-skipped (same reviewer as previous step)",
+    "auto_skipped_no_target": "Anashkaluar automatikisht (nuk u gjet menaxher)",
+    "per_page": "faqe",
+    "jump_page": "Faqja",
+    "go": "Shko"
   },
   "workflow_form": {
     "init_fields_title": "Fushat e formularit fillestar (opsionale)",
@@ -1427,5 +1461,36 @@
     "modal_hint": "Zgjidhni nëse do ta përfundoni rrjedhën ose ta ktheni në një hap të mëparshëm:",
     "terminate_option": "Refuzo dhe përfundo këtë rrjedhë pune",
     "return_to_step": "Kthehu te hapi {{ num }}: {{ name }}"
+  },
+  "org_level": {
+    "l0": "Grup funksional / Roli",
+    "l1": "Seksion / Ekip",
+    "l2": "Departament",
+    "l3": "Divizion",
+    "l4": "Kompani / Selia"
+  },
+  "job_rank": {
+    "r1": "Grada 1",
+    "r2": "Grada 2",
+    "r3": "Grada 3",
+    "r4": "Grada 4",
+    "r5": "Grada 5",
+    "r6": "Grada 6",
+    "r7": "Grada 7",
+    "r8": "Grada 8",
+    "r9": "Grada 9",
+    "r10": "Grada 10"
+  },
+  "job_rank_title": {
+    "r1": "Asistent",
+    "r2": "Specialist",
+    "r3": "Specialist i lartë",
+    "r4": "Mbikëqyrës",
+    "r5": "Ndihmës Menaxher",
+    "r6": "Zëvendës Menaxher",
+    "r7": "Menaxher",
+    "r8": "Menaxher i lartë",
+    "r9": "Drejtor",
+    "r10": "Zëvendëspresident / Drejtues"
   }
 }

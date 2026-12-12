@@ -154,10 +154,15 @@ public class WorkflowPdfExportService {
         pdfDoc.add(metaTable);
 
         // Each workflow round
+        com.sismics.docs.core.dao.GroupDao groupDao = new com.sismics.docs.core.dao.GroupDao();
+        com.sismics.docs.core.dao.UserDao userDao = new com.sismics.docs.core.dao.UserDao();
+        Map<String, String> localizedGroupCache = new HashMap<>();
+        Map<String, String> userJobTitleCache = new HashMap<>();
         for (RoundRecord rec : rounds) {
-            String creatorDisplay = formatUser(rec.route.getCreatorName(), rec.route.getCreatorUsername());
-            String deptSuffix = !Strings.isNullOrEmpty(rec.route.getDepartmentName())
-                    ? ("   |   " + l.get("department") + ": " + rec.route.getDepartmentName())
+            String creatorDisplay = formatUserWithTitle(rec.route.getCreatorName(), rec.route.getCreatorUsername(), userDao, userJobTitleCache);
+            String deptDisplay = resolveLocalizedGroupName(rec.route.getDepartmentName(), lang, groupDao, localizedGroupCache);
+            String deptSuffix = !Strings.isNullOrEmpty(deptDisplay)
+                    ? ("   |   " + l.get("department") + ": " + deptDisplay)
                     : "";
             String roundHeaderText = String.format("#%d  %s (v%d)   |   %s: %s   |   %s: %s%s   |   %s: %s",
                     rec.roundNumber,
@@ -247,11 +252,21 @@ public class WorkflowPdfExportService {
                 addCell(stepsTable, String.valueOf(idx++), tdFont, Element.ALIGN_CENTER);
                 addCell(stepsTable, Strings.nullToEmpty(step.getName()), tdBoldFont, Element.ALIGN_LEFT);
                 addCell(stepsTable, translateStepType(l, step.getType()), tdFont, Element.ALIGN_LEFT);
-                String targetDisplay = com.sismics.docs.core.util.RoutingUtil.UNASSIGNED_TARGET_ID.equals(step.getTargetId())
-                        ? l.get("unassigned")
-                        : Strings.nullToEmpty(step.getTargetName());
+                String targetDisplay;
+                if (com.sismics.docs.core.util.RoutingUtil.UNASSIGNED_TARGET_ID.equals(step.getTargetId())) {
+                    targetDisplay = l.get("unassigned");
+                } else if ("GROUP".equals(step.getTargetType())) {
+                    targetDisplay = resolveLocalizedGroupName(step.getTargetName(), lang, groupDao, localizedGroupCache);
+                } else if ("USER".equals(step.getTargetType())) {
+                    targetDisplay = formatUserWithTitle(null, step.getTargetName(), userDao, userJobTitleCache);
+                } else {
+                    targetDisplay = Strings.nullToEmpty(step.getTargetName());
+                }
                 addCell(stepsTable, targetDisplay, tdFont, Element.ALIGN_LEFT);
-                addCell(stepsTable, Strings.isNullOrEmpty(step.getValidatorUserName()) ? "-" : step.getValidatorUserName(), tdFont, Element.ALIGN_LEFT);
+                String validatorDisplay = Strings.isNullOrEmpty(step.getValidatorUserName())
+                        ? "-"
+                        : formatUserWithTitle(null, step.getValidatorUserName(), userDao, userJobTitleCache);
+                addCell(stepsTable, validatorDisplay, tdFont, Element.ALIGN_LEFT);
                 String resText = Strings.isNullOrEmpty(step.getTransition())
                         ? l.get("status_pending")
                         : translateTransition(l, step.getTransition());
@@ -264,6 +279,8 @@ public class WorkflowPdfExportService {
                 if (!Strings.isNullOrEmpty(step.getComment())) {
                     if ("AUTO_SKIPPED_SAME_REVIEWER".equals(step.getComment())) {
                         commentAndForm.append(l.get("auto_skipped_note"));
+                    } else if ("AUTO_SKIPPED_NO_TARGET".equals(step.getComment())) {
+                        commentAndForm.append(l.get("auto_skipped_no_target"));
                     } else {
                         commentAndForm.append(step.getComment());
                     }
@@ -551,6 +568,7 @@ public class WorkflowPdfExportService {
             m.put("department", "申请部门");
             m.put("unassigned", "待指派");
             m.put("auto_skipped_note", "系统自动略过（与前一关签核人相同）");
+            m.put("auto_skipped_no_target", "系统自动略过（查无符合条件之签核主管）");
             m.put("status_pending", "进行中");
             m.put("status_completed", "已完成");
             m.put("status_rejected", "已驳回");
@@ -583,6 +601,7 @@ public class WorkflowPdfExportService {
             m.put("department", "申請部門");
             m.put("unassigned", "待指派");
             m.put("auto_skipped_note", "系統自動略過（與前一關簽核人相同）");
+            m.put("auto_skipped_no_target", "系統自動略過（查無符合條件之簽核主管）");
             m.put("status_pending", "進行中");
             m.put("status_completed", "已完成");
             m.put("status_rejected", "已駁回");
@@ -614,6 +633,7 @@ public class WorkflowPdfExportService {
             m.put("department", "申請部署");
             m.put("unassigned", "未割当");
             m.put("auto_skipped_note", "自動スキップ（前ステップと同じ承認者）");
+            m.put("auto_skipped_no_target", "自動スキップ（該当する承認者なし）");
             m.put("status_pending", "進行中");
             m.put("status_completed", "完了");
             m.put("status_rejected", "却下");
@@ -646,11 +666,81 @@ public class WorkflowPdfExportService {
             m.put("department", "Department");
             m.put("unassigned", "Unassigned");
             m.put("auto_skipped_note", "Auto-skipped (same reviewer as previous step)");
+            m.put("auto_skipped_no_target", "Auto-skipped (no matching manager found)");
             m.put("status_pending", "In Progress");
             m.put("status_completed", "Completed");
             m.put("status_rejected", "Rejected");
             m.put("status_cancelled", "Cancelled");
         }
         return m;
+    }
+
+    private static String resolveLocalizedGroupName(String groupCode, String lang,
+                                                    com.sismics.docs.core.dao.GroupDao groupDao,
+                                                    Map<String, String> cache) {
+        if (Strings.isNullOrEmpty(groupCode)) {
+            return "";
+        }
+        if (cache.containsKey(groupCode)) {
+            return cache.get(groupCode);
+        }
+        String resolved = groupCode;
+        try {
+            com.sismics.docs.core.model.jpa.Group grp = groupDao.getActiveByName(groupCode);
+            if (grp != null && !Strings.isNullOrEmpty(grp.getDisplayNames())) {
+                try (jakarta.json.JsonReader reader = jakarta.json.Json.createReader(new java.io.StringReader(grp.getDisplayNames()))) {
+                    JsonObject dn = reader.readObject();
+                    String normalizedLang = Strings.nullToEmpty(lang).replace('-', '_');
+                    if (!normalizedLang.isEmpty() && dn.containsKey(normalizedLang) && !dn.isNull(normalizedLang)) {
+                        String v = dn.getString(normalizedLang, "").trim();
+                        if (!v.isEmpty()) {
+                            resolved = v;
+                        }
+                    } else if (normalizedLang.contains("_")) {
+                        String shortLang = normalizedLang.substring(0, normalizedLang.indexOf('_'));
+                        if (dn.containsKey(shortLang) && !dn.isNull(shortLang)) {
+                            String v = dn.getString(shortLang, "").trim();
+                            if (!v.isEmpty()) {
+                                resolved = v;
+                            }
+                        }
+                    }
+                    if (resolved.equals(groupCode) && dn.containsKey("en") && !dn.isNull("en")) {
+                        String v = dn.getString("en", "").trim();
+                        if (!v.isEmpty()) {
+                            resolved = v;
+                        }
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        cache.put(groupCode, resolved);
+        return resolved;
+    }
+
+    private static String formatUserWithTitle(String displayName, String username,
+                                              com.sismics.docs.core.dao.UserDao userDao,
+                                              Map<String, String> jobTitleCache) {
+        String base = formatUser(displayName, username);
+        if (Strings.isNullOrEmpty(username)) {
+            return base;
+        }
+        String title = jobTitleCache.get(username);
+        if (title == null) {
+            title = "";
+            try {
+                com.sismics.docs.core.model.jpa.User u = userDao.getActiveByUsername(username);
+                if (u != null && !Strings.isNullOrEmpty(u.getJobTitle())) {
+                    title = u.getJobTitle().trim();
+                }
+            } catch (Exception ignored) {
+            }
+            jobTitleCache.put(username, title);
+        }
+        if (!title.isEmpty()) {
+            return base + " (" + title + ")";
+        }
+        return base;
     }
 }

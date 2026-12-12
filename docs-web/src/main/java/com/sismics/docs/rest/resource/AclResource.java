@@ -262,6 +262,12 @@ public class AclResource extends BaseResource {
             if (userDto.getName() != null && !userDto.getName().isEmpty()) {
                 userJson.add("display_name", userDto.getName());
             }
+            if (userDto.getJobTitle() != null && !userDto.getJobTitle().isEmpty()) {
+                userJson.add("job_title", userDto.getJobTitle());
+            }
+            if (userDto.getJobRank() != null) {
+                userJson.add("job_rank", userDto.getJobRank());
+            }
             if (userDto.getEmail() != null && !userDto.getEmail().isEmpty()) {
                 userJson.add("email", userDto.getEmail());
             }
@@ -284,9 +290,19 @@ public class AclResource extends BaseResource {
             // No need to add users who will skip ACL check anyways
             if (!SecurityUtil.skipAclCheck(Lists.newArrayList(groupDto.getId()))) {
                 JsonObjectBuilder groupJson = Json.createObjectBuilder()
-                        .add("name", groupDto.getName());
+                        .add("name", groupDto.getName())
+                        .add("org_level", groupDto.getOrgLevel());
                 if (groupDto.getDescription() != null && !groupDto.getDescription().isEmpty()) {
                     groupJson.add("description", groupDto.getDescription());
+                }
+                if (groupDto.getDisplayNames() != null && !groupDto.getDisplayNames().isEmpty()) {
+                    try (jakarta.json.JsonReader reader = Json.createReader(new java.io.StringReader(groupDto.getDisplayNames()))) {
+                        groupJson.add("display_names", reader.readObject());
+                    } catch (Exception ignored) {
+                        groupJson.add("display_names", Json.createObjectBuilder());
+                    }
+                } else {
+                    groupJson.add("display_names", Json.createObjectBuilder());
                 }
                 groups.add(groupJson);
             }

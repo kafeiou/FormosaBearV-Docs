@@ -55,6 +55,16 @@ public class GroupDto {
      * Department manager display name.
      */
     private String managerName;
+
+    /**
+     * Organization level (0..4).
+     */
+    private int orgLevel;
+
+    /**
+     * Multi-language display names JSON object (optional).
+     */
+    private String displayNames;
     
     public String getId() {
         return id;
@@ -143,6 +153,24 @@ public class GroupDto {
 
     public GroupDto setManagerName(String managerName) {
         this.managerName = managerName;
+        return this;
+    }
+
+    public int getOrgLevel() {
+        return orgLevel;
+    }
+
+    public GroupDto setOrgLevel(int orgLevel) {
+        this.orgLevel = orgLevel;
+        return this;
+    }
+
+    public String getDisplayNames() {
+        return displayNames;
+    }
+
+    public GroupDto setDisplayNames(String displayNames) {
+        this.displayNames = displayNames;
         return this;
     }
 
