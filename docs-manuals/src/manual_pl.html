@@ -362,7 +362,7 @@
     </ul>
     <h3>8.4 Odrzucanie i cofanie kroku, przekazywanie, wymagane pliki i anulowanie</h3>
     <ul>
-      <li><strong>Odrzucanie i dynamiczne cofanie</strong>: Tylko kroki <code>APPROVE</code> mogą zezwalać na odrzucenie; recenzent może zakończyć obieg lub cofnąć go do wcześniejszego kroku z pełnym zachowaniem historii audytu.</li>
+      <li><strong>Odrzucanie i dynamiczne cofanie</strong>: Tylko kroki <code>APPROVE</code> mogą zezwalać na odrzucenie; recenzent może zakończyć obieg lub cofnąć go do wcześniejszego kroku z pełnym zachowaniem historii audytu. Powód odrzucenia jest obowiązkowy, a cofnięcie do własnego kroku indywidualnego (USER) jest zablokowane (kroki grupowe są dozwolone).</li>
       <li><strong>Przekazywanie przez recenzenta (użytkownik lub grupa)</strong>: Po włączeniu bieżący recenzent może przekazać krok innemu aktywnemu użytkownikowi lub grupie z obowiązkowym powodem.</li>
       <li><strong>Wymagane pliki i dział <code>DCC</code></strong>: Modele mogą wymagać co najmniej jednego pliku na starcie (aktywne w <code>Document review</code> z <code>ISO9001</code>/<code>ISO13485</code> i zatwierdzeniem <code>DCC</code>; dział <code>HR</code> i <code>Leave Request</code> zachowane).</li>
       <li><strong>Ścisłe uprawnienia anulowania i wymagany powód</strong>: Tylko inicjator, administratorzy lub grupy zarządzające obiegiem mogą anulować obieg, podając obowiązkowy powód.</li>

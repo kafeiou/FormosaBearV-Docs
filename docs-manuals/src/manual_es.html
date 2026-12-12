@@ -362,7 +362,7 @@
     </ul>
     <h3>8.4 Rechazo y devolución, reasignación, archivos obligatorios y cancelación</h3>
     <ul>
-      <li><strong>Rechazo y devolución dinámica</strong>: Solo los pasos <code>APPROVE</code> permiten activar rechazo; al rechazar, el revisor puede finalizar el flujo o devolverlo a un paso anterior preservando todo el historial de auditoría.</li>
+      <li><strong>Rechazo y devolución dinámica</strong>: Solo los pasos <code>APPROVE</code> permiten activar rechazo; al rechazar, el revisor puede finalizar el flujo o devolverlo a un paso anterior preservando todo el historial de auditoría. El motivo de rechazo es obligatorio y no se puede devolver a un paso personal (USER) asignado a uno mismo (los pasos de grupo siguen permitidos).</li>
       <li><strong>Reasignación por revisor (usuario o grupo)</strong>: Cuando está habilitada, el asignado actual puede transferir el paso a otro usuario o grupo activo indicando un motivo obligatorio.</li>
       <li><strong>Archivos obligatorios y departamento <code>DCC</code></strong>: Los modelos pueden requerir al menos un archivo al iniciar (activo en <code>Document review</code> con <code>ISO9001</code>/<code>ISO13485</code> y aprobación de <code>DCC</code>; se conservan <code>HR</code> y <code>Leave Request</code>).</li>
       <li><strong>Cancelación estricta con motivo obligatorio</strong>: Solo el iniciador, administradores o grupos gestores de flujos pueden cancelar, con motivo obligatorio.</li>

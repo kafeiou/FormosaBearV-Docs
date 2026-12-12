@@ -362,7 +362,7 @@
     </ul>
     <h3>8.4 Rejeição e devolução, reatribuição, ficheiros obrigatórios e cancelamento</h3>
     <ul>
-      <li><strong>Rejeição e devolução dinâmica</strong>: Apenas etapas <code>APPROVE</code> permitem rejeição; ao rejeitar, o revisor pode terminar o fluxo ou devolvê-lo a uma etapa anterior preservando todo o histórico de auditoria.</li>
+      <li><strong>Rejeição e devolução dinâmica</strong>: Apenas etapas <code>APPROVE</code> permitem rejeição; ao rejeitar, o revisor pode terminar o fluxo ou devolvê-lo a uma etapa anterior preservando todo o histórico de auditoria. O motivo de rejeição é obrigatório e não é possível devolver a uma etapa pessoal (USER) atribuída a si mesmo (etapas de grupo permanecem permitidas).</li>
       <li><strong>Reatribuição pelo revisor (utilizador ou grupo)</strong>: Quando ativa, o responsável atual pode transferir a etapa para outro utilizador ou grupo ativo com motivo obrigatório.</li>
       <li><strong>Ficheiros obrigatórios e departamento <code>DCC</code></strong>: Os modelos podem exigir pelo menos um ficheiro no início (ativo em <code>Document review</code> com <code>ISO9001</code>/<code>ISO13485</code> e aprovação <code>DCC</code>; <code>HR</code> e <code>Leave Request</code> mantidos).</li>
       <li><strong>Cancelamento restrito com motivo obrigatório</strong>: Apenas o iniciador, administradores ou grupos gestores de fluxo podem cancelar, sendo o motivo obrigatório.</li>

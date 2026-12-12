@@ -362,7 +362,7 @@
     </ul>
     <h3>8.4 Rejet &amp; renvoi d’étape, transfert, fichiers obligatoires et annulation</h3>
     <ul>
-      <li><strong>Rejet &amp; renvoi dynamique</strong> : Seules les étapes <code>APPROVE</code> peuvent activer le rejet ; le réviseur peut terminer le workflow ou le renvoyer à une étape antérieure tout en conservant l’historique d’audit complet.</li>
+      <li><strong>Rejet &amp; renvoi dynamique</strong> : Seules les étapes <code>APPROVE</code> peuvent activer le rejet ; le réviseur peut terminer le workflow ou le renvoyer à une étape antérieure tout en conservant l’historique d’audit complet. Un motif de rejet est obligatoire et le renvoi vers une étape personnelle (USER) vous étant assignée est interdit (les étapes de groupe restent autorisées).</li>
       <li><strong>Réaffectation par le réviseur (utilisateur ou groupe)</strong> : Si activée, le titulaire actuel peut transférer l’étape à un autre utilisateur ou groupe actif avec un motif obligatoire.</li>
       <li><strong>Fichiers requis &amp; département <code>DCC</code></strong> : Les modèles peuvent exiger au moins un fichier au démarrage (activé sur <code>Document review</code> avec <code>ISO9001</code>/<code>ISO13485</code> et approbation <code>DCC</code> ; <code>HR</code> et <code>Leave Request</code> sont conservés).</li>
       <li><strong>Annulation stricte &amp; motif obligatoire</strong> : Seuls l’initiateur, les administrateurs ou les groupes gestionnaires de workflow peuvent annuler, avec motif obligatoire.</li>

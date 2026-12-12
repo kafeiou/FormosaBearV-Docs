@@ -29,7 +29,7 @@ Starting in DB v50, FormosaBearV-Docs seeds a ready-to-use **`Leave Request`** w
 
 ### 2.1 Authentication (`Authorization: Bearer` or `Cookie`)
 
-All workflow APIs require authentication (`guest` is forbidden):
+All workflow APIs require authentication (`guest` login is permanently disabled):
 - **Step 1: Sign in to obtain a long-lived token** (`remember=true` issues a 20-year token):
   ```bash
   curl -i -X POST "https://<your-host>/api/user/login" \
@@ -313,8 +313,20 @@ ORDER BY rs.RTP_ORDER_N ASC;
 
 | Permission / Setting | Actual Behavior |
 |---|---|
-| **`guest` + `READ` on a workflow model** | Means **all logged-in users** can see and initiate this workflow model (anonymous `guest` itself cannot start workflows). Remove `guest` and grant `READ` to specific groups/users to restrict who can initiate it. |
+| **`common` group + `READ` on a workflow model** | Means **all active users** can see and initiate this workflow model (built-in `Leave Request` and `Document review` grant `READ` to `common`; anonymous `guest` login is permanently disabled). Remove `common` and grant `READ` to specific groups/users to restrict who can initiate it. |
 | **`READ` on a workflow model** | Grants permission to view the model in pickers and initiate workflows using it. |
 | **`WRITE` on a workflow model** | Does **not** grant non-admin users access to edit/design workflow models in **Settings → Workflows**. Workflow model creation, editing, deletion, and ACL management are strictly controlled by **`ADMIN`** and system-level **Workflow Manager Groups** (`Settings → System Configuration`). |
 | **Workflow Center (`+ Start Workflow`)** | Requires **`READ`** on the workflow model only (creates a new personal document container owned by the initiator). |
 | **Existing Document (`Workflow` tab)** | Requires **both** **`READ`** on the workflow model **and** **`WRITE`** on the target document (read-only documents such as bundled System Manuals cannot have workflows started on them). |
+
+---
+
+## Step Rejection & Return-to-Step, Reviewer Transfer, Mandatory Files & Strict Cancellation (DB v57)
+
+- **Require Files (`require_files`)**: Models (`PUT/POST /api/routemodel`) support `require_files=true` (enabled by default on built-in `Document review` with `ISO9001`/`ISO13485` types and `DCC` Document Control Center approval, alongside the built-in `HR` department and `Leave Request`). Starting with 0 files returns `400 RouteFilesRequired`.
+- **Per-Step `allow_reject` & Dynamic Return-to-Step (`POST /api/route/validate`)**:
+  - Only `APPROVE` steps may enable `allow_reject` (`VALIDATE` steps strictly disallow it). Sending `transition=REJECTED` on a step with `allow_reject=false` returns `400 RejectNotAllowed`.
+  - A non-empty `comment` (rejection reason) is strictly required on `REJECTED` (`400 ValidationError` if empty).
+  - Optionally pass `returnToStepId` referencing an earlier completed step in the current cycle to return the workflow to that step while preserving all previous approval/rejection rows immutably (re-approving to the end completes the round as `COMPLETED`). Returning to a `USER` step targeting oneself is blocked (`400 ReturnToSelfNotAllowed`); returning to a `GROUP` step is allowed.
+- **Reviewer Self-Reassign (`allow_reassign` on `POST /api/route/step/{stepId}/reassign`)**: When `allow_reassign=true` on the current pending step, its active assignee (individual user or any member of the assigned group) can transfer the step to another active `USER` or `GROUP` with a mandatory `reason` (chained transfers supported; `ADMIN` and Workflow Manager groups retain unrestricted reassign privileges).
+- **Strict Workflow Cancellation (`DELETE /api/route?documentId=...&comment=...`)**: Restricted exclusively to the **workflow initiator**, `ADMIN`, or Workflow Manager group members (`403 ForbiddenError` for other document `WRITE` holders); `comment` (cancellation reason) is strictly required (`400 ValidationError` if blank) and persisted in `RTE_CANCELREASON_C` / `RTE_CANCELUSER_C`.

@@ -29,7 +29,7 @@
 
 ### 1. 認證方式（支援 `Authorization: Bearer` 與 `Cookie`）
 
-所有工作流程 API 均需驗證身分（訪客 `guest` 無權呼叫）：
+所有工作流程 API 均需驗證身分（系統已永久停用 `guest` 訪客登入）：
 - **步驟 1：登入取得長效 Token**（帶入 `remember=true` 發放長效 Token，外部程式可保存重複使用）：
   ```bash
   curl -i -X POST "https://<your-host>/api/user/login" \
@@ -313,8 +313,20 @@ ORDER BY rs.RTP_ORDER_N ASC;
 
 | 權限／設定項目 | 實際效果說明 |
 |---|---|
-| **流程模型上的 `guest` 唯讀（`READ`）** | 代表**全體已登入使用者**皆可看見並發起此工作流程（匿名訪客 `guest` 本人仍不可發起）。若僅限特定部門使用，移除 `guest` 並改授與指定群組或帳號 `READ` 即可。 |
+| **流程模型上的 `common` 群組唯讀（`READ`）** | 代表**全體啟用使用者**皆可看見並發起此工作流程（內建 `Leave Request` 與 `Document review` 預設授與 `common` 群組 `READ`；系統已永久停用 `guest` 登入）。若僅限特定部門使用，移除 `common` 並改授與指定群組或帳號 `READ` 即可。 |
 | **流程模型上的唯讀（`READ`）** | 允許使用者於選擇器中看見此流程模型並發起簽核。 |
 | **流程模型上的修改（`WRITE`）** | **不會**開放一般群組或使用者進入「設定 → 工作流程」設計或修改該流程模型。流程模型的新增、修改、刪除與權限管理統一由 **`ADMIN`** 及系統組態指定之 **「工作流程管理群組」** 控管。 |
 | **工作流程中心「+ 發起工作流程」** | 僅需對**流程模型具 `READ` 權限**即可發起（系統會自動為發起人建立專屬的表單容器）。 |
 | **於既有文件「工作流程」分頁發起** | 必須**同時**具備**流程模型 `READ`** 與**該份文件 `WRITE`** 權限（一般帳號開啟唯讀文件如系統手冊時不可於該文件上發起流程）。 |
+
+---
+
+## 關卡駁回退回、簽核人轉派、必含檔案與嚴格取消稽核（DB v57）
+
+- **發起必含檔案（`require_files`）**：`PUT/POST /api/routemodel` 支援 `require_files=true`（內建 `Document review` 預設開啟，含 `ISO9001`/`ISO13485` 類型與 `DCC` 文件管制中心部門核准，同時保留 `HR` 部門與請假單範例）。若以 0 檔案發起回傳 `400 RouteFilesRequired`。
+- **關卡 `allow_reject` 與動態退回指定關卡（`POST /api/route/validate`）**：
+  - 僅 `APPROVE` 關卡可啟用 `allow_reject`（`VALIDATE` 固定關閉）；對未開放駁回關卡送出 `REJECTED` 回傳 `400 RejectNotAllowed`。
+  - 駁回時 `comment`（駁回原因）為**必填**（空白回傳 `400 ValidationError`）。
+  - 可選填 `returnToStepId` 指定退回當前輪次前面已走過的關卡，完整保留歷次簽核／駁回紀錄（重簽核准後正確結案為 `COMPLETED`）。若目標關卡為 `USER` 且對象為目前簽核人本人則阻擋（`400 ReturnToSelfNotAllowed`）；若目標為 `GROUP` 群組關卡則允許退回。
+- **簽核人自行轉派（`allow_reassign` ＋ `POST /api/route/step/{stepId}/reassign`）**：當目前待簽關卡啟用 `allow_reassign=true`，該關卡待簽核人（個人或目標群組成員）可填寫必填 `reason` 轉派給其他啟用中的 `USER` 或 `GROUP`（支援連續轉派；`ADMIN` 與工作流程管理群組不受限制）。
+- **嚴格取消權限與必填原因（`DELETE /api/route?documentId=...&comment=...`）**：僅限**發起人本人**、`ADMIN` 與工作流程管理群組可執行（其餘具文件 `WRITE` 權限者回 `403 ForbiddenError`），且 `comment`（取消原因）為**必填**（空白回 `400 ValidationError`）並留存於 `RTE_CANCELREASON_C` / `RTE_CANCELUSER_C`。

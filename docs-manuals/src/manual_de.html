@@ -362,7 +362,7 @@
     </ul>
     <h3>8.4 Ablehnung &amp; Rückgabe, Weiterleitung, Pflichtdateien &amp; Abbruch-Audit</h3>
     <ul>
-      <li><strong>Ablehnung &amp; dynamische Rückgabe</strong>: Nur <code>APPROVE</code>-Schritte können Ablehnung aktivieren; beim Ablehnen kann der Prüfer den Workflow beenden oder an einen früheren Schritt zurückgeben, wobei alle vorherigen Prüfdatensätze erhalten bleiben.</li>
+      <li><strong>Ablehnung &amp; dynamische Rückgabe</strong>: Nur <code>APPROVE</code>-Schritte können Ablehnung aktivieren; beim Ablehnen kann der Prüfer den Workflow beenden oder an einen früheren Schritt zurückgeben, wobei alle vorherigen Prüfdatensätze erhalten bleiben. Ein Ablehnungsgrund ist verpflichtend; die Rückgabe an einen persönlichen Schritt (USER) an sich selbst ist gesperrt (Gruppenschritte bleiben erlaubt).</li>
       <li><strong>Weiterleitung durch Prüfer (Benutzer oder Gruppe)</strong>: Bei aktiviertem <em>Weiterleitung erlauben</em> kann der aktuelle Bearbeiter mit Pflichtbegründung an einen anderen aktiven Benutzer oder eine Gruppe weiterleiten.</li>
       <li><strong>Pflichtdateien &amp; Abteilung <code>DCC</code></strong>: Modelle können mindestens eine Datei beim Start erzwingen (aktiv bei <code>Document review</code> mit <code>ISO9001</code>/<code>ISO13485</code> und <code>DCC</code>-Genehmigung; <code>HR</code> und Urlaubsantrag bleiben erhalten).</li>
       <li><strong>Strenge Abbruchrechte &amp; Pflichtgrund</strong>: Nur Initiator, Administratoren oder Workflow-Manager-Gruppen können abbrechen; ein Abbruchgrund ist verpflichtend.</li>

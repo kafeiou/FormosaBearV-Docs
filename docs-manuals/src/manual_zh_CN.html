@@ -362,7 +362,7 @@
     </ul>
     <h3>8.4 关卡驳回退回、审批人转派、必含文件与取消审计</h3>
     <ul>
-      <li><strong>允许驳回与动态退回指定关卡</strong>：仅 <code>APPROVE</code> 关卡可切换“允许驳回”；审批人驳回时可选择<strong>直接终止流程</strong>或<strong>退回前面指定关卡</strong>，完整保留历次审批与驳回审计记录。</li>
+      <li><strong>允许驳回与动态退回指定关卡</strong>：仅 <code>APPROVE</code> 关卡可切换“允许驳回”；审批人驳回时可选择<strong>直接终止流程</strong>或<strong>退回前面指定关卡</strong>，完整保留历次审批与驳回审计记录。驳回时必须填写原因，且不能退回目标为自己的个人关卡（群组关卡仍可退回）。</li>
       <li><strong>审批人自行转派（人员或群组）</strong>：开启“允许审批人转派”后，当前待审批人（个人或群组成员）可在填写必填原因后转派给其他启用的人员或群组（支持连续转派）。</li>
       <li><strong>发起必含文件与内置 <code>DCC</code> 部门</strong>：流程模型可勾选“发起时必须附带至少一个文件”（内置 <code>Document review</code> 默认开启并由 <code>DCC</code> 文管中心部门审批，同时保留原 <code>HR</code> 部门与请假单）。</li>
       <li><strong>严格取消权限与必填原因</strong>：仅<strong>发起人本人</strong>、系统管理员或工作流程管理群组可取消进行中流程，且必须填写取消原因留存审计。</li>

@@ -362,7 +362,7 @@
     </ul>
     <h3>8.4 Rifiuto e ritorno fase, riassegnazione, file obbligatori e annullamento</h3>
     <ul>
-      <li><strong>Rifiuto e ritorno dinamico</strong>: Solo le fasi <code>APPROVE</code> possono abilitare il rifiuto; il revisore può terminare il flusso o riportarlo a una fase precedente mantenendo l’intera cronologia di audit.</li>
+      <li><strong>Rifiuto e ritorno dinamico</strong>: Solo le fasi <code>APPROVE</code> possono abilitare il rifiuto; il revisore può terminare il flusso o riportarlo a una fase precedente mantenendo l’intera cronologia di audit. Il motivo del rifiuto è obbligatorio e non è possibile riportare una fase personale (USER) a se stessi (le fasi di gruppo restano consentite).</li>
       <li><strong>Riassegnazione del revisore (utente o gruppo)</strong>: Se abilitata, l’assegnatario corrente può trasferire la fase a un altro utente o gruppo attivo con motivo obbligatorio.</li>
       <li><strong>File obbligatori e reparto <code>DCC</code></strong>: I modelli possono richiedere almeno un file all’avvio (attivo su <code>Document review</code> con <code>ISO9001</code>/<code>ISO13485</code> e approvazione <code>DCC</code>; <code>HR</code> e <code>Leave Request</code> restano invariati).</li>
       <li><strong>Annullamento rigoroso con motivo obbligatorio</strong>: Solo l’iniziatore, gli amministratori o i gruppi gestori possono annullare, con motivo obbligatorio.</li>
