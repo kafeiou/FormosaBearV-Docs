@@ -2084,6 +2084,70 @@ public class TestRouteResource extends BaseJerseyTest {
         target().path("/routemodel/" + rmId).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete(JsonObject.class);
     }
 
+    /**
+     * Test offboarding asset transfer: inherited 0-file workflows appear in recipient's
+     * "Started by Me" (initiated) list and recipient can toggle public PDF share links.
+     */
+    @Test
+    public void testOffboardingTransferWorkflowVisibilityAndShare() {
+        String adminToken = adminToken();
+        clientUtil.createUser("off_src");
+        String srcToken = clientUtil.login("off_src");
+        clientUtil.createUser("off_dst");
+        String dstToken = clientUtil.login("off_dst");
+
+        String stepsJson = "[{\"type\":\"VALIDATE\",\"transitions\":[{\"name\":\"VALIDATED\",\"actions\":[]}],\"target\":{\"name\":\"administrators\",\"type\":\"GROUP\"},\"name\":\"Admin Check\"}]";
+        JsonObject rm = target().path("/routemodel").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form().param("name", "Offboard Flow").param("steps", stepsJson)), JsonObject.class);
+        String rmId = rm.getString("id");
+        target().path("/acl").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form().param("source", rmId).param("perm", "READ").param("target", "guest").param("type", "USER")), JsonObject.class);
+
+        // off_src starts a 0-file workflow and admin completes it
+        JsonObject started = target().path("/route/quick_start").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, srcToken)
+                .post(Entity.form(new Form()
+                        .param("routeModelId", rmId)
+                        .param("title", "Offboard Zero-File Request")
+                        .param("description", "Handover check")), JsonObject.class);
+        String docId = started.getString("document_id");
+        target().path("/route/validate").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .post(Entity.form(new Form().param("documentId", docId).param("transition", "VALIDATED")), JsonObject.class);
+
+        // Admin transfers off_src -> off_dst
+        Response transferResp = target().path("/user/off_src/transfer").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .post(Entity.form(new Form().param("target_username", "off_dst")));
+        Assert.assertEquals(Response.Status.OK.getStatusCode(), transferResp.getStatus());
+
+        // off_dst sees the inherited 0-file workflow in /route/list?scope=initiated
+        JsonObject dstInitList = target().path("/route/list")
+                .queryParam("scope", "initiated")
+                .queryParam("q", "Offboard Zero-File Request")
+                .request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, dstToken)
+                .get(JsonObject.class);
+        Assert.assertEquals(1, dstInitList.getInt("total"));
+        String routeId = dstInitList.getJsonArray("items").getJsonObject(0).getString("route_id");
+
+        // off_dst can view detail with can_manage_share=true and toggle share link
+        JsonObject detail = target().path("/route/" + routeId + "/detail").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, dstToken)
+                .get(JsonObject.class);
+        Assert.assertTrue(detail.getBoolean("can_manage_share"));
+        JsonObject shareOn = target().path("/route/" + routeId + "/share").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, dstToken)
+                .post(Entity.form(new Form().param("enabled", "true")), JsonObject.class);
+        Assert.assertEquals(32, shareOn.getString("share_token").length());
+
+        // Clean up
+        target().path("/document/" + docId).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete(JsonObject.class);
+        target().path("/routemodel/" + rmId).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete(JsonObject.class);
+    }
+
     private JsonObject findDocById(JsonArray documents, String id) {
         for (int i = 0; i < documents.size(); i++) {
             JsonObject doc = documents.getJsonObject(i);

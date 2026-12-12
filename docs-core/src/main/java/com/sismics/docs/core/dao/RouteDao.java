@@ -360,7 +360,7 @@ public class RouteDao {
                     + "left join T_USER uc on uc.USE_ID_C = al.LOG_IDUSER_C ";
             where.add("r.RTE_DELETEDATE_D is null");
             if ("initiated".equals(scope)) {
-                where.add("al.LOG_IDUSER_C = :userId");
+                where.add("(al.LOG_IDUSER_C = :userId or d.DOC_IDUSER_C = :userId)");
                 params.put("userId", userId);
             }
             if (unassignedOnly) {

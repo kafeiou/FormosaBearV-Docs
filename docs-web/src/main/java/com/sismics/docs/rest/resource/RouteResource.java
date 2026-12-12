@@ -703,8 +703,9 @@ public class RouteResource extends BaseResource {
             }
 
             String routeStatus = computeRouteStatus(routeStepDtoList);
+            boolean docWritable = new AclDao().checkPermission(documentId, PermType.WRITE, getTargetIdList(null));
             boolean canManageShare = !"PENDING".equals(routeStatus)
-                    && (canManageWorkflows() || (principal.getId() != null && principal.getId().equals(routeDto.getCreatorUserId())));
+                    && (canManageWorkflows() || docWritable || (principal.getId() != null && principal.getId().equals(routeDto.getCreatorUserId())));
             routes.add(Json.createObjectBuilder()
                     .add("id", routeDto.getId())
                     .add("route_model_id", Strings.nullToEmpty(routeDto.getRouteModelId()))
@@ -935,10 +936,11 @@ public class RouteResource extends BaseResource {
         }
         String status = computeRouteStatus(stepList);
         String creatorUserId = String.valueOf(header.get("creator_user_id"));
+        boolean docWritable = new AclDao().checkPermission(documentId, PermType.WRITE, targetIdList);
         boolean canManageShare = !"PENDING".equals(status)
-                && (isWfMgr || (principal.getId() != null && principal.getId().equals(creatorUserId)));
+                && (isWfMgr || docWritable || (principal.getId() != null && principal.getId().equals(creatorUserId)));
         boolean canCancel = "PENDING".equals(status)
-                && (isWfMgr || new AclDao().checkPermission(documentId, PermType.WRITE, targetIdList));
+                && (isWfMgr || docWritable);
 
         return Response.ok().entity(Json.createObjectBuilder()
                 .add("route_id", String.valueOf(header.get("route_id")))
@@ -1296,7 +1298,10 @@ public class RouteResource extends BaseResource {
             throw new NotFoundException();
         }
         String creatorUserId = String.valueOf(header.get("creator_user_id"));
+        String docId = String.valueOf(header.get("document_id"));
+        boolean docWritable = new AclDao().checkPermission(docId, PermType.WRITE, getTargetIdList(null));
         boolean allowed = canManageWorkflows()
+                || docWritable
                 || (principal.getId() != null && principal.getId().equals(creatorUserId));
         if (!allowed) {
             throw new ForbiddenClientException();
