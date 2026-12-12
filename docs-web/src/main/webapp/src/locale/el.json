@@ -599,7 +599,11 @@
       "tag_tree_doc_color_preview": "Δείγμα εγγράφου",
       "tag_tree_doc_color_reset": "Επαναφορά",
       "workflow_email_enabled": "Enable workflow notification emails",
-      "workflow_email_enabled_help": "When disabled (default), workflow step transitions will not send emails to reviewers."
+      "workflow_email_enabled_help": "When disabled (default), workflow step transitions will not send emails to reviewers.",
+      "title_workflow_managers": "Ομάδες διαχείρισης ροών",
+      "message_workflow_managers": "Τα μέλη των επιλεγμένων ομάδων μπορούν να διαχειρίζονται μοντέλα ροών, να βλέπουν όλες τις ροές, να αλλάζουν αξιολογητές και να ενεργοποιούν δημόσιους συνδέσμους PDF.",
+      "workflow_managers_empty": "Δεν υπάρχουν διαθέσιμες ομάδες.",
+      "workflow_managers_saved": "Αποθηκεύτηκε"
     },
     "menu_personal_settings": "Προσωπικές ρυθμίσεις",
     "menu_user_account": "Λογαριασμός χρήστη",
@@ -738,7 +742,11 @@
         "target_form_user_placeholder": "Επιλέξτε πεδίο χρήστη...",
         "target_form_user_empty": "Προσθέστε πρώτα ένα πεδίο Επιλογέα χρήστη παραπάνω.",
         "category": "Κατηγορία",
-        "category_placeholder": "Προαιρετική κατηγορία (π.χ. HR, Οικονομικά, IT)"
+        "category_placeholder": "Προαιρετική κατηγορία (π.χ. HR, Οικονομικά, IT)",
+        "header": "Κεφαλίδα",
+        "header_placeholder": "Προαιρετική κεφαλίδα (φόρμα και κάθε σελίδα PDF)...",
+        "footer": "Υποσέλιδο",
+        "footer_placeholder": "Προαιρετικό υποσέλιδο (φόρμα και κάθε σελίδα PDF)..."
       }
     },
     "security": {
@@ -1300,7 +1308,8 @@
     "quick_start_upload_error": "Αποτυχία μεταφόρτωσης συνημμένου.",
     "quick_start_error": "Αποτυχία έναρξης ροής εργασίας.",
     "quick_start_tags_hint": "Κατηγοριοποιεί αμέσως το έγγραφο που δημιουργείται αυτόματα με ετικέτες ώστε να μη μείνει χωρίς ετικέτα.",
-    "quick_start_tags_require_file": "Μεταφορτώστε τουλάχιστον 1 αρχείο παραπάνω για επιλογή ετικετών."
+    "quick_start_tags_require_file": "Μεταφορτώστε τουλάχιστον 1 αρχείο παραπάνω για επιλογή ετικετών.",
+    "current_step_badge": "Τρέχον βήμα"
   },
   "workflow_form": {
     "init_fields_title": "Πεδία φόρμας έναρξης (προαιρετικό)",
@@ -1372,5 +1381,10 @@
     "selected_user_inactive": "Ο επιλεγμένος χρήστης «{{ user }}» είναι ανενεργός.",
     "description_required": "Εισαγάγετε μια περιγραφή.",
     "reassign_reason_required": "Εισαγάγετε αιτία επανανάθεσης."
+  },
+  "workflow_share": {
+    "toggle_label": "Ενεργοποίηση δημόσιου συνδέσμου PDF (χωρίς σύνδεση)",
+    "copy": "Αντιγραφή συνδέσμου",
+    "copied": "Αντιγράφηκε!"
   }
 }

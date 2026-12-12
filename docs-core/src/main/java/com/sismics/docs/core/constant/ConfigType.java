@@ -88,6 +88,10 @@ public enum ConfigType {
      * Whether workflow step notification emails are enabled (default false).
      */
     WORKFLOW_EMAIL_ENABLED,
+    /**
+     * Comma-separated list of group IDs delegated full workflow management permissions.
+     */
+    WORKFLOW_MANAGER_GROUPS,
 
     /**
      * Inbox scanning configuration.

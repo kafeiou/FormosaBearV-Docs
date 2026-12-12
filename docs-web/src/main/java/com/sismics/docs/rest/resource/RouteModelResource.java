@@ -65,12 +65,15 @@ public class RouteModelResource extends BaseResource {
         SortCriteria sortCriteria = new SortCriteria(sortColumn, asc);
 
         RouteModelDao routeModelDao = new RouteModelDao();
-        List<RouteModelDto> routeModelDtoList = routeModelDao.findByCriteria(new RouteModelCriteria().setTargetIdList(getTargetIdList(null)), sortCriteria);
+        List<String> targetList = canManageWorkflows() ? null : getTargetIdList(null);
+        List<RouteModelDto> routeModelDtoList = routeModelDao.findByCriteria(new RouteModelCriteria().setTargetIdList(targetList), sortCriteria);
         for (RouteModelDto routeModelDto : routeModelDtoList) {
             routeModels.add(Json.createObjectBuilder()
                     .add("id", routeModelDto.getId())
                     .add("name", routeModelDto.getName())
                     .add("category", Strings.nullToEmpty(routeModelDto.getCategory()))
+                    .add("header", Strings.nullToEmpty(routeModelDto.getHeader()))
+                    .add("footer", Strings.nullToEmpty(routeModelDto.getFooter()))
                     .add("version", routeModelDto.getVersion())
                     .add("create_date", routeModelDto.getCreateTimestamp())
                     .add("form_fields", WorkflowFormUtil.parseArrayOrEmpty(routeModelDto.getFormFields())));
@@ -100,16 +103,20 @@ public class RouteModelResource extends BaseResource {
     @PUT
     public Response add(@FormParam("name") String name,
                         @FormParam("category") String category,
+                        @FormParam("header") String header,
+                        @FormParam("footer") String footer,
                         @FormParam("steps") String steps,
                         @FormParam("form_fields") String formFields) {
         if (!authenticate()) {
             throw new ForbiddenClientException();
         }
-        checkBaseFunction(BaseFunction.ADMIN);
+        checkWorkflowManager();
 
         // Validate input
         name = ValidationUtil.validateLength(name, "name", 1, 50, false);
         category = normalizeCategory(category);
+        header = normalizeHeaderFooter(header, "header");
+        footer = normalizeHeaderFooter(footer, "footer");
         steps = ValidationUtil.validateLength(steps, "steps", 1, 5000, false);
         String normalizedFormFields;
         try {
@@ -124,6 +131,8 @@ public class RouteModelResource extends BaseResource {
         String id = routeModelDao.create(new RouteModel()
                 .setName(name)
                 .setCategory(category)
+                .setHeader(header)
+                .setFooter(footer)
                 .setSteps(steps)
                 .setFormFields(normalizedFormFields), principal.getId());
 
@@ -341,6 +350,17 @@ public class RouteModelResource extends BaseResource {
         return ValidationUtil.validateLength(trimmed, "category", 1, 100, false);
     }
 
+    private String normalizeHeaderFooter(String text, String fieldName) {
+        if (text == null) {
+            return null;
+        }
+        String trimmed = text.trim();
+        if (trimmed.isEmpty()) {
+            return null;
+        }
+        return ValidationUtil.validateLength(trimmed, fieldName, 1, 500, false);
+    }
+
     /**
      * Update a route model.
      *
@@ -363,16 +383,20 @@ public class RouteModelResource extends BaseResource {
     public Response update(@PathParam("id") String id,
                            @FormParam("name") String name,
                            @FormParam("category") String category,
+                           @FormParam("header") String header,
+                           @FormParam("footer") String footer,
                            @FormParam("steps") String steps,
                            @FormParam("form_fields") String formFields) {
         if (!authenticate()) {
             throw new ForbiddenClientException();
         }
-        checkBaseFunction(BaseFunction.ADMIN);
+        checkWorkflowManager();
 
         // Validate input
         name = ValidationUtil.validateLength(name, "name", 1, 50, false);
         category = normalizeCategory(category);
+        header = normalizeHeaderFooter(header, "header");
+        footer = normalizeHeaderFooter(footer, "footer");
         steps = ValidationUtil.validateLength(steps, "steps", 1, 5000, false);
         String normalizedFormFields;
         try {
@@ -392,6 +416,8 @@ public class RouteModelResource extends BaseResource {
         // Update the route model
         RouteModel updated = routeModelDao.update(routeModel.setName(name)
                 .setCategory(category)
+                .setHeader(header)
+                .setFooter(footer)
                 .setSteps(steps)
                 .setFormFields(normalizedFormFields), principal.getId());
 
@@ -423,7 +449,7 @@ public class RouteModelResource extends BaseResource {
         if (!authenticate()) {
             throw new ForbiddenClientException();
         }
-        checkBaseFunction(BaseFunction.ADMIN);
+        checkWorkflowManager();
 
         // Get the route model
         RouteModelDao routeModelDao = new RouteModelDao();
@@ -466,7 +492,7 @@ public class RouteModelResource extends BaseResource {
         if (!authenticate()) {
             throw new ForbiddenClientException();
         }
-        checkBaseFunction(BaseFunction.ADMIN);
+        checkWorkflowManager();
 
         // Get the route model
         RouteModelDao routeModelDao = new RouteModelDao();
@@ -480,6 +506,8 @@ public class RouteModelResource extends BaseResource {
                 .add("id", routeModel.getId())
                 .add("name", routeModel.getName())
                 .add("category", Strings.nullToEmpty(routeModel.getCategory()))
+                .add("header", Strings.nullToEmpty(routeModel.getHeader()))
+                .add("footer", Strings.nullToEmpty(routeModel.getFooter()))
                 .add("version", routeModel.getVersion())
                 .add("create_date", routeModel.getCreateDate().getTime())
                 .add("steps", routeModel.getSteps())

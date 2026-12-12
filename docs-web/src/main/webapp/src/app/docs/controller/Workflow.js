@@ -18,8 +18,10 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
   $scope.errorMsg = '';
 
   $scope.isAdmin = function () {
-    return $rootScope.userInfo && $rootScope.userInfo.base_functions
-      && $rootScope.userInfo.base_functions.indexOf('ADMIN') !== -1;
+    return $rootScope.userInfo && (
+      ($rootScope.userInfo.base_functions && $rootScope.userInfo.base_functions.indexOf('ADMIN') !== -1)
+      || $rootScope.userInfo.can_manage_workflows === true
+    );
   };
 
   $scope.selectScope = function (newScope) {
@@ -134,6 +136,7 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
         + '      <workflow-picker models="routeModels" selected-id="form.routeModelId" picking="pickingModel"></workflow-picker>'
         + '    </div>'
         + '    <div ng-show="!pickingModel && form.routeModelId">'
+        + '      <div class="wf-header-banner" ng-if="selectedModelHeader">{{ selectedModelHeader }}</div>'
         + '      <div class="form-group">'
         + '        <label>{{ "workflow_center.quick_start_doc_title" | translate }} <span class="text-danger">*</span></label>'
         + '        <input type="text" class="form-control" ng-model="form.title" required maxlength="100" ng-attr-placeholder="{{ \'workflow_center.quick_start_doc_title_placeholder\' | translate }}" />'
@@ -174,6 +177,7 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
         + '          </label>'
         + '        </div>'
         + '      </div>'
+        + '      <div class="wf-footer-banner" ng-if="selectedModelFooter">{{ selectedModelFooter }}</div>'
         + '    </div>'
         + '  </div>'
         + '  <div class="modal-footer">'
@@ -200,6 +204,8 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
         $mScope.$watch('form.routeModelId', function (newId) {
           var found = _.findWhere($mScope.routeModels, { id: newId });
           $mScope.selectedModelFields = (found && found.form_fields) ? angular.copy(found.form_fields) : [];
+          $mScope.selectedModelHeader = (found && found.header) || '';
+          $mScope.selectedModelFooter = (found && found.footer) || '';
           $mScope.formData = {};
         });
 
@@ -330,6 +336,7 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
         + '  <div class="text-center" ng-show="loading" style="padding: 24px 0;"><span class="fas fa-circle-notch fa-spin fa-2x text-muted"></span></div>'
         + '  <div class="alert alert-danger" ng-show="error">{{ error }}</div>'
         + '  <div ng-if="detail && !loading">'
+        + '    <div class="wf-header-banner" ng-if="detail.header">{{ detail.header }}</div>'
         + '    <p class="text-muted small" style="margin-bottom: 12px;">'
         + '      <strong>{{ "workflow_center.col_initiator" | translate }}:</strong> {{ detail.creator_name || detail.creator_username || "-" }} &nbsp;|&nbsp; '
         + '      <strong>{{ "workflow_center.col_date" | translate }}:</strong> {{ detail.create_date | date: dateTimeFormat }}'
@@ -351,9 +358,12 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
         + '          <th>{{ "workflow_center.col_comment" | translate }}</th>'
         + '        </tr></thead>'
         + '        <tbody>'
-        + '          <tr ng-repeat="s in detail.steps" ng-class="{\'success\': s.transition == \'APPROVED\' || s.transition == \'VALIDATED\', \'danger\': s.transition == \'REJECTED\', \'active text-muted\': s.transition == \'CANCELLED\'}">'
+        + '          <tr ng-repeat="s in detail.steps" ng-class="{\'wf-current-step-row\': isCurrentStep(s), \'success\': s.transition == \'APPROVED\' || s.transition == \'VALIDATED\', \'danger\': s.transition == \'REJECTED\', \'active text-muted\': s.transition == \'CANCELLED\'}">'
         + '            <td>{{ $index + 1 }}</td>'
-        + '            <td><strong>{{ s.name }}</strong> <span class="text-muted small">({{ ("workflow_type." + s.type) | translate }})</span></td>'
+        + '            <td>'
+        + '              <span class="wf-current-step-badge" ng-if="isCurrentStep(s)"><span class="fas fa-play-circle"></span> {{ "workflow_center.current_step_badge" | translate }}</span> '
+        + '              <strong>{{ s.name }}</strong> <span class="text-muted small">({{ ("workflow_type." + s.type) | translate }})</span>'
+        + '            </td>'
         + '            <td>'
         + '              <span>{{ s.target.name }}</span>'
         + '              <button type="button" class="btn btn-xs btn-link" style="padding: 0 4px;" ng-if="isAdmin && !s.end_date && editingStepId !== s.id"'
@@ -396,6 +406,22 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
         + '        </tbody>'
         + '      </table>'
         + '    </div>'
+        + '    <div class="wf-footer-banner" ng-if="detail.footer">{{ detail.footer }}</div>'
+        + '    <div class="wf-share-bar" ng-if="detail.can_manage_share">'
+        + '      <label class="checkbox-inline" style="margin: 0; font-weight: 600;">'
+        + '        <input type="checkbox" ng-checked="!!detail.share_token" ng-disabled="shareToggling" ng-click="toggleDetailShare()" />'
+        + '        <span class="fas fa-link"></span> {{ "workflow_share.toggle_label" | translate }}'
+        + '      </label>'
+        + '      <div class="input-group input-group-sm" ng-if="detail.share_token" style="margin-top: 6px;">'
+        + '        <input type="text" class="form-control" readonly ng-value="buildShareUrl(detail.share_token)" onclick="this.select();" />'
+        + '        <span class="input-group-btn">'
+        + '          <button type="button" class="btn btn-default" ng-click="copyShareUrl(detail.share_token)">'
+        + '            <span class="fas" ng-class="shareCopied ? \'fa-check text-success\' : \'fa-copy\'"></span> '
+        + '            {{ (shareCopied ? "workflow_share.copied" : "workflow_share.copy") | translate }}'
+        + '          </button>'
+        + '        </span>'
+        + '      </div>'
+        + '    </div>'
         + '  </div>'
         + '</div>'
         + '<div class="modal-footer">'
@@ -418,6 +444,51 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
         $mScope.reassignForm = { targetKey: '', reason: '' };
         $mScope.reassignError = '';
         $mScope.reassignSubmitting = false;
+        $mScope.shareToggling = false;
+        $mScope.shareCopied = false;
+
+        $mScope.isCurrentStep = function (step) {
+          if (!$mScope.detail || $mScope.detail.status !== 'PENDING' || !$mScope.detail.steps || !step || step.end_date) {
+            return false;
+          }
+          for (var i = 0; i < $mScope.detail.steps.length; i++) {
+            if (!$mScope.detail.steps[i].end_date) {
+              return $mScope.detail.steps[i].id === step.id;
+            }
+          }
+          return false;
+        };
+
+        $mScope.buildShareUrl = function (token) {
+          if (!token) return '';
+          var lang = $translate.use() || 'en';
+          var tz = new Date().getTimezoneOffset();
+          var base = window.location.origin + window.location.pathname.replace(/\/[^\/]*$/, '');
+          return base + '/api/route/export?shareToken=' + encodeURIComponent(token)
+            + '&lang=' + encodeURIComponent(lang) + '&tz_offset=' + encodeURIComponent(tz);
+        };
+
+        $mScope.toggleDetailShare = function () {
+          if (!$mScope.detail || $mScope.shareToggling) return;
+          var nextEnabled = !$mScope.detail.share_token;
+          $mScope.shareToggling = true;
+          $mScope.shareCopied = false;
+          Restangular.one('route', $mScope.detail.route_id).post('share', { enabled: nextEnabled }).then(function (resp) {
+            $mScope.shareToggling = false;
+            $mScope.detail.share_token = (resp && resp.share_token) || '';
+          }, function () {
+            $mScope.shareToggling = false;
+          });
+        };
+
+        $mScope.copyShareUrl = function (token) {
+          var url = $mScope.buildShareUrl(token);
+          if (!url) return;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(url);
+          }
+          $mScope.shareCopied = true;
+        };
         $mScope.reassignTargets = { users: [], groups: [] };
 
         if ($mScope.isAdmin) {

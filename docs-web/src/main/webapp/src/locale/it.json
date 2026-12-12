@@ -599,7 +599,11 @@
       "tag_tree_doc_color_preview": "Documento di esempio",
       "tag_tree_doc_color_reset": "Ripristina",
       "workflow_email_enabled": "Enable workflow notification emails",
-      "workflow_email_enabled_help": "When disabled (default), workflow step transitions will not send emails to reviewers."
+      "workflow_email_enabled_help": "When disabled (default), workflow step transitions will not send emails to reviewers.",
+      "title_workflow_managers": "Gruppi gestori dei flussi",
+      "message_workflow_managers": "I membri dei gruppi selezionati possono gestire i modelli di flusso, visualizzare tutti i flussi, riassegnare revisori e gestire i link PDF pubblici.",
+      "workflow_managers_empty": "Nessun gruppo disponibile.",
+      "workflow_managers_saved": "Salvato"
     },
     "menu_personal_settings": "Impostazioni personali",
     "menu_user_account": "Profilo utente",
@@ -738,7 +742,11 @@
         "target_form_user_placeholder": "Seleziona un campo utente...",
         "target_form_user_empty": "Aggiungi prima un campo Selettore utente sopra.",
         "category": "Categoria",
-        "category_placeholder": "Categoria facoltativa (es. HR, Finanza, IT)"
+        "category_placeholder": "Categoria facoltativa (es. HR, Finanza, IT)",
+        "header": "Intestazione",
+        "header_placeholder": "Intestazione facoltativa (modulo e ogni pagina PDF)...",
+        "footer": "Piè di pagina",
+        "footer_placeholder": "Piè di pagina facoltativo (modulo e ogni pagina PDF)..."
       }
     },
     "security": {
@@ -1300,7 +1308,8 @@
     "quick_start_upload_error": "Caricamento allegato non riuscito.",
     "quick_start_error": "Avvio del flusso di lavoro non riuscito.",
     "quick_start_tags_hint": "Classifica subito con tag il documento creato automaticamente per evitare che finisca tra i documenti senza tag.",
-    "quick_start_tags_require_file": "Carica almeno 1 file sopra per abilitare la selezione dei tag."
+    "quick_start_tags_require_file": "Carica almeno 1 file sopra per abilitare la selezione dei tag.",
+    "current_step_badge": "Passaggio attuale"
   },
   "workflow_form": {
     "init_fields_title": "Campi modulo di avvio (facoltativo)",
@@ -1372,5 +1381,10 @@
     "selected_user_inactive": "L'utente selezionato \"{{ user }}\" non è attivo.",
     "description_required": "Inserisci una descrizione.",
     "reassign_reason_required": "Inserisci un motivo per la riassegnazione."
+  },
+  "workflow_share": {
+    "toggle_label": "Abilita link PDF pubblico (senza accesso)",
+    "copy": "Copia link",
+    "copied": "Copiato!"
   }
 }

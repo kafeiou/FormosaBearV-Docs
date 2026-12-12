@@ -108,6 +108,44 @@ public abstract class BaseResource {
         Set<String> baseFunctionSet = ((UserPrincipal) principal).getBaseFunctionSet();
         return baseFunctionSet != null && baseFunctionSet.contains(baseFunction.name());
     }
+
+    /**
+     * Checks whether the current user is an administrator or belongs to a configured
+     * Workflow Manager group (recursively).
+     */
+    boolean canManageWorkflows() {
+        if (hasBaseFunction(BaseFunction.ADMIN)) {
+            return true;
+        }
+        if (!(principal instanceof UserPrincipal) || principal.isGuest()) {
+            return false;
+        }
+        com.sismics.docs.core.model.jpa.Config cfg = new com.sismics.docs.core.dao.ConfigDao()
+                .getById(com.sismics.docs.core.constant.ConfigType.WORKFLOW_MANAGER_GROUPS);
+        if (cfg == null || Strings.isNullOrEmpty(cfg.getValue())) {
+            return false;
+        }
+        Set<String> userGroups = principal.getGroupIdSet();
+        if (userGroups == null || userGroups.isEmpty()) {
+            return false;
+        }
+        for (String gid : cfg.getValue().split(",")) {
+            String trimmed = gid.trim();
+            if (!trimmed.isEmpty() && userGroups.contains(trimmed)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Enforces workflow management permission (ADMIN or configured Workflow Manager group).
+     */
+    void checkWorkflowManager() {
+        if (!canManageWorkflows()) {
+            throw new ForbiddenClientException();
+        }
+    }
     
     /**
      * Returns a list of ACL target ID.

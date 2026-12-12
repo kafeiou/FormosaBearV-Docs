@@ -183,6 +183,8 @@ curl "https://<your-host>/api/route/pending_count" \
   ```
 - **Export Leave Request PDF**:
   `GET /api/route/export?routeId=<routeId>&lang=en&tz_offset=-480`
+- **Enable / Disable Public Unauthenticated PDF Link (finished rounds only)**:
+  `POST /api/route/{routeId}/share` (`enabled=true|false`) → open `GET /api/route/export?shareToken=<token>&lang=en&tz_offset=-480` directly in a browser without login.
 
 ---
 

@@ -5,6 +5,7 @@ import java.io.StringReader;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.text.MessageFormat;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -600,6 +601,65 @@ public class AppResource extends BaseResource {
         configDao.update(ConfigType.PREVIEW_WATERMARK_DATE_FORMAT, normalizedFormat);
 
         return Response.ok().build();
+    }
+
+    @GET
+    @Path("config_workflow_managers")
+    public Response getConfigWorkflowManagers() {
+        if (!authenticate()) {
+            throw new ForbiddenClientException();
+        }
+        checkBaseFunction(BaseFunction.ADMIN);
+
+        ConfigDao configDao = new ConfigDao();
+        Config cfg = configDao.getById(ConfigType.WORKFLOW_MANAGER_GROUPS);
+        JsonArrayBuilder groupIds = Json.createArrayBuilder();
+        if (cfg != null && !Strings.isNullOrEmpty(cfg.getValue())) {
+            for (String gid : cfg.getValue().split(",")) {
+                String trimmed = gid.trim();
+                if (!trimmed.isEmpty()) {
+                    groupIds.add(trimmed);
+                }
+            }
+        }
+        return Response.ok().entity(Json.createObjectBuilder()
+                .add("group_ids", groupIds)
+                .build()).build();
+    }
+
+    @POST
+    @Path("config_workflow_managers")
+    public Response postConfigWorkflowManagers(@FormParam("group_ids") String groupIdsCsv) {
+        if (!authenticate()) {
+            throw new ForbiddenClientException();
+        }
+        checkBaseFunction(BaseFunction.ADMIN);
+
+        List<String> validIds = new ArrayList<>();
+        if (!Strings.isNullOrEmpty(groupIdsCsv)) {
+            GroupDao groupDao = new GroupDao();
+            for (String raw : groupIdsCsv.split(",")) {
+                String gid = raw.trim();
+                if (gid.isEmpty() || validIds.contains(gid)) {
+                    continue;
+                }
+                if (groupDao.getActiveById(gid) != null) {
+                    validIds.add(gid);
+                }
+            }
+        }
+        String stored = String.join(",", validIds);
+        ConfigDao configDao = new ConfigDao();
+        configDao.update(ConfigType.WORKFLOW_MANAGER_GROUPS, stored);
+
+        JsonArrayBuilder arr = Json.createArrayBuilder();
+        for (String id : validIds) {
+            arr.add(id);
+        }
+        return Response.ok().entity(Json.createObjectBuilder()
+                .add("status", "ok")
+                .add("group_ids", arr)
+                .build()).build();
     }
 
     /**

@@ -33,6 +33,28 @@
       </div>
     </div>
 
+    <div class="form-group" ng-class="{ 'has-error': !editWorkflowForm.header.$valid && editWorkflowForm.$dirty }">
+      <label class="col-sm-2 control-label" for="inputHeader">{{ 'settings.workflow.edit.header' | translate }}</label>
+      <div class="col-sm-7">
+        <textarea name="header" id="inputHeader" rows="2" class="form-control" ng-maxlength="500"
+                  ng-attr-placeholder="{{ 'settings.workflow.edit.header_placeholder' | translate }}" ng-model="workflow.header"></textarea>
+      </div>
+      <div class="col-sm-3">
+        <span class="help-block" ng-show="editWorkflowForm.header.$error.maxlength && editWorkflowForm.$dirty">{{ 'validation.too_long' | translate }}</span>
+      </div>
+    </div>
+
+    <div class="form-group" ng-class="{ 'has-error': !editWorkflowForm.footer.$valid && editWorkflowForm.$dirty }">
+      <label class="col-sm-2 control-label" for="inputFooter">{{ 'settings.workflow.edit.footer' | translate }}</label>
+      <div class="col-sm-7">
+        <textarea name="footer" id="inputFooter" rows="2" class="form-control" ng-maxlength="500"
+                  ng-attr-placeholder="{{ 'settings.workflow.edit.footer_placeholder' | translate }}" ng-model="workflow.footer"></textarea>
+      </div>
+      <div class="col-sm-3">
+        <span class="help-block" ng-show="editWorkflowForm.footer.$error.maxlength && editWorkflowForm.$dirty">{{ 'validation.too_long' | translate }}</span>
+      </div>
+    </div>
+
     <div class="panel panel-default">
       <div class="panel-heading">
         <strong><span class="fas fa-wpforms"></span> {{ 'workflow_form.init_fields_title' | translate }}</strong>

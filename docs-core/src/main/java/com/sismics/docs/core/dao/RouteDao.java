@@ -62,7 +62,8 @@ public class RouteDao {
 
         StringBuilder sb = new StringBuilder(
                 "select r.RTE_ID_C c0, r.RTE_NAME_C c1, r.RTE_CREATEDATE_D c2, r.RTE_VERSION_N c3, "
-                        + "uc.USE_USERNAME_C, uc.USE_NAME_C, r.RTE_DESCRIPTION_C, r.RTE_IDROUTEMODEL_C, r.RTE_FORMFIELDS_C, r.RTE_FORMDATA_C");
+                        + "uc.USE_USERNAME_C, uc.USE_NAME_C, r.RTE_DESCRIPTION_C, r.RTE_IDROUTEMODEL_C, r.RTE_FORMFIELDS_C, r.RTE_FORMDATA_C, "
+                        + "al.LOG_IDUSER_C, r.RTE_HEADER_C, r.RTE_FOOTER_C, r.RTE_SHARETOKEN_C");
         sb.append(" from T_ROUTE r ");
         sb.append(" left join T_AUDIT_LOG al on al.LOG_IDENTITY_C = r.RTE_ID_C and al.LOG_CLASSENTITY_C = 'Route' and al.LOG_TYPE_C = 'CREATE' ");
         sb.append(" left join T_USER uc on uc.USE_ID_C = al.LOG_IDUSER_C ");
@@ -101,7 +102,11 @@ public class RouteDao {
             dto.setDescription((String) o[i++]);
             dto.setRouteModelId((String) o[i++]);
             dto.setFormFields((String) o[i++]);
-            dto.setFormData((String) o[i]);
+            dto.setFormData((String) o[i++]);
+            dto.setCreatorUserId((String) o[i++]);
+            dto.setHeader((String) o[i++]);
+            dto.setFooter((String) o[i++]);
+            dto.setShareToken((String) o[i]);
             seen.put(id, dto);
         }
         return new ArrayList<>(seen.values());
@@ -193,7 +198,11 @@ public class RouteDao {
 
         if ("reviewed".equals(scope)) {
             sql = "select r.RTE_ID_C, d.DOC_ID_C, d.DOC_TITLE_C, r.RTE_NAME_C, r.RTE_VERSION_N, "
-                    + "'', '', "
+                    + "coalesce("
+                    + "  (select rs1.RTP_NAME_C from T_ROUTE_STEP rs1 where rs1.RTP_IDROUTE_C = r.RTE_ID_C and rs1.RTP_ENDDATE_D is null and rs1.RTP_DELETEDATE_D is null "
+                    + "   and rs1.RTP_ORDER_N = (select min(rs2.RTP_ORDER_N) from T_ROUTE_STEP rs2 where rs2.RTP_IDROUTE_C = r.RTE_ID_C and rs2.RTP_ENDDATE_D is null and rs2.RTP_DELETEDATE_D is null)), "
+                    + "  ''"
+                    + "), '', "
                     + "case "
                     + "  when exists (select 1 from T_ROUTE_STEP rs5 where rs5.RTP_IDROUTE_C = r.RTE_ID_C and rs5.RTP_ENDDATE_D is null and rs5.RTP_DELETEDATE_D is null) then 'PENDING' "
                     + "  when exists (select 1 from T_ROUTE_STEP rs6 where rs6.RTP_IDROUTE_C = r.RTE_ID_C and rs6.RTP_TRANSITION_C = 'REJECTED' and rs6.RTP_DELETEDATE_D is null) then 'REJECTED' "
@@ -201,7 +210,15 @@ public class RouteDao {
                     + "  else 'COMPLETED' end, "
                     + "'', "
                     + "(select max(rsm.RTP_ENDDATE_D) from T_ROUTE_STEP rsm where rsm.RTP_IDROUTE_C = r.RTE_ID_C and rsm.RTP_IDVALIDATORUSER_C = :userId and rsm.RTP_ENDDATE_D is not null and rsm.RTP_DELETEDATE_D is null), "
-                    + "r.RTE_CREATEDATE_D, uc.USE_USERNAME_C, uc.USE_NAME_C, rm.RTM_CATEGORY_C, r.RTE_FORMFIELDS_C, r.RTE_FORMDATA_C "
+                    + "r.RTE_CREATEDATE_D, uc.USE_USERNAME_C, uc.USE_NAME_C, rm.RTM_CATEGORY_C, r.RTE_FORMFIELDS_C, r.RTE_FORMDATA_C, "
+                    + "coalesce("
+                    + "  (select coalesce(nullif(ut.USE_NAME_C, ''), ut.USE_USERNAME_C, gt.GRP_NAME_C) from T_ROUTE_STEP rst "
+                    + "   left join T_USER ut on ut.USE_ID_C = rst.RTP_IDTARGET_C "
+                    + "   left join T_GROUP gt on gt.GRP_ID_C = rst.RTP_IDTARGET_C "
+                    + "   where rst.RTP_IDROUTE_C = r.RTE_ID_C and rst.RTP_ENDDATE_D is null and rst.RTP_DELETEDATE_D is null "
+                    + "   and rst.RTP_ORDER_N = (select min(rs2.RTP_ORDER_N) from T_ROUTE_STEP rs2 where rs2.RTP_IDROUTE_C = r.RTE_ID_C and rs2.RTP_ENDDATE_D is null and rs2.RTP_DELETEDATE_D is null)), "
+                    + "  ''"
+                    + ") "
                     + "from T_ROUTE r "
                     + "join T_DOCUMENT d on d.DOC_ID_C = r.RTE_IDDOCUMENT_C and d.DOC_DELETEDATE_D is null "
                     + "left join T_ROUTE_MODEL rm on rm.RTM_ID_C = r.RTE_IDROUTEMODEL_C "
@@ -245,11 +262,14 @@ public class RouteDao {
             }
             sql = "select r.RTE_ID_C, d.DOC_ID_C, d.DOC_TITLE_C, r.RTE_NAME_C, r.RTE_VERSION_N, "
                     + "rs.RTP_NAME_C, rs.RTP_TYPE_C, 'PENDING', '', "
-                    + "r.RTE_CREATEDATE_D, r.RTE_CREATEDATE_D, uc.USE_USERNAME_C, uc.USE_NAME_C, rm.RTM_CATEGORY_C, r.RTE_FORMFIELDS_C, r.RTE_FORMDATA_C "
+                    + "r.RTE_CREATEDATE_D, r.RTE_CREATEDATE_D, uc.USE_USERNAME_C, uc.USE_NAME_C, rm.RTM_CATEGORY_C, r.RTE_FORMFIELDS_C, r.RTE_FORMDATA_C, "
+                    + "coalesce(nullif(ut.USE_NAME_C, ''), ut.USE_USERNAME_C, gt.GRP_NAME_C, '') "
                     + "from T_ROUTE r "
                     + "join T_DOCUMENT d on d.DOC_ID_C = r.RTE_IDDOCUMENT_C and d.DOC_DELETEDATE_D is null "
                     + "left join T_ROUTE_MODEL rm on rm.RTM_ID_C = r.RTE_IDROUTEMODEL_C "
                     + "join T_ROUTE_STEP rs on rs.RTP_IDROUTE_C = r.RTE_ID_C and rs.RTP_ENDDATE_D is null and rs.RTP_DELETEDATE_D is null "
+                    + "left join T_USER ut on ut.USE_ID_C = rs.RTP_IDTARGET_C "
+                    + "left join T_GROUP gt on gt.GRP_ID_C = rs.RTP_IDTARGET_C "
                     + "left join T_AUDIT_LOG al on al.LOG_IDENTITY_C = r.RTE_ID_C and al.LOG_CLASSENTITY_C = 'Route' and al.LOG_TYPE_C = 'CREATE' "
                     + "left join T_USER uc on uc.USE_ID_C = al.LOG_IDUSER_C ";
             where.add("r.RTE_DELETEDATE_D is null");
@@ -294,7 +314,15 @@ public class RouteDao {
                     + "  when exists (select 1 from T_ROUTE_STEP rs7 where rs7.RTP_IDROUTE_C = r.RTE_ID_C and rs7.RTP_TRANSITION_C = 'CANCELLED' and rs7.RTP_DELETEDATE_D is null) then 'CANCELLED' "
                     + "  else 'COMPLETED' end, "
                     + "'', "
-                    + "r.RTE_CREATEDATE_D, r.RTE_CREATEDATE_D, uc.USE_USERNAME_C, uc.USE_NAME_C, rm.RTM_CATEGORY_C, r.RTE_FORMFIELDS_C, r.RTE_FORMDATA_C "
+                    + "r.RTE_CREATEDATE_D, r.RTE_CREATEDATE_D, uc.USE_USERNAME_C, uc.USE_NAME_C, rm.RTM_CATEGORY_C, r.RTE_FORMFIELDS_C, r.RTE_FORMDATA_C, "
+                    + "coalesce("
+                    + "  (select coalesce(nullif(ut.USE_NAME_C, ''), ut.USE_USERNAME_C, gt.GRP_NAME_C) from T_ROUTE_STEP rst "
+                    + "   left join T_USER ut on ut.USE_ID_C = rst.RTP_IDTARGET_C "
+                    + "   left join T_GROUP gt on gt.GRP_ID_C = rst.RTP_IDTARGET_C "
+                    + "   where rst.RTP_IDROUTE_C = r.RTE_ID_C and rst.RTP_ENDDATE_D is null and rst.RTP_DELETEDATE_D is null "
+                    + "   and rst.RTP_ORDER_N = (select min(rs2.RTP_ORDER_N) from T_ROUTE_STEP rs2 where rs2.RTP_IDROUTE_C = r.RTE_ID_C and rs2.RTP_ENDDATE_D is null and rs2.RTP_DELETEDATE_D is null)), "
+                    + "  ''"
+                    + ") "
                     + "from T_ROUTE r "
                     + "join T_DOCUMENT d on d.DOC_ID_C = r.RTE_IDDOCUMENT_C and d.DOC_DELETEDATE_D is null "
                     + "left join T_ROUTE_MODEL rm on rm.RTM_ID_C = r.RTE_IDROUTEMODEL_C "
@@ -354,7 +382,8 @@ public class RouteDao {
             String creatorName = (String) o[i++];
             String routeCategory = (String) o[i++];
             String formFields = (String) o[i++];
-            String formData = (String) o[i];
+            String formData = (String) o[i++];
+            String currentStepTarget = (String) o[i];
 
             String dedupKey = routeId;
             if (!seenKeys.add(dedupKey)) {
@@ -377,6 +406,7 @@ public class RouteDao {
             item.put("creator_name", Strings.nullToEmpty(creatorName));
             item.put("form_fields", formFields);
             item.put("form_data", formData);
+            item.put("current_step_target", Strings.nullToEmpty(currentStepTarget));
             allItems.add(item);
         }
 
@@ -395,17 +425,33 @@ public class RouteDao {
      */
     @SuppressWarnings("unchecked")
     public Map<String, Object> findRouteHeaderById(String routeId) {
+        return findRouteHeaderByColumn("r.RTE_ID_C = :val", routeId);
+    }
+
+    /**
+     * Fetches route header metadata by its active public PDF share token.
+     */
+    public Map<String, Object> findRouteHeaderByShareToken(String shareToken) {
+        if (Strings.isNullOrEmpty(shareToken)) {
+            return null;
+        }
+        return findRouteHeaderByColumn("r.RTE_SHARETOKEN_C = :val", shareToken);
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> findRouteHeaderByColumn(String whereClause, String value) {
         EntityManager em = ThreadLocalContext.get().getEntityManager();
         List<Object[]> rows = em.createNativeQuery(
                 "select r.RTE_ID_C, r.RTE_IDDOCUMENT_C, d.DOC_TITLE_C, r.RTE_NAME_C, r.RTE_VERSION_N, r.RTE_CREATEDATE_D, "
                         + "al.LOG_IDUSER_C, uc.USE_USERNAME_C, uc.USE_NAME_C, r.RTE_DESCRIPTION_C, "
-                        + "r.RTE_IDROUTEMODEL_C, r.RTE_FORMFIELDS_C, r.RTE_FORMDATA_C "
+                        + "r.RTE_IDROUTEMODEL_C, r.RTE_FORMFIELDS_C, r.RTE_FORMDATA_C, "
+                        + "r.RTE_HEADER_C, r.RTE_FOOTER_C, r.RTE_SHARETOKEN_C "
                         + "from T_ROUTE r "
                         + "join T_DOCUMENT d on d.DOC_ID_C = r.RTE_IDDOCUMENT_C and d.DOC_DELETEDATE_D is null "
                         + "left join T_AUDIT_LOG al on al.LOG_IDENTITY_C = r.RTE_ID_C and al.LOG_CLASSENTITY_C = 'Route' and al.LOG_TYPE_C = 'CREATE' "
                         + "left join T_USER uc on uc.USE_ID_C = al.LOG_IDUSER_C "
-                        + "where r.RTE_ID_C = :routeId and r.RTE_DELETEDATE_D is null")
-                .setParameter("routeId", routeId)
+                        + "where " + whereClause + " and r.RTE_DELETEDATE_D is null")
+                .setParameter("val", value)
                 .getResultList();
         if (rows.isEmpty()) {
             return null;
@@ -427,8 +473,22 @@ public class RouteDao {
         m.put("description", Strings.nullToEmpty((String) o[i++]));
         m.put("route_model_id", Strings.nullToEmpty((String) o[i++]));
         m.put("form_fields", (String) o[i++]);
-        m.put("form_data", (String) o[i]);
+        m.put("form_data", (String) o[i++]);
+        m.put("header", Strings.nullToEmpty((String) o[i++]));
+        m.put("footer", Strings.nullToEmpty((String) o[i++]));
+        m.put("share_token", Strings.nullToEmpty((String) o[i]));
         return m;
+    }
+
+    /**
+     * Updates or clears the public PDF share token for a workflow round.
+     */
+    public void updateShareToken(String routeId, String shareToken) {
+        EntityManager em = ThreadLocalContext.get().getEntityManager();
+        em.createNativeQuery("update T_ROUTE set RTE_SHARETOKEN_C = :token where RTE_ID_C = :id and RTE_DELETEDATE_D is null")
+                .setParameter("token", Strings.emptyToNull(shareToken))
+                .setParameter("id", routeId)
+                .executeUpdate();
     }
 
     /**

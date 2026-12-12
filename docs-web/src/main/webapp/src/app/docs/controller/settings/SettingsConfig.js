@@ -353,6 +353,46 @@ angular.module('docs').controller('SettingsConfig', function($scope, $rootScope,
     $rootScope.appName = $scope.theme.name;
   });
 
+  // Delegated Workflow Manager Groups
+  $scope.wfManagerGroupsAll = [];
+  $scope.wfManagerGroupIds = [];
+  $scope.wfManagerSaving = false;
+  $scope.wfManagerSaved = false;
+
+  Restangular.one('group').get().then(function (data) {
+    $scope.wfManagerGroupsAll = _.filter((data && data.groups) || [], function (g) {
+      return g.name !== 'administrators';
+    });
+  });
+  Restangular.one('app/config_workflow_managers').get().then(function (data) {
+    $scope.wfManagerGroupIds = (data && data.group_ids) || [];
+  });
+
+  $scope.isWfManagerGroupSelected = function (gid) {
+    return $scope.wfManagerGroupIds.indexOf(gid) !== -1;
+  };
+  $scope.toggleWfManagerGroup = function (gid) {
+    $scope.wfManagerSaved = false;
+    var idx = $scope.wfManagerGroupIds.indexOf(gid);
+    if (idx === -1) $scope.wfManagerGroupIds.push(gid);
+    else $scope.wfManagerGroupIds.splice(idx, 1);
+  };
+  $scope.saveWfManagerGroups = function () {
+    $scope.wfManagerSaving = true;
+    $scope.wfManagerSaved = false;
+    Restangular.one('app').post('config_workflow_managers', {
+      group_ids: $scope.wfManagerGroupIds.join(',')
+    }).then(function (resp) {
+      $scope.wfManagerSaving = false;
+      $scope.wfManagerSaved = true;
+      if (resp && resp.group_ids) {
+        $scope.wfManagerGroupIds = resp.group_ids;
+      }
+    }, function () {
+      $scope.wfManagerSaving = false;
+    });
+  };
+
   // Update the theme
   $scope.update = function () {
     $scope.theme.name = $scope.theme.name.length === 0 ? 'FormosaBearV-docs' : $scope.theme.name;

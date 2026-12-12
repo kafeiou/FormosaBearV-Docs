@@ -8,9 +8,14 @@ import com.lowagie.text.FontFactory;
 import com.lowagie.text.PageSize;
 import com.lowagie.text.Paragraph;
 import com.lowagie.text.Phrase;
+import com.lowagie.text.Rectangle;
 import com.lowagie.text.pdf.BaseFont;
+import com.lowagie.text.pdf.ColumnText;
+import com.lowagie.text.pdf.PdfContentByte;
 import com.lowagie.text.pdf.PdfPCell;
 import com.lowagie.text.pdf.PdfPTable;
+import com.lowagie.text.pdf.PdfPageEventHelper;
+import com.lowagie.text.pdf.PdfTemplate;
 import com.lowagie.text.pdf.PdfWriter;
 import com.sismics.docs.core.constant.RouteStepType;
 import com.sismics.docs.core.dao.dto.DocumentDto;
@@ -79,9 +84,29 @@ public class WorkflowPdfExportService {
         Font thFont = FontFactory.getFont(PdfUtil.BUNDLED_CJK_FONT_FAMILY, BaseFont.IDENTITY_H, BaseFont.EMBEDDED, 8.5f, Font.BOLD, new Color(30, 41, 59));
         Font tdFont = FontFactory.getFont(PdfUtil.BUNDLED_CJK_FONT_FAMILY, BaseFont.IDENTITY_H, BaseFont.EMBEDDED, 8.5f, Font.NORMAL, new Color(30, 41, 59));
         Font tdBoldFont = FontFactory.getFont(PdfUtil.BUNDLED_CJK_FONT_FAMILY, BaseFont.IDENTITY_H, BaseFont.EMBEDDED, 8.5f, Font.BOLD, new Color(30, 41, 59));
+        Font hfFont = FontFactory.getFont(PdfUtil.BUNDLED_CJK_FONT_FAMILY, BaseFont.IDENTITY_H, BaseFont.EMBEDDED, 8f, Font.NORMAL, new Color(71, 85, 105));
 
-        com.lowagie.text.Document pdfDoc = new com.lowagie.text.Document(PageSize.A4, 28f, 28f, 30f, 30f);
-        PdfWriter.getInstance(pdfDoc, out);
+        // Resolve repeating page header/footer from exported rounds
+        String pageHeader = "";
+        String pageFooter = "";
+        if (rounds != null) {
+            for (RoundRecord rec : rounds) {
+                if (pageHeader.isEmpty() && !Strings.isNullOrEmpty(rec.route.getHeader())) {
+                    pageHeader = rec.route.getHeader().trim();
+                }
+                if (pageFooter.isEmpty() && !Strings.isNullOrEmpty(rec.route.getFooter())) {
+                    pageFooter = rec.route.getFooter().trim();
+                }
+            }
+        }
+        int headerLines = pageHeader.isEmpty() ? 0 : Math.min(pageHeader.split("\\r?\\n").length, 5);
+        int footerLines = pageFooter.isEmpty() ? 1 : Math.min(pageFooter.split("\\r?\\n").length, 5);
+        float topMargin = headerLines == 0 ? 30f : (24f + headerLines * 12f + 12f);
+        float bottomMargin = 24f + footerLines * 12f + 12f;
+
+        com.lowagie.text.Document pdfDoc = new com.lowagie.text.Document(PageSize.A4, 28f, 28f, topMargin, bottomMargin);
+        PdfWriter writer = PdfWriter.getInstance(pdfDoc, out);
+        writer.setPageEvent(new HeaderFooterPageEvent(pageHeader, pageFooter, hfFont));
         pdfDoc.open();
 
         // Title
@@ -279,6 +304,93 @@ public class WorkflowPdfExportService {
         }
 
         pdfDoc.close();
+    }
+
+    private static class HeaderFooterPageEvent extends PdfPageEventHelper {
+        private final String headerText;
+        private final String footerText;
+        private final Font hfFont;
+        private PdfTemplate totalTemplate;
+
+        HeaderFooterPageEvent(String headerText, String footerText, Font hfFont) {
+            this.headerText = Strings.nullToEmpty(headerText);
+            this.footerText = Strings.nullToEmpty(footerText);
+            this.hfFont = hfFont;
+        }
+
+        @Override
+        public void onOpenDocument(PdfWriter writer, com.lowagie.text.Document document) {
+            totalTemplate = writer.getDirectContent().createTemplate(28, 12);
+        }
+
+        @Override
+        public void onEndPage(PdfWriter writer, com.lowagie.text.Document document) {
+            PdfContentByte cb = writer.getDirectContent();
+            Rectangle page = document.getPageSize();
+            float left = document.left();
+            float right = document.right();
+
+            // Repeating centered Header + thin bottom rule
+            if (!headerText.isEmpty()) {
+                float headerTop = page.getTop() - 14f;
+                float headerBottom = document.top() + 6f;
+                ColumnText ct = new ColumnText(cb);
+                ct.setSimpleColumn(left, headerBottom, right, headerTop);
+                Paragraph hp = new Paragraph(headerText, hfFont);
+                hp.setAlignment(Element.ALIGN_CENTER);
+                hp.setLeading(11f);
+                ct.addElement(hp);
+                try {
+                    ct.go();
+                } catch (Exception ignored) {
+                }
+                cb.saveState();
+                cb.setColorStroke(new Color(203, 213, 225));
+                cb.setLineWidth(0.5f);
+                cb.moveTo(left, document.top() + 4f);
+                cb.lineTo(right, document.top() + 4f);
+                cb.stroke();
+                cb.restoreState();
+            }
+
+            // Repeating thin top rule + left-aligned Footer + right-aligned "page / total"
+            float ruleY = document.bottom() - 6f;
+            cb.saveState();
+            cb.setColorStroke(new Color(203, 213, 225));
+            cb.setLineWidth(0.5f);
+            cb.moveTo(left, ruleY);
+            cb.lineTo(right, ruleY);
+            cb.stroke();
+            cb.restoreState();
+
+            if (!footerText.isEmpty()) {
+                ColumnText fct = new ColumnText(cb);
+                fct.setSimpleColumn(left, 12f, right - 58f, ruleY - 2f);
+                Paragraph fp = new Paragraph(footerText, hfFont);
+                fp.setAlignment(Element.ALIGN_LEFT);
+                fp.setLeading(11f);
+                fct.addElement(fp);
+                try {
+                    fct.go();
+                } catch (Exception ignored) {
+                }
+            }
+
+            String pageLabel = writer.getPageNumber() + " / ";
+            float textY = ruleY - 11f;
+            BaseFont bf = hfFont.getBaseFont();
+            float labelWidth = bf != null ? bf.getWidthPoint(pageLabel, hfFont.getSize()) : 20f;
+            float totalBoxWidth = 18f;
+            float startX = right - totalBoxWidth - labelWidth;
+            ColumnText.showTextAligned(cb, Element.ALIGN_LEFT, new Phrase(pageLabel, hfFont), startX, textY, 0);
+            cb.addTemplate(totalTemplate, right - totalBoxWidth, textY);
+        }
+
+        @Override
+        public void onCloseDocument(PdfWriter writer, com.lowagie.text.Document document) {
+            ColumnText.showTextAligned(totalTemplate, Element.ALIGN_LEFT,
+                    new Phrase(String.valueOf(writer.getPageNumber() - 1), hfFont), 0, 0, 0);
+        }
     }
 
     private static void addMetaRow(PdfPTable table, String l1, String v1, String l2, String v2, Font lf, Font vf) {

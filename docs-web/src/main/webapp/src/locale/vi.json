@@ -599,7 +599,11 @@
       "tag_tree_doc_color_preview": "Tài liệu mẫu",
       "tag_tree_doc_color_reset": "Đặt lại",
       "workflow_email_enabled": "Enable workflow notification emails",
-      "workflow_email_enabled_help": "When disabled (default), workflow step transitions will not send emails to reviewers."
+      "workflow_email_enabled_help": "When disabled (default), workflow step transitions will not send emails to reviewers.",
+      "title_workflow_managers": "Nhóm quản lý quy trình",
+      "message_workflow_managers": "Thành viên các nhóm được chọn có thể thiết kế quy trình, xem tất cả quy trình, đổi người duyệt và bật/tắt liên kết chia sẻ PDF không cần đăng nhập.",
+      "workflow_managers_empty": "Chưa có nhóm nào. Hãy tạo nhóm trước trong Cài đặt → Nhóm.",
+      "workflow_managers_saved": "Đã lưu"
     },
     "menu_personal_settings": "Cài đặt cá nhân",
     "menu_user_account": "Tài khoản người dùng",
@@ -738,7 +742,11 @@
         "target_form_user_placeholder": "Chọn trường người dùng...",
         "target_form_user_empty": "Hãy thêm trường Chọn người dùng ở biểu mẫu khởi tạo trước.",
         "category": "Danh mục",
-        "category_placeholder": "Danh mục tùy chọn (VD: Nhân sự, Tài chính, IT)"
+        "category_placeholder": "Danh mục tùy chọn (VD: Nhân sự, Tài chính, IT)",
+        "header": "Đầu trang",
+        "header_placeholder": "Văn bản đầu trang tùy chọn (hiển thị trên biểu mẫu và lặp lại trên mỗi trang PDF)...",
+        "footer": "Chân trang",
+        "footer_placeholder": "Văn bản chân trang tùy chọn (hiển thị dưới biểu mẫu và lặp lại trên mỗi trang PDF)..."
       }
     },
     "security": {
@@ -1300,7 +1308,8 @@
     "quick_start_upload_error": "Tải tệp đính kèm thất bại.",
     "quick_start_error": "Khởi tạo quy trình thất bại.",
     "quick_start_tags_hint": "Phân loại ngay tài liệu được tạo tự động vào thẻ để tránh nằm trong mục Tài liệu chưa gắn thẻ.",
-    "quick_start_tags_require_file": "Tải lên ít nhất 1 tệp ở trên để chọn thẻ."
+    "quick_start_tags_require_file": "Tải lên ít nhất 1 tệp ở trên để chọn thẻ.",
+    "current_step_badge": "Bước hiện tại"
   },
   "workflow_form": {
     "init_fields_title": "Trường biểu mẫu khởi tạo (tùy chọn)",
@@ -1372,5 +1381,10 @@
     "selected_user_inactive": "Người dùng \"{{ user }}\" đã bị vô hiệu hóa.",
     "description_required": "Vui lòng nhập mô tả.",
     "reassign_reason_required": "Vui lòng nhập lý do chuyển giao."
+  },
+  "workflow_share": {
+    "toggle_label": "Bật liên kết PDF công khai (không cần đăng nhập)",
+    "copy": "Sao chép liên kết",
+    "copied": "Đã sao chép!"
   }
 }

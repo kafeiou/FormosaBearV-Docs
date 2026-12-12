@@ -17,8 +17,57 @@ angular.module('docs').controller('DocumentViewWorkflow', function ($scope, $roo
   $scope.reassignTargets = { users: [], groups: [] };
 
   $scope.isAdmin = function () {
-    return $rootScope.userInfo && $rootScope.userInfo.base_functions
-      && $rootScope.userInfo.base_functions.indexOf('ADMIN') !== -1;
+    return $rootScope.userInfo && (
+      ($rootScope.userInfo.base_functions && $rootScope.userInfo.base_functions.indexOf('ADMIN') !== -1)
+      || $rootScope.userInfo.can_manage_workflows === true
+    );
+  };
+
+  $scope.shareCopiedMap = {};
+  $scope.buildShareUrl = function (token) {
+    if (!token) return '';
+    var lang = $translate.use() || 'en';
+    var tz = new Date().getTimezoneOffset();
+    var base = window.location.origin + window.location.pathname.replace(/\/[^\/]*$/, '');
+    return base + '/api/route/export?shareToken=' + encodeURIComponent(token)
+      + '&lang=' + encodeURIComponent(lang) + '&tz_offset=' + encodeURIComponent(tz);
+  };
+  $scope.toggleRouteShare = function (route) {
+    if (!route || route._shareToggling) return;
+    var nextEnabled = !route.share_token;
+    route._shareToggling = true;
+    $scope.shareCopiedMap[route.id] = false;
+    Restangular.one('route', route.id).post('share', { enabled: nextEnabled }).then(function (resp) {
+      route._shareToggling = false;
+      route.share_token = (resp && resp.share_token) || '';
+    }, function () {
+      route._shareToggling = false;
+    });
+  };
+  $scope.copyRouteShareUrl = function (route) {
+    var url = $scope.buildShareUrl(route.share_token);
+    if (!url) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url);
+    }
+    $scope.shareCopiedMap[route.id] = true;
+  };
+
+  $scope.getCurrentStep = function (route) {
+    if (!route || route.status !== 'PENDING' || !route.steps) {
+      return null;
+    }
+    for (var i = 0; i < route.steps.length; i++) {
+      if (!route.steps[i].end_date) {
+        return route.steps[i];
+      }
+    }
+    return null;
+  };
+
+  $scope.isCurrentStep = function (route, step) {
+    var cur = $scope.getCurrentStep(route);
+    return !!(cur && step && cur.id === step.id);
   };
 
   if ($scope.isAdmin()) {
@@ -81,6 +130,8 @@ angular.module('docs').controller('DocumentViewWorkflow', function ($scope, $roo
   $scope.$watch('routemodel', function (newId) {
     var found = _.findWhere($scope.routemodels || [], { id: newId });
     $scope.selectedModelFields = (found && found.form_fields) ? angular.copy(found.form_fields) : [];
+    $scope.selectedModelHeader = (found && found.header) || '';
+    $scope.selectedModelFooter = (found && found.footer) || '';
     $scope.initFormData = {};
     $scope.startError = '';
   });

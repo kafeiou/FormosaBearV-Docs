@@ -67,6 +67,8 @@ public class RouteModelDao {
         // Update the route model and increment version number
         routeModelDb.setName(routeModel.getName());
         routeModelDb.setCategory(routeModel.getCategory());
+        routeModelDb.setHeader(routeModel.getHeader());
+        routeModelDb.setFooter(routeModel.getFooter());
         routeModelDb.setSteps(routeModel.getSteps());
         routeModelDb.setFormFields(routeModel.getFormFields());
         routeModelDb.setVersion(routeModelDb.getVersion() + 1);
@@ -139,7 +141,7 @@ public class RouteModelDao {
         Map<String, Object> parameterMap = new HashMap<String, Object>();
         List<String> criteriaList = new ArrayList<>();
 
-        StringBuilder sb = new StringBuilder("select rm.RTM_ID_C c0, rm.RTM_NAME_C c1, rm.RTM_CREATEDATE_D c2, rm.RTM_VERSION_N c3, rm.RTM_FORMFIELDS_C, rm.RTM_CATEGORY_C");
+        StringBuilder sb = new StringBuilder("select rm.RTM_ID_C c0, rm.RTM_NAME_C c1, rm.RTM_CREATEDATE_D c2, rm.RTM_VERSION_N c3, rm.RTM_FORMFIELDS_C, rm.RTM_CATEGORY_C, rm.RTM_HEADER_C, rm.RTM_FOOTER_C");
         sb.append(" from T_ROUTE_MODEL rm ");
 
         // Add search criterias (READ ACL on 'guest' makes a workflow model accessible to all logged-in users)
@@ -174,7 +176,9 @@ public class RouteModelDao {
             Number ver = (Number) o[i++];
             dto.setVersion(ver == null ? 1 : ver.intValue());
             dto.setFormFields((String) o[i++]);
-            dto.setCategory((String) o[i]);
+            dto.setCategory((String) o[i++]);
+            dto.setHeader((String) o[i++]);
+            dto.setFooter((String) o[i]);
             dtoList.add(dto);
         }
         return dtoList;

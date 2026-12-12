@@ -36,6 +36,18 @@ public class RouteModel implements Loggable {
     private String category;
 
     /**
+     * Optional multi-line header displayed on forms and repeated on every exported PDF page.
+     */
+    @Column(name = "RTM_HEADER_C", length = 500)
+    private String header;
+
+    /**
+     * Optional multi-line footer displayed on forms and repeated on every exported PDF page.
+     */
+    @Column(name = "RTM_FOOTER_C", length = 500)
+    private String footer;
+
+    /**
      * Data.
      */
     @Column(name = "RTM_STEPS_C", nullable = false, length = 5000)
@@ -89,6 +101,24 @@ public class RouteModel implements Loggable {
 
     public RouteModel setCategory(String category) {
         this.category = category;
+        return this;
+    }
+
+    public String getHeader() {
+        return header;
+    }
+
+    public RouteModel setHeader(String header) {
+        this.header = header;
+        return this;
+    }
+
+    public String getFooter() {
+        return footer;
+    }
+
+    public RouteModel setFooter(String footer) {
+        this.footer = footer;
         return this;
     }
 

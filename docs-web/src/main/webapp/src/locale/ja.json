@@ -599,7 +599,11 @@
       "tag_tree_doc_color_preview": "サンプル文書",
       "tag_tree_doc_color_reset": "リセット",
       "workflow_email_enabled": "ワークフロー通知メールを有効にする",
-      "workflow_email_enabled_help": "無効（既定）の場合、ワークフローの承認ステップでメール通知を送信しません。"
+      "workflow_email_enabled_help": "無効（既定）の場合、ワークフローの承認ステップでメール通知を送信しません。",
+      "title_workflow_managers": "ワークフロー管理グループ",
+      "message_workflow_managers": "選択されたグループのメンバーは、システム管理者権限なしでワークフローの作成・編集、全ワークフローの閲覧、承認者の変更、完了済みPDF共有リンクの切替が可能です。",
+      "workflow_managers_empty": "選択可能なグループがありません。先にグループを作成してください。",
+      "workflow_managers_saved": "保存しました"
     },
     "menu_personal_settings": "個人設定",
     "menu_user_account": "アカウント",
@@ -738,7 +742,11 @@
         "target_form_user_placeholder": "ユーザー選択項目を選んでください...",
         "target_form_user_empty": "先に上の開始フォームへ「ユーザー選択」項目を追加してください。",
         "category": "カテゴリ",
-        "category_placeholder": "任意カテゴリ（例：人事、経理、IT）"
+        "category_placeholder": "任意カテゴリ（例：人事、経理、IT）",
+        "header": "ヘッダー",
+        "header_placeholder": "フォーム上部および出力PDFの各ページ上部に表示される任意ヘッダー...",
+        "footer": "フッター",
+        "footer_placeholder": "フォーム下部および出力PDFの各ページ下部に表示される任意フッター..."
       }
     },
     "security": {
@@ -1300,7 +1308,8 @@
     "quick_start_upload_error": "添付ファイルのアップロードに失敗しました。",
     "quick_start_error": "ワークフローの開始に失敗しました。",
     "quick_start_tags_hint": "自動作成されるドキュメントを最初からタグ分類し、「タグなしのドキュメント」に入るのを防ぎます（未選択でも開始可能）。",
-    "quick_start_tags_require_file": "タグを選択するには、上で少なくとも1つのファイルをアップロードしてください。"
+    "quick_start_tags_require_file": "タグを選択するには、上で少なくとも1つのファイルをアップロードしてください。",
+    "current_step_badge": "現在のステップ"
   },
   "workflow_form": {
     "init_fields_title": "開始フォーム項目（任意）",
@@ -1372,5 +1381,10 @@
     "selected_user_inactive": "選択されたユーザー「{{ user }}」は無効または利用できません。",
     "description_required": "説明を入力してください。",
     "reassign_reason_required": "変更理由を入力してください。"
+  },
+  "workflow_share": {
+    "toggle_label": "ログイン不要のPDF共有リンクを有効にする",
+    "copy": "リンクをコピー",
+    "copied": "コピーしました！"
   }
 }

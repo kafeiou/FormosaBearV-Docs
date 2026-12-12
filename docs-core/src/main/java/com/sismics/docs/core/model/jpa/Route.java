@@ -66,6 +66,24 @@ public class Route implements Loggable {
     private String formData;
 
     /**
+     * Snapshotted header text.
+     */
+    @Column(name = "RTE_HEADER_C", length = 500)
+    private String header;
+
+    /**
+     * Snapshotted footer text.
+     */
+    @Column(name = "RTE_FOOTER_C", length = 500)
+    private String footer;
+
+    /**
+     * Optional public unauthenticated PDF share token (null when disabled).
+     */
+    @Column(name = "RTE_SHARETOKEN_C", length = 64)
+    private String shareToken;
+
+    /**
      * Creation date.
      */
     @Column(name = "RTE_CREATEDATE_D", nullable = false)
@@ -146,6 +164,33 @@ public class Route implements Loggable {
 
     public Route setFormData(String formData) {
         this.formData = formData;
+        return this;
+    }
+
+    public String getHeader() {
+        return header;
+    }
+
+    public Route setHeader(String header) {
+        this.header = header;
+        return this;
+    }
+
+    public String getFooter() {
+        return footer;
+    }
+
+    public Route setFooter(String footer) {
+        this.footer = footer;
+        return this;
+    }
+
+    public String getShareToken() {
+        return shareToken;
+    }
+
+    public Route setShareToken(String shareToken) {
+        this.shareToken = shareToken;
         return this;
     }
 

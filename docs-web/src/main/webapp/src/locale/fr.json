@@ -599,7 +599,11 @@
       "tag_tree_doc_color_preview": "Document exemple",
       "tag_tree_doc_color_reset": "Réinitialiser",
       "workflow_email_enabled": "Enable workflow notification emails",
-      "workflow_email_enabled_help": "When disabled (default), workflow step transitions will not send emails to reviewers."
+      "workflow_email_enabled_help": "When disabled (default), workflow step transitions will not send emails to reviewers.",
+      "title_workflow_managers": "Groupes gestionnaires de workflows",
+      "message_workflow_managers": "Les membres des groupes sélectionnés peuvent gérer les modèles de workflow, voir tous les workflows, réaffecter les valideurs et gérer les liens PDF publics.",
+      "workflow_managers_empty": "Aucun groupe disponible.",
+      "workflow_managers_saved": "Enregistré"
     },
     "menu_personal_settings": "Paramètres personnels",
     "menu_user_account": "Compte utilisateur",
@@ -738,7 +742,11 @@
         "target_form_user_placeholder": "Sélectionner un champ utilisateur...",
         "target_form_user_empty": "Ajoutez d'abord un champ Sélecteur d'utilisateur ci-dessus.",
         "category": "Catégorie",
-        "category_placeholder": "Catégorie facultative (ex. RH, Finance, IT)"
+        "category_placeholder": "Catégorie facultative (ex. RH, Finance, IT)",
+        "header": "En-tête",
+        "header_placeholder": "En-tête multiligne facultatif (formulaire et chaque page PDF)...",
+        "footer": "Pied de page",
+        "footer_placeholder": "Pied de page multiligne facultatif (formulaire et chaque page PDF)..."
       }
     },
     "security": {
@@ -1300,7 +1308,8 @@
     "quick_start_upload_error": "Échec du téléversement de la pièce jointe.",
     "quick_start_error": "Échec du démarrage du workflow.",
     "quick_start_tags_hint": "Classe directement le document créé automatiquement sous des étiquettes pour éviter qu'il ne reste sans étiquette.",
-    "quick_start_tags_require_file": "Téléversez au moins 1 fichier ci-dessus pour sélectionner des étiquettes."
+    "quick_start_tags_require_file": "Téléversez au moins 1 fichier ci-dessus pour sélectionner des étiquettes.",
+    "current_step_badge": "Étape actuelle"
   },
   "workflow_form": {
     "init_fields_title": "Champs du formulaire d'initiation (facultatif)",
@@ -1372,5 +1381,10 @@
     "selected_user_inactive": "L'utilisateur sélectionné « {{ user }} » est inactif.",
     "description_required": "Veuillez saisir une description.",
     "reassign_reason_required": "Veuillez saisir un motif de réaffectation."
+  },
+  "workflow_share": {
+    "toggle_label": "Activer le lien PDF public (sans connexion)",
+    "copy": "Copier le lien",
+    "copied": "Copié !"
   }
 }

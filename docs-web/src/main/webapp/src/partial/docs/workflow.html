@@ -84,7 +84,7 @@
           <th>{{ 'workflow_center.col_date' | translate }}</th>
           <th>{{ 'workflow_center.col_workflow' | translate }}</th>
           <th>{{ 'workflow_center.col_document' | translate }}</th>
-          <th ng-show="scope == 'pending'">{{ 'workflow_center.col_step' | translate }}</th>
+          <th>{{ 'workflow_center.col_step' | translate }}</th>
           <th>{{ 'workflow_center.col_initiator' | translate }}</th>
           <th>{{ 'workflow_center.col_status' | translate }}</th>
           <th style="width: 190px;">{{ 'workflow_center.col_actions' | translate }}</th>
@@ -107,7 +107,14 @@
               </span>
             </div>
           </td>
-          <td ng-show="scope == 'pending'">{{ it.step_name }}</td>
+          <td>
+            <span class="wf-current-step-pill" ng-if="it.status == 'PENDING' && it.step_name">
+              <span class="fas fa-play-circle"></span>
+              <strong>{{ it.step_name }}</strong>
+              <span class="wf-current-step-target" ng-if="it.current_step_target">({{ it.current_step_target }})</span>
+            </span>
+            <span class="text-muted" ng-if="it.status != 'PENDING' || !it.step_name">-</span>
+          </td>
           <td>{{ it.creator_name || it.creator_username || '-' }}</td>
           <td>
             <span class="label" ng-class="statusBadgeClass(it.status)">

@@ -874,7 +874,8 @@ public class UserResource extends BaseResource {
                     .add("auth_source", user.getAuthSource() != null ? user.getAuthSource() : "INTERNAL")
                     .add("is_ldap", "LDAP".equals(user.getAuthSource()))
                     .add("manager_username", JsonUtil.nullable(manager != null ? manager.getUsername() : null))
-                    .add("manager_name", JsonUtil.nullable(manager != null ? manager.getName() : null));
+                    .add("manager_name", JsonUtil.nullable(manager != null ? manager.getName() : null))
+                    .add("can_manage_workflows", canManageWorkflows());
 
             // Base functions
             JsonArrayBuilder baseFunctions = Json.createArrayBuilder();

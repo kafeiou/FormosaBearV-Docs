@@ -27,6 +27,11 @@ public class RouteDto {
     private Integer version = 1;
 
     /**
+     * Creator user ID (from audit log).
+     */
+    private String creatorUserId;
+
+    /**
      * Creator username (from audit log).
      */
     private String creatorUsername;
@@ -55,6 +60,21 @@ public class RouteDto {
      * Submitted initiation form data JSON.
      */
     private String formData;
+
+    /**
+     * Snapshotted header text.
+     */
+    private String header;
+
+    /**
+     * Snapshotted footer text.
+     */
+    private String footer;
+
+    /**
+     * Optional public PDF share token.
+     */
+    private String shareToken;
 
     public String getId() {
         return id;
@@ -89,6 +109,15 @@ public class RouteDto {
 
     public RouteDto setVersion(Integer version) {
         this.version = version == null ? 1 : version;
+        return this;
+    }
+
+    public String getCreatorUserId() {
+        return creatorUserId;
+    }
+
+    public RouteDto setCreatorUserId(String creatorUserId) {
+        this.creatorUserId = creatorUserId;
         return this;
     }
 
@@ -143,6 +172,33 @@ public class RouteDto {
 
     public RouteDto setFormData(String formData) {
         this.formData = formData;
+        return this;
+    }
+
+    public String getHeader() {
+        return header;
+    }
+
+    public RouteDto setHeader(String header) {
+        this.header = header;
+        return this;
+    }
+
+    public String getFooter() {
+        return footer;
+    }
+
+    public RouteDto setFooter(String footer) {
+        this.footer = footer;
+        return this;
+    }
+
+    public String getShareToken() {
+        return shareToken;
+    }
+
+    public RouteDto setShareToken(String shareToken) {
+        this.shareToken = shareToken;
         return this;
     }
 }

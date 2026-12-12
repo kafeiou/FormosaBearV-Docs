@@ -599,7 +599,11 @@
       "tag_tree_doc_color_preview": "Documento de ejemplo",
       "tag_tree_doc_color_reset": "Restablecer",
       "workflow_email_enabled": "Enable workflow notification emails",
-      "workflow_email_enabled_help": "When disabled (default), workflow step transitions will not send emails to reviewers."
+      "workflow_email_enabled_help": "When disabled (default), workflow step transitions will not send emails to reviewers.",
+      "title_workflow_managers": "Grupos gestores de flujos",
+      "message_workflow_managers": "Los miembros de los grupos seleccionados pueden gestionar modelos de flujo, ver todos los flujos, reasignar revisores y activar enlaces públicos de PDF.",
+      "workflow_managers_empty": "No hay grupos disponibles.",
+      "workflow_managers_saved": "Guardado"
     },
     "menu_personal_settings": "Ajustes personales",
     "menu_user_account": "Cuenta de usuario",
@@ -738,7 +742,11 @@
         "target_form_user_placeholder": "Seleccione un campo de usuario...",
         "target_form_user_empty": "Agregue primero un campo Selector de usuario arriba.",
         "category": "Categoría",
-        "category_placeholder": "Categoría opcional (ej. RR. HH., Finanzas, TI)"
+        "category_placeholder": "Categoría opcional (ej. RR. HH., Finanzas, TI)",
+        "header": "Encabezado",
+        "header_placeholder": "Encabezado opcional (se muestra en el formulario y en cada página del PDF)...",
+        "footer": "Pie de página",
+        "footer_placeholder": "Pie de página opcional (se muestra en el formulario y en cada página del PDF)..."
       }
     },
     "security": {
@@ -1300,7 +1308,8 @@
     "quick_start_upload_error": "Error al subir el adjunto.",
     "quick_start_error": "Error al iniciar el flujo de trabajo.",
     "quick_start_tags_hint": "Clasifica el documento creado automáticamente con etiquetas para evitar que quede en documentos sin etiqueta.",
-    "quick_start_tags_require_file": "Suba al menos 1 archivo arriba para habilitar la selección de etiquetas."
+    "quick_start_tags_require_file": "Suba al menos 1 archivo arriba para habilitar la selección de etiquetas.",
+    "current_step_badge": "Paso actual"
   },
   "workflow_form": {
     "init_fields_title": "Campos del formulario inicial (opcional)",
@@ -1372,5 +1381,10 @@
     "selected_user_inactive": "El usuario seleccionado \"{{ user }}\" está inactivo.",
     "description_required": "Por favor, ingrese una descripción.",
     "reassign_reason_required": "Por favor, ingrese un motivo de reasignación."
+  },
+  "workflow_share": {
+    "toggle_label": "Habilitar enlace público de PDF (sin inicio de sesión)",
+    "copy": "Copiar enlace",
+    "copied": "¡Copiado!"
   }
 }

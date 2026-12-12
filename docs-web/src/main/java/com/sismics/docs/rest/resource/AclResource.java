@@ -86,7 +86,8 @@ public class AclResource extends BaseResource {
         
         // Check permission on the source by the principal
         AclDao aclDao = new AclDao();
-        if (!aclDao.checkPermission(sourceId, PermType.WRITE, getTargetIdList(null))) {
+        boolean isWfModelManager = canManageWorkflows() && new RouteModelDao().getActiveById(sourceId) != null;
+        if (!isWfModelManager && !aclDao.checkPermission(sourceId, PermType.WRITE, getTargetIdList(null))) {
             throw new ForbiddenClientException();
         }
         
@@ -159,7 +160,8 @@ public class AclResource extends BaseResource {
 
         // Check permission on the source by the principal
         AclDao aclDao = new AclDao();
-        if (!aclDao.checkPermission(sourceId, PermType.WRITE, getTargetIdList(null))) {
+        boolean isWfModelManager = canManageWorkflows() && new RouteModelDao().getActiveById(sourceId) != null;
+        if (!isWfModelManager && !aclDao.checkPermission(sourceId, PermType.WRITE, getTargetIdList(null))) {
             throw new ForbiddenClientException();
         }
         

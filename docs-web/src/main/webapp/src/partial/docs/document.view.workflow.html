@@ -18,14 +18,14 @@
   <div class="form-group">
     <label class="col-sm-3" ng-if="!pickingModel">
       {{ 'document.view.workflow.workflow_start_label' | translate }}
-      <p ng-if="userInfo.base_functions.indexOf('ADMIN') != -1">
+      <p ng-if="isAdmin()">
         <a href="#/settings/workflow">{{ 'document.view.workflow.add_more_workflow' | translate }}</a>
       </p>
     </label>
     <div ng-class="pickingModel ? 'col-sm-12' : 'col-sm-9'">
       <div ng-if="pickingModel" style="margin-bottom: 6px;">
         <strong>{{ 'document.view.workflow.workflow_start_label' | translate }}</strong>
-        <a ng-if="userInfo.base_functions.indexOf('ADMIN') != -1" href="#/settings/workflow" class="small" style="margin-left: 10px;">
+        <a ng-if="isAdmin()" href="#/settings/workflow" class="small" style="margin-left: 10px;">
           {{ 'document.view.workflow.add_more_workflow' | translate }}
         </a>
       </div>
@@ -34,6 +34,7 @@
   </div>
 
   <div ng-show="!pickingModel && routemodel">
+    <div class="wf-header-banner" ng-if="selectedModelHeader">{{ selectedModelHeader }}</div>
     <div class="alert alert-danger" ng-show="startError">{{ startError }}</div>
 
     <div class="form-group" ng-if="selectedModelFields && selectedModelFields.length > 0">
@@ -50,6 +51,8 @@
         <pell-editor id="inputWorkflowDescription" name="description" ng-model="workflowDescription" ng-maxlength="4000"></pell-editor>
       </div>
     </div>
+
+    <div class="wf-footer-banner" ng-if="selectedModelFooter">{{ selectedModelFooter }}</div>
 
     <div class="form-group">
       <div class="col-sm-offset-3 col-sm-9">
@@ -78,6 +81,11 @@
     <span class="label" ng-class="routeStatusClass(route.status)" style="margin-left: 4px;" ng-show="route.status">
       {{ ('workflow_center.status_' + route.status.toLowerCase()) | translate }}
     </span>
+    <span class="wf-current-step-pill" style="margin-left: 6px;" ng-if="getCurrentStep(route)">
+      <span class="fas fa-play-circle"></span>
+      <strong>{{ getCurrentStep(route).name }}</strong>
+      <span class="wf-current-step-target" ng-if="getCurrentStep(route).target && getCurrentStep(route).target.name">({{ getCurrentStep(route).target.name }})</span>
+    </span>
     <span class="text-muted small pull-right" ng-if="route.creator_name || route.creator_username">
       {{ route.creator_name || route.creator_username }}
     </span>
@@ -89,6 +97,7 @@
     </div>
   </div>
   <div class="panel-body" ng-if="isRouteExpanded(route.id)" style="padding: 10px 12px;">
+    <div class="wf-header-banner" ng-if="route.header">{{ route.header }}</div>
     <div class="well well-sm" ng-if="route.description" style="margin-bottom: 10px;">
       <div class="text-muted small" style="margin-bottom: 4px;"><strong>{{ 'workflow_center.quick_start_description' | translate }}</strong></div>
       <div ng-bind-html="route.description"></div>
@@ -105,6 +114,7 @@
       </thead>
       <tbody>
       <tr ng-repeat="step in route.steps" ng-class="{
+              'wf-current-step-row': isCurrentStep(route, step),
               'bg-success': step.transition == 'VALIDATED' || step.transition == 'APPROVED',
               'bg-danger': step.transition == 'REJECTED',
               'active text-muted': step.transition == 'CANCELLED'
@@ -114,7 +124,12 @@
           <span class="fas fa-check-circle" ng-if="step.type == 'VALIDATE'"></span>
           {{ 'workflow_type.' + step.type | translate }}
         </td>
-        <td>{{ step.name }}</td>
+        <td>
+          <span class="wf-current-step-badge" ng-if="isCurrentStep(route, step)">
+            <span class="fas fa-play-circle"></span> {{ 'workflow_center.current_step_badge' | translate }}
+          </span>
+          <strong>{{ step.name }}</strong>
+        </td>
         <td>
           <acl data="step.target"></acl>
           <button type="button" class="btn btn-xs btn-link" style="padding: 0 4px;"
@@ -163,5 +178,21 @@
       </tr>
       </tbody>
     </table>
+    <div class="wf-footer-banner" ng-if="route.footer">{{ route.footer }}</div>
+    <div class="wf-share-bar" ng-if="route.can_manage_share">
+      <label class="checkbox-inline" style="margin: 0; font-weight: 600;">
+        <input type="checkbox" ng-checked="!!route.share_token" ng-disabled="route._shareToggling" ng-click="toggleRouteShare(route)" />
+        <span class="fas fa-link"></span> {{ 'workflow_share.toggle_label' | translate }}
+      </label>
+      <div class="input-group input-group-sm" ng-if="route.share_token" style="margin-top: 6px;">
+        <input type="text" class="form-control" readonly ng-value="buildShareUrl(route.share_token)" onclick="this.select();" />
+        <span class="input-group-btn">
+          <button type="button" class="btn btn-default" ng-click="copyRouteShareUrl(route)">
+            <span class="fas" ng-class="shareCopiedMap[route.id] ? 'fa-check text-success' : 'fa-copy'"></span>
+            {{ (shareCopiedMap[route.id] ? 'workflow_share.copied' : 'workflow_share.copy') | translate }}
+          </button>
+        </span>
+      </div>
+    </div>
   </div>
 </div>

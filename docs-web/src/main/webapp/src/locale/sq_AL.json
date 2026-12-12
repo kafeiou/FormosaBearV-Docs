@@ -599,7 +599,11 @@
       "tag_tree_doc_color_preview": "Dokument shembull",
       "tag_tree_doc_color_reset": "Rivendos",
       "workflow_email_enabled": "Enable workflow notification emails",
-      "workflow_email_enabled_help": "When disabled (default), workflow step transitions will not send emails to reviewers."
+      "workflow_email_enabled_help": "When disabled (default), workflow step transitions will not send emails to reviewers.",
+      "title_workflow_managers": "Grupet menaxhuese të rrjedhave",
+      "message_workflow_managers": "Anëtarët e grupeve të zgjedhura mund të menaxhojnë modelet e rrjedhave, të shohin të gjitha rrjedhat, të ricaktojnë shqyrtuesit dhe të menaxhojnë lidhjet publike PDF.",
+      "workflow_managers_empty": "Nuk ka grupe të disponueshme.",
+      "workflow_managers_saved": "U ruajt"
     },
     "menu_personal_settings": "Cilësimet personale",
     "menu_user_account": "Llogaria e përdoruesit",
@@ -738,7 +742,11 @@
         "target_form_user_placeholder": "Zgjidhni një fushë përdoruesi...",
         "target_form_user_empty": "Shtoni fillimisht një fushë Zgjedhës përdoruesi më lart.",
         "category": "Kategoria",
-        "category_placeholder": "Kategori opsionale (p.sh. HR, Financa, IT)"
+        "category_placeholder": "Kategori opsionale (p.sh. HR, Financa, IT)",
+        "header": "Koka e faqes",
+        "header_placeholder": "Kokë opsionale (formular dhe çdo faqe PDF)...",
+        "footer": "Fundi i faqes",
+        "footer_placeholder": "Fund opsional (formular dhe çdo faqe PDF)..."
       }
     },
     "security": {
@@ -1300,7 +1308,8 @@
     "quick_start_upload_error": "Ngarkimi i bashkëngjitjes dështoi.",
     "quick_start_error": "Nisja e rrjedhës së punës dështoi.",
     "quick_start_tags_hint": "Klasifikon menjëherë dokumentin e krijuar automatikisht me etiketa që të mos mbetet te dokumentet pa etiketa.",
-    "quick_start_tags_require_file": "Ngarkoni të paktën 1 skedar më lart për të zgjedhur etiketa."
+    "quick_start_tags_require_file": "Ngarkoni të paktën 1 skedar më lart për të zgjedhur etiketa.",
+    "current_step_badge": "Hapi aktual"
   },
   "workflow_form": {
     "init_fields_title": "Fushat e formularit fillestar (opsionale)",
@@ -1372,5 +1381,10 @@
     "selected_user_inactive": "Përdoruesi i zgjedhur \"{{ user }}\" është joaktiv.",
     "description_required": "Ju lutemi vendosni një përshkrim.",
     "reassign_reason_required": "Ju lutemi vendosni arsyen e ricaktimit."
+  },
+  "workflow_share": {
+    "toggle_label": "Aktivizo lidhjen publike PDF (pa hyrje)",
+    "copy": "Kopjo lidhjen",
+    "copied": "U kopjua!"
   }
 }

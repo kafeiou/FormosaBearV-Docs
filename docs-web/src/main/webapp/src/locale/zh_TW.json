@@ -599,7 +599,11 @@
       "tag_tree_doc_color_preview": "範例文件",
       "tag_tree_doc_color_reset": "重設預設值",
       "workflow_email_enabled": "啟用工作流程 Email 通知",
-      "workflow_email_enabled_help": "關閉（預設）時，發起或推進工作流程關卡將不會寄送 Email，避免信件轟炸。"
+      "workflow_email_enabled_help": "關閉（預設）時，發起或推進工作流程關卡將不會寄送 Email，避免信件轟炸。",
+      "title_workflow_managers": "工作流程管理群組",
+      "message_workflow_managers": "勾選之群組成員無須具備完整系統管理員權限，即可設計工作流程、查看全部流程、更改已發起流程的簽核人員，以及開關已結束單據的免登入 PDF 分享連結。",
+      "workflow_managers_empty": "目前尚無可指派的群組，請先至「設定 → 群組」建立群組。",
+      "workflow_managers_saved": "已儲存"
     },
     "menu_personal_settings": "個人設定",
     "menu_user_account": "帳號",
@@ -738,7 +742,11 @@
         "target_form_user_placeholder": "請選擇表單中的「系統人員選擇器」欄位...",
         "target_form_user_empty": "請先於上方「發起表單元件」新增一個「系統人員選擇器」欄位。",
         "category": "分類",
-        "category_placeholder": "選填分類（例如：人事、財務、資訊）"
+        "category_placeholder": "選填分類（例如：人事、財務、資訊）",
+        "header": "檔頭（頁首）",
+        "header_placeholder": "選填多行檔頭文字，顯示於簽單上方並重複列印於匯出 PDF 每一頁頁首...",
+        "footer": "檔尾（頁尾）",
+        "footer_placeholder": "選填多行檔尾文字，顯示於簽單下方並重複列印於匯出 PDF 每一頁頁尾..."
       }
     },
     "security": {
@@ -1300,7 +1308,8 @@
     "quick_start_upload_error": "附件上傳失敗。",
     "quick_start_error": "發起工作流程失敗。",
     "quick_start_tags_hint": "將系統自動建立的文件直接歸類至指定標籤（例如部門或案件類別），避免散落於「未貼標籤的文件」區；留空亦可直接發起。",
-    "quick_start_tags_require_file": "需先於上方上傳檔案才可選擇標籤。"
+    "quick_start_tags_require_file": "需先於上方上傳檔案才可選擇標籤。",
+    "current_step_badge": "目前關卡"
   },
   "workflow_form": {
     "init_fields_title": "發起表單元件（選填）",
@@ -1372,5 +1381,10 @@
     "selected_user_inactive": "所選人員「{{ user }}」已停用或無法使用。",
     "description_required": "請輸入說明內容。",
     "reassign_reason_required": "請輸入改派原因。"
+  },
+  "workflow_share": {
+    "toggle_label": "開放免登入 PDF 專屬連結（持有連結即可直接檢視）",
+    "copy": "複製連結",
+    "copied": "已複製！"
   }
 }

@@ -599,7 +599,11 @@
       "tag_tree_doc_color_preview": "Beispieldokument",
       "tag_tree_doc_color_reset": "Zurücksetzen",
       "workflow_email_enabled": "Enable workflow notification emails",
-      "workflow_email_enabled_help": "When disabled (default), workflow step transitions will not send emails to reviewers."
+      "workflow_email_enabled_help": "When disabled (default), workflow step transitions will not send emails to reviewers.",
+      "title_workflow_managers": "Workflow-Manager-Gruppen",
+      "message_workflow_managers": "Mitglieder ausgewählter Gruppen können Workflows verwalten, alle Workflows einsehen, Prüfer neu zuweisen und öffentliche PDF-Links umschalten.",
+      "workflow_managers_empty": "Keine Gruppen verfügbar.",
+      "workflow_managers_saved": "Gespeichert"
     },
     "menu_personal_settings": "Persönliche Einstellungen",
     "menu_user_account": "Benutzerkonto",
@@ -738,7 +742,11 @@
         "target_form_user_placeholder": "Benutzerfeld wählen...",
         "target_form_user_empty": "Fügen Sie oben zuerst ein Benutzerfeld hinzu.",
         "category": "Kategorie",
-        "category_placeholder": "Optionale Kategorie (z. B. HR, Finanzen, IT)"
+        "category_placeholder": "Optionale Kategorie (z. B. HR, Finanzen, IT)",
+        "header": "Kopfzeile",
+        "header_placeholder": "Optionale mehrzeilige Kopfzeile (Formular & jede PDF-Seite)...",
+        "footer": "Fußzeile",
+        "footer_placeholder": "Optionale mehrzeilige Fußzeile (Formular & jede PDF-Seite)..."
       }
     },
     "security": {
@@ -1300,7 +1308,8 @@
     "quick_start_upload_error": "Hochladen des Anhangs fehlgeschlagen.",
     "quick_start_error": "Workflow konnte nicht gestartet werden.",
     "quick_start_tags_hint": "Ordnet das automatisch erstellte Dokument direkt Tags zu, damit es nicht unter ungetaggten Dokumenten landet.",
-    "quick_start_tags_require_file": "Laden Sie oben mindestens 1 Datei hoch, um Tags auszuwählen."
+    "quick_start_tags_require_file": "Laden Sie oben mindestens 1 Datei hoch, um Tags auszuwählen.",
+    "current_step_badge": "Aktueller Schritt"
   },
   "workflow_form": {
     "init_fields_title": "Start-Formularfelder (optional)",
@@ -1372,5 +1381,10 @@
     "selected_user_inactive": "Der ausgewählte Benutzer \"{{ user }}\" ist inaktiv.",
     "description_required": "Bitte geben Sie eine Beschreibung ein.",
     "reassign_reason_required": "Bitte geben Sie einen Grund für die Neuzuweisung ein."
+  },
+  "workflow_share": {
+    "toggle_label": "Öffentlichen PDF-Link aktivieren (ohne Anmeldung)",
+    "copy": "Link kopieren",
+    "copied": "Kopiert!"
   }
 }

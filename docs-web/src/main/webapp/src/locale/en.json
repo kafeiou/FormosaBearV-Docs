@@ -599,7 +599,11 @@
       "tag_tree_doc_color_preview": "Sample document",
       "tag_tree_doc_color_reset": "Reset",
       "workflow_email_enabled": "Enable workflow notification emails",
-      "workflow_email_enabled_help": "When disabled (default), workflow step transitions will not send emails to reviewers."
+      "workflow_email_enabled_help": "When disabled (default), workflow step transitions will not send emails to reviewers.",
+      "title_workflow_managers": "Workflow Manager Groups",
+      "message_workflow_managers": "Members of selected groups can design workflow models, view all workflows, reassign pending reviewers, and toggle public PDF share links without full system administrator privileges.",
+      "workflow_managers_empty": "No custom groups available. Create a group first under Settings → Groups.",
+      "workflow_managers_saved": "Saved"
     },
     "menu_personal_settings": "Personal settings",
     "menu_user_account": "User account",
@@ -738,7 +742,11 @@
         "target_form_user_placeholder": "Select a System User Picker field...",
         "target_form_user_empty": "Add a System User Picker field to the Initiation Form above first.",
         "category": "Category",
-        "category_placeholder": "Optional category (e.g. HR, Finance, IT)"
+        "category_placeholder": "Optional category (e.g. HR, Finance, IT)",
+        "header": "Header",
+        "header_placeholder": "Optional multi-line header shown on forms and repeated at the top of every exported PDF page...",
+        "footer": "Footer",
+        "footer_placeholder": "Optional multi-line footer shown on forms and repeated at the bottom of every exported PDF page..."
       }
     },
     "security": {
@@ -1300,7 +1308,8 @@
     "quick_start_upload_error": "Failed to upload attachment.",
     "quick_start_error": "Failed to start workflow.",
     "quick_start_tags_hint": "Classify the auto-created document container into tags right away so it does not end up in Untagged Documents.",
-    "quick_start_tags_require_file": "Upload at least 1 file above to enable tag selection."
+    "quick_start_tags_require_file": "Upload at least 1 file above to enable tag selection.",
+    "current_step_badge": "Current Step"
   },
   "workflow_form": {
     "init_fields_title": "Initiation Form Fields (optional)",
@@ -1372,5 +1381,10 @@
     "selected_user_inactive": "Selected user \"{{ user }}\" is inactive or unavailable.",
     "description_required": "Please enter a description.",
     "reassign_reason_required": "Please enter a reason for reassignment."
+  },
+  "workflow_share": {
+    "toggle_label": "Enable public PDF link (no login required)",
+    "copy": "Copy link",
+    "copied": "Copied!"
   }
 }

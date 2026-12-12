@@ -599,7 +599,11 @@
       "tag_tree_doc_color_preview": "Przykładowy dokument",
       "tag_tree_doc_color_reset": "Resetuj",
       "workflow_email_enabled": "Enable workflow notification emails",
-      "workflow_email_enabled_help": "When disabled (default), workflow step transitions will not send emails to reviewers."
+      "workflow_email_enabled_help": "When disabled (default), workflow step transitions will not send emails to reviewers.",
+      "title_workflow_managers": "Grupy zarządzające przepływami",
+      "message_workflow_managers": "Członkowie wybranych grup mogą zarządzać modelami przepływów, przeglądać wszystkie przepływy, zmieniać recenzentów i udostępniać publiczne linki PDF.",
+      "workflow_managers_empty": "Brak dostępnych grup.",
+      "workflow_managers_saved": "Zapisano"
     },
     "menu_personal_settings": "Ustawienia prywatności",
     "menu_user_account": "Konto użytkownika",
@@ -738,7 +742,11 @@
         "target_form_user_placeholder": "Wybierz pole użytkownika...",
         "target_form_user_empty": "Najpierw dodaj pole Wybór użytkownika powyżej.",
         "category": "Kategoria",
-        "category_placeholder": "Opcjonalna kategoria (np. HR, Finanse, IT)"
+        "category_placeholder": "Opcjonalna kategoria (np. HR, Finanse, IT)",
+        "header": "Nagłówek",
+        "header_placeholder": "Opcjonalny nagłówek (formularz i każda strona PDF)...",
+        "footer": "Stopka",
+        "footer_placeholder": "Opcjonalna stopka (formularz i każda strona PDF)..."
       }
     },
     "security": {
@@ -1300,7 +1308,8 @@
     "quick_start_upload_error": "Nie udało się przesłać załącznika.",
     "quick_start_error": "Nie udało się uruchomić obiegu pracy.",
     "quick_start_tags_hint": "Od razu przypisuje automatycznie utworzony dokument do tagów, aby nie trafił do dokumentów bez tagów.",
-    "quick_start_tags_require_file": "Prześlij powyżej co najmniej 1 plik, aby wybrać tagi."
+    "quick_start_tags_require_file": "Prześlij powyżej co najmniej 1 plik, aby wybrać tagi.",
+    "current_step_badge": "Bieżący krok"
   },
   "workflow_form": {
     "init_fields_title": "Pola formularza startowego (opcjonalne)",
@@ -1372,5 +1381,10 @@
     "selected_user_inactive": "Wybrany użytkownik „{{ user }}” jest nieaktywny.",
     "description_required": "Wprowadź opis.",
     "reassign_reason_required": "Wprowadź powód ponownego przypisania."
+  },
+  "workflow_share": {
+    "toggle_label": "Włącz publiczny link PDF (bez logowania)",
+    "copy": "Kopiuj link",
+    "copied": "Skopiowano!"
   }
 }

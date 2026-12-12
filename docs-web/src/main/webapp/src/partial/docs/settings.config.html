@@ -58,6 +58,24 @@
   </div>
 </form>
 
+<h2><span translate="settings.config.title_workflow_managers"></span></h2>
+<p translate="settings.config.message_workflow_managers"></p>
+<div class="well well-sm">
+  <div ng-if="wfManagerGroupsAll.length === 0" class="text-muted small">{{ 'settings.config.workflow_managers_empty' | translate }}</div>
+  <div ng-if="wfManagerGroupsAll.length > 0" style="max-height: 150px; overflow-y: auto; margin-bottom: 8px;">
+    <label class="checkbox-inline" ng-repeat="g in wfManagerGroupsAll" style="margin-left: 0; margin-right: 14px; margin-bottom: 4px;">
+      <input type="checkbox" ng-checked="isWfManagerGroupSelected(g.id)" ng-click="toggleWfManagerGroup(g.id)" />
+      <strong>{{ g.name }}</strong>
+    </label>
+  </div>
+  <button type="button" class="btn btn-primary btn-sm" ng-click="saveWfManagerGroups()" ng-disabled="wfManagerSaving">
+    <span class="fas fa-save"></span> {{ 'save' | translate }}
+  </button>
+  <span class="text-success small" style="margin-left: 8px;" ng-show="wfManagerSaved">
+    <span class="fas fa-check"></span> {{ 'settings.config.workflow_managers_saved' | translate }}
+  </span>
+</div>
+
 <h2>
   <span translate="settings.config.title_ocr"></span>
   <span class="label" ng-class="{ 'label-success': app.ocr_enabled, 'label-danger': !app.ocr_enabled }">

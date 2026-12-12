@@ -599,7 +599,11 @@
       "tag_tree_doc_color_preview": "示例文档",
       "tag_tree_doc_color_reset": "重置默认值",
       "workflow_email_enabled": "启用工作流程 Email 通知",
-      "workflow_email_enabled_help": "关闭（默认）时，发起或推进工作流程关卡将不会发送 Email，避免邮件轰炸。"
+      "workflow_email_enabled_help": "关闭（默认）时，发起或推进工作流程关卡将不会发送 Email，避免邮件轰炸。",
+      "title_workflow_managers": "工作流程管理群组",
+      "message_workflow_managers": "勾选的群组成员无需完整系统管理员权限，即可设计工作流程、查看全部流程、更改已发起流程的签核人员，以及开关已结束单据的免登录 PDF 分享链接。",
+      "workflow_managers_empty": "目前暂无可指派的群组，请先至“设置 → 群组”创建群组。",
+      "workflow_managers_saved": "已保存"
     },
     "menu_personal_settings": "个人设置",
     "menu_user_account": "用户帐号",
@@ -738,7 +742,11 @@
         "target_form_user_placeholder": "请选择表单中的“系统人员选择器”字段...",
         "target_form_user_empty": "请先在上方“发起表单组件”新增一个“系统人员选择器”字段。",
         "category": "分类",
-        "category_placeholder": "选填分类（例如：人事、财务、信息）"
+        "category_placeholder": "选填分类（例如：人事、财务、信息）",
+        "header": "页眉（档头）",
+        "header_placeholder": "选填多行档头文字，显示于签单上方并重复打印于导出 PDF 每一页页眉...",
+        "footer": "页脚（档尾）",
+        "footer_placeholder": "选填多行档尾文字，显示于签单下方并重复打印于导出 PDF 每一页页脚..."
       }
     },
     "security": {
@@ -1300,7 +1308,8 @@
     "quick_start_upload_error": "附件上传失败。",
     "quick_start_error": "发起工作流失败。",
     "quick_start_tags_hint": "将系统自动创建的文档直接归类到指定标签（如部门或案件类别），避免落入“未贴标签的文档”；留空也可直接发起。",
-    "quick_start_tags_require_file": "需先在上方上传文件后才可选择标签。"
+    "quick_start_tags_require_file": "需先在上方上传文件后才可选择标签。",
+    "current_step_badge": "当前关卡"
   },
   "workflow_form": {
     "init_fields_title": "发起表单组件（选填）",
@@ -1372,5 +1381,10 @@
     "selected_user_inactive": "所选人员“{{ user }}”已停用或无法使用。",
     "description_required": "请输入说明内容。",
     "reassign_reason_required": "请输入改派原因。"
+  },
+  "workflow_share": {
+    "toggle_label": "开放免登录 PDF 专属链接（持有链接即可直接查看）",
+    "copy": "复制链接",
+    "copied": "已复制！"
   }
 }

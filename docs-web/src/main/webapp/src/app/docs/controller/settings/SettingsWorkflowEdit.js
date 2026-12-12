@@ -137,6 +137,8 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $dial
     // Cleanup the workflow data
     var workflow = angular.copy($scope.workflow);
     workflow.category = workflow.category ? String(workflow.category).trim() : '';
+    workflow.header = workflow.header ? String(workflow.header).trim() : '';
+    workflow.footer = workflow.footer ? String(workflow.footer).trim() : '';
     workflow.form_fields = JSON.stringify(cleanFields(workflow.form_fields));
     _.each(workflow.steps, function (step) {
       if (step._targetMode === 'DIRECT_MANAGER') {
@@ -281,6 +283,8 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $dial
   } else {
     $scope.workflow = {
       category: '',
+      header: '',
+      footer: '',
       form_fields: [],
       steps: []
     };

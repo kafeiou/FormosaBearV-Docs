@@ -183,6 +183,8 @@ curl "https://<your-host>/api/route/pending_count" \
   ```
 - **匯出該張請假單簽核 PDF**：
   `GET /api/route/export?routeId=<routeId>&lang=zh_TW&tz_offset=-480`
+- **開關已結束簽核單的免登入 PDF 專屬分享連結**：
+  `POST /api/route/{routeId}/share`（`enabled=true|false`）→ 開啟後可直接於瀏覽器免登入開啟 `GET /api/route/export?shareToken=<token>&lang=zh_TW&tz_offset=-480`。
 
 ---
 

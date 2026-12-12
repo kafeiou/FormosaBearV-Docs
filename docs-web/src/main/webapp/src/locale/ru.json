@@ -599,7 +599,11 @@
       "tag_tree_doc_color_preview": "Пример документа",
       "tag_tree_doc_color_reset": "Сбросить",
       "workflow_email_enabled": "Enable workflow notification emails",
-      "workflow_email_enabled_help": "When disabled (default), workflow step transitions will not send emails to reviewers."
+      "workflow_email_enabled_help": "When disabled (default), workflow step transitions will not send emails to reviewers.",
+      "title_workflow_managers": "Группы управления процессами",
+      "message_workflow_managers": "Участники выбранных групп могут настраивать шаблоны процессов, просматривать все процессы, переназначать согласующих и управлять публичными ссылками PDF.",
+      "workflow_managers_empty": "Нет доступных групп.",
+      "workflow_managers_saved": "Сохранено"
     },
     "menu_personal_settings": "Персональные настройки",
     "menu_user_account": "Учетная запись пользователя",
@@ -738,7 +742,11 @@
         "target_form_user_placeholder": "Выберите поле пользователя...",
         "target_form_user_empty": "Сначала добавьте поле выбора пользователя выше.",
         "category": "Категория",
-        "category_placeholder": "Необязательная категория (напр. HR, Финансы, IT)"
+        "category_placeholder": "Необязательная категория (напр. HR, Финансы, IT)",
+        "header": "Верхний колонтитул",
+        "header_placeholder": "Необязательный верхний колонтитул (форма и каждая страница PDF)...",
+        "footer": "Нижний колонтитул",
+        "footer_placeholder": "Необязательный нижний колонтитул (форма и каждая страница PDF)..."
       }
     },
     "security": {
@@ -1300,7 +1308,8 @@
     "quick_start_upload_error": "Не удалось загрузить вложение.",
     "quick_start_error": "Не удалось запустить рабочий процесс.",
     "quick_start_tags_hint": "Сразу относит автоматически созданный документ к выбранным тегам, чтобы он не попал в раздел без тегов.",
-    "quick_start_tags_require_file": "Загрузите хотя бы 1 файл выше, чтобы выбрать теги."
+    "quick_start_tags_require_file": "Загрузите хотя бы 1 файл выше, чтобы выбрать теги.",
+    "current_step_badge": "Текущий этап"
   },
   "workflow_form": {
     "init_fields_title": "Поля стартовой формы (необязательно)",
@@ -1372,5 +1381,10 @@
     "selected_user_inactive": "Выбранный пользователь «{{ user }}» неактивен.",
     "description_required": "Введите описание.",
     "reassign_reason_required": "Укажите причину переназначения."
+  },
+  "workflow_share": {
+    "toggle_label": "Включить публичную ссылку PDF (без входа)",
+    "copy": "Копировать ссылку",
+    "copied": "Скопировано!"
   }
 }

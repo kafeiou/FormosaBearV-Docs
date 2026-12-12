@@ -358,7 +358,9 @@ public class RouteResource extends BaseResource {
                 .setVersion(routeModel.getVersion())
                 .setDescription(description)
                 .setFormFields(routeModel.getFormFields())
-                .setFormData(formData);
+                .setFormData(formData)
+                .setHeader(routeModel.getHeader())
+                .setFooter(routeModel.getFooter());
         RouteDao routeDao = new RouteDao();
         routeDao.create(route, principal.getId());
 
@@ -610,16 +612,23 @@ public class RouteResource extends BaseResource {
                 steps.add(routeStepDto.toJson());
             }
 
+            String routeStatus = computeRouteStatus(routeStepDtoList);
+            boolean canManageShare = !"PENDING".equals(routeStatus)
+                    && (canManageWorkflows() || (principal.getId() != null && principal.getId().equals(routeDto.getCreatorUserId())));
             routes.add(Json.createObjectBuilder()
                     .add("id", routeDto.getId())
                     .add("route_model_id", Strings.nullToEmpty(routeDto.getRouteModelId()))
                     .add("name", routeDto.getName())
                     .add("version", routeDto.getVersion())
                     .add("description", Strings.nullToEmpty(routeDto.getDescription()))
+                    .add("header", Strings.nullToEmpty(routeDto.getHeader()))
+                    .add("footer", Strings.nullToEmpty(routeDto.getFooter()))
+                    .add("share_token", canManageShare ? Strings.nullToEmpty(routeDto.getShareToken()) : "")
+                    .add("can_manage_share", canManageShare)
                     .add("form_fields", WorkflowFormUtil.parseArrayOrEmpty(routeDto.getFormFields()))
                     .add("form_data", WorkflowFormUtil.parseObjectOrEmpty(routeDto.getFormData()))
                     .add("summary_fields", WorkflowFormUtil.buildSummaryFields(routeDto.getFormFields(), routeDto.getFormData(), null, 4))
-                    .add("status", computeRouteStatus(routeStepDtoList))
+                    .add("status", routeStatus)
                     .add("creator_username", Strings.nullToEmpty(routeDto.getCreatorUsername()))
                     .add("creator_name", Strings.nullToEmpty(routeDto.getCreatorName()))
                     .add("create_date", routeDto.getCreateTimestamp())
@@ -723,7 +732,7 @@ public class RouteResource extends BaseResource {
             throw new ClientException("ValidationError", "Invalid scope: " + resolvedScope);
         }
         if ("all".equals(resolvedScope)) {
-            checkBaseFunction(BaseFunction.ADMIN);
+            checkWorkflowManager();
         }
 
         Date dateFrom = null;
@@ -769,6 +778,7 @@ public class RouteResource extends BaseResource {
                     .add("route_version", ((Number) it.get("route_version")).intValue())
                     .add("step_name", String.valueOf(it.get("step_name")))
                     .add("step_type", String.valueOf(it.get("step_type")))
+                    .add("current_step_target", String.valueOf(it.get("current_step_target")))
                     .add("status", String.valueOf(it.get("status")))
                     .add("comment", String.valueOf(it.get("comment")))
                     .add("action_date", ((Number) it.get("action_date")).longValue())
@@ -807,9 +817,9 @@ public class RouteResource extends BaseResource {
 
         String documentId = String.valueOf(header.get("document_id"));
         List<String> targetIdList = getTargetIdList(null);
-        boolean isAdmin = hasBaseFunction(BaseFunction.ADMIN);
+        boolean isWfMgr = canManageWorkflows();
         boolean docReadable = new AclDao().checkPermission(documentId, PermType.READ, targetIdList);
-        boolean isParticipant = isAdmin || docReadable || routeDao.isRouteParticipant(routeId, principal.getId(), targetIdList);
+        boolean isParticipant = isWfMgr || docReadable || routeDao.isRouteParticipant(routeId, principal.getId(), targetIdList);
         if (!isParticipant) {
             throw new ForbiddenClientException();
         }
@@ -820,6 +830,10 @@ public class RouteResource extends BaseResource {
         for (RouteStepDto stepDto : stepList) {
             stepsArr.add(stepDto.toJson());
         }
+        String status = computeRouteStatus(stepList);
+        String creatorUserId = String.valueOf(header.get("creator_user_id"));
+        boolean canManageShare = !"PENDING".equals(status)
+                && (isWfMgr || (principal.getId() != null && principal.getId().equals(creatorUserId)));
 
         return Response.ok().entity(Json.createObjectBuilder()
                 .add("route_id", String.valueOf(header.get("route_id")))
@@ -830,9 +844,13 @@ public class RouteResource extends BaseResource {
                 .add("route_name", String.valueOf(header.get("route_name")))
                 .add("route_version", ((Number) header.get("route_version")).intValue())
                 .add("description", String.valueOf(header.get("description")))
+                .add("header", String.valueOf(header.get("header")))
+                .add("footer", String.valueOf(header.get("footer")))
+                .add("share_token", canManageShare ? String.valueOf(header.get("share_token")) : "")
+                .add("can_manage_share", canManageShare)
                 .add("form_fields", WorkflowFormUtil.parseArrayOrEmpty((String) header.get("form_fields")))
                 .add("form_data", WorkflowFormUtil.parseObjectOrEmpty((String) header.get("form_data")))
-                .add("status", computeRouteStatus(stepList))
+                .add("status", status)
                 .add("create_date", ((Number) header.get("create_date")).longValue())
                 .add("creator_username", String.valueOf(header.get("creator_username")))
                 .add("creator_name", String.valueOf(header.get("creator_name")))
@@ -891,7 +909,7 @@ public class RouteResource extends BaseResource {
         RouteDao routeDao = new RouteDao();
         RouteStepDao routeStepDao = new RouteStepDao();
         List<Map<String, Object>> candidates = routeDao.findRouteRecords(
-                routeModelId, category, fromUtc, toUtc, principal.getId(), getTargetIdList(null), hasBaseFunction(BaseFunction.ADMIN));
+                routeModelId, category, fromUtc, toUtc, principal.getId(), getTargetIdList(null), canManageWorkflows());
 
         List<JsonObject> matched = new ArrayList<>();
         for (Map<String, Object> rec : candidates) {
@@ -991,7 +1009,7 @@ public class RouteResource extends BaseResource {
         if (!authenticate()) {
             throw new ForbiddenClientException();
         }
-        checkBaseFunction(BaseFunction.ADMIN);
+        checkWorkflowManager();
 
         targetTypeStr = ValidationUtil.validateLength(targetTypeStr, "targetType", 1, 20, false).trim().toUpperCase(java.util.Locale.ROOT);
         targetName = ValidationUtil.validateLength(targetName, "targetName", 1, 100, false).trim();
@@ -1148,67 +1166,162 @@ public class RouteResource extends BaseResource {
     }
 
     /**
+     * Enables or disables a public unauthenticated PDF share link for a finished workflow round.
+     * Restricted to the route's initiator, ADMIN, or Workflow Manager group members.
+     */
+    @POST
+    @Path("{routeId: [a-z0-9\\-]+}/share")
+    public Response toggleShare(@PathParam("routeId") String routeId,
+                                @FormParam("enabled") Boolean enabled) {
+        if (!authenticate() || principal.isGuest() || "guest".equalsIgnoreCase(principal.getName())) {
+            throw new ForbiddenClientException();
+        }
+        boolean enable = Boolean.TRUE.equals(enabled);
+
+        RouteDao routeDao = new RouteDao();
+        Map<String, Object> header = routeDao.findRouteHeaderById(routeId);
+        if (header == null) {
+            throw new NotFoundException();
+        }
+        String creatorUserId = String.valueOf(header.get("creator_user_id"));
+        boolean allowed = canManageWorkflows()
+                || (principal.getId() != null && principal.getId().equals(creatorUserId));
+        if (!allowed) {
+            throw new ForbiddenClientException();
+        }
+
+        List<RouteStepDto> stepList = new RouteStepDao().findByCriteria(
+                new RouteStepCriteria().setRouteId(routeId), new SortCriteria(6, true));
+        String status = computeRouteStatus(stepList);
+        if (enable && "PENDING".equals(status)) {
+            throw new ClientException("RouteNotFinished", "Public PDF sharing can only be enabled after the workflow has finished");
+        }
+
+        String token;
+        if (enable) {
+            String existing = String.valueOf(header.get("share_token"));
+            token = !Strings.isNullOrEmpty(existing) ? existing : generateShareToken();
+        } else {
+            token = null;
+        }
+        routeDao.updateShareToken(routeId, token);
+
+        return Response.ok().entity(Json.createObjectBuilder()
+                .add("status", "ok")
+                .add("enabled", enable)
+                .add("share_token", Strings.nullToEmpty(token))
+                .build()).build();
+    }
+
+    private static String generateShareToken() {
+        byte[] bytes = new byte[16];
+        new java.security.SecureRandom().nextBytes(bytes);
+        StringBuilder sb = new StringBuilder(32);
+        for (byte b : bytes) {
+            sb.append(String.format("%02x", b));
+        }
+        return sb.toString();
+    }
+
+    /**
      * Exports a document's complete workflow approval history (all rounds, versions, files, and comments) as a PDF.
+     * Supports unauthenticated inline preview via {@code shareToken}.
      */
     @GET
     @Path("export")
     public Response exportPdf(@QueryParam("documentId") String documentId,
                               @QueryParam("routeId") String routeId,
+                              @QueryParam("shareToken") String shareToken,
                               @QueryParam("lang") String lang,
                               @QueryParam("tz_offset") Integer tzOffset) {
-        if (!authenticate()) {
-            throw new ForbiddenClientException();
-        }
-        if ("guest".equalsIgnoreCase(principal.getName())) {
-            throw new ForbiddenClientException();
-        }
-
         RouteDao routeDao = new RouteDao();
         RouteStepDao routeStepDao = new RouteStepDao();
-        List<String> targetIdList = getTargetIdList(null);
-        boolean isAdmin = hasBaseFunction(BaseFunction.ADMIN);
-
         DocumentDto documentDto;
         List<RouteDto> routeDtoList;
+        String exportedBy;
+        boolean inlineDisposition = false;
 
-        if (!Strings.isNullOrEmpty(routeId)) {
-            Map<String, Object> header = routeDao.findRouteHeaderById(routeId.trim());
+        if (!Strings.isNullOrEmpty(shareToken)) {
+            Map<String, Object> header = routeDao.findRouteHeaderByShareToken(shareToken.trim());
             if (header == null) {
                 throw new NotFoundException();
             }
+            String resolvedRouteId = String.valueOf(header.get("route_id"));
             String resolvedDocId = String.valueOf(header.get("document_id"));
-            boolean docReadable = new AclDao().checkPermission(resolvedDocId, PermType.READ, targetIdList);
-            if (!isAdmin && !docReadable && !routeDao.isRouteParticipant(routeId.trim(), principal.getId(), targetIdList)) {
-                throw new ForbiddenClientException();
-            }
             documentDto = new DocumentDto();
             documentDto.setId(resolvedDocId);
             documentDto.setTitle(String.valueOf(header.get("document_title")));
             documentId = resolvedDocId;
 
             RouteDto single = new RouteDto()
-                    .setId(routeId.trim())
+                    .setId(resolvedRouteId)
                     .setRouteModelId(String.valueOf(header.get("route_model_id")))
                     .setName(String.valueOf(header.get("route_name")))
                     .setVersion(((Number) header.get("route_version")).intValue())
                     .setDescription(String.valueOf(header.get("description")))
+                    .setHeader(String.valueOf(header.get("header")))
+                    .setFooter(String.valueOf(header.get("footer")))
                     .setFormFields((String) header.get("form_fields"))
                     .setFormData((String) header.get("form_data"))
                     .setCreateTimestamp(((Number) header.get("create_date")).longValue())
                     .setCreatorUsername(String.valueOf(header.get("creator_username")))
                     .setCreatorName(String.valueOf(header.get("creator_name")));
             routeDtoList = java.util.Collections.singletonList(single);
+            exportedBy = "Public Share Link";
+            inlineDisposition = true;
         } else {
-            ValidationUtil.validateRequired(documentId, "documentId");
-            DocumentDao documentDao = new DocumentDao();
-            documentDto = documentDao.getDocument(documentId, PermType.READ, targetIdList);
-            if (documentDto == null) {
-                throw new NotFoundException();
+            if (!authenticate()) {
+                throw new ForbiddenClientException();
             }
-            routeDtoList = routeDao.findByCriteria(new RouteCriteria()
-                    .setDocumentId(documentId), new SortCriteria(2, true));
-            if (routeDtoList.isEmpty()) {
-                throw new NotFoundException();
+            if ("guest".equalsIgnoreCase(principal.getName())) {
+                throw new ForbiddenClientException();
+            }
+
+            List<String> targetIdList = getTargetIdList(null);
+            boolean isWfMgr = canManageWorkflows();
+            exportedBy = principal.getName();
+
+            if (!Strings.isNullOrEmpty(routeId)) {
+                Map<String, Object> header = routeDao.findRouteHeaderById(routeId.trim());
+                if (header == null) {
+                    throw new NotFoundException();
+                }
+                String resolvedDocId = String.valueOf(header.get("document_id"));
+                boolean docReadable = new AclDao().checkPermission(resolvedDocId, PermType.READ, targetIdList);
+                if (!isWfMgr && !docReadable && !routeDao.isRouteParticipant(routeId.trim(), principal.getId(), targetIdList)) {
+                    throw new ForbiddenClientException();
+                }
+                documentDto = new DocumentDto();
+                documentDto.setId(resolvedDocId);
+                documentDto.setTitle(String.valueOf(header.get("document_title")));
+                documentId = resolvedDocId;
+
+                RouteDto single = new RouteDto()
+                        .setId(routeId.trim())
+                        .setRouteModelId(String.valueOf(header.get("route_model_id")))
+                        .setName(String.valueOf(header.get("route_name")))
+                        .setVersion(((Number) header.get("route_version")).intValue())
+                        .setDescription(String.valueOf(header.get("description")))
+                        .setHeader(String.valueOf(header.get("header")))
+                        .setFooter(String.valueOf(header.get("footer")))
+                        .setFormFields((String) header.get("form_fields"))
+                        .setFormData((String) header.get("form_data"))
+                        .setCreateTimestamp(((Number) header.get("create_date")).longValue())
+                        .setCreatorUsername(String.valueOf(header.get("creator_username")))
+                        .setCreatorName(String.valueOf(header.get("creator_name")));
+                routeDtoList = java.util.Collections.singletonList(single);
+            } else {
+                ValidationUtil.validateRequired(documentId, "documentId");
+                DocumentDao documentDao = new DocumentDao();
+                documentDto = documentDao.getDocument(documentId, PermType.READ, targetIdList);
+                if (documentDto == null) {
+                    throw new NotFoundException();
+                }
+                routeDtoList = routeDao.findByCriteria(new RouteCriteria()
+                        .setDocumentId(documentId), new SortCriteria(2, true));
+                if (routeDtoList.isEmpty()) {
+                    throw new NotFoundException();
+                }
             }
         }
 
@@ -1225,7 +1338,7 @@ public class RouteResource extends BaseResource {
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         try {
             new WorkflowPdfExportService().exportPdf(
-                    documentDto, files, rounds, principal.getName(), lang, tzOffset, baos);
+                    documentDto, files, rounds, exportedBy, lang, tzOffset, baos);
         } catch (Exception e) {
             throw new com.sismics.rest.exception.ServerException("PdfExportError", "Error exporting workflow PDF", e);
         }
@@ -1241,9 +1354,10 @@ public class RouteResource extends BaseResource {
             os.write(pdfBytes);
             os.flush();
         };
+        String dispType = inlineDisposition ? "inline" : "attachment";
         return Response.ok(stream, "application/pdf")
                 .header(HttpHeaders.CONTENT_DISPOSITION,
-                        "attachment; filename=\"workflow.pdf\"; filename*=UTF-8''" + encodedFileName)
+                        dispType + "; filename=\"workflow.pdf\"; filename*=UTF-8''" + encodedFileName)
                 .header(HttpHeaders.CONTENT_LENGTH, pdfBytes.length)
                 .build();
     }

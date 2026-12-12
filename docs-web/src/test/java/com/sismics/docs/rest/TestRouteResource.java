@@ -1612,6 +1612,228 @@ public class TestRouteResource extends BaseJerseyTest {
         target().path("/routemodel/" + rmId).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete(JsonObject.class);
     }
 
+    /**
+     * Test DB v55 features:
+     * 1) Delegated Workflow Manager Groups (config_workflow_managers, model CRUD/ACL, scope=all, step reassignment)
+     * 2) Workflow Model Header & Footer (snapshot isolation + PDF export with repeating header/footer)
+     * 3) Per-round Public Unauthenticated PDF Share Link (finished-only guard, inline PDF, revoke -> 404, 403 unauthorized)
+     */
+    @Test
+    public void testShareLinkHeaderFooterAndWorkflowManagerGroups() throws Exception {
+        String adminToken = adminToken();
+        clientUtil.createUser("wf_mgr_user");
+        String mgrToken = clientUtil.login("wf_mgr_user");
+        clientUtil.createUser("wf_init_user");
+        String initToken = clientUtil.login("wf_init_user");
+        clientUtil.createUser("wf_rev_user");
+        String revToken = clientUtil.login("wf_rev_user");
+        clientUtil.createUser("wf_other_user");
+        String otherToken = clientUtil.login("wf_other_user");
+
+        // 1. Create group WFManagers and add wf_mgr_user
+        target().path("/group").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form().param("name", "WFManagers")), JsonObject.class);
+        JsonObject allGroups = target().path("/group").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .get(JsonObject.class);
+        String wfMgrGroupId = null;
+        for (int i = 0; i < allGroups.getJsonArray("groups").size(); i++) {
+            JsonObject g = allGroups.getJsonArray("groups").getJsonObject(i);
+            if ("WFManagers".equals(g.getString("name"))) {
+                wfMgrGroupId = g.getString("id");
+                break;
+            }
+        }
+        Assert.assertNotNull(wfMgrGroupId);
+        target().path("/group/WFManagers").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form().param("username", "wf_mgr_user")), JsonObject.class);
+
+        // Configure WFManagers as Workflow Manager Group (ADMIN only)
+        Response nonAdminCfg = target().path("/app/config_workflow_managers").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, mgrToken)
+                .post(Entity.form(new Form().param("group_ids", wfMgrGroupId)));
+        Assert.assertEquals(Response.Status.FORBIDDEN.getStatusCode(), nonAdminCfg.getStatus());
+
+        Response adminCfg = target().path("/app/config_workflow_managers").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .post(Entity.form(new Form().param("group_ids", wfMgrGroupId)));
+        Assert.assertEquals(Response.Status.OK.getStatusCode(), adminCfg.getStatus());
+
+        JsonObject cfgGet = target().path("/app/config_workflow_managers").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .get(JsonObject.class);
+        Assert.assertTrue(cfgGet.getJsonArray("group_ids").toString().contains(wfMgrGroupId));
+
+        // Verify GET /api/user exposes can_manage_workflows correctly
+        JsonObject mgrUserInfo = target().path("/user").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, mgrToken)
+                .get(JsonObject.class);
+        Assert.assertTrue(mgrUserInfo.getBoolean("can_manage_workflows"));
+
+        JsonObject otherUserInfo = target().path("/user").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, otherToken)
+                .get(JsonObject.class);
+        Assert.assertFalse(otherUserInfo.getBoolean("can_manage_workflows"));
+
+        // 2. Non-manager cannot create route model (403); Delegated manager CAN create route model with header & footer
+        String stepsJson = "[{\"type\":\"APPROVE\",\"transitions\":[{\"name\":\"APPROVED\",\"actions\":[]},{\"name\":\"REJECTED\",\"actions\":[]}],\"target\":{\"name\":\"wf_rev_user\",\"type\":\"USER\"},\"name\":\"Manager Review\"}]";
+        Response forbiddenRm = target().path("/routemodel").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, otherToken)
+                .put(Entity.form(new Form().param("name", "Unauthorized Flow").param("steps", stepsJson)));
+        Assert.assertEquals(Response.Status.FORBIDDEN.getStatusCode(), forbiddenRm.getStatus());
+
+        JsonObject rm = target().path("/routemodel").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, mgrToken)
+                .put(Entity.form(new Form()
+                        .param("name", "Header Footer Flow")
+                        .param("header", "FormosaBear Corp.\nOfficial Approval Form")
+                        .param("footer", "Confidential - Internal Use Only")
+                        .param("steps", stepsJson)), JsonObject.class);
+        String rmId = rm.getString("id");
+        Assert.assertNotNull(rmId);
+
+        // Delegated manager can grant READ ACL on the route model to wf_init_user
+        Response aclResp = target().path("/acl").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, mgrToken)
+                .put(Entity.form(new Form()
+                        .param("source", rmId)
+                        .param("perm", "READ")
+                        .param("target", "wf_init_user")
+                        .param("type", "USER")));
+        Assert.assertEquals(Response.Status.OK.getStatusCode(), aclResp.getStatus());
+
+        // 3. wf_init_user starts a route -> verify header/footer snapshotted
+        JsonObject started = target().path("/route/quick_start").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, initToken)
+                .post(Entity.form(new Form()
+                        .param("routeModelId", rmId)
+                        .param("title", "Budget Approval #55")
+                        .param("description", "Please approve Q1 budget")), JsonObject.class);
+        String docId = started.getString("document_id");
+        JsonObject docRoutes = target().path("/route")
+                .queryParam("documentId", docId)
+                .request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, initToken)
+                .get(JsonObject.class);
+        JsonObject routeObj = docRoutes.getJsonArray("routes").getJsonObject(0);
+        String routeId = routeObj.getString("id");
+        String stepId = routeObj.getJsonArray("steps").getJsonObject(0).getString("id");
+        Assert.assertEquals("FormosaBear Corp.\nOfficial Approval Form", routeObj.getString("header"));
+        Assert.assertEquals("Confidential - Internal Use Only", routeObj.getString("footer"));
+
+        // Update route model header/footer -> existing route snapshot must remain unchanged
+        target().path("/routemodel/" + rmId).request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, mgrToken)
+                .post(Entity.form(new Form()
+                        .param("name", "Header Footer Flow")
+                        .param("header", "UPDATED HEADER v2")
+                        .param("footer", "UPDATED FOOTER v2")
+                        .param("steps", stepsJson)), JsonObject.class);
+
+        JsonObject detailBefore = target().path("/route/" + routeId + "/detail").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, initToken)
+                .get(JsonObject.class);
+        Assert.assertEquals("FormosaBear Corp.\nOfficial Approval Form", detailBefore.getString("header"));
+        Assert.assertEquals("Confidential - Internal Use Only", detailBefore.getString("footer"));
+        Assert.assertFalse("can_manage_share must be false while route is PENDING", detailBefore.getBoolean("can_manage_share"));
+
+        // 4. While PENDING: share link toggle MUST fail with 400 RouteNotFinished
+        Response pendingShare = target().path("/route/" + routeId + "/share").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, initToken)
+                .post(Entity.form(new Form().param("enabled", "true")));
+        Assert.assertEquals(Response.Status.BAD_REQUEST.getStatusCode(), pendingShare.getStatus());
+        Assert.assertEquals("RouteNotFinished", pendingShare.readEntity(JsonObject.class).getString("type"));
+
+        // 5. Delegated workflow manager can view scope=all and reassign pending step from wf_rev_user -> wf_other_user
+        JsonObject allList = target().path("/route/list")
+                .queryParam("scope", "all")
+                .queryParam("q", "Budget Approval #55")
+                .request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, mgrToken)
+                .get(JsonObject.class);
+        Assert.assertEquals(1, allList.getInt("total"));
+
+        Response initReassignForbidden = target().path("/route/step/" + stepId + "/reassign").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, initToken)
+                .post(Entity.form(new Form()
+                        .param("targetType", "USER")
+                        .param("targetName", "wf_other_user")));
+        Assert.assertEquals(Response.Status.FORBIDDEN.getStatusCode(), initReassignForbidden.getStatus());
+
+        Response mgrReassign = target().path("/route/step/" + stepId + "/reassign").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, mgrToken)
+                .post(Entity.form(new Form()
+                        .param("targetType", "USER")
+                        .param("targetName", "wf_other_user")
+                        .param("reason", "Delegated manager reassigned")));
+        Assert.assertEquals(Response.Status.OK.getStatusCode(), mgrReassign.getStatus());
+
+        // 6. wf_other_user approves -> route becomes COMPLETED
+        Response approveResp = target().path("/route/validate").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, otherToken)
+                .post(Entity.form(new Form()
+                        .param("documentId", docId)
+                        .param("transition", "APPROVED")
+                        .param("comment", "Approved!")));
+        Assert.assertEquals(Response.Status.OK.getStatusCode(), approveResp.getStatus());
+
+        // 7. Share link authorization & unauthenticated inline PDF export
+        // Third-party user cannot toggle share (403)
+        Response unauthShare = target().path("/route/" + routeId + "/share").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, revToken)
+                .post(Entity.form(new Form().param("enabled", "true")));
+        Assert.assertEquals(Response.Status.FORBIDDEN.getStatusCode(), unauthShare.getStatus());
+
+        // Initiator enables share -> receives 32-char hex token
+        JsonObject shareOn = target().path("/route/" + routeId + "/share").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, initToken)
+                .post(Entity.form(new Form().param("enabled", "true")), JsonObject.class);
+        String shareToken = shareOn.getString("share_token");
+        Assert.assertNotNull(shareToken);
+        Assert.assertEquals(32, shareToken.length());
+
+        // Unauthenticated GET /api/route/export?shareToken=<token> returns 200 inline PDF
+        Response publicPdf = target().path("/route/export")
+                .queryParam("shareToken", shareToken)
+                .queryParam("lang", "zh_TW")
+                .request()
+                .get();
+        Assert.assertEquals(Response.Status.OK.getStatusCode(), publicPdf.getStatus());
+        String contentDisp = publicPdf.getHeaderString(HttpHeaders.CONTENT_DISPOSITION);
+        Assert.assertNotNull(contentDisp);
+        Assert.assertTrue("Public share PDF should use inline disposition", contentDisp.startsWith("inline;"));
+        byte[] pdfBytes = publicPdf.readEntity(byte[].class);
+        Assert.assertEquals("%PDF-", new String(pdfBytes, 0, 5, java.nio.charset.StandardCharsets.US_ASCII));
+
+        // Initiator disables share -> old token immediately returns 404
+        JsonObject shareOff = target().path("/route/" + routeId + "/share").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, initToken)
+                .post(Entity.form(new Form().param("enabled", "false")), JsonObject.class);
+        Assert.assertFalse(shareOff.getBoolean("enabled"));
+        Assert.assertTrue(shareOff.getString("share_token").isEmpty());
+
+        Response revokedPdf = target().path("/route/export")
+                .queryParam("shareToken", shareToken)
+                .request()
+                .get();
+        Assert.assertEquals(Response.Status.NOT_FOUND.getStatusCode(), revokedPdf.getStatus());
+
+        // Delegated manager can also enable and disable share on finished route
+        JsonObject mgrShareOn = target().path("/route/" + routeId + "/share").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, mgrToken)
+                .post(Entity.form(new Form().param("enabled", "true")), JsonObject.class);
+        Assert.assertEquals(32, mgrShareOn.getString("share_token").length());
+
+        // 8. Clean up
+        target().path("/app/config_workflow_managers").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .post(Entity.form(new Form()));
+        target().path("/document/" + docId).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete(JsonObject.class);
+        target().path("/routemodel/" + rmId).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete(JsonObject.class);
+    }
+
     private JsonObject findDocById(JsonArray documents, String id) {
         for (int i = 0; i < documents.size(); i++) {
             JsonObject doc = documents.getJsonObject(i);

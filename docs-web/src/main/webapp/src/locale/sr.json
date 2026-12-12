@@ -599,7 +599,11 @@
       "tag_tree_doc_color_preview": "Пример документа",
       "tag_tree_doc_color_reset": "Ресетуј",
       "workflow_email_enabled": "Enable workflow notification emails",
-      "workflow_email_enabled_help": "When disabled (default), workflow step transitions will not send emails to reviewers."
+      "workflow_email_enabled_help": "When disabled (default), workflow step transitions will not send emails to reviewers.",
+      "title_workflow_managers": "Grupe za upravljanje tokovima rada",
+      "message_workflow_managers": "Članovi izabranih grupa mogu da uređuju modele tokova rada, vide sve tokove, menjaju pregledače i uključuju javne PDF linkove.",
+      "workflow_managers_empty": "Nema dostupnih grupa.",
+      "workflow_managers_saved": "Sačuvano"
     },
     "menu_personal_settings": "Лична подешавања",
     "menu_user_account": "Кориснички налог",
@@ -738,7 +742,11 @@
         "target_form_user_placeholder": "Изаберите поље корисника...",
         "target_form_user_empty": "Прво додајте поље Избор корисника изнад.",
         "category": "Kategorija",
-        "category_placeholder": "Opciona kategorija (npr. HR, Finansije, IT)"
+        "category_placeholder": "Opciona kategorija (npr. HR, Finansije, IT)",
+        "header": "Zaglavlje",
+        "header_placeholder": "Opciono zaglavlje (obrazac i svaka PDF stranica)...",
+        "footer": "Podnožje",
+        "footer_placeholder": "Opciono podnožje (obrazac i svaka PDF stranica)..."
       }
     },
     "security": {
@@ -1300,7 +1308,8 @@
     "quick_start_upload_error": "Отпремање прилога није успело.",
     "quick_start_error": "Покретање тока рада није успело.",
     "quick_start_tags_hint": "Одмах разврстава аутоматски креирани документ под ознаке да не би остао у документима без ознака.",
-    "quick_start_tags_require_file": "Отпремите најмање 1 датотеку изнад да бисте изабрали ознаке."
+    "quick_start_tags_require_file": "Отпремите најмање 1 датотеку изнад да бисте изабрали ознаке.",
+    "current_step_badge": "Тренутни корак"
   },
   "workflow_form": {
     "init_fields_title": "Поља почетног обрасца (опционо)",
@@ -1372,5 +1381,10 @@
     "selected_user_inactive": "Izabrani korisnik „{{ user }}“ nije aktivan.",
     "description_required": "Unesite opis.",
     "reassign_reason_required": "Unesite razlog preraspodele."
+  },
+  "workflow_share": {
+    "toggle_label": "Omogući javni PDF link (bez prijave)",
+    "copy": "Kopiraj link",
+    "copied": "Kopirano!"
   }
 }

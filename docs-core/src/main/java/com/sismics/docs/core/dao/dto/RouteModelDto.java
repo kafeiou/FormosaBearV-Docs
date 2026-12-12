@@ -20,6 +20,16 @@ public class RouteModelDto {
      * Optional category name.
      */
     private String category;
+
+    /**
+     * Optional header text.
+     */
+    private String header;
+
+    /**
+     * Optional footer text.
+     */
+    private String footer;
     
     /**
      * Creation date.
@@ -60,6 +70,24 @@ public class RouteModelDto {
 
     public RouteModelDto setCategory(String category) {
         this.category = category;
+        return this;
+    }
+
+    public String getHeader() {
+        return header;
+    }
+
+    public RouteModelDto setHeader(String header) {
+        this.header = header;
+        return this;
+    }
+
+    public String getFooter() {
+        return footer;
+    }
+
+    public RouteModelDto setFooter(String footer) {
+        this.footer = footer;
         return this;
     }
 
