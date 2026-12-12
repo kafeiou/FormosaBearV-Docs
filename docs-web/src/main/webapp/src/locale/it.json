@@ -155,7 +155,7 @@
         "cancel_workflow_message": "Vuoi veramente annullare il flusso di lavoro corrente?",
         "no_workflow": "Non è possibile avviare alcun flusso di lavoro su questo documento.",
         "export_pdf": "Export Workflow PDF",
-        "cancel_reason_label": "Cancellation reason (optional)",
+        "cancel_reason_label": "Motivo dell’annullamento",
         "cancel_reason_placeholder": "Enter a reason (will be preserved in workflow history & PDF)...",
         "readonly_notice": "Hai accesso in sola lettura a questo documento e non puoi avviare un flusso di lavoro su di esso."
       },

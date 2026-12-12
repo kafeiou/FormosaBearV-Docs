@@ -155,7 +155,7 @@
         "cancel_workflow_message": "Θέλεις πραγματικά να ακυρώσης την τρέχουσα ροή εργασίας;",
         "no_workflow": "Δεν μπορείς να ξεκινήσεις οποιαδήποτε ροή εργασίας σε αυτό το έγγραφο.",
         "export_pdf": "Export Workflow PDF",
-        "cancel_reason_label": "Cancellation reason (optional)",
+        "cancel_reason_label": "Αιτία ακύρωσης",
         "cancel_reason_placeholder": "Enter a reason (will be preserved in workflow history & PDF)...",
         "readonly_notice": "Έχετε πρόσβαση μόνο για ανάγνωση σε αυτό το έγγραφο και δεν μπορείτε να ξεκινήσετε μια ροή εργασίας σε αυτό."
       },

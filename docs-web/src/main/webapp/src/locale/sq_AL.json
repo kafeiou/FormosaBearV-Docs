@@ -155,7 +155,7 @@
         "cancel_workflow_message": "Dëshiron vërtet të anulosh rrjedhën aktuale të punës?",
         "no_workflow": "Nuk mund të filloni asnjë rrjedhë pune në këtë dokument.",
         "export_pdf": "Export Workflow PDF",
-        "cancel_reason_label": "Cancellation reason (optional)",
+        "cancel_reason_label": "Arsyeja e anulimit",
         "cancel_reason_placeholder": "Enter a reason (will be preserved in workflow history & PDF)...",
         "readonly_notice": "Keni akses vetëm për lexim në këtë dokument dhe nuk mund të nisni një rrjedhë pune në të."
       },

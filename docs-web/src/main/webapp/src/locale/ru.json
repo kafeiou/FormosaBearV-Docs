@@ -155,7 +155,7 @@
         "cancel_workflow_message": "Вы действительно хотите отменить текущий рабочий процесс?",
         "no_workflow": "Вы не можете запустить ни один рабочий процесс для этого документа.",
         "export_pdf": "Export Workflow PDF",
-        "cancel_reason_label": "Cancellation reason (optional)",
+        "cancel_reason_label": "Причина отмены",
         "cancel_reason_placeholder": "Enter a reason (will be preserved in workflow history & PDF)...",
         "readonly_notice": "У вас есть только доступ для чтения этого документа, и вы не можете запустить на нем рабочий процесс."
       },

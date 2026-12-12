@@ -155,7 +155,7 @@
         "cancel_workflow_message": "現在のワークフローを本当にキャンセルしますか？",
         "no_workflow": "このドキュメントで開始できるワークフローはありません。",
         "export_pdf": "承認履歴 PDF 出力",
-        "cancel_reason_label": "キャンセル理由（任意）",
+        "cancel_reason_label": "キャンセル理由",
         "cancel_reason_placeholder": "理由を入力（履歴と PDF に保存されます）...",
         "readonly_notice": "この文書は読み取り専用のため、ワークフローを開始できません。"
       },

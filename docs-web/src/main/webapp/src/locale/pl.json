@@ -155,7 +155,7 @@
         "cancel_workflow_message": "Naprawdę chcesz anulować bieżący przepływ?",
         "no_workflow": "Nie możesz uruchomoć żadnego przepływu dla tego dokumentu.",
         "export_pdf": "Export Workflow PDF",
-        "cancel_reason_label": "Cancellation reason (optional)",
+        "cancel_reason_label": "Powód anulowania",
         "cancel_reason_placeholder": "Enter a reason (will be preserved in workflow history & PDF)...",
         "readonly_notice": "Masz dostęp tylko do odczytu tego dokumentu i nie możesz uruchomić na nim obiegu pracy."
       },

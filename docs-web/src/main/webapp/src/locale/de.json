@@ -155,7 +155,7 @@
         "cancel_workflow_message": "Wollen Sie den laufenden Workflow wirklich abbrechen?",
         "no_workflow": "Sie können keinen Workflow für dieses Dokument starten.",
         "export_pdf": "Export Workflow PDF",
-        "cancel_reason_label": "Cancellation reason (optional)",
+        "cancel_reason_label": "Abbruchgrund",
         "cancel_reason_placeholder": "Enter a reason (will be preserved in workflow history & PDF)...",
         "readonly_notice": "Sie haben nur Lesezugriff auf dieses Dokument und können keinen Workflow darauf starten."
       },

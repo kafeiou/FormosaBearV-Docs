@@ -155,7 +155,7 @@
         "cancel_workflow_message": "Bạn có chắc chắn muốn hủy quy trình làm việc hiện tại?",
         "no_workflow": "Bạn không thể bắt đầu quy trình làm việc nào trên tài liệu này.",
         "export_pdf": "Export Workflow PDF",
-        "cancel_reason_label": "Cancellation reason (optional)",
+        "cancel_reason_label": "Lý do hủy",
         "cancel_reason_placeholder": "Enter a reason (will be preserved in workflow history & PDF)...",
         "readonly_notice": "Bạn chỉ có quyền xem tài liệu này và không thể bắt đầu quy trình làm việc trên tài liệu này."
       },

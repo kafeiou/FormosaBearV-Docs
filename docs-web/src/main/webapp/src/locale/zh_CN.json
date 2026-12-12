@@ -155,7 +155,7 @@
         "cancel_workflow_message": "你真的想取消当前的工作流程吗？",
         "no_workflow": "您不能在此文档上启动任何工作流程。",
         "export_pdf": "导出签核流程 PDF",
-        "cancel_reason_label": "取消原因（选填）",
+        "cancel_reason_label": "取消原因",
         "cancel_reason_placeholder": "可输入取消原因（将永久保留于历史记录与导出 PDF 中）...",
         "readonly_notice": "您对此文件仅具只读权限，无法在此文件上发起工作流。"
       },

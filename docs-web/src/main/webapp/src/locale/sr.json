@@ -155,7 +155,7 @@
         "cancel_workflow_message": "Да ли заиста желите да откажете тренутни ток рада?",
         "no_workflow": "Не можете покренути ниједан ток рада за овај документ.",
         "export_pdf": "Export Workflow PDF",
-        "cancel_reason_label": "Cancellation reason (optional)",
+        "cancel_reason_label": "Разлог отказивања",
         "cancel_reason_placeholder": "Enter a reason (will be preserved in workflow history & PDF)...",
         "readonly_notice": "Имате приступ само за читање овог документа и не можете покренути ток посла на њему."
       },
