@@ -453,7 +453,7 @@ angular.module('docs',
       }
     })
     .state('settings.group.add', {
-      url: '/add',
+      url: '/add?parent&org_level',
       views: {
         'group': {
           templateUrl: 'partial/docs/settings.group.edit.html',

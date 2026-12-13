@@ -847,7 +847,15 @@
         "select_language": "Chọn ngôn ngữ...",
         "invalid_org_hierarchy_error": "Cấu trúc cấp tổ chức không hợp lệ: đơn vị cha phải có cấp cao hơn đơn vị con và cấp Công ty không thể có đơn vị cha."
       },
-      "department_badge": "Department"
+      "department_badge": "Department",
+      "search_placeholder": "Tìm mã nhóm, tên đa ngôn ngữ hoặc quản lý...",
+      "expand_all": "Mở rộng tất cả",
+      "collapse_all": "Thu gọn tất cả",
+      "section_org": "Cơ cấu tổ chức",
+      "section_roles": "Nhóm chức năng / Vai trò",
+      "no_match": "Không có nhóm phù hợp",
+      "role_badge": "Vai trò",
+      "add_child_unit": "Thêm đơn vị trực thuộc"
     },
     "account": {
       "title": "Tài khoản người dùng",

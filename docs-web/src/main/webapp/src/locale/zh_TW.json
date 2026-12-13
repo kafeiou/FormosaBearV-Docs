@@ -847,7 +847,15 @@
         "select_language": "選擇語系...",
         "invalid_org_hierarchy_error": "組織層級結構不合法：上層群組的組織層級必須嚴格高於下層群組，且最高層級（公司／總部）不可設定上層群組。"
       },
-      "department_badge": "部門"
+      "department_badge": "部門",
+      "search_placeholder": "搜尋群組代碼、多語系名稱或主管...",
+      "expand_all": "全部展開",
+      "collapse_all": "全部收合",
+      "section_org": "組織架構",
+      "section_roles": "功能／角色群組",
+      "no_match": "無符合條件的群組",
+      "role_badge": "角色",
+      "add_child_unit": "新增下屬單位"
     },
     "account": {
       "title": "帳號<small>帳號</ small>",

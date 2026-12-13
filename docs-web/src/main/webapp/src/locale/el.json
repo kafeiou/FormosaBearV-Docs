@@ -847,7 +847,15 @@
         "select_language": "Επιλογή γλώσσας...",
         "invalid_org_hierarchy_error": "Μη έγκυρη ιεραρχία: η γονική ομάδα πρέπει να έχει υψηλότερο επίπεδο."
       },
-      "department_badge": "Department"
+      "department_badge": "Department",
+      "search_placeholder": "Αναζήτηση κωδικού, ονόματος ή υπευθύνου...",
+      "expand_all": "Ανάπτυξη όλων",
+      "collapse_all": "Σύμπτυξη όλων",
+      "section_org": "Οργανωτική δομή",
+      "section_roles": "Λειτουργικές ομάδες / Ρόλοι",
+      "no_match": "Δεν βρέθηκαν ομάδες",
+      "role_badge": "Ρόλος",
+      "add_child_unit": "Προσθήκη υπομονάδας"
     },
     "account": {
       "title": "Λογαριασμός χρήστη",

@@ -847,7 +847,15 @@
         "select_language": "言語を選択...",
         "invalid_org_hierarchy_error": "組織階層が不正です。親グループの階層は子グループより高くする必要があり、最上位（会社）に親は設定できません。"
       },
-      "department_badge": "部署"
+      "department_badge": "部署",
+      "search_placeholder": "グループコード・表示名・上長を検索...",
+      "expand_all": "すべて展開",
+      "collapse_all": "すべて折りたたむ",
+      "section_org": "組織階層",
+      "section_roles": "機能／ロールグループ",
+      "no_match": "一致するグループがありません",
+      "role_badge": "ロール",
+      "add_child_unit": "下位組織を追加"
     },
     "account": {
       "title": "ユーザーアカウント設定",

@@ -83,7 +83,17 @@ angular.module('docs').controller('SettingsGroupEdit', function($scope, $rootSco
       syncDisplayNameRowsFromGroup(data);
     });
   } else {
-    $scope.group = { org_level: 0, is_department: false, manager_username: '', display_names: {} };
+    var initLevel = parseInt($stateParams.org_level, 10);
+    if (isNaN(initLevel) || initLevel < 0 || initLevel > 4) {
+      initLevel = 0;
+    }
+    $scope.group = {
+      parent: $stateParams.parent || '',
+      org_level: initLevel,
+      is_department: initLevel > 0,
+      manager_username: '',
+      display_names: {}
+    };
   }
 
   $scope.onOrgLevelChange = function() {

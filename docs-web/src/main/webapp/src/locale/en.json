@@ -847,7 +847,15 @@
         "select_language": "Select language...",
         "invalid_org_hierarchy_error": "Invalid organization hierarchy: parent unit must have a strictly higher organization level than its child units, and a top-level Company unit cannot have a parent."
       },
-      "department_badge": "Department"
+      "department_badge": "Department",
+      "search_placeholder": "Search group code, localized name, or manager...",
+      "expand_all": "Expand all",
+      "collapse_all": "Collapse all",
+      "section_org": "Organization Hierarchy",
+      "section_roles": "Functional / Role Groups",
+      "no_match": "No matching groups",
+      "role_badge": "Role",
+      "add_child_unit": "Add child unit"
     },
     "account": {
       "title": "User account",

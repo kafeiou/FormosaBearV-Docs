@@ -847,7 +847,15 @@
         "select_language": "选择语言...",
         "invalid_org_hierarchy_error": "组织层级结构不合法：上级群组的组织层级必须严格高于下级群组，且最高层级（公司／总部）不可设置上级群组。"
       },
-      "department_badge": "部门"
+      "department_badge": "部门",
+      "search_placeholder": "搜索群组代码、多语言名称或主管...",
+      "expand_all": "全部展开",
+      "collapse_all": "全部收起",
+      "section_org": "组织架构",
+      "section_roles": "功能／角色群组",
+      "no_match": "无符合条件的群组",
+      "role_badge": "角色",
+      "add_child_unit": "新增下属单位"
     },
     "account": {
       "title": "用户<small>帐号</small>",

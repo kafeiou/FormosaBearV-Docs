@@ -847,7 +847,15 @@
         "select_language": "Seleziona lingua...",
         "invalid_org_hierarchy_error": "Gerarchia non valida: il gruppo padre deve avere un livello superiore."
       },
-      "department_badge": "Department"
+      "department_badge": "Department",
+      "search_placeholder": "Cerca codice, nome o responsabile...",
+      "expand_all": "Espandi tutto",
+      "collapse_all": "Comprimi tutto",
+      "section_org": "Struttura organizzativa",
+      "section_roles": "Gruppi funzionali / Ruoli",
+      "no_match": "Nessun gruppo corrispondente",
+      "role_badge": "Ruolo",
+      "add_child_unit": "Aggiungi sottounità"
     },
     "account": {
       "title": "Profilo utente",

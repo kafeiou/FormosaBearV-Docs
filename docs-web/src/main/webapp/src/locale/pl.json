@@ -847,7 +847,15 @@
         "select_language": "Wybierz język...",
         "invalid_org_hierarchy_error": "Nieprawidłowa hierarchia: grupa nadrzędna musi mieć wyższy poziom."
       },
-      "department_badge": "Department"
+      "department_badge": "Department",
+      "search_placeholder": "Szukaj kodu, nazwy lub kierownika...",
+      "expand_all": "Rozwiń wszystko",
+      "collapse_all": "Zwiń wszystko",
+      "section_org": "Struktura organizacyjna",
+      "section_roles": "Grupy funkcjonalne / Role",
+      "no_match": "Brak pasujących grup",
+      "role_badge": "Rola",
+      "add_child_unit": "Dodaj podjednostkę"
     },
     "account": {
       "title": "Konto użytkownika",

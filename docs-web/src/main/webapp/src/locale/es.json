@@ -847,7 +847,15 @@
         "select_language": "Seleccionar idioma...",
         "invalid_org_hierarchy_error": "Jerarquía inválida: la unidad superior debe tener un nivel estrictamente mayor."
       },
-      "department_badge": "Department"
+      "department_badge": "Department",
+      "search_placeholder": "Buscar código, nombre o jefe...",
+      "expand_all": "Expandir todo",
+      "collapse_all": "Contraer todo",
+      "section_org": "Estructura organizativa",
+      "section_roles": "Grupos funcionales / Roles",
+      "no_match": "No hay grupos coincidentes",
+      "role_badge": "Rol",
+      "add_child_unit": "Agregar subunidad"
     },
     "account": {
       "title": "Cuenta de usuario",

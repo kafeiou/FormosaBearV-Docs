@@ -847,7 +847,15 @@
         "select_language": "Izaberi jezik...",
         "invalid_org_hierarchy_error": "Nevažeća hijerarhija: nadređena grupa mora imati viši nivo."
       },
-      "department_badge": "Department"
+      "department_badge": "Department",
+      "search_placeholder": "Pretraži kod, naziv ili rukovodioca...",
+      "expand_all": "Proširi sve",
+      "collapse_all": "Skupi sve",
+      "section_org": "Organizaciona struktura",
+      "section_roles": "Funkcionalne / Uloga grupe",
+      "no_match": "Nema odgovarajućih grupa",
+      "role_badge": "Uloga",
+      "add_child_unit": "Dodaj podjedinicu"
     },
     "account": {
       "title": "Кориснички налог",

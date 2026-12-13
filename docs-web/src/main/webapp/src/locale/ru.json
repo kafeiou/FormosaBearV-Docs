@@ -847,7 +847,15 @@
         "select_language": "Выберите язык...",
         "invalid_org_hierarchy_error": "Некорректная иерархия: уровень родительской группы должен быть строго выше."
       },
-      "department_badge": "Department"
+      "department_badge": "Department",
+      "search_placeholder": "Поиск кода, названия или руководителя...",
+      "expand_all": "Развернуть всё",
+      "collapse_all": "Свернуть всё",
+      "section_org": "Оргструктура",
+      "section_roles": "Функциональные / Ролевые группы",
+      "no_match": "Нет подходящих групп",
+      "role_badge": "Роль",
+      "add_child_unit": "Добавить подразделение"
     },
     "account": {
       "title": "Пользователь <small>аккаунт</small>",

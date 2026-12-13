@@ -847,7 +847,15 @@
         "select_language": "Selecionar idioma...",
         "invalid_org_hierarchy_error": "Hierarquia inválida: o grupo pai deve ter um nível superior."
       },
-      "department_badge": "Department"
+      "department_badge": "Department",
+      "search_placeholder": "Pesquisar código, nome ou gestor...",
+      "expand_all": "Expandir tudo",
+      "collapse_all": "Recolher tudo",
+      "section_org": "Estrutura organizacional",
+      "section_roles": "Grupos funcionais / Papéis",
+      "no_match": "Nenhum grupo correspondente",
+      "role_badge": "Papel",
+      "add_child_unit": "Adicionar subunidade"
     },
     "account": {
       "title": "Conta de usuário",

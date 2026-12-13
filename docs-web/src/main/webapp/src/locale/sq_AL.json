@@ -847,7 +847,15 @@
         "select_language": "Zgjidh gjuhën...",
         "invalid_org_hierarchy_error": "Hierarki e pavlefshme: grupi prind duhet të ketë nivel më të lartë."
       },
-      "department_badge": "Department"
+      "department_badge": "Department",
+      "search_placeholder": "Kërko kodin, emrin ose menaxherin...",
+      "expand_all": "Zgjero të gjitha",
+      "collapse_all": "Palos të gjitha",
+      "section_org": "Struktura organizative",
+      "section_roles": "Grupe funksionale / Role",
+      "no_match": "Asnjë grup përputhës",
+      "role_badge": "Rol",
+      "add_child_unit": "Shto nënnjësi"
     },
     "account": {
       "title": "Llogaria e përdoruesit",

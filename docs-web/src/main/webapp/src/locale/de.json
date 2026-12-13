@@ -847,7 +847,15 @@
         "select_language": "Sprache wählen...",
         "invalid_org_hierarchy_error": "Ungültige Organisationshierarchie: Übergeordnete Einheiten müssen eine höhere Ebene haben."
       },
-      "department_badge": "Department"
+      "department_badge": "Department",
+      "search_placeholder": "Gruppencode, Name oder Leiter suchen...",
+      "expand_all": "Alle aufklappen",
+      "collapse_all": "Alle zuklappen",
+      "section_org": "Organisationsstruktur",
+      "section_roles": "Funktions-/Rollengruppen",
+      "no_match": "Keine passenden Gruppen",
+      "role_badge": "Rolle",
+      "add_child_unit": "Untereinheit hinzufügen"
     },
     "account": {
       "title": "Benutzerkonto",

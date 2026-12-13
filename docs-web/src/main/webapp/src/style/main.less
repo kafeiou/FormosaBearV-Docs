@@ -2534,3 +2534,165 @@ body.dark-mode {
     color: #cbd5e1;
   }
 }
+
+// Settings -> Groups Dual-Section Hierarchy Tree (Light + Dark Mode)
+.grp-tree-panel {
+  padding: 12px;
+}
+
+.grp-tree-toolbar {
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.grp-tree-section-header {
+  cursor: pointer;
+  padding: 6px 8px;
+  border-radius: 4px;
+  background: rgba(15, 23, 42, 0.04);
+  font-size: 13px;
+  user-select: none;
+  margin-bottom: 4px;
+
+  &:hover {
+    background: rgba(15, 23, 42, 0.08);
+  }
+
+  .badge {
+    margin-left: 6px;
+    font-weight: 500;
+  }
+}
+
+.grp-tree-item {
+  display: flex;
+  align-items: flex-start;
+  padding: 6px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  border-left: 3px solid transparent;
+  transition: background-color 0.12s ease;
+
+  &:hover {
+    background: rgba(37, 99, 235, 0.07);
+
+    .grp-tree-add-btn {
+      opacity: 1;
+    }
+  }
+
+  &.active {
+    background: rgba(37, 99, 235, 0.14);
+    border-left-color: #2563eb;
+
+    .grp-tree-add-btn {
+      opacity: 1;
+    }
+  }
+
+  &.grp-tree-match {
+    background: rgba(245, 158, 11, 0.12);
+  }
+}
+
+.grp-tree-toggle {
+  width: 18px;
+  flex-shrink: 0;
+  text-align: center;
+  padding-top: 2px;
+  color: #64748b;
+
+  &:hover {
+    color: #1e293b;
+  }
+}
+
+.grp-tree-toggle-leaf {
+  visibility: hidden;
+}
+
+.grp-tree-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.grp-tree-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  line-height: 1.35;
+}
+
+.grp-tree-icon {
+  font-size: 12px;
+}
+
+.grp-tree-name {
+  word-break: break-word;
+}
+
+.grp-tree-badge {
+  font-size: 10px;
+  padding: 2px 5px;
+  font-weight: 500;
+}
+
+.grp-tree-role-badge {
+  opacity: 0.85;
+}
+
+.grp-tree-meta {
+  margin-top: 2px;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.grp-tree-add-btn {
+  opacity: 0;
+  flex-shrink: 0;
+  margin-left: 6px;
+  padding: 1px 6px;
+  transition: opacity 0.12s ease;
+}
+
+body.dark-mode {
+  .grp-tree-section-header {
+    background: rgba(255, 255, 255, 0.06);
+    color: #e2e8f0;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.11);
+    }
+  }
+
+  .grp-tree-item {
+    &:hover {
+      background: rgba(59, 130, 246, 0.16);
+    }
+
+    &.active {
+      background: rgba(59, 130, 246, 0.28);
+      border-left-color: #60a5fa;
+    }
+
+    &.grp-tree-match {
+      background: rgba(245, 158, 11, 0.22);
+    }
+
+    .text-muted {
+      color: #94a3b8;
+    }
+  }
+
+  .grp-tree-toggle {
+    color: #94a3b8;
+
+    &:hover {
+      color: #f8fafc;
+    }
+  }
+}
