@@ -218,6 +218,11 @@ angular.module('docs').controller('DocumentView', function ($scope, $rootScope, 
    */
   var submitValidateWorkflow = function (transition, commentText, returnToStepId) {
     $scope.stepUploadError = '';
+    if ($scope.document && $scope.document.route_step && $scope.document.route_step.is_proxy
+        && (!commentText || !commentText.trim())) {
+      $scope.stepUploadError = $translate.instant('workflow_error.proxy_comment_required');
+      return;
+    }
     var stepFields = ($scope.document && $scope.document.route_step && $scope.document.route_step.form_fields) || [];
     if (transition !== 'REJECTED' && stepFields.length > 0) {
       var formErr = WorkflowFormService.validateClient(stepFields, $scope.stepFormData);

@@ -175,7 +175,10 @@
       "workflow_upload_file": "Upload File",
       "workflow_upload_required_hint": "At least 1 file is required before approving/validating this step.",
       "workflow_upload_required_error": "Please upload at least 1 file before completing this step.",
-      "workflow_upload_error": "Failed to upload file."
+      "workflow_upload_error": "Failed to upload file.",
+      "workflow_proxy_mode": "Admin Proxy Sign Mode",
+      "workflow_proxy_hint": "You are not the assigned reviewer for this step. Submitting will record an administrator proxy signature.",
+      "workflow_proxy_comment_placeholder": "Enter proxy sign reason (required)..."
     },
     "edit": {
       "document_edited_with_errors": "Document successfully edited but some files cannot be uploaded",
@@ -1107,7 +1110,15 @@
       "open_link": "Open shared link",
       "revoke": "Revoke share",
       "revoke_title": "Revoke shared link",
-      "revoke_confirm": "Are you sure you want to revoke the share link \"{{ name }}\" for document \"{{ title }}\"?"
+      "revoke_confirm": "Are you sure you want to revoke the share link \"{{ name }}\" for document \"{{ title }}\"?",
+      "tab_documents": "Document Shares",
+      "tab_workflows": "Workflow PDF Shares",
+      "wf_subtitle_mine": "Active public PDF share links for workflows you initiated or can manage.",
+      "wf_subtitle_all": "All active public workflow PDF share links across the system.",
+      "wf_empty": "No active workflow PDF share links.",
+      "col_workflow": "Workflow",
+      "col_initiator": "Initiator",
+      "wf_revoke_confirm": "Are you sure you want to revoke the public PDF share link for workflow \"{{ workflow }}\" (Document: {{ title }})? The existing link will stop working immediately."
     }
   },
   "feedback": {
@@ -1379,7 +1390,11 @@
     "auto_skipped_no_target": "Auto-skipped (no matching manager found)",
     "per_page": "page",
     "jump_page": "Page #",
-    "go": "Go"
+    "go": "Go",
+    "tab_manage": "Manage Workflows",
+    "btn_proxy_review": "Review / Proxy",
+    "btn_proxy_review_tooltip": "Open document to review or proxy-sign the current step",
+    "proxy_label": "Proxy"
   },
   "workflow_form": {
     "init_fields_title": "Initiation Form Fields (optional)",
@@ -1457,7 +1472,8 @@
     "reject_not_allowed": "Rejection is disabled for this step.",
     "cancel_reason_required": "Cancellation reason is required.",
     "return_to_self_not_allowed": "Cannot return a step to yourself.",
-    "reject_reason_required": "Rejection reason is required."
+    "reject_reason_required": "Rejection reason is required.",
+    "proxy_comment_required": "A reason is required when proxy-signing a workflow step."
   },
   "workflow_share": {
     "toggle_label": "Enable public PDF link (no login required)",

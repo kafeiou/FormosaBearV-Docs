@@ -175,7 +175,10 @@
       "workflow_upload_file": "ファイルをアップロード",
       "workflow_upload_required_hint": "このステップを承認/確認するには少なくとも1つのファイルが必要です。",
       "workflow_upload_required_error": "このステップを完了する前に少なくとも1つのファイルをアップロードしてください。",
-      "workflow_upload_error": "ファイルのアップロードに失敗しました。"
+      "workflow_upload_error": "ファイルのアップロードに失敗しました。",
+      "workflow_proxy_mode": "管理者代理承認モード",
+      "workflow_proxy_hint": "あなたはこのステップの担当者ではありません。送信すると管理者による代理承認として履歴に記録されます。",
+      "workflow_proxy_comment_placeholder": "代理承認の理由を入力してください（必須）..."
     },
     "edit": {
       "document_edited_with_errors": "ドキュメントは更新されましたが、一部のファイルのアップロードに失敗しました",
@@ -1107,7 +1110,15 @@
       "open_link": "共有リンクを開く",
       "revoke": "共有を解除",
       "revoke_title": "共有リンクの解除",
-      "revoke_confirm": "ドキュメント「{{ title }}」の共有リンク「{{ name }}」を解除してもよろしいですか？"
+      "revoke_confirm": "ドキュメント「{{ title }}」の共有リンク「{{ name }}」を解除してもよろしいですか？",
+      "tab_documents": "ドキュメント共有リンク",
+      "tab_workflows": "ワークフローPDF共有",
+      "wf_subtitle_mine": "あなたが起票または管理可能なワークフローの有効な公開PDF共有リンク一覧です。",
+      "wf_subtitle_all": "システム内のすべての有効なワークフロー公開PDF共有リンク一覧です。",
+      "wf_empty": "有効なワークフローPDF共有リンクはありません。",
+      "col_workflow": "ワークフロー",
+      "col_initiator": "起票者",
+      "wf_revoke_confirm": "ワークフロー「{{ workflow }}」（ドキュメント：{{ title }}）の公開PDF共有リンクを無効化しますか？既存のリンクは直ちに使用できなくなります。"
     }
   },
   "feedback": {
@@ -1379,7 +1390,11 @@
     "auto_skipped_no_target": "自動スキップ（該当する承認者なし）",
     "per_page": "ページ",
     "jump_page": "ページ",
-    "go": "移動"
+    "go": "移動",
+    "tab_manage": "ワークフロー管理",
+    "btn_proxy_review": "確認／代理承認",
+    "btn_proxy_review_tooltip": "ドキュメントを開いて現在のステップを代理承認する",
+    "proxy_label": "代理承認"
   },
   "workflow_form": {
     "init_fields_title": "開始フォーム項目（任意）",
@@ -1457,7 +1472,8 @@
     "reject_not_allowed": "このステップでは却下が無効になっています。",
     "cancel_reason_required": "キャンセル理由の入力は必須です。",
     "return_to_self_not_allowed": "自分自身へ差し戻すことはできません。",
-    "reject_reason_required": "却下理由の入力は必須です。"
+    "reject_reason_required": "却下理由の入力は必須です。",
+    "proxy_comment_required": "管理者が代理承認する場合は理由の入力が必須です。"
   },
   "workflow_share": {
     "toggle_label": "ログイン不要のPDF共有リンクを有効にする",

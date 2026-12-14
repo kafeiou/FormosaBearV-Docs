@@ -4,19 +4,42 @@
  * Settings shared links controller.
  */
 angular.module('docs').controller('SettingsShare', function($scope, $rootScope, $location, $dialog, $translate, $timeout, Restangular, User) {
+  $scope.activeTab = 'document';
   $scope.shares = [];
+  $scope.workflowShares = [];
   $scope.loading = true;
+  $scope.loadingWorkflowShares = true;
   $scope.scopeMode = 'mine';
   $scope.searchQuery = '';
   $scope.copiedShareId = null;
+  $scope.copiedWfShareId = null;
+  $scope.isAdmin = false;
+  $scope.canManageWorkflows = false;
 
   User.userInfo().then(function(data) {
-    $scope.isAdmin = data.base_functions && data.base_functions.indexOf('ADMIN') !== -1;
+    $scope.isAdmin = !!(data.base_functions && data.base_functions.indexOf('ADMIN') !== -1);
+    $scope.canManageWorkflows = $scope.isAdmin || data.can_manage_workflows === true;
   });
+
+  $scope.canSwitchAllScope = function() {
+    return $scope.activeTab === 'workflow' ? $scope.canManageWorkflows : $scope.isAdmin;
+  };
+
+  $scope.setTab = function(tab) {
+    if ($scope.activeTab === tab) {
+      return;
+    }
+    $scope.activeTab = tab;
+    if (tab === 'document' && !$scope.isAdmin && $scope.scopeMode === 'all') {
+      $scope.scopeMode = 'mine';
+      $scope.loadShares();
+    }
+  };
 
   $scope.loadShares = function() {
     $scope.loading = true;
-    Restangular.one('share/list').get({ scope: $scope.scopeMode }).then(function(data) {
+    var docScope = $scope.isAdmin ? $scope.scopeMode : 'mine';
+    Restangular.one('share/list').get({ scope: docScope }).then(function(data) {
       $scope.shares = data.shares || [];
       $scope.loading = false;
     }, function() {
@@ -25,12 +48,54 @@ angular.module('docs').controller('SettingsShare', function($scope, $rootScope, 
     });
   };
 
+  $scope.loadWorkflowShares = function() {
+    $scope.loadingWorkflowShares = true;
+    var wfScope = $scope.canManageWorkflows ? $scope.scopeMode : 'mine';
+    Restangular.one('route/share/list').get({ scope: wfScope }).then(function(data) {
+      $scope.workflowShares = data.shares || [];
+      $scope.loadingWorkflowShares = false;
+    }, function() {
+      $scope.workflowShares = [];
+      $scope.loadingWorkflowShares = false;
+    });
+  };
+
+  $scope.refreshCurrentTab = function() {
+    if ($scope.activeTab === 'workflow') {
+      $scope.loadWorkflowShares();
+    } else {
+      $scope.loadShares();
+    }
+  };
+
   $scope.setScope = function(mode) {
     if ($scope.scopeMode === mode) {
       return;
     }
     $scope.scopeMode = mode;
     $scope.loadShares();
+    $scope.loadWorkflowShares();
+  };
+
+  var copyTextHelper = function(text, onDone) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function() {
+        $scope.$applyAsync(onDone);
+      });
+    } else {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        onDone();
+      } finally {
+        document.body.removeChild(ta);
+      }
+    }
   };
 
   $scope.getShareUrl = function(share) {
@@ -39,37 +104,57 @@ angular.module('docs').controller('SettingsShare', function($scope, $rootScope, 
   };
 
   $scope.copyShareUrl = function(share) {
-    var url = $scope.getShareUrl(share);
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(url).then(function() {
-        $scope.$applyAsync(function() {
-          $scope.copiedShareId = share.id;
-          $timeout(function() {
-            if ($scope.copiedShareId === share.id) {
-              $scope.copiedShareId = null;
-            }
-          }, 2000);
+    copyTextHelper($scope.getShareUrl(share), function() {
+      $scope.copiedShareId = share.id;
+      $timeout(function() {
+        if ($scope.copiedShareId === share.id) {
+          $scope.copiedShareId = null;
+        }
+      }, 2000);
+    });
+  };
+
+  $scope.getWorkflowShareUrl = function(ws) {
+    if (!ws || !ws.share_token) return '';
+    var lang = $translate.use() || 'en';
+    var tz = new Date().getTimezoneOffset();
+    var base = window.location.origin + window.location.pathname.replace(/\/[^\/]*$/, '');
+    return base + '/api/route/export?shareToken=' + encodeURIComponent(ws.share_token)
+      + '&lang=' + encodeURIComponent(lang) + '&tz_offset=' + encodeURIComponent(tz);
+  };
+
+  $scope.copyWorkflowShareUrl = function(ws) {
+    var url = $scope.getWorkflowShareUrl(ws);
+    if (!url) return;
+    copyTextHelper(url, function() {
+      $scope.copiedWfShareId = ws.route_id;
+      $timeout(function() {
+        if ($scope.copiedWfShareId === ws.route_id) {
+          $scope.copiedWfShareId = null;
+        }
+      }, 2000);
+    });
+  };
+
+  $scope.revokeWorkflowShare = function(ws) {
+    var title = $translate.instant('settings.share.revoke_title');
+    var msg = $translate.instant('settings.share.wf_revoke_confirm', {
+      workflow: ws.route_name,
+      title: ws.document_title || ws.document_id
+    });
+    var btns = [
+      { result: 'cancel', label: $translate.instant('cancel') },
+      { result: 'ok', label: $translate.instant('ok'), cssClass: 'btn-danger' }
+    ];
+    $dialog.messageBox(title, msg, btns, function(result) {
+      if (result === 'ok') {
+        Restangular.one('route', ws.route_id).post('share', { enabled: false }).then(function() {
+          $scope.workflowShares = _.reject($scope.workflowShares, function(item) {
+            return item.route_id === ws.route_id;
+          });
         });
-      });
-    } else {
-      var ta = document.createElement('textarea');
-      ta.value = url;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand('copy');
-        $scope.copiedShareId = share.id;
-        $timeout(function() {
-          if ($scope.copiedShareId === share.id) {
-            $scope.copiedShareId = null;
-          }
-        }, 2000);
-      } finally {
-        document.body.removeChild(ta);
       }
-    }
+    });
   };
 
   $scope.toggleAllowExport = function(share) {
@@ -116,5 +201,21 @@ angular.module('docs').controller('SettingsShare', function($scope, $rootScope, 
     return text.indexOf(q) !== -1;
   };
 
+  $scope.matchesWorkflowQuery = function(ws) {
+    if (!$scope.searchQuery || !$scope.searchQuery.trim()) {
+      return true;
+    }
+    var q = $scope.searchQuery.trim().toLowerCase();
+    var text = (
+      (ws.route_name || '') + ' ' +
+      (ws.document_title || '') + ' ' +
+      (ws.creator_username || '') + ' ' +
+      (ws.creator_name || '') + ' ' +
+      (ws.department_name || '')
+    ).toLowerCase();
+    return text.indexOf(q) !== -1;
+  };
+
   $scope.loadShares();
+  $scope.loadWorkflowShares();
 });

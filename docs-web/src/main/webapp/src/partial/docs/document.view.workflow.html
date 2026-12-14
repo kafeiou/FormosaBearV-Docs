@@ -23,13 +23,13 @@
     <label class="col-sm-3" ng-if="!pickingModel">
       {{ 'document.view.workflow.workflow_start_label' | translate }}
       <p ng-if="isAdmin()">
-        <a href="#/settings/workflow">{{ 'document.view.workflow.add_more_workflow' | translate }}</a>
+        <a href="#/workflow/manage">{{ 'document.view.workflow.add_more_workflow' | translate }}</a>
       </p>
     </label>
     <div ng-class="pickingModel ? 'col-sm-12' : 'col-sm-9'">
       <div ng-if="pickingModel" style="margin-bottom: 6px;">
         <strong>{{ 'document.view.workflow.workflow_start_label' | translate }}</strong>
-        <a ng-if="isAdmin()" href="#/settings/workflow" class="small" style="margin-left: 10px;">
+        <a ng-if="isAdmin()" href="#/workflow/manage" class="small" style="margin-left: 10px;">
           {{ 'document.view.workflow.add_more_workflow' | translate }}
         </a>
       </div>
@@ -191,7 +191,7 @@
               by
             <a href="#/user/{{ step.validator_username }}" class="label label-default">{{ step.validator_username }}</a>
             <span ng-show="step.comment" class="text-">
-              <br/><em>{{ step.comment === 'AUTO_SKIPPED_SAME_REVIEWER' ? ('workflow_center.auto_skipped_note' | translate) : (step.comment === 'AUTO_SKIPPED_NO_TARGET' ? ('workflow_center.auto_skipped_no_target' | translate) : step.comment) }}</em>
+              <br/><em>{{ $root.formatStepComment(step.comment) }}</em>
             </span>
             <div ng-if="step.form_fields && step.form_fields.length > 0" style="margin-top: 6px;">
               <workflow-form-renderer fields="step.form_fields" data="step.form_data" readonly="true"></workflow-form-renderer>

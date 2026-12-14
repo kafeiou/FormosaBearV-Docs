@@ -198,6 +198,9 @@ angular.module('docs')
       if (type === 'StepUnassigned') {
         return $translate.instant('workflow_error.step_unassigned');
       }
+      if (type === 'ProxyCommentRequired') {
+        return $translate.instant('workflow_error.proxy_comment_required');
+      }
       if (type === 'UploadRequired') {
         return $translate.instant('document.view.workflow_upload_required_error');
       }

@@ -175,7 +175,10 @@
       "workflow_upload_file": "Отпреми датотеку",
       "workflow_upload_required_hint": "Потребна је најмање 1 датотека пре одобравања/потврде овог корака.",
       "workflow_upload_required_error": "Отпремите најмање 1 датотеку пре завршетка овог корака.",
-      "workflow_upload_error": "Отпремање датотеке није успело."
+      "workflow_upload_error": "Отпремање датотеке није успело.",
+      "workflow_proxy_mode": "Režim zamenskog potpisa (Admin)",
+      "workflow_proxy_hint": "Niste dodeljeni recenzent za ovaj korak. Slanje će zabeležiti zamenski potpis administratora.",
+      "workflow_proxy_comment_placeholder": "Unesite razlog zamenskog potpisa (obavezno)..."
     },
     "edit": {
       "document_edited_with_errors": "Документ је успешно измењен, али неке датотеке није могуће отпремити",
@@ -1107,7 +1110,15 @@
       "open_link": "Отвори дељену везу",
       "revoke": "Опозови дељење",
       "revoke_title": "Опозови дељену везу",
-      "revoke_confirm": "Да ли сте сигурни да желите да опозовете везу \"{{ name }}\" за документ \"{{ title }}\"?"
+      "revoke_confirm": "Да ли сте сигурни да желите да опозовете везу \"{{ name }}\" за документ \"{{ title }}\"?",
+      "tab_documents": "Deljenja dokumenata",
+      "tab_workflows": "Deljenja PDF tokova",
+      "wf_subtitle_mine": "Aktivni javni PDF linkovi za tokove koje ste pokrenuli ili možete da uređujete.",
+      "wf_subtitle_all": "Svi aktivni javni PDF linkovi tokova u sistemu.",
+      "wf_empty": "Nema aktivnih linkova za deljenje PDF tokova.",
+      "col_workflow": "Tok rada",
+      "col_initiator": "Pokretač",
+      "wf_revoke_confirm": "Da li ste sigurni da želite da opozovete javni PDF link za tok \"{{ workflow }}\" (Dokument: {{ title }})? Link će odmah prestati da radi."
     }
   },
   "feedback": {
@@ -1379,7 +1390,11 @@
     "auto_skipped_no_target": "Automatski preskočeno (nije pronađen rukovodilac)",
     "per_page": "str.",
     "jump_page": "Str.",
-    "go": "Idi"
+    "go": "Idi",
+    "tab_manage": "Upravljanje tokovima",
+    "btn_proxy_review": "Pregled / Zamena",
+    "btn_proxy_review_tooltip": "Otvori dokument za potpisivanje trenutnog koraka u zameni kao administrator",
+    "proxy_label": "Zamena"
   },
   "workflow_form": {
     "init_fields_title": "Поља почетног обрасца (опционо)",
@@ -1457,7 +1472,8 @@
     "reject_not_allowed": "Одбијање је онемогућено за овај корак.",
     "cancel_reason_required": "Разлог отказивања је обавезан.",
     "return_to_self_not_allowed": "Не можете вратити корак самом себи.",
-    "reject_reason_required": "Разлог одбијања је обавезан."
+    "reject_reason_required": "Разлог одбијања је обавезан.",
+    "proxy_comment_required": "Razlog je obavezan kada administrator potpisuje u zameni."
   },
   "workflow_share": {
     "toggle_label": "Omogući javni PDF link (bez prijave)",

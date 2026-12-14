@@ -175,7 +175,10 @@
       "workflow_upload_file": "Ngarko skedar",
       "workflow_upload_required_hint": "Kërkohet të paktën 1 skedar para miratimit/vlefshmërisë së këtij hapi.",
       "workflow_upload_required_error": "Ju lutemi ngarkoni të paktën 1 skedar para se të përfundoni këtë hap.",
-      "workflow_upload_error": "Ngarkimi i skedarit dështoi."
+      "workflow_upload_error": "Ngarkimi i skedarit dështoi.",
+      "workflow_proxy_mode": "Modaliteti i nënshkrimit zëvendësues (Admin)",
+      "workflow_proxy_hint": "Ju nuk jeni rishikuesi i caktuar për këtë hap. Dërgimi do të regjistrojë një nënshkrim zëvendësues administratori.",
+      "workflow_proxy_comment_placeholder": "Shkruani arsyen e zëvendësimit (e detyrueshme)..."
     },
     "edit": {
       "document_edited_with_errors": "Dokumenti u redaktua me sukses, por disa skedarë nuk mund të ngarkohen",
@@ -1107,7 +1110,15 @@
       "open_link": "Hap lidhjen e ndarë",
       "revoke": "Revoko ndarjen",
       "revoke_title": "Revoko lidhjen e ndarë",
-      "revoke_confirm": "Jeni i sigurt që dëshironi të revokoni lidhjen \"{{ name }}\" për dokumentin \"{{ title }}\"?"
+      "revoke_confirm": "Jeni i sigurt që dëshironi të revokoni lidhjen \"{{ name }}\" për dokumentin \"{{ title }}\"?",
+      "tab_documents": "Ndarjet e dokumenteve",
+      "tab_workflows": "Ndarjet PDF të rrjedhave",
+      "wf_subtitle_mine": "Lidhje publike PDF aktive për rrjedhat që keni nisur ose mund të menaxhoni.",
+      "wf_subtitle_all": "Të gjitha lidhjet publike PDF aktive të rrjedhave në sistem.",
+      "wf_empty": "Nuk ka lidhje aktive të ndarjes PDF të rrjedhave.",
+      "col_workflow": "Rrjedha e punës",
+      "col_initiator": "Nismëtari",
+      "wf_revoke_confirm": "Jeni i sigurt që dëshironi të revokoni lidhjen publike PDF për rrjedhën \"{{ workflow }}\" (Dokumenti: {{ title }})? Lidhja do të ndalojë së funksionuari menjëherë."
     }
   },
   "feedback": {
@@ -1379,7 +1390,11 @@
     "auto_skipped_no_target": "Anashkaluar automatikisht (nuk u gjet menaxher)",
     "per_page": "faqe",
     "jump_page": "Faqja",
-    "go": "Shko"
+    "go": "Shko",
+    "tab_manage": "Menaxho rrjedhat",
+    "btn_proxy_review": "Shiko / Zëvendësim",
+    "btn_proxy_review_tooltip": "Hap dokumentin për të nënshkruar hapin aktual si administrator zëvendësues",
+    "proxy_label": "Zëvendësim"
   },
   "workflow_form": {
     "init_fields_title": "Fushat e formularit fillestar (opsionale)",
@@ -1457,7 +1472,8 @@
     "reject_not_allowed": "Refuzimi është i çaktivizuar për këtë hap.",
     "cancel_reason_required": "Arsyeja e anulimit është e detyrueshme.",
     "return_to_self_not_allowed": "Nuk mund ta ktheni një hap te vetja.",
-    "reject_reason_required": "Arsyeja e refuzimit është e detyrueshme."
+    "reject_reason_required": "Arsyeja e refuzimit është e detyrueshme.",
+    "proxy_comment_required": "Kërkohet një arsye kur nënshkruhet në zëvendësim nga administratori."
   },
   "workflow_share": {
     "toggle_label": "Aktivizo lidhjen publike PDF (pa hyrje)",

@@ -143,11 +143,18 @@ public class RouteResource extends BaseResource {
         RouteStepDto routeStepDto = startRouteOnDocument(routeModel, documentId, description, normalizedFormData, departmentGroupId);
 
         JsonObjectBuilder step = routeStepDto.toJson();
-        step.add("transitionable", !RoutingUtil.UNASSIGNED_TARGET_ID.equals(routeStepDto.getTargetId())
-                && getTargetIdList(null).contains(routeStepDto.getTargetId()));
+        addTransitionFlags(step, routeStepDto, getTargetIdList(null));
         JsonObjectBuilder response = Json.createObjectBuilder()
                 .add("route_step", step);
         return Response.ok().entity(response.build()).build();
+    }
+
+    private void addTransitionFlags(JsonObjectBuilder step, RouteStepDto routeStepDto, List<String> targetIdList) {
+        boolean isDirectTarget = !RoutingUtil.UNASSIGNED_TARGET_ID.equals(routeStepDto.getTargetId())
+                && targetIdList.contains(routeStepDto.getTargetId());
+        boolean isProxy = !isDirectTarget && canManageWorkflows();
+        step.add("transitionable", isDirectTarget || isProxy);
+        step.add("is_proxy", isProxy);
     }
 
     /**
@@ -330,8 +337,7 @@ public class RouteResource extends BaseResource {
         RouteStepDto routeStepDto = startRouteOnDocument(routeModel, document.getId(), description, normalizedFormData, departmentGroupId);
 
         JsonObjectBuilder step = routeStepDto.toJson();
-        step.add("transitionable", !RoutingUtil.UNASSIGNED_TARGET_ID.equals(routeStepDto.getTargetId())
-                && targetIdList.contains(routeStepDto.getTargetId()));
+        addTransitionFlags(step, routeStepDto, targetIdList);
         JsonObjectBuilder response = Json.createObjectBuilder()
                 .add("document_id", document.getId())
                 .add("route_step", step);
@@ -651,7 +657,11 @@ public class RouteResource extends BaseResource {
         // Get the document
         AclDao aclDao = new AclDao();
         DocumentDao documentDao = new DocumentDao();
-        DocumentDto documentDto = documentDao.getDocument(documentId, PermType.READ, getTargetIdList(null));
+        List<String> targetIdList = getTargetIdList(null);
+        DocumentDto documentDto = documentDao.getDocument(documentId, PermType.READ, targetIdList);
+        if (documentDto == null && canManageWorkflows()) {
+            documentDto = documentDao.getDocumentByIdWithoutAcl(documentId);
+        }
         if (documentDto == null) {
             throw new NotFoundException();
         }
@@ -663,11 +673,14 @@ public class RouteResource extends BaseResource {
             throw new NotFoundException();
         }
 
-        // Check permission to validate this step
-        if (RoutingUtil.UNASSIGNED_TARGET_ID.equals(routeStepDto.getTargetId())) {
-            throw new ClientException("StepUnassigned", "This step has no assigned reviewer yet and must be assigned by an administrator");
-        }
-        if (!getTargetIdList(null).contains(routeStepDto.getTargetId())) {
+        // Check permission to validate this step (direct target or admin/workflow-manager proxy)
+        boolean isDirectTarget = !RoutingUtil.UNASSIGNED_TARGET_ID.equals(routeStepDto.getTargetId())
+                && targetIdList.contains(routeStepDto.getTargetId());
+        boolean isProxy = !isDirectTarget && canManageWorkflows();
+        if (!isDirectTarget && !isProxy) {
+            if (RoutingUtil.UNASSIGNED_TARGET_ID.equals(routeStepDto.getTargetId())) {
+                throw new ClientException("StepUnassigned", "This step has no assigned reviewer yet and must be assigned by an administrator");
+            }
             throw new ForbiddenClientException();
         }
 
@@ -688,6 +701,24 @@ public class RouteResource extends BaseResource {
                 throw new ClientException("ValidationError", "Rejection reason is required");
             }
             comment = comment.trim();
+        }
+        if (isProxy) {
+            if (comment == null || comment.trim().isEmpty()) {
+                throw new ClientException("ProxyCommentRequired", "A reason is required when proxy-signing a workflow step");
+            }
+            String origTarget = RoutingUtil.UNASSIGNED_TARGET_ID.equals(routeStepDto.getTargetId())
+                    ? "UNASSIGNED"
+                    : Strings.nullToEmpty(routeStepDto.getTargetName());
+            String proxyPrefix = "[Proxy: " + (origTarget.isEmpty() ? "-" : origTarget) + "] ";
+            String trimmed = comment.trim();
+            if (!trimmed.startsWith("[Proxy:")) {
+                comment = proxyPrefix + trimmed;
+            } else {
+                comment = trimmed;
+            }
+            if (comment.length() > 500) {
+                comment = comment.substring(0, 500);
+            }
         }
 
         // Enforce mandatory file upload on non-rejection transitions when require_upload is enabled
@@ -796,7 +827,8 @@ public class RouteResource extends BaseResource {
         }
         RouteStepDto newRouteStep = routeStepDao.getCurrentStep(documentId);
         // Auto-skip consecutive subsequent steps configured with skip_if_same_as_previous targeting the same reviewer
-        if (routeStepTransition != RouteStepTransition.REJECTED) {
+        // (Disabled during admin proxy signing so proxy action only affects the single current step)
+        if (routeStepTransition != RouteStepTransition.REJECTED && !isProxy) {
             int skipGuard = 0;
             while (newRouteStep != null && skipGuard++ < 30
                     && newRouteStep.isSkipIfSameAsPrevious()
@@ -812,12 +844,13 @@ public class RouteResource extends BaseResource {
             RoutingUtil.sendRouteStepEmail(documentId, newRouteStep);
         }
 
+        boolean stillReadable = aclDao.checkPermission(documentId, PermType.READ, targetIdList)
+                || (canManageWorkflows() && newRouteStep != null);
         JsonObjectBuilder response = Json.createObjectBuilder()
-                .add("readable", aclDao.checkPermission(documentId, PermType.READ, getTargetIdList(null)));
+                .add("readable", stillReadable);
         if (newRouteStep != null) {
             JsonObjectBuilder step = newRouteStep.toJson();
-            step.add("transitionable", !RoutingUtil.UNASSIGNED_TARGET_ID.equals(newRouteStep.getTargetId())
-                    && getTargetIdList(null).contains(newRouteStep.getTargetId()));
+            addTransitionFlags(step, newRouteStep, targetIdList);
             response.add("route_step", step);
         }
         return Response.ok().entity(response.build()).build();
@@ -859,6 +892,9 @@ public class RouteResource extends BaseResource {
 
         DocumentDao documentDao = new DocumentDao();
         DocumentDto documentDto = documentDao.getDocument(documentId, PermType.READ, getTargetIdList(null));
+        if (documentDto == null && canManageWorkflows()) {
+            documentDto = documentDao.getDocumentByIdWithoutAcl(documentId);
+        }
         if (documentDto == null) {
             throw new NotFoundException();
         }
@@ -1493,6 +1529,37 @@ public class RouteResource extends BaseResource {
                 ? ((JsonString) v).getString()
                 : v.toString();
         return text.toLowerCase(java.util.Locale.ROOT).contains(fieldValueLower);
+    }
+
+    /**
+     * Lists workflow rounds with active public PDF share links.
+     * Supports scope=mine (initiator or document WRITE) and scope=all (ADMIN / Workflow Manager).
+     */
+    @GET
+    @Path("share/list")
+    public Response listShares(@QueryParam("scope") String scope) {
+        if (!authenticate() || principal.isGuest() || "guest".equalsIgnoreCase(principal.getName())) {
+            throw new ForbiddenClientException();
+        }
+        boolean allScope = "all".equalsIgnoreCase(scope) && canManageWorkflows();
+        List<Map<String, Object>> rows = new RouteDao().findSharedRoutes(allScope, principal.getId(), getTargetIdList(null));
+        JsonArrayBuilder arr = Json.createArrayBuilder();
+        for (Map<String, Object> m : rows) {
+            arr.add(Json.createObjectBuilder()
+                    .add("route_id", String.valueOf(m.get("route_id")))
+                    .add("document_id", String.valueOf(m.get("document_id")))
+                    .add("document_title", String.valueOf(m.get("document_title")))
+                    .add("route_name", String.valueOf(m.get("route_name")))
+                    .add("route_version", ((Number) m.get("route_version")).intValue())
+                    .add("create_date", ((Number) m.get("create_date")).longValue())
+                    .add("creator_username", String.valueOf(m.get("creator_username")))
+                    .add("creator_name", String.valueOf(m.get("creator_name")))
+                    .add("share_token", String.valueOf(m.get("share_token")))
+                    .add("department_name", String.valueOf(m.get("department_name"))));
+        }
+        return Response.ok().entity(Json.createObjectBuilder()
+                .add("shares", arr)
+                .build()).build();
     }
 
     /**

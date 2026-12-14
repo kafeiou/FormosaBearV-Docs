@@ -175,7 +175,10 @@
       "workflow_upload_file": "Datei hochladen",
       "workflow_upload_required_hint": "Mindestens 1 Datei ist erforderlich, bevor dieser Schritt abgeschlossen werden kann.",
       "workflow_upload_required_error": "Bitte laden Sie mindestens 1 Datei hoch, bevor Sie diesen Schritt abschließen.",
-      "workflow_upload_error": "Datei-Upload fehlgeschlagen."
+      "workflow_upload_error": "Datei-Upload fehlgeschlagen.",
+      "workflow_proxy_mode": "Admin-Stellvertretungsmodus",
+      "workflow_proxy_hint": "Sie sind nicht der zugewiesene Prüfer dieses Schritts. Beim Absenden wird eine Administrator-Stellvertretung protokolliert.",
+      "workflow_proxy_comment_placeholder": "Grund für Stellvertretung eingeben (erforderlich)..."
     },
     "edit": {
       "document_edited_with_errors": "Dokument erfolgreich bearbeitet, aber einige Dateien konnten nicht hochgeladen werden",
@@ -1107,7 +1110,15 @@
       "open_link": "Freigabelink öffnen",
       "revoke": "Freigabe widerrufen",
       "revoke_title": "Freigabelink widerrufen",
-      "revoke_confirm": "Möchten Sie den Freigabelink \"{{ name }}\" für das Dokument \"{{ title }}\" wirklich widerrufen?"
+      "revoke_confirm": "Möchten Sie den Freigabelink \"{{ name }}\" für das Dokument \"{{ title }}\" wirklich widerrufen?",
+      "tab_documents": "Dokumentfreigaben",
+      "tab_workflows": "Workflow-PDF-Freigaben",
+      "wf_subtitle_mine": "Aktive öffentliche PDF-Freigabelinks für von Ihnen gestartete oder verwaltete Workflows.",
+      "wf_subtitle_all": "Alle aktiven öffentlichen Workflow-PDF-Freigabelinks im System.",
+      "wf_empty": "Keine aktiven Workflow-PDF-Freigabelinks vorhanden.",
+      "col_workflow": "Workflow",
+      "col_initiator": "Starter",
+      "wf_revoke_confirm": "Möchten Sie den öffentlichen PDF-Freigabelink für den Workflow \"{{ workflow }}\" (Dokument: {{ title }}) widerrufen? Der Link wird sofort ungültig."
     }
   },
   "feedback": {
@@ -1379,7 +1390,11 @@
     "auto_skipped_no_target": "Automatisch übersprungen (kein passender Leiter gefunden)",
     "per_page": "Seite",
     "jump_page": "Seite",
-    "go": "Los"
+    "go": "Los",
+    "tab_manage": "Workflows verwalten",
+    "btn_proxy_review": "Prüfen / Vertretung",
+    "btn_proxy_review_tooltip": "Dokument öffnen, um den aktuellen Schritt als Administrator stellvertretend zu genehmigen",
+    "proxy_label": "Vertretung"
   },
   "workflow_form": {
     "init_fields_title": "Start-Formularfelder (optional)",
@@ -1457,7 +1472,8 @@
     "reject_not_allowed": "Ablehnung ist für diesen Schritt deaktiviert.",
     "cancel_reason_required": "Ein Abbruchgrund ist erforderlich.",
     "return_to_self_not_allowed": "Ein Schritt kann nicht an Sie selbst zurückgegeben werden.",
-    "reject_reason_required": "Ein Ablehnungsgrund ist erforderlich."
+    "reject_reason_required": "Ein Ablehnungsgrund ist erforderlich.",
+    "proxy_comment_required": "Bei einer Administrator-Stellvertretung ist eine Begründung erforderlich."
   },
   "workflow_share": {
     "toggle_label": "Öffentlichen PDF-Link aktivieren (ohne Anmeldung)",

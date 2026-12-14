@@ -230,9 +230,9 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $dial
           }
         });
       } else if (resp && resp.id) {
-        $state.go('settings.workflow.edit', { id: resp.id });
+        $state.go('workflow.manage.edit', { id: resp.id });
       } else {
-        $state.go('settings.workflow');
+        $state.go('workflow.manage');
       }
     }, function (err) {
       $scope.saveError = (err && err.data && err.data.message) || $translate.instant('workflow_center.quick_start_error');
@@ -254,9 +254,9 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $dial
       if (result === 'ok') {
         Restangular.one('routemodel', $stateParams.id).remove().then(function () {
           $scope.loadWorkflows();
-          $state.go('settings.workflow');
+          $state.go('workflow.manage');
         }, function() {
-          $state.go('settings.workflow');
+          $state.go('workflow.manage');
         });
       }
     });

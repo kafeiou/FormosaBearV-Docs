@@ -175,7 +175,10 @@
       "workflow_upload_file": "上傳檔案",
       "workflow_upload_required_hint": "本關卡至少需有 1 份檔案才能送出核准／驗證（退件不受限制）。",
       "workflow_upload_required_error": "本關卡必須至少上傳 1 份檔案後才能送出核准／驗證。",
-      "workflow_upload_error": "檔案上傳失敗。"
+      "workflow_upload_error": "檔案上傳失敗。",
+      "workflow_proxy_mode": "管理者代簽模式",
+      "workflow_proxy_hint": "您並非此關卡原指派對象，送出時將以管理者身分代簽並記錄於歷程。",
+      "workflow_proxy_comment_placeholder": "請輸入代簽原因（必填）..."
     },
     "edit": {
       "document_edited_with_errors": "文件編輯成功但部分檔案沒能上傳",
@@ -1107,7 +1110,15 @@
       "open_link": "開啟分享連結",
       "revoke": "撤銷分享",
       "revoke_title": "撤銷分享連結",
-      "revoke_confirm": "確定要撤銷文件「{{ title }}」的分享連結「{{ name }}」嗎？"
+      "revoke_confirm": "確定要撤銷文件「{{ title }}」的分享連結「{{ name }}」嗎？",
+      "tab_documents": "文件分享連結",
+      "tab_workflows": "工作流程 PDF 分享",
+      "wf_subtitle_mine": "以下為您發起或可管理之工作流程目前開啟中的免登入 PDF 分享連結。",
+      "wf_subtitle_all": "以下為全系統所有工作流程目前開啟中的免登入 PDF 分享連結。",
+      "wf_empty": "目前沒有已開啟的工作流程 PDF 分享連結。",
+      "col_workflow": "工作流程",
+      "col_initiator": "發起人",
+      "wf_revoke_confirm": "確定要撤銷工作流程「{{ workflow }}」（文件：{{ title }}）的公開 PDF 分享連結嗎？撤銷後原連結將立即失效。"
     }
   },
   "feedback": {
@@ -1379,7 +1390,11 @@
     "auto_skipped_no_target": "系統自動略過（查無符合條件之簽核主管）",
     "per_page": "頁",
     "jump_page": "頁碼",
-    "go": "前往"
+    "go": "前往",
+    "tab_manage": "工作流程管理",
+    "btn_proxy_review": "檢視／代簽",
+    "btn_proxy_review_tooltip": "開啟文件並以管理者身分代簽目前關卡",
+    "proxy_label": "代簽"
   },
   "workflow_form": {
     "init_fields_title": "發起表單元件（選填）",
@@ -1457,7 +1472,8 @@
     "reject_not_allowed": "此關卡未開放駁回。",
     "cancel_reason_required": "取消原因為必填項目。",
     "return_to_self_not_allowed": "不可以退回給自己。",
-    "reject_reason_required": "駁回原因為必填項目。"
+    "reject_reason_required": "駁回原因為必填項目。",
+    "proxy_comment_required": "管理者代簽時必須填寫代簽原因。"
   },
   "workflow_share": {
     "toggle_label": "開放免登入 PDF 專屬連結（持有連結即可直接檢視）",

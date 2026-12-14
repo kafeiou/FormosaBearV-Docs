@@ -175,7 +175,10 @@
       "workflow_upload_file": "Prześlij plik",
       "workflow_upload_required_hint": "Wymagany jest co najmniej 1 plik przed zatwierdzeniem/walidacją tego kroku.",
       "workflow_upload_required_error": "Prześlij co najmniej 1 plik przed zakończeniem tego kroku.",
-      "workflow_upload_error": "Nie udało się przesłać pliku."
+      "workflow_upload_error": "Nie udało się przesłać pliku.",
+      "workflow_proxy_mode": "Tryb podpisu zastępczego (Admin)",
+      "workflow_proxy_hint": "Nie jesteś przypisanym recenzentem tego kroku. Zatwierdzenie zostanie zapisane jako podpis zastępczy administratora.",
+      "workflow_proxy_comment_placeholder": "Podaj powód podpisu zastępczego (wymagane)..."
     },
     "edit": {
       "document_edited_with_errors": "Dokument prawidłowo edytowany ale niektóre pliki nie zostały przesłane",
@@ -1107,7 +1110,15 @@
       "open_link": "Otwórz link",
       "revoke": "Cofnij udostępnienie",
       "revoke_title": "Cofnij udostępniony link",
-      "revoke_confirm": "Czy na pewno chcesz cofnąć link \"{{ name }}\" dla dokumentu \"{{ title }}\"?"
+      "revoke_confirm": "Czy na pewno chcesz cofnąć link \"{{ name }}\" dla dokumentu \"{{ title }}\"?",
+      "tab_documents": "Udostępnienia dokumentów",
+      "tab_workflows": "Udostępnienia PDF przepływów",
+      "wf_subtitle_mine": "Aktywne publiczne linki PDF dla przepływów zainicjowanych lub zarządzanych przez Ciebie.",
+      "wf_subtitle_all": "Wszystkie aktywne publiczne linki PDF przepływów w systemie.",
+      "wf_empty": "Brak aktywnych linków udostępniania PDF przepływów.",
+      "col_workflow": "Przepływ pracy",
+      "col_initiator": "Inicjator",
+      "wf_revoke_confirm": "Czy na pewno chcesz unieważnić publiczny link PDF dla przepływu „{{ workflow }}” (Dokument: {{ title }})? Link przestanie działać natychmiast."
     }
   },
   "feedback": {
@@ -1379,7 +1390,11 @@
     "auto_skipped_no_target": "Pominięto automatycznie (nie znaleziono kierownika)",
     "per_page": "str.",
     "jump_page": "Str.",
-    "go": "Idź"
+    "go": "Idź",
+    "tab_manage": "Zarządzaj przepływami",
+    "btn_proxy_review": "Podgląd / Zastępstwo",
+    "btn_proxy_review_tooltip": "Otwórz dokument, aby podpisać bieżący krok w zastępstwie jako administrator",
+    "proxy_label": "Zastępstwo"
   },
   "workflow_form": {
     "init_fields_title": "Pola formularza startowego (opcjonalne)",
@@ -1457,7 +1472,8 @@
     "reject_not_allowed": "Odrzucenie jest wyłączone dla tego kroku.",
     "cancel_reason_required": "Powód anulowania jest wymagany.",
     "return_to_self_not_allowed": "Nie można cofnąć kroku do samego siebie.",
-    "reject_reason_required": "Powód odrzucenia jest wymagany."
+    "reject_reason_required": "Powód odrzucenia jest wymagany.",
+    "proxy_comment_required": "Podanie powodu jest wymagane przy podpisie zastępczym administratora."
   },
   "workflow_share": {
     "toggle_label": "Włącz publiczny link PDF (bez logowania)",

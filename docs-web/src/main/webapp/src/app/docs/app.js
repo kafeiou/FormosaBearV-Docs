@@ -253,6 +253,33 @@ angular.module('docs',
         }
       }
     })
+    .state('workflow.manage', {
+      url: '/manage',
+      views: {
+        'manage': {
+          templateUrl: 'partial/docs/settings.workflow.html',
+          controller: 'SettingsWorkflow'
+        }
+      }
+    })
+    .state('workflow.manage.edit', {
+      url: '/edit/:id',
+      views: {
+        'workflow': {
+          templateUrl: 'partial/docs/settings.workflow.edit.html',
+          controller: 'SettingsWorkflowEdit'
+        }
+      }
+    })
+    .state('workflow.manage.add', {
+      url: '/add',
+      views: {
+        'workflow': {
+          templateUrl: 'partial/docs/settings.workflow.edit.html',
+          controller: 'SettingsWorkflowEdit'
+        }
+      }
+    })
     .state('settings', {
       url: '/settings',
       abstract: true,
@@ -409,30 +436,27 @@ angular.module('docs',
     })
     .state('settings.workflow', {
       url: '/workflow',
-      views: {
-        'settings': {
-          templateUrl: 'partial/docs/settings.workflow.html',
-          controller: 'SettingsWorkflow'
-        }
-      }
+      onEnter: ['$state', '$timeout', function($state, $timeout) {
+        $timeout(function() {
+          $state.go('workflow.manage', {}, { location: 'replace' });
+        });
+      }]
     })
     .state('settings.workflow.edit', {
       url: '/edit/:id',
-      views: {
-        'workflow': {
-          templateUrl: 'partial/docs/settings.workflow.edit.html',
-          controller: 'SettingsWorkflowEdit'
-        }
-      }
+      onEnter: ['$state', '$stateParams', '$timeout', function($state, $stateParams, $timeout) {
+        $timeout(function() {
+          $state.go('workflow.manage.edit', { id: $stateParams.id }, { location: 'replace' });
+        });
+      }]
     })
     .state('settings.workflow.add', {
       url: '/add',
-      views: {
-        'workflow': {
-          templateUrl: 'partial/docs/settings.workflow.edit.html',
-          controller: 'SettingsWorkflowEdit'
-        }
-      }
+      onEnter: ['$state', '$timeout', function($state, $timeout) {
+        $timeout(function() {
+          $state.go('workflow.manage.add', {}, { location: 'replace' });
+        });
+      }]
     })
     .state('settings.group', {
       url: '/group',
@@ -1377,6 +1401,31 @@ angular.module('docs',
       return $rootScope.getFileTypeIconColor({ name: doc.primary_file_name, mimetype: doc.primary_file_mimetype });
     }
     return null;
+  };
+
+  $rootScope.formatStepComment = function(comment) {
+    if (!comment) {
+      return '';
+    }
+    if (comment === 'AUTO_SKIPPED_SAME_REVIEWER') {
+      return $translate.instant('workflow_center.auto_skipped_note');
+    }
+    if (comment === 'AUTO_SKIPPED_NO_TARGET') {
+      return $translate.instant('workflow_center.auto_skipped_no_target');
+    }
+    if (comment.indexOf('[Proxy: ') === 0) {
+      var closeIdx = comment.indexOf(']');
+      if (closeIdx > 8) {
+        var origTarget = comment.substring(8, closeIdx).trim();
+        var rest = comment.substring(closeIdx + 1).trim();
+        var localizedTarget = origTarget === 'UNASSIGNED'
+            ? $translate.instant('workflow_center.unassigned_badge')
+            : ($rootScope.formatGroupDisplay ? $rootScope.formatGroupDisplay(origTarget) : origTarget);
+        var prefix = '[' + $translate.instant('workflow_center.proxy_label') + ': ' + localizedTarget + ']';
+        return rest ? (prefix + ' ' + rest) : prefix;
+      }
+    }
+    return comment;
   };
 
   $rootScope.hasNativeThumbnail = function(file) {

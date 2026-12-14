@@ -282,7 +282,7 @@ public class WorkflowPdfExportService {
                     } else if ("AUTO_SKIPPED_NO_TARGET".equals(step.getComment())) {
                         commentAndForm.append(l.get("auto_skipped_no_target"));
                     } else {
-                        commentAndForm.append(step.getComment());
+                        commentAndForm.append(formatLocalizedStepComment(step.getComment(), l, lang, groupDao, localizedGroupCache));
                     }
                 }
                 JsonArray sFields = WorkflowFormUtil.parseArrayOrEmpty(step.getFormFields());
@@ -567,6 +567,7 @@ public class WorkflowPdfExportService {
             m.put("tr_skipped", "已略过");
             m.put("department", "申请部门");
             m.put("unassigned", "待指派");
+            m.put("proxy_label", "代签");
             m.put("auto_skipped_note", "系统自动略过（与前一关签核人相同）");
             m.put("auto_skipped_no_target", "系统自动略过（查无符合条件之签核主管）");
             m.put("status_pending", "进行中");
@@ -600,6 +601,7 @@ public class WorkflowPdfExportService {
             m.put("tr_skipped", "已略過");
             m.put("department", "申請部門");
             m.put("unassigned", "待指派");
+            m.put("proxy_label", "代簽");
             m.put("auto_skipped_note", "系統自動略過（與前一關簽核人相同）");
             m.put("auto_skipped_no_target", "系統自動略過（查無符合條件之簽核主管）");
             m.put("status_pending", "進行中");
@@ -632,6 +634,7 @@ public class WorkflowPdfExportService {
             m.put("tr_skipped", "スキップ");
             m.put("department", "申請部署");
             m.put("unassigned", "未割当");
+            m.put("proxy_label", "代理承認");
             m.put("auto_skipped_note", "自動スキップ（前ステップと同じ承認者）");
             m.put("auto_skipped_no_target", "自動スキップ（該当する承認者なし）");
             m.put("status_pending", "進行中");
@@ -665,6 +668,7 @@ public class WorkflowPdfExportService {
             m.put("tr_skipped", "Skipped");
             m.put("department", "Department");
             m.put("unassigned", "Unassigned");
+            m.put("proxy_label", "Proxy");
             m.put("auto_skipped_note", "Auto-skipped (same reviewer as previous step)");
             m.put("auto_skipped_no_target", "Auto-skipped (no matching manager found)");
             m.put("status_pending", "In Progress");
@@ -673,6 +677,27 @@ public class WorkflowPdfExportService {
             m.put("status_cancelled", "Cancelled");
         }
         return m;
+    }
+
+    private static String formatLocalizedStepComment(String rawComment, Map<String, String> l, String lang,
+                                                     com.sismics.docs.core.dao.GroupDao groupDao,
+                                                     Map<String, String> localizedGroupCache) {
+        if (rawComment != null && rawComment.startsWith("[Proxy: ")) {
+            int closeIdx = rawComment.indexOf(']');
+            if (closeIdx > 8) {
+                String origTarget = rawComment.substring(8, closeIdx).trim();
+                String rest = rawComment.substring(closeIdx + 1).trim();
+                String localizedTarget;
+                if ("UNASSIGNED".equals(origTarget)) {
+                    localizedTarget = l.getOrDefault("unassigned", "Unassigned");
+                } else {
+                    localizedTarget = resolveLocalizedGroupName(origTarget, lang, groupDao, localizedGroupCache);
+                }
+                String prefix = "[" + l.getOrDefault("proxy_label", "Proxy") + ": " + localizedTarget + "]";
+                return rest.isEmpty() ? prefix : (prefix + " " + rest);
+            }
+        }
+        return rawComment;
     }
 
     private static String resolveLocalizedGroupName(String groupCode, String lang,

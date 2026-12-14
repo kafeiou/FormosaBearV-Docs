@@ -188,6 +188,9 @@ public class DocumentResource extends BaseResource {
 
         DocumentDao documentDao = new DocumentDao();
         DocumentDto documentDto = documentDao.getDocument(documentId, PermType.READ, getTargetIdList(shareId));
+        if (documentDto == null && shareId == null && canManageWorkflows() && new RouteStepDao().getCurrentStep(documentId) != null) {
+            documentDto = documentDao.getDocumentByIdWithoutAcl(documentId);
+        }
         if (documentDto == null) {
             throw new NotFoundException();
         }
@@ -282,8 +285,12 @@ public class DocumentResource extends BaseResource {
         // Add current route step
         RouteStepDto routeStepDto = new RouteStepDao().getCurrentStep(documentId);
         if (routeStepDto != null && !principal.isAnonymous()) {
+            boolean isDirectTarget = !com.sismics.docs.core.util.RoutingUtil.UNASSIGNED_TARGET_ID.equals(routeStepDto.getTargetId())
+                    && getTargetIdList(null).contains(routeStepDto.getTargetId());
+            boolean isProxy = !isDirectTarget && canManageWorkflows();
             JsonObjectBuilder step = routeStepDto.toJson();
-            step.add("transitionable", getTargetIdList(null).contains(routeStepDto.getTargetId()));
+            step.add("transitionable", isDirectTarget || isProxy);
+            step.add("is_proxy", isProxy);
             document.add("route_step", step);
         }
 

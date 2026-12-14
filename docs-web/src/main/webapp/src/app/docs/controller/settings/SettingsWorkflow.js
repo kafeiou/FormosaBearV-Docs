@@ -42,6 +42,6 @@ angular.module('docs').controller('SettingsWorkflow', function($scope, $state, R
    * Edit a workflow.
    */
   $scope.editWorkflow = function(workflow) {
-    $state.go('settings.workflow.edit', { id: workflow.id });
+    $state.go('workflow.manage.edit', { id: workflow.id });
   };
 });

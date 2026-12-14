@@ -175,7 +175,10 @@
       "workflow_upload_file": "Subir archivo",
       "workflow_upload_required_hint": "Se requiere al menos 1 archivo antes de aprobar o validar este paso.",
       "workflow_upload_required_error": "Por favor, suba al menos 1 archivo antes de completar este paso.",
-      "workflow_upload_error": "Error al subir el archivo."
+      "workflow_upload_error": "Error al subir el archivo.",
+      "workflow_proxy_mode": "Modo de firma en suplencia (Admin)",
+      "workflow_proxy_hint": "No eres el revisor asignado para este paso. Al enviar se registrará una firma en suplencia de administrador.",
+      "workflow_proxy_comment_placeholder": "Indica el motivo de la suplencia (obligatorio)..."
     },
     "edit": {
       "document_edited_with_errors": "Documento editado correctamente, pero algunos archivos no pueden ser subidos",
@@ -1107,7 +1110,15 @@
       "open_link": "Abrir enlace compartido",
       "revoke": "Revocar enlace",
       "revoke_title": "Revocar enlace compartido",
-      "revoke_confirm": "¿Está seguro de que desea revocar el enlace \"{{ name }}\" del documento \"{{ title }}\"?"
+      "revoke_confirm": "¿Está seguro de que desea revocar el enlace \"{{ name }}\" del documento \"{{ title }}\"?",
+      "tab_documents": "Enlaces de documentos",
+      "tab_workflows": "Enlaces PDF de flujos",
+      "wf_subtitle_mine": "Enlaces públicos de PDF activos para flujos que iniciaste o puedes gestionar.",
+      "wf_subtitle_all": "Todos los enlaces públicos de PDF de flujos activos en el sistema.",
+      "wf_empty": "No hay enlaces públicos de PDF de flujos activos.",
+      "col_workflow": "Flujo de trabajo",
+      "col_initiator": "Iniciador",
+      "wf_revoke_confirm": "¿Seguro que deseas revocar el enlace público PDF del flujo \"{{ workflow }}\" (Documento: {{ title }})? El enlace dejará de funcionar de inmediato."
     }
   },
   "feedback": {
@@ -1379,7 +1390,11 @@
     "auto_skipped_no_target": "Omitido automáticamente (no se encontró jefe correspondiente)",
     "per_page": "pág.",
     "jump_page": "Pág.",
-    "go": "Ir"
+    "go": "Ir",
+    "tab_manage": "Gestionar flujos",
+    "btn_proxy_review": "Revisar / Suplencia",
+    "btn_proxy_review_tooltip": "Abrir el documento para revisar o firmar en suplencia el paso actual",
+    "proxy_label": "Suplencia"
   },
   "workflow_form": {
     "init_fields_title": "Campos del formulario inicial (opcional)",
@@ -1457,7 +1472,8 @@
     "reject_not_allowed": "El rechazo está deshabilitado para este paso.",
     "cancel_reason_required": "El motivo de cancelación es obligatorio.",
     "return_to_self_not_allowed": "No puede devolver un paso a sí mismo.",
-    "reject_reason_required": "El motivo de rechazo es obligatorio."
+    "reject_reason_required": "El motivo de rechazo es obligatorio.",
+    "proxy_comment_required": "Se requiere un motivo para firmar un paso en suplencia."
   },
   "workflow_share": {
     "toggle_label": "Habilitar enlace público de PDF (sin inicio de sesión)",

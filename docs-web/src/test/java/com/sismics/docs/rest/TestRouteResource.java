@@ -2563,6 +2563,157 @@ public class TestRouteResource extends BaseJerseyTest {
         target().path("/group/v58_fin").request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete();
     }
 
+    @Test
+    public void testAdminProxySignAndWorkflowShareList() {
+        String adminToken = clientUtil.login("admin", "superSecure", false);
+        clientUtil.createUser("proxy_init");
+        clientUtil.createUser("proxy_rev");
+        clientUtil.createUser("proxy_other");
+        String initToken = clientUtil.login("proxy_init");
+        String otherToken = clientUtil.login("proxy_other");
+
+        // 2-step workflow: Step 1 -> proxy_rev, Step 2 -> admin (with skip_if_same_as_previous=true)
+        String stepsJson = "["
+                + "{\"type\":\"APPROVE\",\"name\":\"Reviewer Step\",\"allow_reject\":true,\"transitions\":[{\"name\":\"APPROVED\",\"actions\":[]},{\"name\":\"REJECTED\",\"actions\":[]}],\"target\":{\"type\":\"USER\",\"name\":\"proxy_rev\"}},"
+                + "{\"type\":\"VALIDATE\",\"name\":\"Admin Followup\",\"skip_if_same_as_previous\":true,\"transitions\":[{\"name\":\"VALIDATED\",\"actions\":[]}],\"target\":{\"type\":\"USER\",\"name\":\"admin\"}}"
+                + "]";
+        JsonObject rm = target().path("/routemodel").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form().param("name", "proxy_test_wf").param("steps", stepsJson)), JsonObject.class);
+        String rmId = rm.getString("id");
+        Assert.assertEquals(200, target().path("/acl").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form().param("source", rmId).param("perm", "READ").param("target", "proxy_init").param("type", "USER"))).getStatus());
+
+        // Start workflow as proxy_init
+        JsonObject qs = target().path("/route/quick_start").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, initToken)
+                .post(Entity.form(new Form()
+                        .param("routeModelId", rmId)
+                        .param("title", "Proxy Sign Doc")
+                        .param("description", "Testing admin proxy sign")), JsonObject.class);
+        String docId = qs.getString("document_id");
+
+        // 1. Admin inspects document -> sees transitionable=true & is_proxy=true
+        JsonObject docAsAdmin = target().path("/document/" + docId).request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .get(JsonObject.class);
+        Assert.assertTrue(docAsAdmin.getJsonObject("route_step").getBoolean("transitionable"));
+        Assert.assertTrue(docAsAdmin.getJsonObject("route_step").getBoolean("is_proxy"));
+
+        // 2. Non-target non-admin cannot validate (403)
+        Response otherTry = target().path("/route/validate").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, otherToken)
+                .post(Entity.form(new Form().param("documentId", docId).param("transition", "APPROVED").param("comment", "Sneak")));
+        Assert.assertEquals(Response.Status.NOT_FOUND.getStatusCode(), otherTry.getStatus());
+
+        // 3. Admin proxy-sign WITHOUT reason must fail with 400 ProxyCommentRequired
+        Response blankProxy = target().path("/route/validate").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .post(Entity.form(new Form().param("documentId", docId).param("transition", "APPROVED").param("comment", "   ")));
+        Assert.assertEquals(Response.Status.BAD_REQUEST.getStatusCode(), blankProxy.getStatus());
+        Assert.assertEquals("ProxyCommentRequired", blankProxy.readEntity(JsonObject.class).getString("type"));
+
+        // 4. Admin proxy-sign WITH reason succeeds and MUST NOT auto-skip Step 2 even though Step 2 targets admin with skip_if_same_as_previous=true
+        JsonObject proxyOk = target().path("/route/validate").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .post(Entity.form(new Form()
+                        .param("documentId", docId)
+                        .param("transition", "APPROVED")
+                        .param("comment", "Reviewer on leave")), JsonObject.class);
+        Assert.assertTrue(proxyOk.containsKey("route_step"));
+        Assert.assertEquals("Admin Followup", proxyOk.getJsonObject("route_step").getString("name"));
+        Assert.assertTrue(proxyOk.getJsonObject("route_step").getBoolean("transitionable"));
+        Assert.assertFalse(proxyOk.getJsonObject("route_step").getBoolean("is_proxy"));
+
+        // Verify Step 1 recorded [Proxy: proxy_rev] prefix and admin as validator
+        JsonObject routesAfterProxy = target().path("/route").queryParam("documentId", docId).request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .get(JsonObject.class);
+        JsonObject route0 = routesAfterProxy.getJsonArray("routes").getJsonObject(0);
+        String routeId = route0.getString("id");
+        JsonObject step0 = route0.getJsonArray("steps").getJsonObject(0);
+        Assert.assertEquals("admin", step0.getString("validator_username"));
+        Assert.assertEquals("[Proxy: proxy_rev] Reviewer on leave", step0.getString("comment"));
+
+        // 5. Admin directly validates Step 2 (no comment required because direct target) -> completes workflow
+        JsonObject step2Ok = target().path("/route/validate").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .post(Entity.form(new Form()
+                        .param("documentId", docId)
+                        .param("transition", "VALIDATED")), JsonObject.class);
+        Assert.assertFalse(step2Ok.containsKey("route_step"));
+
+        // 6. Enable public PDF share on finished route and verify GET /api/route/share/list
+        JsonObject shareOn = target().path("/route/" + routeId + "/share").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, initToken)
+                .post(Entity.form(new Form().param("enabled", "true")), JsonObject.class);
+        String shareToken = shareOn.getString("share_token");
+        Assert.assertFalse(shareToken.isEmpty());
+
+        // Initiator sees it in scope=mine
+        JsonObject initShares = target().path("/route/share/list").queryParam("scope", "mine").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, initToken)
+                .get(JsonObject.class);
+        Assert.assertTrue(initShares.getJsonArray("shares").getValuesAs(JsonObject.class).stream()
+                .anyMatch(s -> routeId.equals(s.getString("route_id")) && shareToken.equals(s.getString("share_token"))));
+
+        // Admin sees it in scope=all
+        JsonObject adminAllShares = target().path("/route/share/list").queryParam("scope", "all").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .get(JsonObject.class);
+        Assert.assertTrue(adminAllShares.getJsonArray("shares").getValuesAs(JsonObject.class).stream()
+                .anyMatch(s -> routeId.equals(s.getString("route_id"))));
+
+        // Unrelated non-admin user does NOT see it even when passing scope=all
+        JsonObject otherShares = target().path("/route/share/list").queryParam("scope", "all").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, otherToken)
+                .get(JsonObject.class);
+        Assert.assertTrue(otherShares.getJsonArray("shares").getValuesAs(JsonObject.class).stream()
+                .noneMatch(s -> routeId.equals(s.getString("route_id"))));
+
+        // Revoke share -> disappears from share/list
+        target().path("/route/" + routeId + "/share").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .post(Entity.form(new Form().param("enabled", "false")), JsonObject.class);
+        JsonObject afterRevoke = target().path("/route/share/list").queryParam("scope", "all").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .get(JsonObject.class);
+        Assert.assertTrue(afterRevoke.getJsonArray("shares").getValuesAs(JsonObject.class).stream()
+                .noneMatch(s -> routeId.equals(s.getString("route_id"))));
+
+        // 7. Admin can also proxy-sign an UNASSIGNED step directly (with mandatory reason)
+        String unassignedStepsJson = "[{\"type\":\"VALIDATE\",\"name\":\"Unassigned Step\",\"transitions\":[{\"name\":\"VALIDATED\",\"actions\":[]}],\"target\":{\"type\":\"DIRECT_MANAGER\",\"name\":\"DIRECT_MANAGER\"}}]";
+        JsonObject rmUn = target().path("/routemodel").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form().param("name", "proxy_unassigned_wf").param("steps", unassignedStepsJson)), JsonObject.class);
+        String rmUnId = rmUn.getString("id");
+        Assert.assertEquals(200, target().path("/acl").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form().param("source", rmUnId).param("perm", "READ").param("target", "proxy_init").param("type", "USER"))).getStatus());
+        JsonObject qsUn = target().path("/route/quick_start").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, initToken)
+                .post(Entity.form(new Form().param("routeModelId", rmUnId).param("title", "Unassigned Proxy Doc").param("description", "Unassigned proxy test")), JsonObject.class);
+        String unDocId = qsUn.getString("document_id");
+        Assert.assertEquals("UNASSIGNED", qsUn.getJsonObject("route_step").getJsonObject("target").getString("type"));
+
+        JsonObject unProxyOk = target().path("/route/validate").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .post(Entity.form(new Form().param("documentId", unDocId).param("transition", "VALIDATED").param("comment", "Emergency bypass")), JsonObject.class);
+        Assert.assertFalse(unProxyOk.containsKey("route_step"));
+        JsonObject unRoutes = target().path("/route").queryParam("documentId", unDocId).request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .get(JsonObject.class);
+        Assert.assertEquals("[Proxy: UNASSIGNED] Emergency bypass",
+                unRoutes.getJsonArray("routes").getJsonObject(0).getJsonArray("steps").getJsonObject(0).getString("comment"));
+
+        // Cleanup
+        target().path("/document/" + unDocId).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete();
+        target().path("/routemodel/" + rmUnId).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete();
+        target().path("/document/" + docId).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete();
+        target().path("/routemodel/" + rmId).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete();
+    }
+
     private JsonObject findDocById(JsonArray documents, String id) {
         for (int i = 0; i < documents.size(); i++) {
             JsonObject doc = documents.getJsonObject(i);

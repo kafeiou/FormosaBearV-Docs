@@ -25,12 +25,24 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
     );
   };
 
+  $scope.isManageTab = function () {
+    return $state.includes('workflow.manage');
+  };
+
+  $scope.openManageTab = function () {
+    $state.go('workflow.manage');
+  };
+
   $scope.selectScope = function (newScope) {
-    if ($scope.scope === newScope && $scope.items.length > 0) {
+    var wasManage = $scope.isManageTab();
+    if (!wasManage && $scope.scope === newScope && $scope.items.length > 0) {
       return;
     }
     $scope.scope = newScope;
     $scope.offset = 0;
+    if (wasManage) {
+      $state.go('workflow');
+    }
     $scope.loadList();
   };
 
@@ -463,7 +475,7 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
         + '            <td><span class="label" ng-class="statusBadgeClass(s.transition || \'PENDING\')">{{ ("workflow_center.status_" + (s.transition || "PENDING").toLowerCase()) | translate }}</span></td>'
         + '            <td>{{ s.end_date ? (s.end_date | date: dateTimeFormat) : "-" }}</td>'
         + '            <td style="white-space: pre-wrap;">'
-        + '              <div ng-if="s.comment">{{ s.comment === \'AUTO_SKIPPED_SAME_REVIEWER\' ? ("workflow_center.auto_skipped_note" | translate) : (s.comment === \'AUTO_SKIPPED_NO_TARGET\' ? ("workflow_center.auto_skipped_no_target" | translate) : s.comment) }}</div>'
+        + '              <div ng-if="s.comment">{{ $root.formatStepComment(s.comment) }}</div>'
         + '              <workflow-form-renderer ng-if="s.end_date && s.form_fields && s.form_fields.length > 0" fields="s.form_fields" data="s.form_data" readonly="true"></workflow-form-renderer>'
         + '              <div class="wf-reassign-log" ng-repeat="rl in s.reassign_logs">'
         + '                <span class="fas fa-exchange-alt"></span> '
@@ -708,5 +720,7 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
     $scope.scope = 'all';
     $scope.filters.unassignedOnly = true;
   }
-  $scope.loadList();
+  if (!$scope.isManageTab()) {
+    $scope.loadList();
+  }
 });

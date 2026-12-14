@@ -553,6 +553,66 @@ public class RouteDao {
     }
 
     /**
+     * Lists workflow rounds that currently have an active public PDF share token.
+     *
+     * @param allScope True to return all shared workflows system-wide (admin / workflow manager); false for caller's own / writable documents
+     * @param userId Current user ID
+     * @param targetIdList Current user's ACL target IDs (user ID + group IDs)
+     * @return List of shared workflow metadata maps ordered by create_date descending
+     */
+    @SuppressWarnings("unchecked")
+    public List<Map<String, Object>> findSharedRoutes(boolean allScope, String userId, List<String> targetIdList) {
+        EntityManager em = ThreadLocalContext.get().getEntityManager();
+        StringBuilder sb = new StringBuilder(
+                "select distinct r.RTE_ID_C, r.RTE_IDDOCUMENT_C, d.DOC_TITLE_C, r.RTE_NAME_C, r.RTE_VERSION_N, r.RTE_CREATEDATE_D, "
+                        + "uc.USE_USERNAME_C, uc.USE_NAME_C, r.RTE_SHARETOKEN_C, r.RTE_DEPTNAME_C "
+                        + "from T_ROUTE r "
+                        + "join T_DOCUMENT d on d.DOC_ID_C = r.RTE_IDDOCUMENT_C and d.DOC_DELETEDATE_D is null "
+                        + "left join T_AUDIT_LOG al on al.LOG_IDENTITY_C = r.RTE_ID_C and al.LOG_CLASSENTITY_C = 'Route' and al.LOG_TYPE_C = 'CREATE' "
+                        + "left join T_USER uc on uc.USE_ID_C = coalesce(r.RTE_IDCREATOR_C, al.LOG_IDUSER_C) "
+                        + "where r.RTE_DELETEDATE_D is null and r.RTE_SHARETOKEN_C is not null and r.RTE_SHARETOKEN_C <> '' ");
+        boolean hasTargets = targetIdList != null && !targetIdList.isEmpty();
+        if (!allScope) {
+            if (hasTargets) {
+                sb.append("and (coalesce(r.RTE_IDCREATOR_C, al.LOG_IDUSER_C) = :userId "
+                        + "or exists (select 1 from T_ACL ac where ac.ACL_SOURCEID_C = d.DOC_ID_C "
+                        + "and ac.ACL_PERM_C = 'WRITE' and ac.ACL_DELETEDATE_D is null and ac.ACL_TARGETID_C in (:targetIdList))) ");
+            } else {
+                sb.append("and coalesce(r.RTE_IDCREATOR_C, al.LOG_IDUSER_C) = :userId ");
+            }
+        }
+        sb.append("order by r.RTE_CREATEDATE_D desc");
+
+        Query q = em.createNativeQuery(sb.toString());
+        if (!allScope) {
+            q.setParameter("userId", userId);
+            if (hasTargets) {
+                q.setParameter("targetIdList", targetIdList);
+            }
+        }
+        List<Object[]> rows = q.getResultList();
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (Object[] o : rows) {
+            int i = 0;
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("route_id", (String) o[i++]);
+            m.put("document_id", (String) o[i++]);
+            m.put("document_title", Strings.nullToEmpty((String) o[i++]));
+            m.put("route_name", Strings.nullToEmpty((String) o[i++]));
+            Number ver = (Number) o[i++];
+            m.put("route_version", ver == null ? 1 : ver.intValue());
+            Timestamp ts = (Timestamp) o[i++];
+            m.put("create_date", ts == null ? 0L : ts.getTime());
+            m.put("creator_username", Strings.nullToEmpty((String) o[i++]));
+            m.put("creator_name", Strings.nullToEmpty((String) o[i++]));
+            m.put("share_token", Strings.nullToEmpty((String) o[i++]));
+            m.put("department_name", Strings.nullToEmpty((String) o[i]));
+            result.add(m);
+        }
+        return result;
+    }
+
+    /**
      * Checks whether the given user participated in this route (as initiator, past validator, or target of any step).
      */
     public boolean isRouteParticipant(String routeId, String userId, List<String> targetIdList) {

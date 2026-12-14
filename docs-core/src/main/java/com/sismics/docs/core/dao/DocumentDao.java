@@ -86,7 +86,17 @@ public class DocumentDao {
         if (!aclDao.checkPermission(id, perm, targetIdList)) {
             return null;
         }
+        return getDocumentByIdWithoutAcl(id);
+    }
 
+    /**
+     * Gets an active document by its ID without checking document ACLs.
+     * Caller MUST enforce its own authorization (e.g. workflow manager proxy signing).
+     *
+     * @param id Document ID
+     * @return Document DTO, or null if not found / deleted
+     */
+    public DocumentDto getDocumentByIdWithoutAcl(String id) {
         EntityManager em = ThreadLocalContext.get().getEntityManager();
         StringBuilder sb = new StringBuilder("select distinct d.DOC_ID_C, d.DOC_TITLE_C, d.DOC_DESCRIPTION_C, d.DOC_SUBJECT_C, d.DOC_IDENTIFIER_C, d.DOC_PUBLISHER_C, d.DOC_FORMAT_C, d.DOC_SOURCE_C, d.DOC_TYPE_C, d.DOC_COVERAGE_C, d.DOC_RIGHTS_C, d.DOC_CREATEDATE_D, d.DOC_UPDATEDATE_D, d.DOC_LANGUAGE_C, d.DOC_IDFILE_C,");
         sb.append(" (select count(s.SHA_ID_C) from T_SHARE s, T_ACL ac where ac.ACL_SOURCEID_C = d.DOC_ID_C and ac.ACL_TARGETID_C = s.SHA_ID_C and ac.ACL_DELETEDATE_D is null and s.SHA_DELETEDATE_D is null) shareCount, ");

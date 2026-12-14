@@ -175,7 +175,10 @@
       "workflow_upload_file": "Enviar ficheiro",
       "workflow_upload_required_hint": "É necessário pelo menos 1 ficheiro antes de aprovar/validar esta etapa.",
       "workflow_upload_required_error": "Por favor, envie pelo menos 1 ficheiro antes de concluir esta etapa.",
-      "workflow_upload_error": "Falha ao enviar ficheiro."
+      "workflow_upload_error": "Falha ao enviar ficheiro.",
+      "workflow_proxy_mode": "Modo de assinatura em substituição (Admin)",
+      "workflow_proxy_hint": "Não é o revisor designado para esta etapa. Ao submeter será registada uma assinatura de administrador em substituição.",
+      "workflow_proxy_comment_placeholder": "Introduza o motivo da substituição (obrigatório)..."
     },
     "edit": {
       "document_edited_with_errors": "Documento editado com sucesso, mas alguns ficheiros não puderam ser carregados",
@@ -1107,7 +1110,15 @@
       "open_link": "Abrir ligação partilhada",
       "revoke": "Revogar partilha",
       "revoke_title": "Revogar ligação partilhada",
-      "revoke_confirm": "Tem a certeza de que pretende revogar a ligação \"{{ name }}\" do documento \"{{ title }}\"?"
+      "revoke_confirm": "Tem a certeza de que pretende revogar a ligação \"{{ name }}\" do documento \"{{ title }}\"?",
+      "tab_documents": "Partilhas de documentos",
+      "tab_workflows": "Partilhas PDF de fluxos",
+      "wf_subtitle_mine": "Ligações públicas PDF ativas para fluxos que iniciou ou pode gerir.",
+      "wf_subtitle_all": "Todas as ligações públicas PDF de fluxos ativas no sistema.",
+      "wf_empty": "Não existem ligações públicas PDF de fluxos ativas.",
+      "col_workflow": "Fluxo de trabalho",
+      "col_initiator": "Iniciador",
+      "wf_revoke_confirm": "Tem a certeza de que pretende revogar a ligação pública PDF do fluxo \"{{ workflow }}\" (Documento: {{ title }})? A ligação deixará de funcionar de imediato."
     }
   },
   "feedback": {
@@ -1379,7 +1390,11 @@
     "auto_skipped_no_target": "Ignorado automaticamente (nenhum responsável encontrado)",
     "per_page": "pág.",
     "jump_page": "Pág.",
-    "go": "Ir"
+    "go": "Ir",
+    "tab_manage": "Gerir fluxos",
+    "btn_proxy_review": "Rever / Substituir",
+    "btn_proxy_review_tooltip": "Abrir documento para assinar a etapa atual em substituição como administrador",
+    "proxy_label": "Substituição"
   },
   "workflow_form": {
     "init_fields_title": "Campos do formulário inicial (opcional)",
@@ -1457,7 +1472,8 @@
     "reject_not_allowed": "A rejeição está desativada para esta etapa.",
     "cancel_reason_required": "O motivo do cancelamento é obrigatório.",
     "return_to_self_not_allowed": "Não é possível devolver uma etapa a si mesmo.",
-    "reject_reason_required": "O motivo da rejeição é obrigatório."
+    "reject_reason_required": "O motivo da rejeição é obrigatório.",
+    "proxy_comment_required": "É obrigatório indicar o motivo ao assinar em substituição."
   },
   "workflow_share": {
     "toggle_label": "Ativar ligação PDF pública (sem início de sessão)",

@@ -1,10 +1,12 @@
-<h1>
-  <span translate="settings.workflow.title"></span>
-  <a class="btn btn-primary" href="#/settings/workflow/add">{{ 'settings.workflow.add_workflow' | translate }}</a>
-</h1>
+<div class="clearfix" style="margin-bottom: 12px;">
+  <h3 class="pull-left" style="margin: 4px 0 0;" translate="settings.workflow.title"></h3>
+  <a class="btn btn-primary btn-sm pull-right" href="#/workflow/manage/add">
+    <span class="fas fa-plus"></span> {{ 'settings.workflow.add_workflow' | translate }}
+  </a>
+</div>
 
 <div class="row">
-  <div class="col-md-4 well">
+  <div class="col-md-3 well">
     <div style="margin-bottom: 10px;">
       <input type="text" class="form-control input-sm" style="margin-bottom: 6px;"
              ng-model="filter.query" ng-attr-placeholder="{{ 'workflow_picker.search_placeholder' | translate }}" />
@@ -34,7 +36,7 @@
     </table>
   </div>
 
-  <div class="col-md-8">
+  <div class="col-md-9">
     <div ui-view="workflow"></div>
   </div>
 </div>

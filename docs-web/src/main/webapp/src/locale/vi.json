@@ -175,7 +175,10 @@
       "workflow_upload_file": "Tải tệp lên",
       "workflow_upload_required_hint": "Cần ít nhất 1 tệp trước khi phê duyệt/xác nhận bước này.",
       "workflow_upload_required_error": "Vui lòng tải lên ít nhất 1 tệp trước khi hoàn tất bước này.",
-      "workflow_upload_error": "Tải tệp lên thất bại."
+      "workflow_upload_error": "Tải tệp lên thất bại.",
+      "workflow_proxy_mode": "Chế độ quản trị ký thay",
+      "workflow_proxy_hint": "Bạn không phải người duyệt được chỉ định cho bước này. Khi gửi đi, hệ thống sẽ ghi nhận chữ ký thay của quản trị viên.",
+      "workflow_proxy_comment_placeholder": "Nhập lý do ký thay (bắt buộc)..."
     },
     "edit": {
       "document_edited_with_errors": "Đã sửa tài liệu thành công nhưng một số tập tin không thể tải lên",
@@ -1107,7 +1110,15 @@
       "open_link": "Mở liên kết chia sẻ",
       "revoke": "Thu hồi chia sẻ",
       "revoke_title": "Thu hồi liên kết chia sẻ",
-      "revoke_confirm": "Bạn có chắc muốn thu hồi liên kết \"{{ name }}\" của tài liệu \"{{ title }}\"?"
+      "revoke_confirm": "Bạn có chắc muốn thu hồi liên kết \"{{ name }}\" của tài liệu \"{{ title }}\"?",
+      "tab_documents": "Liên kết chia sẻ tài liệu",
+      "tab_workflows": "Chia sẻ PDF quy trình",
+      "wf_subtitle_mine": "Các liên kết chia sẻ PDF công khai đang hoạt động cho quy trình bạn khởi tạo hoặc quản lý.",
+      "wf_subtitle_all": "Tất cả liên kết chia sẻ PDF quy trình công khai đang hoạt động trên toàn hệ thống.",
+      "wf_empty": "Hiện không có liên kết chia sẻ PDF quy trình nào đang hoạt động.",
+      "col_workflow": "Quy trình",
+      "col_initiator": "Người khởi tạo",
+      "wf_revoke_confirm": "Bạn có chắc muốn thu hồi liên kết chia sẻ PDF công khai cho quy trình \"{{ workflow }}\" (Tài liệu: {{ title }})? Liên kết cũ sẽ ngừng hoạt động ngay lập tức."
     }
   },
   "feedback": {
@@ -1379,7 +1390,11 @@
     "auto_skipped_no_target": "Tự động bỏ qua (không tìm thấy quản lý phù hợp)",
     "per_page": "trang",
     "jump_page": "Trang",
-    "go": "Đi"
+    "go": "Đi",
+    "tab_manage": "Quản lý quy trình",
+    "btn_proxy_review": "Xem / Ký thay",
+    "btn_proxy_review_tooltip": "Mở tài liệu để xem hoặc ký thay bước hiện tại với quyền quản trị",
+    "proxy_label": "Ký thay"
   },
   "workflow_form": {
     "init_fields_title": "Trường biểu mẫu khởi tạo (tùy chọn)",
@@ -1457,7 +1472,8 @@
     "reject_not_allowed": "Bước này không cho phép từ chối.",
     "cancel_reason_required": "Vui lòng nhập lý do hủy.",
     "return_to_self_not_allowed": "Không thể trả bước về cho chính mình.",
-    "reject_reason_required": "Vui lòng nhập lý do từ chối."
+    "reject_reason_required": "Vui lòng nhập lý do từ chối.",
+    "proxy_comment_required": "Bắt buộc phải nhập lý do khi quản trị viên ký thay."
   },
   "workflow_share": {
     "toggle_label": "Bật liên kết PDF công khai (không cần đăng nhập)",

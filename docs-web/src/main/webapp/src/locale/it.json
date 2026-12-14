@@ -175,7 +175,10 @@
       "workflow_upload_file": "Carica file",
       "workflow_upload_required_hint": "È richiesto almeno 1 file prima di approvare o validare questo passaggio.",
       "workflow_upload_required_error": "Carica almeno 1 file prima di completare questo passaggio.",
-      "workflow_upload_error": "Caricamento file non riuscito."
+      "workflow_upload_error": "Caricamento file non riuscito.",
+      "workflow_proxy_mode": "Modalità firma per delega (Admin)",
+      "workflow_proxy_hint": "Non sei il revisore assegnato per questo passaggio. L’invio registrerà una firma per delega dell’amministratore.",
+      "workflow_proxy_comment_placeholder": "Inserisci il motivo della delega (obbligatorio)..."
     },
     "edit": {
       "document_edited_with_errors": "Documento modificato con successo ,ma per alcuni file il caricamento non è andato a buon fine",
@@ -1107,7 +1110,15 @@
       "open_link": "Apri link condiviso",
       "revoke": "Revoca condivisione",
       "revoke_title": "Revoca link condiviso",
-      "revoke_confirm": "Vuoi davvero revocare il link \"{{ name }}\" del documento \"{{ title }}\"?"
+      "revoke_confirm": "Vuoi davvero revocare il link \"{{ name }}\" del documento \"{{ title }}\"?",
+      "tab_documents": "Condivisioni documenti",
+      "tab_workflows": "Condivisioni PDF flussi",
+      "wf_subtitle_mine": "Link PDF pubblici attivi per i flussi avviati o gestibili da te.",
+      "wf_subtitle_all": "Tutti i link PDF pubblici di flussi attivi nel sistema.",
+      "wf_empty": "Nessun link di condivisione PDF di flussi attivo.",
+      "col_workflow": "Flusso di lavoro",
+      "col_initiator": "Avviato da",
+      "wf_revoke_confirm": "Vuoi revocare il link PDF pubblico per il flusso \"{{ workflow }}\" (Documento: {{ title }})? Il link smetterà subito di funzionare."
     }
   },
   "feedback": {
@@ -1379,7 +1390,11 @@
     "auto_skipped_no_target": "Saltato automaticamente (nessun responsabile idoneo)",
     "per_page": "pag.",
     "jump_page": "Pag.",
-    "go": "Vai"
+    "go": "Vai",
+    "tab_manage": "Gestisci flussi",
+    "btn_proxy_review": "Verifica / Delega",
+    "btn_proxy_review_tooltip": "Apri il documento per approvare il passaggio corrente per delega amministratore",
+    "proxy_label": "Delega"
   },
   "workflow_form": {
     "init_fields_title": "Campi modulo di avvio (facoltativo)",
@@ -1457,7 +1472,8 @@
     "reject_not_allowed": "Il rifiuto è disabilitato per questa fase.",
     "cancel_reason_required": "Il motivo dell’annullamento è obbligatorio.",
     "return_to_self_not_allowed": "Non puoi riportare una fase a te stesso.",
-    "reject_reason_required": "Il motivo del rifiuto è obbligatorio."
+    "reject_reason_required": "Il motivo del rifiuto è obbligatorio.",
+    "proxy_comment_required": "È obbligatorio inserire un motivo per la firma per delega."
   },
   "workflow_share": {
     "toggle_label": "Abilita link PDF pubblico (senza accesso)",

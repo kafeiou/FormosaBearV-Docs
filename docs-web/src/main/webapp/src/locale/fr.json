@@ -175,7 +175,10 @@
       "workflow_upload_file": "Téléverser un fichier",
       "workflow_upload_required_hint": "Au moins 1 fichier est requis avant d'approuver ou de valider cette étape.",
       "workflow_upload_required_error": "Veuillez téléverser au moins 1 fichier avant de terminer cette étape.",
-      "workflow_upload_error": "Échec du téléversement du fichier."
+      "workflow_upload_error": "Échec du téléversement du fichier.",
+      "workflow_proxy_mode": "Mode signature par procuration (Admin)",
+      "workflow_proxy_hint": "Vous n’êtes pas le valideur désigné de cette étape. La validation sera enregistrée comme signature par procuration administrateur.",
+      "workflow_proxy_comment_placeholder": "Saisissez le motif de la procuration (obligatoire)..."
     },
     "edit": {
       "document_edited_with_errors": "Document modifié avec succès, mais certains fichiers n'ont pu être envoyés",
@@ -1107,7 +1110,15 @@
       "open_link": "Ouvrir le lien partagé",
       "revoke": "Révoquer le partage",
       "revoke_title": "Révoquer le lien partagé",
-      "revoke_confirm": "Voulez-vous vraiment révoquer le lien « {{ name }} » du document « {{ title }} » ?"
+      "revoke_confirm": "Voulez-vous vraiment révoquer le lien « {{ name }} » du document « {{ title }} » ?",
+      "tab_documents": "Partages de documents",
+      "tab_workflows": "Partages PDF de workflows",
+      "wf_subtitle_mine": "Liens publics PDF actifs pour les workflows que vous avez initiés ou pouvez gérer.",
+      "wf_subtitle_all": "Tous les liens publics PDF de workflows actifs dans le système.",
+      "wf_empty": "Aucun lien de partage PDF de workflow actif.",
+      "col_workflow": "Workflow",
+      "col_initiator": "Initiateur",
+      "wf_revoke_confirm": "Voulez-vous révoquer le lien public PDF du workflow « {{ workflow }} » (Document : {{ title }}) ? Le lien cessera immédiatement de fonctionner."
     }
   },
   "feedback": {
@@ -1379,7 +1390,11 @@
     "auto_skipped_no_target": "Ignoré automatiquement (aucun responsable correspondant)",
     "per_page": "page",
     "jump_page": "Page",
-    "go": "Aller"
+    "go": "Aller",
+    "tab_manage": "Gérer les workflows",
+    "btn_proxy_review": "Examiner / Procuration",
+    "btn_proxy_review_tooltip": "Ouvrir le document pour signer l’étape actuelle par procuration administrateur",
+    "proxy_label": "Procuration"
   },
   "workflow_form": {
     "init_fields_title": "Champs du formulaire d'initiation (facultatif)",
@@ -1457,7 +1472,8 @@
     "reject_not_allowed": "Le rejet est désactivé pour cette étape.",
     "cancel_reason_required": "Le motif d’annulation est obligatoire.",
     "return_to_self_not_allowed": "Impossible de renvoyer une étape à vous-même.",
-    "reject_reason_required": "Le motif de rejet est obligatoire."
+    "reject_reason_required": "Le motif de rejet est obligatoire.",
+    "proxy_comment_required": "Un motif est obligatoire lors d’une signature par procuration."
   },
   "workflow_share": {
     "toggle_label": "Activer le lien PDF public (sans connexion)",
