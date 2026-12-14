@@ -835,7 +835,27 @@
         "cond_op_NOT_CONTAINS": "含まない",
         "cond_op_IS_EMPTY": "空である",
         "cond_op_IS_NOT_EMPTY": "空ではない"
-      }
+      },
+      "export_json": "JSON エクスポート",
+      "import_json": "JSON インポート",
+      "search_with_acl_placeholder": "ワークフロー名・分類・権限グループ/ユーザーを検索...",
+      "acl_none": "管理者のみ",
+      "no_matching_workflows": "一致するワークフローが見つかりません。",
+      "import_error_title": "インポート失敗",
+      "import_file_too_large": "JSON ファイルが 1 MB の上限を超えています。",
+      "import_error_invalid": "ワークフロー JSON の形式が無効です。",
+      "import_draft_title": "JSON からドラフトを読み込みました",
+      "import_draft_ready": "すべての承認対象が存在します。確認して「追加」をクリックしてください。",
+      "import_recheck_ok": "すべての不足対象が解決されました！「追加」をクリックして保存できます。",
+      "import_name_conflict": "同名のワークフローが既に存在するため、新規作成用に名前を自動調整しました。",
+      "import_missing_title": "{{ count }} 件の未登録ユーザーまたはグループを検出しました",
+      "import_missing_desc": "新しいタブで不足しているアカウント/グループを作成した後、「対象を再確認」をクリックしてください（JSON の再アップロード不要）。",
+      "import_type_user": "ユーザー",
+      "import_type_group": "グループ",
+      "import_create_user_tab": "新規タブでユーザー作成",
+      "import_create_group_tab": "新規タブでグループ作成",
+      "import_recheck_btn": "対象を再確認",
+      "import_step_missing_badge": "対象が存在しません"
     },
     "security": {
       "enable_totp": "二要素認証を有効化",

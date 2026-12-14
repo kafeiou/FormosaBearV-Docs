@@ -1,8 +1,56 @@
 <span class="fas fa-circle-notch fa-spin" ng-show="!workflow && isEdit()"></span>
 
 <div ng-show="workflow || !isEdit()">
-  <h2 ng-show="isEdit()" translate="settings.workflow.edit.edit_workflow_title" translate-values="{ name: workflow.name }"></h2>
-  <h2 ng-show="!isEdit()" translate="settings.workflow.edit.add_workflow_title"></h2>
+  <div class="clearfix" style="margin-bottom: 10px;">
+    <h2 class="pull-left" style="margin-top: 0;" ng-show="isEdit()" translate="settings.workflow.edit.edit_workflow_title" translate-values="{ name: workflow.name }"></h2>
+    <h2 class="pull-left" style="margin-top: 0;" ng-show="!isEdit()" translate="settings.workflow.edit.add_workflow_title"></h2>
+    <button type="button" class="btn btn-default btn-sm pull-right" ng-show="isEdit()" ng-click="exportWorkflowJson()" style="margin-top: 4px;">
+      <span class="fas fa-file-export"></span> {{ 'settings.workflow.export_json' | translate }}
+    </button>
+  </div>
+
+  <!-- Imported JSON draft status & missing target guidance -->
+  <div class="alert alert-info" ng-if="!isEdit() && importMeta && (!importMeta.missing_targets || importMeta.missing_targets.length === 0)">
+    <span class="fas fa-file-import"></span>
+    <strong>{{ 'settings.workflow.import_draft_title' | translate }}</strong>
+    <span ng-if="importMeta.file_name">({{ importMeta.file_name }})</span> —
+    <span ng-if="recheckAllResolved" class="text-success"><strong>{{ 'settings.workflow.import_recheck_ok' | translate }}</strong></span>
+    <span ng-if="!recheckAllResolved">{{ 'settings.workflow.import_draft_ready' | translate }}</span>
+    <div ng-if="importMeta.name_conflict" class="small text-warning" style="margin-top: 4px;">
+      <span class="fas fa-info-circle"></span> {{ 'settings.workflow.import_name_conflict' | translate }}
+    </div>
+  </div>
+
+  <div class="alert alert-danger" ng-if="!isEdit() && importMeta && importMeta.missing_targets && importMeta.missing_targets.length > 0">
+    <div style="margin-bottom: 6px;">
+      <span class="fas fa-exclamation-triangle"></span>
+      <strong>{{ 'settings.workflow.import_missing_title' | translate:{ count: importMeta.missing_targets.length } }}</strong>
+    </div>
+    <p class="small" style="margin-bottom: 8px;">{{ 'settings.workflow.import_missing_desc' | translate }}</p>
+    <ul class="small" style="margin-bottom: 10px;">
+      <li ng-repeat="mt in importMeta.missing_targets track by $index">
+        <strong>#{{ mt.step_index + 1 }} {{ mt.step_name }}</strong>:
+        <span class="label" ng-class="mt.type == 'GROUP' ? 'label-default' : 'label-primary'">
+          {{ mt.type == 'GROUP' ? ('settings.workflow.import_type_group' | translate) : ('settings.workflow.import_type_user' | translate) }}
+        </span>
+        <code>{{ mt.name }}</code>
+      </li>
+    </ul>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+      <a class="btn btn-xs btn-default" href="#/settings/user/add" target="_blank" rel="noopener">
+        <span class="fas fa-user-plus"></span> {{ 'settings.workflow.import_create_user_tab' | translate }}
+        <span class="fas fa-external-link-alt" style="margin-left: 2px;"></span>
+      </a>
+      <a class="btn btn-xs btn-default" href="#/settings/group/add" target="_blank" rel="noopener">
+        <span class="fas fa-users"></span> {{ 'settings.workflow.import_create_group_tab' | translate }}
+        <span class="fas fa-external-link-alt" style="margin-left: 2px;"></span>
+      </a>
+      <button type="button" class="btn btn-xs btn-primary" ng-click="recheckImportTargets()" ng-disabled="isRecheckingTargets">
+        <span class="fas" ng-class="isRecheckingTargets ? 'fa-circle-notch fa-spin' : 'fa-sync-alt'"></span>
+        {{ 'settings.workflow.import_recheck_btn' | translate }}
+      </button>
+    </div>
+  </div>
 
   <form class="form-horizontal" name="editWorkflowForm" novalidate>
     <div class="form-group" ng-class="{ 'has-error': !editWorkflowForm.name.$valid && editWorkflowForm.$dirty, success: editWorkflowForm.name.$valid }">
@@ -98,6 +146,9 @@
                 </div>
                 <div class="col-xs-6">
                   <strong>{{ 'settings.workflow.edit.target' | translate }}</strong>
+                  <span class="label label-danger" ng-if="missingStepMap[$index]" style="margin-left: 6px;">
+                    <span class="fas fa-exclamation-triangle"></span> {{ 'settings.workflow.import_step_missing_badge' | translate }}
+                  </span>
                 </div>
               </div>
               <div class="row">
@@ -113,7 +164,7 @@
                     </select>
                   </div>
                 </div>
-                <div class="col-xs-6" ng-class="{ 'has-error': !editWorkflowForm['target-' + $index].$valid && editWorkflowForm.$dirty }">
+                <div class="col-xs-6" ng-class="{ 'has-error': (!editWorkflowForm['target-' + $index].$valid && editWorkflowForm.$dirty) || missingStepMap[$index] }">
                   <div style="margin-bottom: 6px;">
                     <select class="form-control input-sm" ng-model="step._targetMode" ng-change="onTargetModeChange(step, $index)">
                       <option value="STATIC">{{ 'settings.workflow.edit.target_mode_static' | translate }}</option>

@@ -65,10 +65,50 @@ public class RouteModelResource extends BaseResource {
         SortCriteria sortCriteria = new SortCriteria(sortColumn, asc);
 
         RouteModelDao routeModelDao = new RouteModelDao();
-        List<String> targetList = canManageWorkflows() ? null : getTargetIdList(null);
+        boolean isManager = canManageWorkflows();
+        List<String> targetList = isManager ? null : getTargetIdList(null);
         List<RouteModelDto> routeModelDtoList = routeModelDao.findByCriteria(new RouteModelCriteria().setTargetIdList(targetList), sortCriteria);
+
+        // Batch load READ ACLs (launch permissions) for workflow managers in a single query
+        java.util.Map<String, java.util.List<JsonObject>> aclMap = new java.util.HashMap<>();
+        if (isManager && !routeModelDtoList.isEmpty()) {
+            @SuppressWarnings("unchecked")
+            List<Object[]> aclRows = com.sismics.util.context.ThreadLocalContext.get().getEntityManager()
+                    .createNativeQuery(
+                            "select a.ACL_SOURCEID_C, 'GROUP', g.GRP_NAME_C, g.GRP_DISPLAYNAMES_C "
+                            + "from T_ACL a join T_GROUP g on g.GRP_ID_C = a.ACL_TARGETID_C "
+                            + "where a.ACL_DELETEDATE_D is null and a.ACL_TYPE_C = 'USER' and a.ACL_PERM_C = 'READ' "
+                            + "and g.GRP_DELETEDATE_D is null "
+                            + "union all "
+                            + "select a.ACL_SOURCEID_C, 'USER', u.USE_USERNAME_C, u.USE_NAME_C "
+                            + "from T_ACL a join T_USER u on u.USE_ID_C = a.ACL_TARGETID_C "
+                            + "where a.ACL_DELETEDATE_D is null and a.ACL_TYPE_C = 'USER' and a.ACL_PERM_C = 'READ' "
+                            + "and u.USE_DELETEDATE_D is null and u.USE_DISABLEDATE_D is null and u.USE_USERNAME_C <> 'guest'")
+                    .getResultList();
+            java.util.Map<String, java.util.Set<String>> seenKeys = new java.util.HashMap<>();
+            for (Object[] row : aclRows) {
+                String srcId = (String) row[0];
+                String tType = (String) row[1];
+                String tName = (String) row[2];
+                String extra = (String) row[3];
+                String dedupKey = tType + ":" + tName;
+                if (!seenKeys.computeIfAbsent(srcId, k -> new java.util.HashSet<>()).add(dedupKey)) {
+                    continue;
+                }
+                JsonObjectBuilder ab = Json.createObjectBuilder()
+                        .add("type", tType)
+                        .add("name", tName);
+                if ("GROUP".equals(tType)) {
+                    ab.add("display_names", parseJsonObjectOrEmpty(extra));
+                } else {
+                    ab.add("display_name", Strings.nullToEmpty(extra));
+                }
+                aclMap.computeIfAbsent(srcId, k -> new java.util.ArrayList<>()).add(ab.build());
+            }
+        }
+
         for (RouteModelDto routeModelDto : routeModelDtoList) {
-            routeModels.add(Json.createObjectBuilder()
+            JsonObjectBuilder mb = Json.createObjectBuilder()
                     .add("id", routeModelDto.getId())
                     .add("name", routeModelDto.getName())
                     .add("category", Strings.nullToEmpty(routeModelDto.getCategory()))
@@ -78,7 +118,15 @@ public class RouteModelResource extends BaseResource {
                     .add("create_date", routeModelDto.getCreateTimestamp())
                     .add("uses_department_manager", routeModelDto.isUsesDepartmentManager())
                     .add("require_files", routeModelDto.isRequireFiles())
-                    .add("form_fields", WorkflowFormUtil.parseArrayOrEmpty(routeModelDto.getFormFields())));
+                    .add("form_fields", WorkflowFormUtil.parseArrayOrEmpty(routeModelDto.getFormFields()));
+            if (isManager) {
+                JsonArrayBuilder aclsArr = Json.createArrayBuilder();
+                for (JsonObject ao : aclMap.getOrDefault(routeModelDto.getId(), java.util.Collections.emptyList())) {
+                    aclsArr.add(ao);
+                }
+                mb.add("acls", aclsArr);
+            }
+            routeModels.add(mb);
         }
 
         JsonObjectBuilder response = Json.createObjectBuilder()
@@ -600,6 +648,268 @@ public class RouteModelResource extends BaseResource {
         AclUtil.addAcls(response, id, getTargetIdList(null));
 
         return Response.ok().entity(response.build()).build();
+    }
+
+    /**
+     * Exports a single workflow model as a portable JSON file (without ACLs).
+     */
+    @GET
+    @Path("{id: [a-z0-9\\-]+}/export")
+    @Produces("application/json; charset=UTF-8")
+    public Response exportJson(@PathParam("id") String id) {
+        if (!authenticate()) {
+            throw new ForbiddenClientException();
+        }
+        checkWorkflowManager();
+
+        RouteModelDao routeModelDao = new RouteModelDao();
+        RouteModel routeModel = routeModelDao.getActiveById(id);
+        if (routeModel == null) {
+            throw new NotFoundException();
+        }
+
+        JsonArray stepsArray;
+        try (JsonReader sr = Json.createReader(new StringReader(routeModel.getSteps()))) {
+            stepsArray = sr.readArray();
+        } catch (Exception e) {
+            stepsArray = Json.createArrayBuilder().build();
+        }
+
+        JsonObject workflowObj = Json.createObjectBuilder()
+                .add("name", routeModel.getName())
+                .add("category", Strings.nullToEmpty(routeModel.getCategory()))
+                .add("header", Strings.nullToEmpty(routeModel.getHeader()))
+                .add("footer", Strings.nullToEmpty(routeModel.getFooter()))
+                .add("require_files", routeModel.isRequireFiles())
+                .add("form_fields", WorkflowFormUtil.parseArrayOrEmpty(routeModel.getFormFields()))
+                .add("steps", stepsArray)
+                .build();
+
+        JsonObject exportObj = Json.createObjectBuilder()
+                .add("schema_version", 1)
+                .add("exported_at", java.time.Instant.now().toString())
+                .add("workflow", workflowObj)
+                .build();
+
+        java.io.StringWriter sw = new java.io.StringWriter();
+        java.util.Map<String, Object> writerConfig = java.util.Collections.singletonMap(
+                jakarta.json.stream.JsonGenerator.PRETTY_PRINTING, Boolean.TRUE);
+        try (JsonWriter jw = Json.createWriterFactory(writerConfig).createWriter(sw)) {
+            jw.writeObject(exportObj);
+        }
+
+        String safeName = routeModel.getName().replaceAll("[\\\\/:*?\"<>|\\r\\n]+", "_").trim();
+        if (safeName.isEmpty()) {
+            safeName = "workflow";
+        }
+        String encodedFilename;
+        try {
+            encodedFilename = java.net.URLEncoder.encode(safeName + ".json", "UTF-8").replace("+", "%20");
+        } catch (Exception e) {
+            encodedFilename = "workflow.json";
+        }
+        String asciiFallback = safeName.replaceAll("[^a-zA-Z0-9._-]", "_");
+        if (asciiFallback.replace("_", "").isEmpty()) {
+            asciiFallback = "workflow";
+        }
+
+        return Response.ok(sw.toString())
+                .header("Content-Disposition", "attachment; filename=\"" + asciiFallback + ".json\"; filename*=UTF-8''" + encodedFilename)
+                .build();
+    }
+
+    /**
+     * Parses and validates an imported workflow JSON without saving it to the database.
+     * Reports any missing static users/groups and name conflicts so the Workflow Designer
+     * can highlight them and allow creating missing targets in a new tab before re-checking.
+     */
+    @POST
+    @Path("import/preview")
+    public Response previewImport(@FormParam("json") String jsonStr) {
+        if (!authenticate()) {
+            throw new ForbiddenClientException();
+        }
+        checkWorkflowManager();
+
+        if (Strings.isNullOrEmpty(jsonStr) || jsonStr.trim().isEmpty()) {
+            throw new ClientException("ValidationError", "JSON content is required");
+        }
+        if (jsonStr.length() > 1024 * 1024) {
+            throw new ClientException("ValidationError", "JSON file exceeds the 1 MB size limit");
+        }
+
+        JsonObject root;
+        try (JsonReader reader = Json.createReader(new StringReader(jsonStr))) {
+            root = reader.readObject();
+        } catch (Exception e) {
+            throw new ClientException("ValidationError", "Invalid JSON format");
+        }
+
+        if (root.containsKey("schema_version") && !root.isNull("schema_version")) {
+            int schemaVersion;
+            try {
+                schemaVersion = root.getInt("schema_version");
+            } catch (Exception e) {
+                throw new ClientException("ValidationError", "Invalid schema_version");
+            }
+            if (schemaVersion != 1) {
+                throw new ClientException("ValidationError", "Unsupported schema_version: " + schemaVersion);
+            }
+        }
+
+        JsonObject wfObj = (root.containsKey("workflow") && !root.isNull("workflow")
+                && root.get("workflow").getValueType() == JsonValue.ValueType.OBJECT)
+                ? root.getJsonObject("workflow")
+                : root;
+
+        String rawName = wfObj.containsKey("name") && !wfObj.isNull("name") ? wfObj.getString("name", "").trim() : "";
+        if (rawName.isEmpty()) {
+            throw new ClientException("ValidationError", "Workflow name is required in JSON");
+        }
+        if (rawName.length() > 50) {
+            rawName = rawName.substring(0, 50);
+        }
+
+        if (!wfObj.containsKey("steps") || wfObj.isNull("steps")
+                || wfObj.get("steps").getValueType() != JsonValue.ValueType.ARRAY) {
+            throw new ClientException("ValidationError", "Workflow steps array is required in JSON");
+        }
+        JsonArray stepsArray = wfObj.getJsonArray("steps");
+        if (stepsArray.isEmpty()) {
+            throw new ClientException("ValidationError", "Workflow must contain at least one step");
+        }
+
+        String category = wfObj.containsKey("category") && !wfObj.isNull("category") ? wfObj.getString("category", "").trim() : "";
+        if (category.length() > 100) category = category.substring(0, 100);
+        String header = wfObj.containsKey("header") && !wfObj.isNull("header") ? wfObj.getString("header", "") : "";
+        if (header.length() > 500) header = header.substring(0, 500);
+        String footer = wfObj.containsKey("footer") && !wfObj.isNull("footer") ? wfObj.getString("footer", "") : "";
+        if (footer.length() > 500) footer = footer.substring(0, 500);
+        boolean requireFiles = wfObj.containsKey("require_files") && !wfObj.isNull("require_files") && wfObj.getBoolean("require_files");
+        JsonArray formFields = (wfObj.containsKey("form_fields") && !wfObj.isNull("form_fields")
+                && wfObj.get("form_fields").getValueType() == JsonValue.ValueType.ARRAY)
+                ? wfObj.getJsonArray("form_fields")
+                : Json.createArrayBuilder().build();
+
+        // Check name conflict against existing route models
+        RouteModelDao routeModelDao = new RouteModelDao();
+        List<RouteModelDto> existingModels = routeModelDao.findByCriteria(new RouteModelCriteria(), null);
+        java.util.Set<String> existingNames = new java.util.HashSet<>();
+        for (RouteModelDto m : existingModels) {
+            if (m.getName() != null) {
+                existingNames.add(m.getName().trim().toLowerCase(java.util.Locale.ROOT));
+            }
+        }
+        boolean nameConflict = existingNames.contains(rawName.toLowerCase(java.util.Locale.ROOT));
+        String suggestedName = rawName;
+        if (nameConflict) {
+            String suffix = " (Imported)";
+            String base = rawName.length() + suffix.length() > 50 ? rawName.substring(0, 50 - suffix.length()) : rawName;
+            suggestedName = base + suffix;
+        }
+
+        // Check all static targets (USER / GROUP / GROUP_MANAGER) across steps, fallback_target, and target_rules
+        UserDao userDao = new UserDao();
+        GroupDao groupDao = new GroupDao();
+        JsonArrayBuilder missingTargets = Json.createArrayBuilder();
+        java.util.Set<String> seenMissing = new java.util.HashSet<>();
+
+        for (int i = 0; i < stepsArray.size(); i++) {
+            JsonValue sv = stepsArray.get(i);
+            if (sv.getValueType() != JsonValue.ValueType.OBJECT) {
+                continue;
+            }
+            JsonObject stepObj = sv.asJsonObject();
+            String stepName = stepObj.containsKey("name") && !stepObj.isNull("name") ? stepObj.getString("name", "") : ("#" + (i + 1));
+
+            if (stepObj.containsKey("target") && !stepObj.isNull("target")
+                    && stepObj.get("target").getValueType() == JsonValue.ValueType.OBJECT) {
+                checkImportTargetObject(stepObj.getJsonObject("target"), i, stepName, "target",
+                        userDao, groupDao, missingTargets, seenMissing);
+            }
+            if (stepObj.containsKey("fallback_target") && !stepObj.isNull("fallback_target")
+                    && stepObj.get("fallback_target").getValueType() == JsonValue.ValueType.OBJECT) {
+                checkImportTargetObject(stepObj.getJsonObject("fallback_target"), i, stepName, "fallback_target",
+                        userDao, groupDao, missingTargets, seenMissing);
+            }
+            if (stepObj.containsKey("target_rules") && !stepObj.isNull("target_rules")
+                    && stepObj.get("target_rules").getValueType() == JsonValue.ValueType.ARRAY) {
+                JsonArray rules = stepObj.getJsonArray("target_rules");
+                for (int r = 0; r < rules.size(); r++) {
+                    JsonValue rv = rules.get(r);
+                    if (rv.getValueType() == JsonValue.ValueType.OBJECT) {
+                        JsonObject ruleObj = rv.asJsonObject();
+                        if (ruleObj.containsKey("target") && !ruleObj.isNull("target")
+                                && ruleObj.get("target").getValueType() == JsonValue.ValueType.OBJECT) {
+                            checkImportTargetObject(ruleObj.getJsonObject("target"), i, stepName, "target_rule_" + (r + 1),
+                                    userDao, groupDao, missingTargets, seenMissing);
+                        }
+                    }
+                }
+            }
+        }
+
+        JsonObject normalizedWorkflow = Json.createObjectBuilder()
+                .add("name", rawName)
+                .add("category", category)
+                .add("header", header)
+                .add("footer", footer)
+                .add("require_files", requireFiles)
+                .add("form_fields", formFields)
+                .add("steps", stepsArray)
+                .build();
+
+        JsonObjectBuilder response = Json.createObjectBuilder()
+                .add("workflow", normalizedWorkflow)
+                .add("name_conflict", nameConflict)
+                .add("suggested_name", suggestedName)
+                .add("missing_targets", missingTargets);
+        return Response.ok().entity(response.build()).build();
+    }
+
+    private void checkImportTargetObject(JsonObject target, int stepIndex, String stepName, String location,
+                                         UserDao userDao, GroupDao groupDao,
+                                         JsonArrayBuilder missingTargets, java.util.Set<String> seenMissing) {
+        if (target == null) return;
+        String targetType = target.containsKey("type") && !target.isNull("type") ? target.getString("type", "").trim() : "";
+        String targetName = target.containsKey("name") && !target.isNull("name") ? target.getString("name", "").trim() : "";
+        if (targetType.isEmpty() || targetName.isEmpty()) {
+            return;
+        }
+        String missingEntityType = null;
+        if ("USER".equals(targetType)) {
+            User u = userDao.getActiveByUsername(targetName);
+            if (u == null || u.getDisableDate() != null) {
+                missingEntityType = "USER";
+            }
+        } else if ("GROUP".equals(targetType) || "GROUP_MANAGER".equals(targetType)) {
+            Group g = groupDao.getActiveByName(targetName);
+            if (g == null) {
+                missingEntityType = "GROUP";
+            }
+        }
+        if (missingEntityType != null) {
+            String key = stepIndex + "|" + location + "|" + missingEntityType + "|" + targetName;
+            if (seenMissing.add(key)) {
+                missingTargets.add(Json.createObjectBuilder()
+                        .add("step_index", stepIndex)
+                        .add("step_name", stepName)
+                        .add("location", location)
+                        .add("type", missingEntityType)
+                        .add("name", targetName));
+            }
+        }
+    }
+
+    private JsonObject parseJsonObjectOrEmpty(String raw) {
+        if (Strings.isNullOrEmpty(raw)) {
+            return Json.createObjectBuilder().build();
+        }
+        try (JsonReader reader = Json.createReader(new StringReader(raw))) {
+            return reader.readObject();
+        } catch (Exception e) {
+            return Json.createObjectBuilder().build();
+        }
     }
 
     private void validateStepTargetObject(JsonObject target, java.util.Set<String> userPickerFieldKeys,

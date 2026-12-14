@@ -835,7 +835,27 @@
         "cond_op_NOT_CONTAINS": "不包含",
         "cond_op_IS_EMPTY": "為空值",
         "cond_op_IS_NOT_EMPTY": "非空值"
-      }
+      },
+      "export_json": "匯出 JSON",
+      "import_json": "匯入 JSON",
+      "search_with_acl_placeholder": "搜尋流程名稱、分類或權限群組／帳號...",
+      "acl_none": "僅管理者",
+      "no_matching_workflows": "找不到符合條件的工作流程。",
+      "import_error_title": "匯入失敗",
+      "import_file_too_large": "選擇的 JSON 檔案超過 1 MB 上限。",
+      "import_error_invalid": "工作流程 JSON 格式無效。",
+      "import_draft_title": "已從 JSON 載入流程草稿",
+      "import_draft_ready": "所有簽核對象均存在於本系統，確認內容後點擊「新增」即可建立新流程。",
+      "import_recheck_ok": "所有缺漏對象均已就緒！現在可以直接點擊「新增」存檔。",
+      "import_name_conflict": "系統已有同名流程，已自動調整名稱以便建立為新流程（不會覆蓋原流程）。",
+      "import_missing_title": "偵測到 {{ count }} 個本系統不存在的簽核對象",
+      "import_missing_desc": "請先在新分頁建立缺少的帳號或群組，完成後直接點擊下方「重新檢查對象」（無需重傳 JSON、草稿不遺失），或直接於紅框關卡改選其他對象。",
+      "import_type_user": "帳號",
+      "import_type_group": "群組",
+      "import_create_user_tab": "新分頁新增帳號",
+      "import_create_group_tab": "新分頁新增群組",
+      "import_recheck_btn": "重新檢查對象",
+      "import_step_missing_badge": "對象不存在"
     },
     "security": {
       "enable_totp": "啟用雙因素驗證",

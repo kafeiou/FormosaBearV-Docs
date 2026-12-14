@@ -4,7 +4,7 @@
 /**
  * Settings workflow edition page controller.
  */
-angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $dialog, $state, $stateParams, Restangular, $translate, $q) {
+angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $rootScope, $dialog, $state, $stateParams, Restangular, $translate, $q, $window, UserTargetDirectory) {
   /**
    * UI sortable options.
    */
@@ -543,6 +543,231 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $dial
   });
 
   /**
+   * Export the current workflow model as a downloadable JSON file.
+   */
+  $scope.exportWorkflowJson = function () {
+    if (!$scope.isEdit()) {
+      return;
+    }
+    $window.location.href = '../api/routemodel/' + encodeURIComponent($stateParams.id) + '/export';
+  };
+
+  $scope.importMeta = null;
+  $scope.missingStepMap = {};
+  $scope.isRecheckingTargets = false;
+  $scope.recheckAllResolved = false;
+
+  var updateMissingStepMap = function (missingList) {
+    var map = {};
+    _.each(missingList || [], function (item) {
+      if (angular.isNumber(item.step_index)) {
+        map[item.step_index] = true;
+      }
+    });
+    $scope.missingStepMap = map;
+  };
+
+  var buildPreviewPayload = function () {
+    var wf = angular.copy($scope.workflow);
+    var serializedSteps = [];
+    _.each(wf.steps || [], function (s) {
+      var step = angular.copy(s);
+      if (step._targetMode === 'DIRECT_MANAGER') {
+        step.target = { type: 'DIRECT_MANAGER', name: 'DIRECT_MANAGER' };
+      } else if (step._targetMode === 'ORG_MANAGER') {
+        step.target = { type: 'ORG_MANAGER', name: String(step._orgLevel || '2') };
+      } else if (step._targetMode === 'RANK_MANAGER') {
+        step.target = { type: 'RANK_MANAGER', name: String(step._jobRank || '6') };
+      } else if (step._targetMode === 'GROUP_MANAGER') {
+        step.target = { type: 'GROUP_MANAGER', name: step._groupManagerName || '' };
+      } else if (step._targetMode === 'FORM_USER') {
+        step.target = { type: 'FORM_USER', name: step._formUserKey || '' };
+      } else if (step._targetMode === 'FORM_TARGETS') {
+        step.target = { type: 'FORM_TARGETS', name: step._formTargetsKey || '' };
+      }
+      var cleanRules = [];
+      _.each(step._targetRules || [], function (r) {
+        var rTarget = null;
+        if (r._targetMode === 'DIRECT_MANAGER') rTarget = { type: 'DIRECT_MANAGER', name: 'DIRECT_MANAGER' };
+        else if (r._targetMode === 'ORG_MANAGER') rTarget = { type: 'ORG_MANAGER', name: String(r._orgLevel || '2') };
+        else if (r._targetMode === 'RANK_MANAGER') rTarget = { type: 'RANK_MANAGER', name: String(r._jobRank || '6') };
+        else if (r._targetMode === 'GROUP_MANAGER') rTarget = { type: 'GROUP_MANAGER', name: r._groupManagerName || '' };
+        else if (r._targetMode === 'FORM_USER') rTarget = { type: 'FORM_USER', name: r._formUserKey || '' };
+        else if (r._targetMode === 'FORM_TARGETS') rTarget = { type: 'FORM_TARGETS', name: r._formTargetsKey || '' };
+        else if (r.target && r.target.type && r.target.name) rTarget = { type: r.target.type, name: r.target.name };
+        if (rTarget && rTarget.name) {
+          cleanRules.push({ condition: { logic: r.logic || 'AND', clauses: r.clauses || [] }, target: rTarget });
+        }
+      });
+      if (cleanRules.length > 0) {
+        step.target_rules = cleanRules;
+      } else {
+        delete step.target_rules;
+      }
+      serializedSteps.push(step);
+    });
+    return JSON.stringify({
+      schema_version: 1,
+      workflow: {
+        name: wf.name || 'Imported Workflow',
+        category: wf.category || '',
+        header: wf.header || '',
+        footer: wf.footer || '',
+        require_files: !!wf.require_files,
+        form_fields: wf.form_fields || [],
+        steps: serializedSteps
+      }
+    });
+  };
+
+  /**
+   * Refresh users/groups directory and re-validate current draft targets without re-uploading JSON.
+   */
+  $scope.recheckImportTargets = function () {
+    $scope.isRecheckingTargets = true;
+    $scope.recheckAllResolved = false;
+    UserTargetDirectory.invalidate();
+    $scope.loadAllTargets();
+    Restangular.one('routemodel/import/preview').post('', { json: buildPreviewPayload() }).then(function (preview) {
+      $scope.isRecheckingTargets = false;
+      if (!$scope.importMeta) {
+        $scope.importMeta = { file_name: '' };
+      }
+      $scope.importMeta.name_conflict = !!preview.name_conflict;
+      $scope.importMeta.missing_targets = preview.missing_targets || [];
+      updateMissingStepMap($scope.importMeta.missing_targets);
+      if ($scope.importMeta.missing_targets.length === 0) {
+        $scope.recheckAllResolved = true;
+      }
+    }, function () {
+      $scope.isRecheckingTargets = false;
+    });
+  };
+
+  var hydrateSteps = function (rawSteps) {
+    var parsedSteps = angular.isArray(rawSteps) ? angular.copy(rawSteps) : JSON.parse(rawSteps || '[]');
+    _.each(parsedSteps, function (step) {
+      step.allow_upload = !!step.allow_upload;
+      step.require_upload = !!step.require_upload;
+      step.skip_if_same_as_previous = !!step.skip_if_same_as_previous;
+      step.skip_if_unassigned = !!step.skip_if_unassigned;
+      step.allow_reject = step.type === 'APPROVE' ? (step.allow_reject !== false) : false;
+      step.allow_reassign = !!step.allow_reassign;
+      step.form_fields = step.form_fields || [];
+      step._orgLevel = '2';
+      step._jobRank = '6';
+      step._groupManagerName = '';
+      step._formTargetsKey = '';
+      step.multi_mode = step.multi_mode || 'PARALLEL';
+      step.parallel_mode = step.parallel_mode || 'ALL';
+      step.group_expand_mode = step.group_expand_mode || 'GROUP_MANAGER';
+      if (step.target && step.target.type === 'DIRECT_MANAGER') {
+        step._targetMode = 'DIRECT_MANAGER';
+        step._formUserKey = '';
+      } else if (step.target && step.target.type === 'DEPARTMENT_MANAGER') {
+        step._targetMode = 'ORG_MANAGER';
+        step._orgLevel = '2';
+        step._formUserKey = '';
+      } else if (step.target && step.target.type === 'ORG_MANAGER') {
+        step._targetMode = 'ORG_MANAGER';
+        step._orgLevel = String(step.target.name || '2');
+        step._formUserKey = '';
+      } else if (step.target && step.target.type === 'RANK_MANAGER') {
+        step._targetMode = 'RANK_MANAGER';
+        step._jobRank = String(step.target.name || '6');
+        step._formUserKey = '';
+      } else if (step.target && step.target.type === 'GROUP_MANAGER') {
+        step._targetMode = 'GROUP_MANAGER';
+        step._groupManagerName = step.target.name || '';
+        step._formUserKey = '';
+      } else if (step.target && step.target.type === 'FORM_USER') {
+        step._targetMode = 'FORM_USER';
+        step._formUserKey = step.target.name || '';
+      } else if (step.target && step.target.type === 'FORM_TARGETS') {
+        step._targetMode = 'FORM_TARGETS';
+        step._formTargetsKey = step.target.name || '';
+        step._formUserKey = '';
+      } else {
+        step._targetMode = 'STATIC';
+        step._formUserKey = '';
+      }
+
+      step._stepCondLogic = (step.step_condition && step.step_condition.logic) || 'AND';
+      step._stepCondClauses = (step.step_condition && angular.isArray(step.step_condition.clauses))
+        ? angular.copy(step.step_condition.clauses) : [];
+      step._targetRules = [];
+      _.each(step.target_rules || [], function (r) {
+        var rt = r.target || {};
+        var uiRule = {
+          logic: (r.condition && r.condition.logic) || 'AND',
+          clauses: (r.condition && angular.isArray(r.condition.clauses)) ? angular.copy(r.condition.clauses) : [],
+          _targetMode: 'STATIC',
+          target: null,
+          _orgLevel: '2',
+          _jobRank: '6',
+          _groupManagerName: '',
+          _formUserKey: '',
+          _formTargetsKey: ''
+        };
+        if (rt.type === 'DIRECT_MANAGER') {
+          uiRule._targetMode = 'DIRECT_MANAGER';
+        } else if (rt.type === 'ORG_MANAGER' || rt.type === 'DEPARTMENT_MANAGER') {
+          uiRule._targetMode = 'ORG_MANAGER';
+          uiRule._orgLevel = rt.type === 'DEPARTMENT_MANAGER' ? '2' : String(rt.name || '2');
+        } else if (rt.type === 'RANK_MANAGER') {
+          uiRule._targetMode = 'RANK_MANAGER';
+          uiRule._jobRank = String(rt.name || '6');
+        } else if (rt.type === 'GROUP_MANAGER') {
+          uiRule._targetMode = 'GROUP_MANAGER';
+          uiRule._groupManagerName = rt.name || '';
+        } else if (rt.type === 'FORM_USER') {
+          uiRule._targetMode = 'FORM_USER';
+          uiRule._formUserKey = rt.name || '';
+        } else if (rt.type === 'FORM_TARGETS') {
+          uiRule._targetMode = 'FORM_TARGETS';
+          uiRule._formTargetsKey = rt.name || '';
+        } else {
+          uiRule._targetMode = 'STATIC';
+          uiRule.target = { type: rt.type, name: rt.name };
+        }
+        step._targetRules.push(uiRule);
+      });
+      step._showRules = false;
+      if (!step.transitions) {
+        $scope.updateTransitions(step);
+      }
+    });
+    return parsedSteps;
+  };
+
+  var applyPendingImportIfPresent = function () {
+    var pending = $rootScope._pendingWorkflowImport;
+    if (!pending || !pending.workflow) {
+      return false;
+    }
+    $rootScope._pendingWorkflowImport = null;
+    var wf = pending.workflow;
+    $scope.workflow = {
+      name: pending.suggested_name || wf.name || '',
+      category: wf.category || '',
+      header: wf.header || '',
+      footer: wf.footer || '',
+      require_files: !!wf.require_files,
+      form_fields: angular.copy(wf.form_fields || []),
+      steps: hydrateSteps(wf.steps || [])
+    };
+    $scope.importMeta = {
+      file_name: pending.file_name || '',
+      name_conflict: !!pending.name_conflict,
+      missing_targets: angular.copy(pending.missing_targets || [])
+    };
+    $scope.recheckAllResolved = false;
+    updateMissingStepMap($scope.importMeta.missing_targets);
+    $scope.rebuildStepFieldCaches();
+    return true;
+  };
+
+  /**
    * In edit mode, load the current workflow.
    */
   if ($scope.isEdit()) {
@@ -550,111 +775,24 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $dial
       $scope.workflow = data;
       $scope.workflow.require_files = !!data.require_files;
       $scope.workflow.form_fields = data.form_fields || [];
-      $scope.workflow.steps = JSON.parse(data.steps);
-      _.each($scope.workflow.steps, function (step) {
-        step.allow_upload = !!step.allow_upload;
-        step.require_upload = !!step.require_upload;
-        step.skip_if_same_as_previous = !!step.skip_if_same_as_previous;
-        step.skip_if_unassigned = !!step.skip_if_unassigned;
-        step.allow_reject = step.type === 'APPROVE' ? (step.allow_reject !== false) : false;
-        step.allow_reassign = !!step.allow_reassign;
-        step.form_fields = step.form_fields || [];
-        step._orgLevel = '2';
-        step._jobRank = '6';
-        step._groupManagerName = '';
-        step._formTargetsKey = '';
-        step.multi_mode = step.multi_mode || 'PARALLEL';
-        step.parallel_mode = step.parallel_mode || 'ALL';
-        step.group_expand_mode = step.group_expand_mode || 'GROUP_MANAGER';
-        if (step.target && step.target.type === 'DIRECT_MANAGER') {
-          step._targetMode = 'DIRECT_MANAGER';
-          step._formUserKey = '';
-        } else if (step.target && step.target.type === 'DEPARTMENT_MANAGER') {
-          step._targetMode = 'ORG_MANAGER';
-          step._orgLevel = '2';
-          step._formUserKey = '';
-        } else if (step.target && step.target.type === 'ORG_MANAGER') {
-          step._targetMode = 'ORG_MANAGER';
-          step._orgLevel = String(step.target.name || '2');
-          step._formUserKey = '';
-        } else if (step.target && step.target.type === 'RANK_MANAGER') {
-          step._targetMode = 'RANK_MANAGER';
-          step._jobRank = String(step.target.name || '6');
-          step._formUserKey = '';
-        } else if (step.target && step.target.type === 'GROUP_MANAGER') {
-          step._targetMode = 'GROUP_MANAGER';
-          step._groupManagerName = step.target.name || '';
-          step._formUserKey = '';
-        } else if (step.target && step.target.type === 'FORM_USER') {
-          step._targetMode = 'FORM_USER';
-          step._formUserKey = step.target.name || '';
-        } else if (step.target && step.target.type === 'FORM_TARGETS') {
-          step._targetMode = 'FORM_TARGETS';
-          step._formTargetsKey = step.target.name || '';
-          step._formUserKey = '';
-        } else {
-          step._targetMode = 'STATIC';
-          step._formUserKey = '';
-        }
-
-        // Hydrate conditional routing rules
-        step._stepCondLogic = (step.step_condition && step.step_condition.logic) || 'AND';
-        step._stepCondClauses = (step.step_condition && angular.isArray(step.step_condition.clauses))
-          ? angular.copy(step.step_condition.clauses) : [];
-        step._targetRules = [];
-        _.each(step.target_rules || [], function (r) {
-          var rt = r.target || {};
-          var uiRule = {
-            logic: (r.condition && r.condition.logic) || 'AND',
-            clauses: (r.condition && angular.isArray(r.condition.clauses)) ? angular.copy(r.condition.clauses) : [],
-            _targetMode: 'STATIC',
-            target: null,
-            _orgLevel: '2',
-            _jobRank: '6',
-            _groupManagerName: '',
-            _formUserKey: '',
-            _formTargetsKey: ''
-          };
-          if (rt.type === 'DIRECT_MANAGER') {
-            uiRule._targetMode = 'DIRECT_MANAGER';
-          } else if (rt.type === 'ORG_MANAGER' || rt.type === 'DEPARTMENT_MANAGER') {
-            uiRule._targetMode = 'ORG_MANAGER';
-            uiRule._orgLevel = rt.type === 'DEPARTMENT_MANAGER' ? '2' : String(rt.name || '2');
-          } else if (rt.type === 'RANK_MANAGER') {
-            uiRule._targetMode = 'RANK_MANAGER';
-            uiRule._jobRank = String(rt.name || '6');
-          } else if (rt.type === 'GROUP_MANAGER') {
-            uiRule._targetMode = 'GROUP_MANAGER';
-            uiRule._groupManagerName = rt.name || '';
-          } else if (rt.type === 'FORM_USER') {
-            uiRule._targetMode = 'FORM_USER';
-            uiRule._formUserKey = rt.name || '';
-          } else if (rt.type === 'FORM_TARGETS') {
-            uiRule._targetMode = 'FORM_TARGETS';
-            uiRule._formTargetsKey = rt.name || '';
-          } else {
-            uiRule._targetMode = 'STATIC';
-            uiRule.target = { type: rt.type, name: rt.name };
-          }
-          step._targetRules.push(uiRule);
-        });
-        step._showRules = false;
-        if (!step.transitions) {
-          // Patch for old route models
-          $scope.updateTransitions(step);
-        }
-      });
+      $scope.workflow.steps = hydrateSteps(data.steps);
       $scope.rebuildStepFieldCaches();
     });
   } else {
-    $scope.workflow = {
-      category: '',
-      header: '',
-      footer: '',
-      require_files: false,
-      form_fields: [],
-      steps: []
-    };
-    $scope.addStep();
+    if (!applyPendingImportIfPresent()) {
+      $scope.workflow = {
+        category: '',
+        header: '',
+        footer: '',
+        require_files: false,
+        form_fields: [],
+        steps: []
+      };
+      $scope.addStep();
+    }
+    var unbindImport = $rootScope.$on('workflow:importLoaded', function () {
+      applyPendingImportIfPresent();
+    });
+    $scope.$on('$destroy', unbindImport);
   }
 });

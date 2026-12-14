@@ -8,6 +8,8 @@ import jakarta.json.JsonArray;
 import jakarta.json.JsonObject;
 import jakarta.ws.rs.client.Entity;
 import jakarta.ws.rs.core.Form;
+import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.core.Response.Status;
 
 
 /**
@@ -162,6 +164,95 @@ public class TestRouteModelResource extends BaseJerseyTest {
 
         // Deletes routeModel1 user
         target().path("/user/routeModel1").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .delete();
+    }
+
+    /**
+     * Test workflow model JSON export, import preview (missing targets & name conflict), and list ACLs.
+     */
+    @Test
+    public void testWorkflowJsonExportImportAndListAcls() {
+        String adminToken = adminToken();
+        clientUtil.createUser("wf_imp_normal");
+        String userToken = clientUtil.login("wf_imp_normal");
+
+        // 1. GET /routemodel returns acls array for admin
+        JsonObject listJson = target().path("/routemodel").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .get(JsonObject.class);
+        JsonArray models = listJson.getJsonArray("routemodels");
+        Assert.assertTrue(models.size() > 0);
+        String firstId = models.getJsonObject(0).getString("id");
+        Assert.assertTrue("Admin list must expose acls array", models.getJsonObject(0).containsKey("acls"));
+
+        // Non-admin list must NOT expose acls array
+        JsonObject userListJson = target().path("/routemodel").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, userToken)
+                .get(JsonObject.class);
+        if (!userListJson.getJsonArray("routemodels").isEmpty()) {
+            Assert.assertFalse(userListJson.getJsonArray("routemodels").getJsonObject(0).containsKey("acls"));
+        }
+
+        // 2. Non-admin cannot export or preview import -> 403
+        Response forbidExp = target().path("/routemodel/" + firstId + "/export").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, userToken)
+                .get();
+        Assert.assertEquals(Status.FORBIDDEN, Status.fromStatusCode(forbidExp.getStatus()));
+
+        Response forbidImp = target().path("/routemodel/import/preview").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, userToken)
+                .post(Entity.form(new Form().param("json", "{}")));
+        Assert.assertEquals(Status.FORBIDDEN, Status.fromStatusCode(forbidImp.getStatus()));
+
+        // 3. Export JSON as admin
+        Response expResp = target().path("/routemodel/" + firstId + "/export").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .get();
+        Assert.assertEquals(Status.OK, Status.fromStatusCode(expResp.getStatus()));
+        Assert.assertTrue(expResp.getHeaderString("Content-Disposition").contains("attachment"));
+        String exportedJson = expResp.readEntity(String.class);
+        Assert.assertTrue(exportedJson.contains("\"schema_version\": 1"));
+        Assert.assertFalse("Exported JSON must not include ACLs", exportedJson.contains("\"acls\""));
+
+        // 4. Preview import of the exported JSON -> name_conflict=true, 0 missing_targets
+        JsonObject previewOk = target().path("/routemodel/import/preview").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .post(Entity.form(new Form().param("json", exportedJson)), JsonObject.class);
+        Assert.assertTrue(previewOk.getBoolean("name_conflict"));
+        Assert.assertTrue(previewOk.getString("suggested_name").endsWith("(Imported)"));
+        Assert.assertEquals(0, previewOk.getJsonArray("missing_targets").size());
+
+        // 5. Preview import with missing static user & group -> reports both without failing
+        String missingJson = "{\"schema_version\":1,\"workflow\":{\"name\":\"Cross-Env Flow\",\"category\":\"Ops\",\"require_files\":false,"
+                + "\"form_fields\":[],\"steps\":["
+                + "{\"type\":\"VALIDATE\",\"name\":\"Step Missing User\",\"target\":{\"type\":\"USER\",\"name\":\"ghost_user_xyz\"},\"transitions\":[{\"name\":\"VALIDATED\",\"actions\":[]}]},"
+                + "{\"type\":\"APPROVE\",\"name\":\"Step Missing Group\",\"target\":{\"type\":\"GROUP\",\"name\":\"ghost_group_xyz\"},\"transitions\":[{\"name\":\"APPROVED\",\"actions\":[]},{\"name\":\"REJECTED\",\"actions\":[]}]}"
+                + "]}}";
+        JsonObject previewMissing = target().path("/routemodel/import/preview").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .post(Entity.form(new Form().param("json", missingJson)), JsonObject.class);
+        Assert.assertFalse(previewMissing.getBoolean("name_conflict"));
+        JsonArray missing = previewMissing.getJsonArray("missing_targets");
+        Assert.assertEquals(2, missing.size());
+        Assert.assertEquals("USER", missing.getJsonObject(0).getString("type"));
+        Assert.assertEquals("ghost_user_xyz", missing.getJsonObject(0).getString("name"));
+        Assert.assertEquals("GROUP", missing.getJsonObject(1).getString("type"));
+        Assert.assertEquals("ghost_group_xyz", missing.getJsonObject(1).getString("name"));
+
+        // 6. Invalid JSON & unsupported schema_version -> 400
+        Response badJson = target().path("/routemodel/import/preview").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .post(Entity.form(new Form().param("json", "{not-json")));
+        Assert.assertEquals(Status.BAD_REQUEST, Status.fromStatusCode(badJson.getStatus()));
+
+        Response badVer = target().path("/routemodel/import/preview").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .post(Entity.form(new Form().param("json", "{\"schema_version\":99,\"workflow\":{\"name\":\"X\",\"steps\":[]}}")));
+        Assert.assertEquals(Status.BAD_REQUEST, Status.fromStatusCode(badVer.getStatus()));
+
+        // Cleanup
+        target().path("/user/wf_imp_normal").request()
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
                 .delete();
     }

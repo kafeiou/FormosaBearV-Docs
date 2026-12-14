@@ -835,7 +835,27 @@
         "cond_op_NOT_CONTAINS": "不包含",
         "cond_op_IS_EMPTY": "为空值",
         "cond_op_IS_NOT_EMPTY": "非空值"
-      }
+      },
+      "export_json": "导出 JSON",
+      "import_json": "导入 JSON",
+      "search_with_acl_placeholder": "搜索流程名称、分类或权限群组/账号...",
+      "acl_none": "仅管理员",
+      "no_matching_workflows": "未找到符合条件的工作流程。",
+      "import_error_title": "导入失败",
+      "import_file_too_large": "选择的 JSON 文件超过 1 MB 上限。",
+      "import_error_invalid": "工作流程 JSON 格式无效。",
+      "import_draft_title": "已从 JSON 载入流程草稿",
+      "import_draft_ready": "所有审批对象均存在于本系统，确认后点击“新增”即可创建新流程。",
+      "import_recheck_ok": "所有缺失对象均已就绪！现在可以直接点击“新增”保存。",
+      "import_name_conflict": "系统已有同名流程，已自动调整名称以便创建为新流程（不会覆盖原流程）。",
+      "import_missing_title": "检测到 {{ count }} 个本系统不存在的审批对象",
+      "import_missing_desc": "请先在新标签页创建缺少的账号或群组，完成后点击下方“重新检查对象”（无需重传 JSON、草稿不丢失），或直接在红框步骤改选其他对象。",
+      "import_type_user": "账号",
+      "import_type_group": "群组",
+      "import_create_user_tab": "新标签页新增账号",
+      "import_create_group_tab": "新标签页新增群组",
+      "import_recheck_btn": "重新检查对象",
+      "import_step_missing_badge": "对象不存在"
     },
     "security": {
       "enable_totp": "激活双重身份验证",
