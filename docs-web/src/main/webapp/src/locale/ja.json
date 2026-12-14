@@ -178,7 +178,8 @@
       "workflow_upload_error": "ファイルのアップロードに失敗しました。",
       "workflow_proxy_mode": "管理者代理承認モード",
       "workflow_proxy_hint": "あなたはこのステップの担当者ではありません。送信すると管理者による代理承認として履歴に記録されます。",
-      "workflow_proxy_comment_placeholder": "代理承認の理由を入力してください（必須）..."
+      "workflow_proxy_comment_placeholder": "代理承認の理由を入力してください（必須）...",
+      "workflow_parallel_batch": "並列承認 ({{ mode }}) — 残り {{ count }} 件"
     },
     "edit": {
       "document_edited_with_errors": "ドキュメントは更新されましたが、一部のファイルのアップロードに失敗しました",
@@ -646,8 +647,8 @@
       "admin_dn": "管理者バインドDN",
       "admin_password": "管理者パスワード",
       "base_dn": "検索ベースDN",
-      "filter": "検索フィルター（USERNAMEを含む必要があります。例: \"(uid=USERNAME)\"）",
-      "default_email": "メールアドレス属性名 (EMAIL)",
+      "filter": "検索フィルター (USERNAME)",
+      "default_email": "代替メールアドレス（任意）",
       "default_storage": "デフォルト容量制限",
       "saved": "LDAP設定を正常に保存しました",
       "default_group": "デフォルトグループ",
@@ -669,7 +670,20 @@
       "test_success": "LDAP サーバーへの接続と認証に成功しました",
       "test_error": "LDAP サーバーへの接続に失敗しました",
       "default_name_attribute": "既定の表示名属性",
-      "default_name_attribute_help": "表示名を取得する LDAP 属性（既定は cn、未設定時は displayName -> cn の順に参照）"
+      "default_name_attribute_help": "表示名を取得する LDAP 属性（既定は cn、未設定時は displayName -> cn の順に参照）",
+      "trust_self_signed": "SSL/TLS 証明書検証をスキップ（自己署名証明書を信頼）",
+      "trust_self_signed_help": "社内 LDAP / AD サーバーが自己署名証明書またはプライベート CA を使用している場合に有効にしてください。",
+      "default_email_help": "LDAP の mail 属性は自動的に読み込まれます。ここには mail 属性が未設定のユーザー向けの代替メールアドレス（例: noreply@example.com）を入力してください。",
+      "presets_label": "クイックテンプレート",
+      "preset_lldap": "LLDAP サンプル (kafeiou.pw)",
+      "preset_ad2025": "Windows AD 2025 (LDAPS 636)",
+      "presets_help": "クリックすると推奨設定（LDAPS 636、DN、フィルター、表示名属性）を自動入力します。パスワードは上書きされません。",
+      "default_groupmembership_help": "複数値属性（例: memberOf）に対応し、DN から CN を自動抽出します。システム内に既に存在する同名グループのみ一致します。",
+      "group_sync_mode": "グループ同期モード",
+      "group_sync_first_login": "初回ログイン時のみ（デフォルト）",
+      "group_sync_add_only": "ログイン毎に一致グループを追加のみ（削除しない）",
+      "group_sync_full_sync": "ログイン毎に組織グループを完全同期（機能ロールは保護）",
+      "group_sync_mode_help": "LDAP グループの同期方法を選択します。administrators および機能ロールグループは自動削除されません。"
     },
     "user": {
       "title": "ユーザー管理",
@@ -729,8 +743,20 @@
         "direct_manager_none": "（未設定）",
         "job_title_rank": "役職／等級",
         "job_title_placeholder": "役職（任意、例：部長）",
-        "job_rank_none": "-- 等級（任意） --"
-      }
+        "job_rank_none": "-- 等級（任意） --",
+        "impersonate_btn": "このユーザーに切替",
+        "impersonate_confirm_title": "ユーザー切替の確認",
+        "impersonate_confirm_message": "{{ target }} としてログインし、システムを表示・操作しますか？（パスワード変更、2FA、アカウント削除は無効です）",
+        "impersonate_error_title": "切替に失敗しました"
+      },
+      "search_placeholder": "名前、ユーザー名、メールを検索...",
+      "filter_active": "有効",
+      "filter_disabled": "無効",
+      "filter_all": "すべて",
+      "disabled_badge": "無効",
+      "no_matching_users": "一致するユーザーが見つかりません。",
+      "filter_org_all": "すべての会社・組織",
+      "filter_org_unassigned": "組織未割当"
     },
     "workflow": {
       "title": "ワークフロー設定",
@@ -782,7 +808,33 @@
         "target_rank_manager_hint": "申請者の所属組織から上位へ辿り、指定等級以上の有効な上長（本人除く）を割り当てます。",
         "target_group_manager_placeholder": "グループを選択...",
         "target_group_manager_hint": "指定グループの責任者（未設定または本人の場合は親グループへ遡ります）に割り当てます。",
-        "skip_if_unassigned": "該当する上長がいない場合は自動スキップ"
+        "skip_if_unassigned": "該当する上長がいない場合は自動スキップ",
+        "target_mode_form_targets": "フォーム複数対象 (並列／順次)",
+        "target_form_targets_placeholder": "複数選択フィールドを選択...",
+        "target_form_targets_empty": "先に「ユーザー／部署（複数選択）」フィールドを追加してください。",
+        "multi_mode_parallel": "並列承認",
+        "multi_mode_sequential": "順次承認",
+        "parallel_mode_all": "全員承認 (ALL)",
+        "parallel_mode_any": "いずれか1名 (ANY)",
+        "group_expand_manager": "部署の責任者へ送信",
+        "group_expand_group": "グループへ送信 (誰か1名)",
+        "conditional_rules_title": "条件分岐ルール（詳細）",
+        "conditional_rules_no_fields": "先にフォームフィールドを追加すると条件ルールを設定できます。",
+        "step_condition_label": "このステップを実行する条件（不一致時は自動スキップ）",
+        "add_condition_clause": "条件を追加",
+        "target_rules_label": "条件による承認者切替（最初に一致したルールを適用）",
+        "add_target_rule": "切替ルールを追加",
+        "cond_value_placeholder": "比較値（日付範囲は日数）",
+        "cond_op_EQ": "= 等しい",
+        "cond_op_NEQ": "!= 等しくない",
+        "cond_op_GT": "> より大きい",
+        "cond_op_GTE": ">= 以上",
+        "cond_op_LT": "< より小さい",
+        "cond_op_LTE": "<= 以下",
+        "cond_op_CONTAINS": "含む",
+        "cond_op_NOT_CONTAINS": "含まない",
+        "cond_op_IS_EMPTY": "空である",
+        "cond_op_IS_NOT_EMPTY": "空ではない"
       }
     },
     "security": {
@@ -1394,7 +1446,9 @@
     "tab_manage": "ワークフロー管理",
     "btn_proxy_review": "確認／代理承認",
     "btn_proxy_review_tooltip": "ドキュメントを開いて現在のステップを代理承認する",
-    "proxy_label": "代理承認"
+    "proxy_label": "代理承認",
+    "auto_skipped_condition": "自動スキップ（ステップ条件不一致）",
+    "auto_skipped_parallel_any": "自動スキップ（並列承認で他者が完了済）"
   },
   "workflow_form": {
     "init_fields_title": "開始フォーム項目（任意）",
@@ -1428,7 +1482,9 @@
     "err_number": "「{{ label }}」は有効な数値である必要があります。",
     "err_min": "「{{ label }}」は {{ min }} 以上にしてください。",
     "err_max": "「{{ label }}」は {{ max }} 以下にしてください。",
-    "show_in_summary": "ワークフロー一覧の要約に表示"
+    "show_in_summary": "ワークフロー一覧の要約に表示",
+    "select_targets_placeholder": "ユーザーまたは部署／グループを追加...",
+    "type_target_picker": "ユーザー／部署（複数選択）"
   },
   "workflow_picker": {
     "search_placeholder": "ワークフローまたはカテゴリを検索...",
@@ -1473,7 +1529,8 @@
     "cancel_reason_required": "キャンセル理由の入力は必須です。",
     "return_to_self_not_allowed": "自分自身へ差し戻すことはできません。",
     "reject_reason_required": "却下理由の入力は必須です。",
-    "proxy_comment_required": "管理者が代理承認する場合は理由の入力が必須です。"
+    "proxy_comment_required": "管理者が代理承認する場合は理由の入力が必須です。",
+    "no_executable_steps": "入力されたフォーム条件に一致するステップがないため開始できません。"
   },
   "workflow_share": {
     "toggle_label": "ログイン不要のPDF共有リンクを有効にする",
@@ -1516,5 +1573,12 @@
     "r8": "部長",
     "r9": "本部長",
     "r10": "役員"
+  },
+  "impersonation": {
+    "banner_text": "現在 {{ target }} として表示中（元の管理者：{{ admin }}）",
+    "revert_btn": "管理者に戻る",
+    "revert_error_title": "元のアカウントに戻せません",
+    "revert_error_message": "元の管理者セッションを復元できませんでした。再度ログインしてください。",
+    "sensitive_action_disabled": "代理ログイン中はパスワード変更、2FA設定、アカウント削除は無効です。"
   }
 }

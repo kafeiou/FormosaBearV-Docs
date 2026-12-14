@@ -3,7 +3,7 @@
 /**
  * Settings user edition page controller.
  */
-angular.module('docs').controller('SettingsUserEdit', function($scope, $rootScope, $dialog, $state, $stateParams, Restangular, $translate, User, UserTargetDirectory) {
+angular.module('docs').controller('SettingsUserEdit', function($scope, $rootScope, $dialog, $state, $stateParams, Restangular, $translate, User, UserTargetDirectory, $window) {
   /**
    * Returns true if in edit mode (false in add mode).
    */
@@ -243,6 +243,56 @@ angular.module('docs').controller('SettingsUserEdit', function($scope, $rootScop
       if (result === 'ok') {
         Restangular.one('user/' + $stateParams.username + '/disable_totp').post('').then(function() {
           $scope.user.totp_enabled = false;
+        });
+      }
+    });
+  };
+
+  /**
+   * Returns true if the current admin can impersonate the viewed user.
+   */
+  $scope.canImpersonateUser = function () {
+    if (!$scope.user || !$rootScope.userInfo || $rootScope.userInfo.impersonating) {
+      return false;
+    }
+    var isAdmin = $rootScope.userInfo.base_functions && $rootScope.userInfo.base_functions.indexOf('ADMIN') !== -1;
+    if (!isAdmin) {
+      return false;
+    }
+    if ($scope.user.disabled || $scope.user.is_admin) {
+      return false;
+    }
+    if ($scope.user.username === 'guest' || $scope.user.username === $rootScope.userInfo.username) {
+      return false;
+    }
+    return true;
+  };
+
+  /**
+   * Impersonate the viewed user after confirmation.
+   */
+  $scope.impersonateUser = function () {
+    if (!$scope.canImpersonateUser()) {
+      return;
+    }
+    var targetLabel = $rootScope.formatUserFull($scope.user.username, $scope.user.name);
+    var title = $translate.instant('settings.user.edit.impersonate_confirm_title');
+    var msg = $translate.instant('settings.user.edit.impersonate_confirm_message', { target: targetLabel });
+    var btns = [
+      { result: 'cancel', label: $translate.instant('cancel') },
+      { result: 'ok', label: $translate.instant('settings.user.edit.impersonate_btn'), cssClass: 'btn-warning' }
+    ];
+
+    $dialog.messageBox(title, msg, btns, function (result) {
+      if (result === 'ok') {
+        Restangular.one('user/' + encodeURIComponent($scope.user.username) + '/impersonate').post('').then(function () {
+          $window.location.href = '#/tagadmin';
+          $window.location.reload();
+        }, function (err) {
+          var errTitle = $translate.instant('settings.user.edit.impersonate_error_title');
+          var errMsg = (err && err.data && err.data.message) ? err.data.message : $translate.instant('error.general');
+          var okBtns = [{ result: 'ok', label: $translate.instant('ok'), cssClass: 'btn-primary' }];
+          $dialog.messageBox(errTitle, errMsg, okBtns);
         });
       }
     });

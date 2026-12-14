@@ -172,11 +172,15 @@ public class RouteModelResource extends BaseResource {
         UserDao userDao = new UserDao();
         GroupDao groupDao = new GroupDao();
         java.util.Set<String> userPickerFieldKeys = new java.util.HashSet<>();
+        java.util.Set<String> targetPickerFieldKeys = new java.util.HashSet<>();
         JsonArray initFieldsArr = WorkflowFormUtil.parseArrayOrEmpty(normalizedFormFields);
         for (int fi = 0; fi < initFieldsArr.size(); fi++) {
             JsonObject f = initFieldsArr.getJsonObject(fi);
-            if ("USER_PICKER".equals(f.getString("type", ""))) {
+            String fType = f.getString("type", "");
+            if ("USER_PICKER".equals(fType)) {
                 userPickerFieldKeys.add(f.getString("key", ""));
+            } else if ("TARGET_PICKER".equals(fType)) {
+                targetPickerFieldKeys.add(f.getString("key", ""));
             }
         }
 
@@ -193,7 +197,12 @@ public class RouteModelResource extends BaseResource {
                             && !"require_upload".equals(key) && !"skip_if_same_as_previous".equals(key)
                             && !"allow_reject".equals(key) && !"allow_reassign".equals(key)
                             && !"skip_if_unassigned".equals(key)
-                            && !"form_fields".equals(key)) {
+                            && !"form_fields".equals(key)
+                            && !"step_condition".equals(key)
+                            && !"target_rules".equals(key)
+                            && !"multi_mode".equals(key)
+                            && !"parallel_mode".equals(key)
+                            && !"group_expand_mode".equals(key)) {
                         throw new ClientException("ValidationError", "Steps data not valid");
                     }
                 }
@@ -271,62 +280,65 @@ public class RouteModelResource extends BaseResource {
 
                 // Target
                 JsonObject target = step.getJsonObject("target");
-                if (target.size() != 2) {
-                    throw new ClientException("ValidationError", "Step target is not valid");
-                }
-                String targetTypeStr = target.getString("type");
-                String targetName = target.getString("name");
-                ValidationUtil.validateRequired(targetName, "step.target.name");
-                ValidationUtil.validateRequired(targetTypeStr, "step.target.type");
-                if ("DIRECT_MANAGER".equals(targetTypeStr) || "DEPARTMENT_MANAGER".equals(targetTypeStr)) {
-                    // Valid dynamic target resolved at workflow initiation time
-                } else if ("ORG_MANAGER".equals(targetTypeStr)) {
+                validateStepTargetObject(target, userPickerFieldKeys, targetPickerFieldKeys, userDao, groupDao);
+                validateMultiTargetOptions(step);
+
+                // Conditional step_condition & target_rules
+                if (step.containsKey("step_condition") && !step.isNull("step_condition")) {
+                    if (step.get("step_condition").getValueType() != JsonValue.ValueType.OBJECT) {
+                        throw new ClientException("ValidationError", "step.step_condition must be a JSON object");
+                    }
                     try {
-                        int lvl = Integer.parseInt(targetName);
-                        if (lvl < 1 || lvl > 4) {
-                            throw new ClientException("ValidationError", "ORG_MANAGER target level must be between 1 and 4");
-                        }
-                    } catch (NumberFormatException e) {
-                        throw new ClientException("ValidationError", "ORG_MANAGER target level must be an integer between 1 and 4");
-                    }
-                } else if ("RANK_MANAGER".equals(targetTypeStr)) {
-                    try {
-                        int rank = Integer.parseInt(targetName);
-                        if (rank < 1 || rank > 10) {
-                            throw new ClientException("ValidationError", "RANK_MANAGER target rank must be between 1 and 10");
-                        }
-                    } catch (NumberFormatException e) {
-                        throw new ClientException("ValidationError", "RANK_MANAGER target rank must be an integer between 1 and 10");
-                    }
-                } else if ("GROUP_MANAGER".equals(targetTypeStr)) {
-                    Group grp = groupDao.getActiveByName(targetName);
-                    if (grp == null) {
-                        throw new ClientException("ValidationError", targetName + " is not a valid group");
-                    }
-                } else if ("FORM_USER".equals(targetTypeStr)) {
-                    if (!userPickerFieldKeys.contains(targetName)) {
-                        throw new ClientException("ValidationError", "FORM_USER target '" + targetName + "' must reference a USER_PICKER initiation form field");
-                    }
-                } else {
-                    AclTargetType targetType;
-                    try {
-                        targetType = AclTargetType.valueOf(targetTypeStr);
+                        com.sismics.docs.core.util.WorkflowRoutingRuleEvaluator.validateAndNormalizeConditionGroup(step.getJsonObject("step_condition"));
                     } catch (IllegalArgumentException e) {
-                        throw new ClientException("ValidationError", targetTypeStr + " is not a valid ACL target type");
+                        throw new ClientException("ValidationError", e.getMessage());
                     }
-                    switch (targetType) {
-                        case USER:
-                            User user = userDao.getActiveByUsername(targetName);
-                            if (user == null) {
-                                throw new ClientException("ValidationError", targetName + " is not a valid user");
+                }
+                if (step.containsKey("target_rules") && !step.isNull("target_rules")) {
+                    if (step.get("target_rules").getValueType() != JsonValue.ValueType.ARRAY) {
+                        throw new ClientException("ValidationError", "step.target_rules must be a JSON array");
+                    }
+                    JsonArray rulesArr = step.getJsonArray("target_rules");
+                    if (rulesArr.size() > 20) {
+                        throw new ClientException("ValidationError", "step.target_rules cannot exceed 20 rules");
+                    }
+                    for (int ri = 0; ri < rulesArr.size(); ri++) {
+                        if (rulesArr.get(ri).getValueType() != JsonValue.ValueType.OBJECT) {
+                            throw new ClientException("ValidationError", "Each target rule must be a JSON object");
+                        }
+                        JsonObject rule = rulesArr.getJsonObject(ri);
+                        if (!rule.containsKey("condition") || rule.isNull("condition")
+                                || rule.get("condition").getValueType() != JsonValue.ValueType.OBJECT) {
+                            throw new ClientException("ValidationError", "Each target rule must define a condition");
+                        }
+                        try {
+                            JsonObject normCond = com.sismics.docs.core.util.WorkflowRoutingRuleEvaluator.validateAndNormalizeConditionGroup(rule.getJsonObject("condition"));
+                            if (normCond == null) {
+                                throw new ClientException("ValidationError", "Each target rule condition must have at least one clause");
                             }
-                            break;
-                        case GROUP:
-                            Group group = groupDao.getActiveByName(targetName);
-                            if (group == null) {
-                                throw new ClientException("ValidationError", targetName + " is not a valid group");
-                            }
-                            break;
+                        } catch (IllegalArgumentException e) {
+                            throw new ClientException("ValidationError", e.getMessage());
+                        }
+                        if (!rule.containsKey("target") || rule.isNull("target")
+                                || rule.get("target").getValueType() != JsonValue.ValueType.OBJECT) {
+                            throw new ClientException("ValidationError", "Each target rule must define a target");
+                        }
+                        validateStepTargetObject(rule.getJsonObject("target"), userPickerFieldKeys, targetPickerFieldKeys, userDao, groupDao);
+                        validateMultiTargetOptions(rule);
+                    }
+                }
+
+                // Register this step's own USER_PICKER / TARGET_PICKER keys so subsequent steps may reference them
+                if (step.containsKey("form_fields") && !step.isNull("form_fields") && step.get("form_fields").getValueType() == JsonValue.ValueType.ARRAY) {
+                    JsonArray stepFf = step.getJsonArray("form_fields");
+                    for (int sfi = 0; sfi < stepFf.size(); sfi++) {
+                        JsonObject sf = stepFf.getJsonObject(sfi);
+                        String sfType = sf.getString("type", "");
+                        if ("USER_PICKER".equals(sfType)) {
+                            userPickerFieldKeys.add(sf.getString("key", ""));
+                        } else if ("TARGET_PICKER".equals(sfType)) {
+                            targetPickerFieldKeys.add(sf.getString("key", ""));
+                        }
                     }
                 }
 
@@ -588,5 +600,101 @@ public class RouteModelResource extends BaseResource {
         AclUtil.addAcls(response, id, getTargetIdList(null));
 
         return Response.ok().entity(response.build()).build();
+    }
+
+    private void validateStepTargetObject(JsonObject target, java.util.Set<String> userPickerFieldKeys,
+                                          java.util.Set<String> targetPickerFieldKeys, UserDao userDao, GroupDao groupDao) {
+        if (target == null || target.size() != 2) {
+            throw new ClientException("ValidationError", "Step target is not valid");
+        }
+        String targetTypeStr = target.getString("type");
+        String targetName = target.getString("name");
+        ValidationUtil.validateRequired(targetName, "step.target.name");
+        ValidationUtil.validateRequired(targetTypeStr, "step.target.type");
+        if ("DIRECT_MANAGER".equals(targetTypeStr) || "DEPARTMENT_MANAGER".equals(targetTypeStr)) {
+            return;
+        }
+        if ("ORG_MANAGER".equals(targetTypeStr)) {
+            try {
+                int lvl = Integer.parseInt(targetName);
+                if (lvl < 1 || lvl > 4) {
+                    throw new ClientException("ValidationError", "ORG_MANAGER target level must be between 1 and 4");
+                }
+            } catch (NumberFormatException e) {
+                throw new ClientException("ValidationError", "ORG_MANAGER target level must be an integer between 1 and 4");
+            }
+            return;
+        }
+        if ("RANK_MANAGER".equals(targetTypeStr)) {
+            try {
+                int rank = Integer.parseInt(targetName);
+                if (rank < 1 || rank > 10) {
+                    throw new ClientException("ValidationError", "RANK_MANAGER target rank must be between 1 and 10");
+                }
+            } catch (NumberFormatException e) {
+                throw new ClientException("ValidationError", "RANK_MANAGER target rank must be an integer between 1 and 10");
+            }
+            return;
+        }
+        if ("GROUP_MANAGER".equals(targetTypeStr)) {
+            Group grp = groupDao.getActiveByName(targetName);
+            if (grp == null) {
+                throw new ClientException("ValidationError", targetName + " is not a valid group");
+            }
+            return;
+        }
+        if ("FORM_USER".equals(targetTypeStr)) {
+            if (!userPickerFieldKeys.contains(targetName)) {
+                throw new ClientException("ValidationError", "FORM_USER target '" + targetName + "' must reference a USER_PICKER form field");
+            }
+            return;
+        }
+        if ("FORM_TARGETS".equals(targetTypeStr)) {
+            if (!targetPickerFieldKeys.contains(targetName)) {
+                throw new ClientException("ValidationError", "FORM_TARGETS target '" + targetName + "' must reference a TARGET_PICKER form field");
+            }
+            return;
+        }
+        AclTargetType targetType;
+        try {
+            targetType = AclTargetType.valueOf(targetTypeStr);
+        } catch (IllegalArgumentException e) {
+            throw new ClientException("ValidationError", targetTypeStr + " is not a valid ACL target type");
+        }
+        switch (targetType) {
+            case USER:
+                User user = userDao.getActiveByUsername(targetName);
+                if (user == null) {
+                    throw new ClientException("ValidationError", targetName + " is not a valid user");
+                }
+                break;
+            case GROUP:
+                Group group = groupDao.getActiveByName(targetName);
+                if (group == null) {
+                    throw new ClientException("ValidationError", targetName + " is not a valid group");
+                }
+                break;
+        }
+    }
+
+    private void validateMultiTargetOptions(JsonObject obj) {
+        if (obj.containsKey("multi_mode") && !obj.isNull("multi_mode")) {
+            String mm = obj.getString("multi_mode", "").trim().toUpperCase(java.util.Locale.ROOT);
+            if (!"PARALLEL".equals(mm) && !"SEQUENTIAL".equals(mm)) {
+                throw new ClientException("ValidationError", "multi_mode must be PARALLEL or SEQUENTIAL");
+            }
+        }
+        if (obj.containsKey("parallel_mode") && !obj.isNull("parallel_mode")) {
+            String pm = obj.getString("parallel_mode", "").trim().toUpperCase(java.util.Locale.ROOT);
+            if (!"ALL".equals(pm) && !"ANY".equals(pm)) {
+                throw new ClientException("ValidationError", "parallel_mode must be ALL or ANY");
+            }
+        }
+        if (obj.containsKey("group_expand_mode") && !obj.isNull("group_expand_mode")) {
+            String gm = obj.getString("group_expand_mode", "").trim().toUpperCase(java.util.Locale.ROOT);
+            if (!"GROUP_MANAGER".equals(gm) && !"GROUP".equals(gm)) {
+                throw new ClientException("ValidationError", "group_expand_mode must be GROUP_MANAGER or GROUP");
+            }
+        }
     }
 }

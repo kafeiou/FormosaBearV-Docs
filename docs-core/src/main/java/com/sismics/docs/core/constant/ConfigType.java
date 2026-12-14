@@ -127,6 +127,7 @@ public enum ConfigType {
     LDAP_PORT,
     LDAP_USESSL,
     LDAP_USESTARTTLS,
+    LDAP_TRUST_SELF_SIGNED,
     LDAP_ADMIN_DN,
     LDAP_ADMIN_PASSWORD,
     LDAP_BASE_DN,
@@ -135,6 +136,7 @@ public enum ConfigType {
     LDAP_DEFAULT_STORAGE,
     LDAP_DEFAULT_GROUP,
     LDAP_DEFAULT_GROUPMEMBERSHIP,
+    LDAP_GROUP_SYNC_MODE,
     LDAP_DEFAULT_NAMEATTRIBUTE,
     /**
      * Comma-separated list of bundled plugin zip filenames already seeded into the plugins document.

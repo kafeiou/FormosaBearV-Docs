@@ -178,7 +178,8 @@
       "workflow_upload_error": "Отпремање датотеке није успело.",
       "workflow_proxy_mode": "Režim zamenskog potpisa (Admin)",
       "workflow_proxy_hint": "Niste dodeljeni recenzent za ovaj korak. Slanje će zabeležiti zamenski potpis administratora.",
-      "workflow_proxy_comment_placeholder": "Unesite razlog zamenskog potpisa (obavezno)..."
+      "workflow_proxy_comment_placeholder": "Unesite razlog zamenskog potpisa (obavezno)...",
+      "workflow_parallel_batch": "Parallel Countersign ({{ mode }}) — {{ count }} pending"
     },
     "edit": {
       "document_edited_with_errors": "Документ је успешно измењен, али неке датотеке није могуће отпремити",
@@ -646,8 +647,8 @@
       "admin_dn": "Администраторски DN",
       "admin_password": "Администраторска лозинка",
       "base_dn": "Основни DN за претрагу",
-      "filter": "Филтер за претрагу (мора садржати USERNAME, нпр. \"(uid=USERNAME)\")",
-      "default_email": "Подразумевана е-пошта за LDAP корисника",
+      "filter": "Filter pretrage (USERNAME)",
+      "default_email": "Rezervni email (opciono)",
       "default_storage": "Подразумевани простор за LDAP корисника",
       "saved": "LDAP конфигурација је успешно сачувана",
       "default_group": "Подразумевана група",
@@ -669,7 +670,20 @@
       "test_success": "Успешно повезивање и аутентификација на LDAP сервер",
       "test_error": "Повезивање са LDAP сервером није успело",
       "default_name_attribute": "Подразумевани атрибут имена",
-      "default_name_attribute_help": "LDAP атрибут за приказано име (подразумевано cn; резерва displayName -> cn)"
+      "default_name_attribute_help": "LDAP атрибут за приказано име (подразумевано cn; резерва displayName -> cn)",
+      "trust_self_signed": "Preskoči SSL/TLS verifikaciju sertifikata (veruj samopotpisanim)",
+      "trust_self_signed_help": "Omogućite ako interni LDAP/AD server koristi samopotpisani sertifikat.",
+      "default_email_help": "LDAP atribut „mail“ se čita automatski. Unesite rezervnu email adresu (npr. noreply@example.com) koja se koristi samo ako korisnik nema „mail“ atribut.",
+      "presets_label": "Brzi šabloni",
+      "preset_lldap": "LLDAP primer (kafeiou.pw)",
+      "preset_ad2025": "Windows AD 2025 (LDAPS 636)",
+      "presets_help": "Kliknite da automatski popunite preporučena podešavanja (LDAPS port 636, DN, filter i atribut imena).",
+      "default_groupmembership_help": "Podržava viševrednosne atribute (npr. memberOf) i automatski izdvaja CN iz DN. Povezuje samo postojeće grupe.",
+      "group_sync_mode": "Režim sinhronizacije grupa",
+      "group_sync_first_login": "Samo pri prvoj prijavi (podrazumevano)",
+      "group_sync_add_only": "Dodaj odgovarajuće grupe pri svakoj prijavi (bez uklanjanja)",
+      "group_sync_full_sync": "Potpuna sinhronizacija ORG grupa (štiti sistemske uloge)",
+      "group_sync_mode_help": "Kontroliše sinhronizaciju LDAP grupa. Funkcionalne uloge i administrators se nikada ne uklanjaju automatski."
     },
     "user": {
       "title": "Управљање корисницима",
@@ -729,8 +743,20 @@
         "direct_manager_none": "(Није подешено)",
         "job_title_rank": "Zvanje / Rang",
         "job_title_placeholder": "Zvanje (opciono)",
-        "job_rank_none": "-- Rang (opciono) --"
-      }
+        "job_rank_none": "-- Rang (opciono) --",
+        "impersonate_btn": "Prebaci na korisnika",
+        "impersonate_confirm_title": "Potvrdi prebacivanje",
+        "impersonate_confirm_message": "Prebaciti se u sesiju {{ target }}? Lozinka, 2FA i brisanje naloga ostaju onemogućeni.",
+        "impersonate_error_title": "Prebacivanje nije uspelo"
+      },
+      "search_placeholder": "Pretraži ime, korisničko ime ili email...",
+      "filter_active": "Aktivni",
+      "filter_disabled": "Onemogućeni",
+      "filter_all": "Svi",
+      "disabled_badge": "Onemogućen",
+      "no_matching_users": "Nema pronađenih korisnika.",
+      "filter_org_all": "Sve kompanije / organizacije",
+      "filter_org_unassigned": "Bez organizacije"
     },
     "workflow": {
       "title": "Конфигурација тока рада",
@@ -782,7 +808,33 @@
         "target_rank_manager_hint": "Traži naviše u hijerarhiji prvog aktivnog rukovodioca sa najmanje ovim rangom.",
         "target_group_manager_placeholder": "Izaberite grupu...",
         "target_group_manager_hint": "Šalje rukovodiocu ove grupe (ili naviše ako nije podešen).",
-        "skip_if_unassigned": "Automatski preskoči ako nije pronađen odgovarajući rukovodilac"
+        "skip_if_unassigned": "Automatski preskoči ako nije pronađen odgovarajući rukovodilac",
+        "target_mode_form_targets": "Form Multi-Targets (TARGET_PICKER)",
+        "target_form_targets_placeholder": "Select a multi-target form field...",
+        "target_form_targets_empty": "Add a Users / Groups (Multi-select) field to the form first.",
+        "multi_mode_parallel": "Parallel Countersign",
+        "multi_mode_sequential": "Sequential Steps",
+        "parallel_mode_all": "All Must Approve",
+        "parallel_mode_any": "Any One Approves",
+        "group_expand_manager": "Send to Group Manager",
+        "group_expand_group": "Send to Group (Any Member)",
+        "conditional_rules_title": "Conditional Routing Rules (Advanced)",
+        "conditional_rules_no_fields": "Add initiation or prior-step form fields first to configure conditional rules.",
+        "step_condition_label": "Run This Step Only When (otherwise auto-skip)",
+        "add_condition_clause": "Add Condition",
+        "target_rules_label": "Override Reviewer By Condition (first match wins)",
+        "add_target_rule": "Add Override Rule",
+        "cond_value_placeholder": "Value (or days for date range)",
+        "cond_op_EQ": "= Equals",
+        "cond_op_NEQ": "!= Not Equals",
+        "cond_op_GT": "> Greater Than",
+        "cond_op_GTE": ">= Greater or Equal",
+        "cond_op_LT": "< Less Than",
+        "cond_op_LTE": "<= Less or Equal",
+        "cond_op_CONTAINS": "Contains",
+        "cond_op_NOT_CONTAINS": "Does Not Contain",
+        "cond_op_IS_EMPTY": "Is Empty",
+        "cond_op_IS_NOT_EMPTY": "Is Not Empty"
       }
     },
     "security": {
@@ -1394,7 +1446,9 @@
     "tab_manage": "Upravljanje tokovima",
     "btn_proxy_review": "Pregled / Zamena",
     "btn_proxy_review_tooltip": "Otvori dokument za potpisivanje trenutnog koraka u zameni kao administrator",
-    "proxy_label": "Zamena"
+    "proxy_label": "Zamena",
+    "auto_skipped_condition": "Auto-skipped (step condition not matched)",
+    "auto_skipped_parallel_any": "Auto-skipped (completed by another parallel reviewer)"
   },
   "workflow_form": {
     "init_fields_title": "Поља почетног обрасца (опционо)",
@@ -1428,7 +1482,9 @@
     "err_number": "{{ label }} мора бити важећи број.",
     "err_min": "{{ label }} мора бити најмање {{ min }}.",
     "err_max": "{{ label }} може бити највише {{ max }}.",
-    "show_in_summary": "Prikaži u sažetku liste tokova rada"
+    "show_in_summary": "Prikaži u sažetku liste tokova rada",
+    "select_targets_placeholder": "Add user or group / department...",
+    "type_target_picker": "Users / Groups (Multi-select)"
   },
   "workflow_picker": {
     "search_placeholder": "Pretraži tok rada ili kategoriju...",
@@ -1473,7 +1529,8 @@
     "cancel_reason_required": "Разлог отказивања је обавезан.",
     "return_to_self_not_allowed": "Не можете вратити корак самом себи.",
     "reject_reason_required": "Разлог одбијања је обавезан.",
-    "proxy_comment_required": "Razlog je obavezan kada administrator potpisuje u zameni."
+    "proxy_comment_required": "Razlog je obavezan kada administrator potpisuje u zameni.",
+    "no_executable_steps": "No workflow steps match the submitted form conditions."
   },
   "workflow_share": {
     "toggle_label": "Omogući javni PDF link (bez prijave)",
@@ -1516,5 +1573,12 @@
     "r8": "Viši menadžer",
     "r9": "Direktor",
     "r10": "Potpredsednik / Uprava"
+  },
+  "impersonation": {
+    "banner_text": "Pregled kao {{ target }} (Admin: {{ admin }})",
+    "revert_btn": "Nazad na Admina",
+    "revert_error_title": "Povratak nije uspeo",
+    "revert_error_message": "Nije moguće vratiti sesiju administratora. Prijavite se ponovo.",
+    "sensitive_action_disabled": "Promena lozinke, 2FA i brisanje naloga su onemogućeni tokom zamene identiteta."
   }
 }

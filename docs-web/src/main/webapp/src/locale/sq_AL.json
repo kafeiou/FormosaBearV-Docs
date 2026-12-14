@@ -178,7 +178,8 @@
       "workflow_upload_error": "Ngarkimi i skedarit dështoi.",
       "workflow_proxy_mode": "Modaliteti i nënshkrimit zëvendësues (Admin)",
       "workflow_proxy_hint": "Ju nuk jeni rishikuesi i caktuar për këtë hap. Dërgimi do të regjistrojë një nënshkrim zëvendësues administratori.",
-      "workflow_proxy_comment_placeholder": "Shkruani arsyen e zëvendësimit (e detyrueshme)..."
+      "workflow_proxy_comment_placeholder": "Shkruani arsyen e zëvendësimit (e detyrueshme)...",
+      "workflow_parallel_batch": "Parallel Countersign ({{ mode }}) — {{ count }} pending"
     },
     "edit": {
       "document_edited_with_errors": "Dokumenti u redaktua me sukses, por disa skedarë nuk mund të ngarkohen",
@@ -646,8 +647,8 @@
       "admin_dn": "DN e administratorit",
       "admin_password": "Fjalëkalimi i administratorit",
       "base_dn": "Kërkimi bazë DN",
-      "filter": "Filtri i kërkimit (duhet të përmbajë USERNAME, p.sh. \"(uid=USERNAME)\")",
-      "default_email": "Email-i i parazgjedhur për përdoruesin LDAP",
+      "filter": "Filtri i kërkimit (USERNAME)",
+      "default_email": "Email rezervë (opsional)",
       "default_storage": "Hapësira ruajtëse e paracaktuar për përdoruesin LDAP",
       "saved": "Konfigurimi LDAP u ruajt me sukses",
       "default_group": "Grupi i parazgjedhur",
@@ -669,7 +670,20 @@
       "test_success": "U lidh dhe u autentifikua me sukses me serverin LDAP",
       "test_error": "Lidhja me serverin LDAP dështoi",
       "default_name_attribute": "Atributi i parazgjedhur i emrit",
-      "default_name_attribute_help": "Atributi LDAP për emrin e shfaqur (parazgjedhur cn; резервë displayName -> cn)"
+      "default_name_attribute_help": "Atributi LDAP për emrin e shfaqur (parazgjedhur cn; резервë displayName -> cn)",
+      "trust_self_signed": "Anashkalo verifikimin SSL/TLS (beso certifikatat e vetë-nënshkruara)",
+      "trust_self_signed_help": "Aktivizoje nëse serveri LDAP/AD përdor certifikatë të vetë-nënshkruar.",
+      "default_email_help": "Atributi LDAP \"mail\" lexohet automatikisht. Vendosni një email rezervë (p.sh. noreply@example.com) që përdoret vetëm kur përdoruesi nuk ka atributin \"mail\".",
+      "presets_label": "Shabllone të shpejta",
+      "preset_lldap": "Shembull LLDAP (kafeiou.pw)",
+      "preset_ad2025": "Windows AD 2025 (LDAPS 636)",
+      "presets_help": "Klikoni për të plotësuar cilësimet e rekomanduara (LDAPS 636, DN, filtri dhe atributi i emrit).",
+      "default_groupmembership_help": "Mbështet atribute me shumë vlera (p.sh. memberOf) dhe nxjerr automatikisht CN nga DN. Përputh vetëm grupet ekzistuese.",
+      "group_sync_mode": "Modaliteti i sinkronizimit të grupeve",
+      "group_sync_first_login": "Vetëm në hyrjen e parë (parazgjedhur)",
+      "group_sync_add_only": "Shto grupet që përputhen në çdo hyrje (pa hequr)",
+      "group_sync_full_sync": "Sinkronizim i plotë i grupeve ORG (mbron rolet funksionale)",
+      "group_sync_mode_help": "Kontrollon sinkronizimin e grupeve LDAP. Rolet funksionale dhe administrators nuk hiqen kurrë automatikisht."
     },
     "user": {
       "title": "Menaxhimi i përdoruesve",
@@ -729,8 +743,20 @@
         "direct_manager_none": "(E papërcaktuar)",
         "job_title_rank": "Titulli / Grada",
         "job_title_placeholder": "Titulli i punës (opsionale)",
-        "job_rank_none": "-- Grada (opsionale) --"
-      }
+        "job_rank_none": "-- Grada (opsionale) --",
+        "impersonate_btn": "Kalo te ky përdorues",
+        "impersonate_confirm_title": "Konfirmo kalimin",
+        "impersonate_confirm_message": "Të kalohet në sesionin e {{ target }}? Fjalëkalimi, 2FA dhe fshirja e llogarisë mbeten të çaktivizuara.",
+        "impersonate_error_title": "Kalimi dështoi"
+      },
+      "search_placeholder": "Kërko emër, përdorues ose email...",
+      "filter_active": "Aktivë",
+      "filter_disabled": "Çaktivizuar",
+      "filter_all": "Të gjithë",
+      "disabled_badge": "Çaktivizuar",
+      "no_matching_users": "Nuk u gjet asnjë përdorues.",
+      "filter_org_all": "Të gjitha kompanitë / organizatat",
+      "filter_org_unassigned": "Pa organizatë"
     },
     "workflow": {
       "title": "Konfigurimi i rrjedhës së punës",
@@ -782,7 +808,33 @@
         "target_rank_manager_hint": "Kërkon lart në hierarki menaxherin e parë aktiv me të paktën këtë gradë.",
         "target_group_manager_placeholder": "Zgjidhni një grup...",
         "target_group_manager_hint": "Dërgon te menaxheri i këtij grupi (ose lart te prindi nëse mungon).",
-        "skip_if_unassigned": "Anashkalo automatikisht nëse nuk gjendet menaxher"
+        "skip_if_unassigned": "Anashkalo automatikisht nëse nuk gjendet menaxher",
+        "target_mode_form_targets": "Form Multi-Targets (TARGET_PICKER)",
+        "target_form_targets_placeholder": "Select a multi-target form field...",
+        "target_form_targets_empty": "Add a Users / Groups (Multi-select) field to the form first.",
+        "multi_mode_parallel": "Parallel Countersign",
+        "multi_mode_sequential": "Sequential Steps",
+        "parallel_mode_all": "All Must Approve",
+        "parallel_mode_any": "Any One Approves",
+        "group_expand_manager": "Send to Group Manager",
+        "group_expand_group": "Send to Group (Any Member)",
+        "conditional_rules_title": "Conditional Routing Rules (Advanced)",
+        "conditional_rules_no_fields": "Add initiation or prior-step form fields first to configure conditional rules.",
+        "step_condition_label": "Run This Step Only When (otherwise auto-skip)",
+        "add_condition_clause": "Add Condition",
+        "target_rules_label": "Override Reviewer By Condition (first match wins)",
+        "add_target_rule": "Add Override Rule",
+        "cond_value_placeholder": "Value (or days for date range)",
+        "cond_op_EQ": "= Equals",
+        "cond_op_NEQ": "!= Not Equals",
+        "cond_op_GT": "> Greater Than",
+        "cond_op_GTE": ">= Greater or Equal",
+        "cond_op_LT": "< Less Than",
+        "cond_op_LTE": "<= Less or Equal",
+        "cond_op_CONTAINS": "Contains",
+        "cond_op_NOT_CONTAINS": "Does Not Contain",
+        "cond_op_IS_EMPTY": "Is Empty",
+        "cond_op_IS_NOT_EMPTY": "Is Not Empty"
       }
     },
     "security": {
@@ -1394,7 +1446,9 @@
     "tab_manage": "Menaxho rrjedhat",
     "btn_proxy_review": "Shiko / Zëvendësim",
     "btn_proxy_review_tooltip": "Hap dokumentin për të nënshkruar hapin aktual si administrator zëvendësues",
-    "proxy_label": "Zëvendësim"
+    "proxy_label": "Zëvendësim",
+    "auto_skipped_condition": "Auto-skipped (step condition not matched)",
+    "auto_skipped_parallel_any": "Auto-skipped (completed by another parallel reviewer)"
   },
   "workflow_form": {
     "init_fields_title": "Fushat e formularit fillestar (opsionale)",
@@ -1428,7 +1482,9 @@
     "err_number": "{{ label }} duhet të jetë numër i vlefshëm.",
     "err_min": "{{ label }} duhet të jetë të paktën {{ min }}.",
     "err_max": "{{ label }} duhet të jetë maksimumi {{ max }}.",
-    "show_in_summary": "Shfaq në përmbledhjen e listës së rrjedhave"
+    "show_in_summary": "Shfaq në përmbledhjen e listës së rrjedhave",
+    "select_targets_placeholder": "Add user or group / department...",
+    "type_target_picker": "Users / Groups (Multi-select)"
   },
   "workflow_picker": {
     "search_placeholder": "Kërko rrjedhë pune ose kategori...",
@@ -1473,7 +1529,8 @@
     "cancel_reason_required": "Arsyeja e anulimit është e detyrueshme.",
     "return_to_self_not_allowed": "Nuk mund ta ktheni një hap te vetja.",
     "reject_reason_required": "Arsyeja e refuzimit është e detyrueshme.",
-    "proxy_comment_required": "Kërkohet një arsye kur nënshkruhet në zëvendësim nga administratori."
+    "proxy_comment_required": "Kërkohet një arsye kur nënshkruhet në zëvendësim nga administratori.",
+    "no_executable_steps": "No workflow steps match the submitted form conditions."
   },
   "workflow_share": {
     "toggle_label": "Aktivizo lidhjen publike PDF (pa hyrje)",
@@ -1516,5 +1573,12 @@
     "r8": "Menaxher i lartë",
     "r9": "Drejtor",
     "r10": "Zëvendëspresident / Drejtues"
+  },
+  "impersonation": {
+    "banner_text": "Duke parë si {{ target }} (Admin: {{ admin }})",
+    "revert_btn": "Kthehu te Admin",
+    "revert_error_title": "Nuk u kthye dot",
+    "revert_error_message": "Sesioni i administratorit nuk u rikthye. Ju lutemi hyni përsëri.",
+    "sensitive_action_disabled": "Ndryshimi i fjalëkalimit, 2FA dhe fshirja e llogarisë janë të çaktivizuara."
   }
 }

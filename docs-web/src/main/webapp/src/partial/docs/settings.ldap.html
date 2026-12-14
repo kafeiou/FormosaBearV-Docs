@@ -52,6 +52,21 @@
         </div>
       </div>
 
+      <div ng-if="ldap.enabled" class="form-group">
+        <label class="col-sm-2 control-label">{{ 'settings.ldap.presets_label' | translate }}</label>
+        <div class="col-sm-7">
+          <div class="btn-group btn-group-sm" style="margin-bottom: 4px;">
+            <button type="button" class="btn btn-default" ng-click="applyPreset(ldap, 'lldap')">
+              <span class="fas fa-magic text-info"></span> {{ 'settings.ldap.preset_lldap' | translate }}
+            </button>
+            <button type="button" class="btn btn-default" ng-click="applyPreset(ldap, 'ad2025')">
+              <span class="fab fa-windows text-primary"></span> {{ 'settings.ldap.preset_ad2025' | translate }}
+            </button>
+          </div>
+          <span class="help-block small text-muted" style="margin-top: 2px; margin-bottom: 0;">{{ 'settings.ldap.presets_help' | translate }}</span>
+        </div>
+      </div>
+
       <div ng-if="ldap.enabled" class="form-group" ng-class="{ 'has-error': !serverForm.hostname.$valid && form.$dirty }">
         <label class="col-sm-2 control-label">{{ 'settings.ldap.host' | translate }}</label>
         <div class="col-sm-7">
@@ -74,6 +89,18 @@
             <option value="SSL">{{ 'settings.ldap.security_ssl' | translate }}</option>
             <option value="STARTTLS">{{ 'settings.ldap.security_starttls' | translate }}</option>
           </select>
+        </div>
+      </div>
+
+      <div ng-if="ldap.enabled && (ldap.security == 'SSL' || ldap.security == 'STARTTLS')" class="form-group">
+        <div class="col-sm-offset-2 col-sm-7">
+          <div class="checkbox">
+            <label>
+              <input name="trustSelfSigned" type="checkbox" ng-model="ldap.trust_self_signed" />
+              {{ 'settings.ldap.trust_self_signed' | translate }}
+            </label>
+          </div>
+          <span class="help-block small text-muted" style="margin-top: 2px;">{{ 'settings.ldap.trust_self_signed_help' | translate }}</span>
         </div>
       </div>
 
@@ -103,6 +130,7 @@
         <div class="col-sm-7">
           <input name="filter" type="text" class="form-control"
                  ng-pattern="/(USERNAME)+/"
+                 placeholder="(&(objectClass=person)(uid=USERNAME)) / (sAMAccountName=USERNAME)"
                  ng-model="ldap.filter" ng-maxlength="250" required />
         </div>
       </div>
@@ -110,21 +138,35 @@
       <div ng-if="ldap.enabled" class="form-group" ng-class="{ 'has-error': !serverForm.defaultEmail.$valid && form.$dirty }">
         <label class="col-sm-2 control-label">{{ 'settings.ldap.default_email' | translate }}</label>
         <div class="col-sm-7">
-          <input name="defaultEmail" type="text" class="form-control" ng-model="ldap.default_email" ng-maxlength="250" required />
+          <input name="defaultEmail" type="text" class="form-control" ng-model="ldap.default_email" ng-maxlength="250" placeholder="noreply@example.com" />
+          <span class="help-block small text-muted">{{ 'settings.ldap.default_email_help' | translate }}</span>
         </div>
       </div>
 
       <div ng-if="ldap.enabled" class="form-group">
         <label class="col-sm-2 control-label">{{ 'settings.ldap.default_groupmembership' | translate }}</label>
         <div class="col-sm-7">
-          <input name="defaultGroupmembership" type="text" class="form-control" ng-model="ldap.default_groupmembership" ng-maxlength="250" />
+          <input name="defaultGroupmembership" type="text" class="form-control" ng-model="ldap.default_groupmembership" ng-maxlength="250" placeholder="memberOf" />
+          <span class="help-block small text-muted">{{ 'settings.ldap.default_groupmembership_help' | translate }}</span>
         </div>
       </div>
 
-      <div ng-if="ldap.enabled" class="form-group">
+      <div ng-if="ldap.enabled && ldap.default_groupmembership" class="form-group">
+        <label class="col-sm-2 control-label">{{ 'settings.ldap.group_sync_mode' | translate }}</label>
+        <div class="col-sm-7">
+          <select name="groupSyncMode" class="form-control" ng-model="ldap.group_sync_mode">
+            <option value="FIRST_LOGIN">{{ 'settings.ldap.group_sync_first_login' | translate }}</option>
+            <option value="ADD_ONLY">{{ 'settings.ldap.group_sync_add_only' | translate }}</option>
+            <option value="FULL_SYNC">{{ 'settings.ldap.group_sync_full_sync' | translate }}</option>
+          </select>
+          <span class="help-block small text-muted">{{ 'settings.ldap.group_sync_mode_help' | translate }}</span>
+        </div>
+      </div>
+
+      <div ng-if="ldap.enabled" class="form-group" ng-class="{ 'has-error': !serverForm.defaultNameAttribute.$valid && form.$dirty }">
         <label class="col-sm-2 control-label">{{ 'settings.ldap.default_name_attribute' | translate }}</label>
         <div class="col-sm-7">
-          <input name="defaultNameAttribute" type="text" class="form-control" ng-model="ldap.default_name_attribute" ng-maxlength="250" placeholder="cn" />
+          <input name="defaultNameAttribute" type="text" class="form-control" ng-model="ldap.default_name_attribute" ng-maxlength="250" placeholder="cn" required />
           <span class="help-block small text-muted">{{ 'settings.ldap.default_name_attribute_help' | translate }}</span>
         </div>
       </div>

@@ -60,6 +60,12 @@ public class AuthenticationToken {
     @Column(name = "AUT_LASTCONNECTIONDATE_D")
     private Date lastConnectionDate;
 
+    /**
+     * Impersonator admin user ID (null for normal sessions).
+     */
+    @Column(name = "AUT_IMPERSONATORID_C", nullable = true, length = 36)
+    private String impersonatorUserId;
+
     public String getId() {
         return id;
     }
@@ -120,6 +126,15 @@ public class AuthenticationToken {
 
     public AuthenticationToken setLastConnectionDate(Date lastConnectionDate) {
         this.lastConnectionDate = lastConnectionDate;
+        return this;
+    }
+
+    public String getImpersonatorUserId() {
+        return impersonatorUserId;
+    }
+
+    public AuthenticationToken setImpersonatorUserId(String impersonatorUserId) {
+        this.impersonatorUserId = impersonatorUserId;
         return this;
     }
 

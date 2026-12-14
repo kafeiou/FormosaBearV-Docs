@@ -178,7 +178,8 @@
       "workflow_upload_error": "Error al subir el archivo.",
       "workflow_proxy_mode": "Modo de firma en suplencia (Admin)",
       "workflow_proxy_hint": "No eres el revisor asignado para este paso. Al enviar se registrará una firma en suplencia de administrador.",
-      "workflow_proxy_comment_placeholder": "Indica el motivo de la suplencia (obligatorio)..."
+      "workflow_proxy_comment_placeholder": "Indica el motivo de la suplencia (obligatorio)...",
+      "workflow_parallel_batch": "Parallel Countersign ({{ mode }}) — {{ count }} pending"
     },
     "edit": {
       "document_edited_with_errors": "Documento editado correctamente, pero algunos archivos no pueden ser subidos",
@@ -646,8 +647,8 @@
       "admin_dn": "DN de administrador",
       "admin_password": "Contraseña de administrador",
       "base_dn": "DN base de búsqueda",
-      "filter": "Filtro de búsqueda (debe contener USERNAME, p. ej. \"(uid=USERNAME)\")",
-      "default_email": "Correo electrónico por defecto para usuario LDAP",
+      "filter": "Filtro de búsqueda (USERNAME)",
+      "default_email": "Correo de respaldo (opcional)",
       "default_storage": "Almacenamiento por defecto para usuario LDAP",
       "saved": "Configuración LDAP guardada correctamente",
       "default_group": "Grupo por defecto",
@@ -669,7 +670,20 @@
       "test_success": "Conexión y autenticación exitosas con el servidor LDAP",
       "test_error": "Error al conectar con el servidor LDAP",
       "default_name_attribute": "Atributo de nombre predeterminado",
-      "default_name_attribute_help": "Atributo LDAP para el nombre para mostrar (por defecto cn; alternativa displayName -> cn)"
+      "default_name_attribute_help": "Atributo LDAP para el nombre para mostrar (por defecto cn; alternativa displayName -> cn)",
+      "trust_self_signed": "Omitir verificación de certificado SSL/TLS (confiar en autofirmados)",
+      "trust_self_signed_help": "Actívelo si su servidor LDAP/AD interno usa un certificado autofirmado o una CA privada.",
+      "default_email_help": "El atributo LDAP «mail» se lee automáticamente. Introduzca un correo de respaldo (ej. noreply@example.com) solo para usuarios sin atributo «mail».",
+      "presets_label": "Plantillas rápidas",
+      "preset_lldap": "Ejemplo LLDAP (kafeiou.pw)",
+      "preset_ad2025": "Windows AD 2025 (LDAPS 636)",
+      "presets_help": "Haga clic para rellenar los ajustes recomendados (LDAPS puerto 636, DN, filtro y atributo de nombre).",
+      "default_groupmembership_help": "Admite atributos multivalor (ej. memberOf) y extrae el CN de los DN. Solo coincide con grupos existentes en el sistema.",
+      "group_sync_mode": "Modo de sincronización de grupos",
+      "group_sync_first_login": "Solo primer inicio de sesión (predeterminado)",
+      "group_sync_add_only": "Añadir grupos coincidentes en cada inicio (sin eliminar)",
+      "group_sync_full_sync": "Sincronización completa de grupos ORG (protege roles funcionales)",
+      "group_sync_mode_help": "Controla cómo se sincronizan los grupos LDAP. Los grupos de roles funcionales y administrators nunca se eliminan automáticamente."
     },
     "user": {
       "title": "Administración de usuarios",
@@ -729,8 +743,20 @@
         "direct_manager_none": "(No configurado)",
         "job_title_rank": "Cargo / Nivel",
         "job_title_placeholder": "Cargo (opcional)",
-        "job_rank_none": "-- Nivel (opcional) --"
-      }
+        "job_rank_none": "-- Nivel (opcional) --",
+        "impersonate_btn": "Cambiar a este usuario",
+        "impersonate_confirm_title": "Confirmar cambio de usuario",
+        "impersonate_confirm_message": "¿Cambiar a la sesión de {{ target }}? Contraseña, 2FA y eliminación de cuenta permanecerán deshabilitadas.",
+        "impersonate_error_title": "Error al cambiar"
+      },
+      "search_placeholder": "Buscar nombre, usuario o correo...",
+      "filter_active": "Activos",
+      "filter_disabled": "Deshabilitados",
+      "filter_all": "Todos",
+      "disabled_badge": "Deshabilitado",
+      "no_matching_users": "No se encontraron usuarios.",
+      "filter_org_all": "Todas las empresas / organizaciones",
+      "filter_org_unassigned": "Sin organización"
     },
     "workflow": {
       "title": "Configuración flujo de trabajo",
@@ -782,7 +808,33 @@
         "target_rank_manager_hint": "Sube en la jerarquía hasta el primer jefe activo con al menos este rango.",
         "target_group_manager_placeholder": "Seleccionar un grupo...",
         "target_group_manager_hint": "Enruta al jefe de este grupo (o sube a su padre si no tiene).",
-        "skip_if_unassigned": "Omitir automáticamente si no se encuentra un jefe correspondiente"
+        "skip_if_unassigned": "Omitir automáticamente si no se encuentra un jefe correspondiente",
+        "target_mode_form_targets": "Form Multi-Targets (TARGET_PICKER)",
+        "target_form_targets_placeholder": "Select a multi-target form field...",
+        "target_form_targets_empty": "Add a Users / Groups (Multi-select) field to the form first.",
+        "multi_mode_parallel": "Parallel Countersign",
+        "multi_mode_sequential": "Sequential Steps",
+        "parallel_mode_all": "All Must Approve",
+        "parallel_mode_any": "Any One Approves",
+        "group_expand_manager": "Send to Group Manager",
+        "group_expand_group": "Send to Group (Any Member)",
+        "conditional_rules_title": "Conditional Routing Rules (Advanced)",
+        "conditional_rules_no_fields": "Add initiation or prior-step form fields first to configure conditional rules.",
+        "step_condition_label": "Run This Step Only When (otherwise auto-skip)",
+        "add_condition_clause": "Add Condition",
+        "target_rules_label": "Override Reviewer By Condition (first match wins)",
+        "add_target_rule": "Add Override Rule",
+        "cond_value_placeholder": "Value (or days for date range)",
+        "cond_op_EQ": "= Equals",
+        "cond_op_NEQ": "!= Not Equals",
+        "cond_op_GT": "> Greater Than",
+        "cond_op_GTE": ">= Greater or Equal",
+        "cond_op_LT": "< Less Than",
+        "cond_op_LTE": "<= Less or Equal",
+        "cond_op_CONTAINS": "Contains",
+        "cond_op_NOT_CONTAINS": "Does Not Contain",
+        "cond_op_IS_EMPTY": "Is Empty",
+        "cond_op_IS_NOT_EMPTY": "Is Not Empty"
       }
     },
     "security": {
@@ -1394,7 +1446,9 @@
     "tab_manage": "Gestionar flujos",
     "btn_proxy_review": "Revisar / Suplencia",
     "btn_proxy_review_tooltip": "Abrir el documento para revisar o firmar en suplencia el paso actual",
-    "proxy_label": "Suplencia"
+    "proxy_label": "Suplencia",
+    "auto_skipped_condition": "Auto-skipped (step condition not matched)",
+    "auto_skipped_parallel_any": "Auto-skipped (completed by another parallel reviewer)"
   },
   "workflow_form": {
     "init_fields_title": "Campos del formulario inicial (opcional)",
@@ -1428,7 +1482,9 @@
     "err_number": "{{ label }} debe ser un número válido.",
     "err_min": "{{ label }} debe ser al menos {{ min }}.",
     "err_max": "{{ label }} debe ser como máximo {{ max }}.",
-    "show_in_summary": "Mostrar en el resumen de la lista de flujos"
+    "show_in_summary": "Mostrar en el resumen de la lista de flujos",
+    "select_targets_placeholder": "Add user or group / department...",
+    "type_target_picker": "Users / Groups (Multi-select)"
   },
   "workflow_picker": {
     "search_placeholder": "Buscar flujo o categoría...",
@@ -1473,7 +1529,8 @@
     "cancel_reason_required": "El motivo de cancelación es obligatorio.",
     "return_to_self_not_allowed": "No puede devolver un paso a sí mismo.",
     "reject_reason_required": "El motivo de rechazo es obligatorio.",
-    "proxy_comment_required": "Se requiere un motivo para firmar un paso en suplencia."
+    "proxy_comment_required": "Se requiere un motivo para firmar un paso en suplencia.",
+    "no_executable_steps": "No workflow steps match the submitted form conditions."
   },
   "workflow_share": {
     "toggle_label": "Habilitar enlace público de PDF (sin inicio de sesión)",
@@ -1516,5 +1573,12 @@
     "r8": "Gerente Sr.",
     "r9": "Director",
     "r10": "VP / Ejecutivo"
+  },
+  "impersonation": {
+    "banner_text": "Viendo como {{ target }} (Admin: {{ admin }})",
+    "revert_btn": "Volver a Admin",
+    "revert_error_title": "No se pudo volver",
+    "revert_error_message": "No se pudo restaurar la sesión de administrador. Inicie sesión de nuevo.",
+    "sensitive_action_disabled": "Cambiar la contraseña, 2FA o eliminar la cuenta está deshabilitado durante la suplantación."
   }
 }

@@ -178,7 +178,8 @@
       "workflow_upload_error": "檔案上傳失敗。",
       "workflow_proxy_mode": "管理者代簽模式",
       "workflow_proxy_hint": "您並非此關卡原指派對象，送出時將以管理者身分代簽並記錄於歷程。",
-      "workflow_proxy_comment_placeholder": "請輸入代簽原因（必填）..."
+      "workflow_proxy_comment_placeholder": "請輸入代簽原因（必填）...",
+      "workflow_parallel_batch": "平行會簽 ({{ mode }}) — 目前待簽 {{ count }} 項"
     },
     "edit": {
       "document_edited_with_errors": "文件編輯成功但部分檔案沒能上傳",
@@ -646,8 +647,8 @@
       "admin_dn": "管理帳號 DN",
       "admin_password": "管理帳號密碼",
       "base_dn": "基礎搜尋 DN",
-      "filter": "過濾 (必須包含 USERNAME, 例如： \"(uid=USERNAME)\")",
-      "default_email": "\"EMAIL\"欄位名稱",
+      "filter": "查詢過濾條件 (USERNAME)",
+      "default_email": "備援電子郵件（選填）",
       "default_storage": "可用容量",
       "saved": "LDAP 設定成功",
       "default_group": "預設群組",
@@ -669,7 +670,20 @@
       "test_success": "LDAP 伺服器連線與驗證成功",
       "test_error": "LDAP 伺服器連線失敗",
       "default_name_attribute": "預設姓名屬性",
-      "default_name_attribute_help": "用來讀取使用者顯示名稱的 LDAP 屬性（預設為 cn，若無值自動退回檢查 displayName -> cn）"
+      "default_name_attribute_help": "用來讀取使用者顯示名稱的 LDAP 屬性（預設為 cn，若無值自動退回檢查 displayName -> cn）",
+      "trust_self_signed": "略過 SSL/TLS 憑證驗證（信任自簽憑證）",
+      "trust_self_signed_help": "若企業內網 LDAP / AD 伺服器使用自簽憑證或私有 CA，請保持勾選。",
+      "default_email_help": "系統會自動讀取 LDAP 的 mail 屬性；此欄請填寫備援信箱（例如 noreply@example.com），僅在帳號未設定 mail 屬性時使用。",
+      "presets_label": "快速套用範例",
+      "preset_lldap": "LLDAP 範例 (kafeiou.pw)",
+      "preset_ad2025": "Windows AD 2025 (LDAPS 636)",
+      "presets_help": "點擊可自動帶入常用範本（LDAPS 636、管理員 DN、基礎 DN、過濾條件與姓名屬性），不會覆蓋已輸入的密碼。",
+      "default_groupmembership_help": "支援多值屬性（如 memberOf），會自動從 DN 解析出 CN 名稱；僅比對本系統已存在的同名群組，不會自動建群。",
+      "group_sync_mode": "群組同步模式",
+      "group_sync_first_login": "僅首次登入建帳時帶入（預設）",
+      "group_sync_add_only": "每次登入僅補加同名群組（不移除）",
+      "group_sync_full_sync": "每次登入完整同步同名組織群組（保留系統／功能角色群組）",
+      "group_sync_mode_help": "決定 LDAP 群組異動如何同步至本系統同名群組。administrators 及所有功能角色群組皆受保護不會被自動移除。"
     },
     "user": {
       "title": "使用者 <small>管理</small>",
@@ -729,8 +743,20 @@
         "direct_manager_none": "（尚未設定）",
         "job_title_rank": "職稱／職等",
         "job_title_placeholder": "職稱（選填，例如：經理）",
-        "job_rank_none": "-- 職等（選填） --"
-      }
+        "job_rank_none": "-- 職等（選填） --",
+        "impersonate_btn": "變身為此帳號",
+        "impersonate_confirm_title": "確認變身為此帳號",
+        "impersonate_confirm_message": "即將切換為「{{ target }}」的身分檢視與操作系統（變身期間禁止修改密碼、2FA 與刪除帳號）。確定要切換嗎？",
+        "impersonate_error_title": "變身失敗"
+      },
+      "search_placeholder": "搜尋名稱、帳號或 Email...",
+      "filter_active": "啟用中",
+      "filter_disabled": "已停用",
+      "filter_all": "全部",
+      "disabled_badge": "已停用",
+      "no_matching_users": "找不到符合條件的使用者。",
+      "filter_org_all": "全部公司／組織",
+      "filter_org_unassigned": "未歸屬組織"
     },
     "workflow": {
       "title": "工作流程<small>設定</small>",
@@ -782,7 +808,33 @@
         "target_rank_manager_hint": "從申請人所屬組織單位向上尋找，第一位職等達此等級（含以上）之啟用中非本人主管。",
         "target_group_manager_placeholder": "請選擇群組...",
         "target_group_manager_hint": "派送給此群組的單位主管（若未設定或為申請人本人，則自動往其上層群組尋找）。",
-        "skip_if_unassigned": "若找不到符合條件之主管則自動略過"
+        "skip_if_unassigned": "若找不到符合條件之主管則自動略過",
+        "target_mode_form_targets": "多選表單對象 (會簽)",
+        "target_form_targets_placeholder": "請選擇多選人員／部門表單欄位...",
+        "target_form_targets_empty": "請先於發起表單或前關表單新增「多選人員／部門群組」元件。",
+        "multi_mode_parallel": "平行會簽 (同時待簽)",
+        "multi_mode_sequential": "動態串簽 (依序簽核)",
+        "parallel_mode_all": "全部同意 (ALL)",
+        "parallel_mode_any": "任一同意 (ANY)",
+        "group_expand_manager": "部門送部門主管",
+        "group_expand_group": "部門送群組任一人",
+        "conditional_rules_title": "條件路由規則（進階）",
+        "conditional_rules_no_fields": "請先於發起表單或前關新增表單欄位，即可設定條件換人或條件略過規則。",
+        "step_condition_label": "關卡啟用條件（未達標自動略過）",
+        "add_condition_clause": "新增條件",
+        "target_rules_label": "條件換人規則（由上而下首條命中生效）",
+        "add_target_rule": "新增換人規則",
+        "cond_value_placeholder": "比較值（日期區間可填天數）",
+        "cond_op_EQ": "= 等於",
+        "cond_op_NEQ": "!= 不等於",
+        "cond_op_GT": "> 大於",
+        "cond_op_GTE": ">= 大於等於",
+        "cond_op_LT": "< 小於",
+        "cond_op_LTE": "<= 小於等於",
+        "cond_op_CONTAINS": "包含",
+        "cond_op_NOT_CONTAINS": "不包含",
+        "cond_op_IS_EMPTY": "為空值",
+        "cond_op_IS_NOT_EMPTY": "非空值"
       }
     },
     "security": {
@@ -1394,7 +1446,9 @@
     "tab_manage": "工作流程管理",
     "btn_proxy_review": "檢視／代簽",
     "btn_proxy_review_tooltip": "開啟文件並以管理者身分代簽目前關卡",
-    "proxy_label": "代簽"
+    "proxy_label": "代簽",
+    "auto_skipped_condition": "系統自動略過（不符合關卡條件）",
+    "auto_skipped_parallel_any": "系統自動略過（平行會簽已由他人完成）"
   },
   "workflow_form": {
     "init_fields_title": "發起表單元件（選填）",
@@ -1428,7 +1482,9 @@
     "err_number": "「{{ label }}」必須為有效數字。",
     "err_min": "「{{ label }}」不可小於 {{ min }}。",
     "err_max": "「{{ label }}」不可大於 {{ max }}。",
-    "show_in_summary": "顯示於工作流程清單摘要"
+    "show_in_summary": "顯示於工作流程清單摘要",
+    "select_targets_placeholder": "搜尋並加入人員或部門／群組...",
+    "type_target_picker": "多選人員／部門群組"
   },
   "workflow_picker": {
     "search_placeholder": "搜尋工作流程或分類...",
@@ -1473,7 +1529,8 @@
     "cancel_reason_required": "取消原因為必填項目。",
     "return_to_self_not_allowed": "不可以退回給自己。",
     "reject_reason_required": "駁回原因為必填項目。",
-    "proxy_comment_required": "管理者代簽時必須填寫代簽原因。"
+    "proxy_comment_required": "管理者代簽時必須填寫代簽原因。",
+    "no_executable_steps": "目前填寫的表單資料不符合任何關卡啟動條件，無法發起流程。"
   },
   "workflow_share": {
     "toggle_label": "開放免登入 PDF 專屬連結（持有連結即可直接檢視）",
@@ -1516,5 +1573,12 @@
     "r8": "資深經理",
     "r9": "協理／處長",
     "r10": "副總／總經理"
+  },
+  "impersonation": {
+    "banner_text": "目前正以 {{ target }} 身分檢視系統（原管理者：{{ admin }}）",
+    "revert_btn": "變回原帳號",
+    "revert_error_title": "無法變回原帳號",
+    "revert_error_message": "無法恢復原管理者身分，請重新登入。",
+    "sensitive_action_disabled": "變身檢視期間已停用修改密碼、雙重驗證（2FA）與刪除帳號功能。"
   }
 }

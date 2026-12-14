@@ -110,7 +110,9 @@
     <span class="wf-current-step-pill" style="margin-left: 6px;" ng-if="getCurrentStep(route) && getCurrentStep(route).target.type !== 'UNASSIGNED'">
       <span class="fas fa-play-circle"></span>
       <strong>{{ getCurrentStep(route).name }}</strong>
-      <span class="wf-current-step-target" ng-if="getCurrentStep(route).target && getCurrentStep(route).target.name">({{ getCurrentStep(route).target.name }})</span>
+      <span class="wf-current-step-target" ng-if="getCurrentStep(route).target && getCurrentStep(route).target.name"
+            uib-tooltip="{{ getCurrentStep(route).target.type === 'USER' ? $root.getUserTooltip(getCurrentStep(route).target.name) : $root.getGroupTooltip(getCurrentStep(route).target.name) }}"
+            tooltip-append-to-body="true">({{ getCurrentStep(route).target.type === 'USER' ? $root.formatUserDisplay(getCurrentStep(route).target.name) : $root.formatGroupDisplay(getCurrentStep(route).target.name) }})</span>
     </span>
     <span class="text-muted small pull-right" ng-if="route.creator_name || route.creator_username">
       {{ route.creator_name || route.creator_username }}
@@ -156,6 +158,9 @@
             <span class="fas fa-play-circle"></span> {{ 'workflow_center.current_step_badge' | translate }}
           </span>
           <strong>{{ step.name }}</strong>
+          <span class="label label-info" ng-if="step.parallel_group" style="margin-left: 4px;">
+            <span class="fas fa-code-branch"></span> {{ ('settings.workflow.edit.parallel_mode_' + (step.parallel_mode || 'ALL').toLowerCase()) | translate }}
+          </span>
         </td>
         <td>
           <acl data="step.target" ng-if="step.target && step.target.type !== 'UNASSIGNED'"></acl>
@@ -189,7 +194,8 @@
               {{ 'workflow_transition.' + step.transition | translate }}
               {{ step.end_date | timeAgo: dateTimeFormat }}
               by
-            <a href="#/user/{{ step.validator_username }}" class="label label-default">{{ step.validator_username }}</a>
+            <a href="#/user/{{ step.validator_username }}" class="label label-default"
+               uib-tooltip="{{ $root.getUserTooltip(step.validator_username) }}" tooltip-append-to-body="true">{{ $root.formatUserDisplay(step.validator_username) }}</a>
             <span ng-show="step.comment" class="text-">
               <br/><em>{{ $root.formatStepComment(step.comment) }}</em>
             </span>

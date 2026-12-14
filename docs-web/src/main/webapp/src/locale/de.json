@@ -178,7 +178,8 @@
       "workflow_upload_error": "Datei-Upload fehlgeschlagen.",
       "workflow_proxy_mode": "Admin-Stellvertretungsmodus",
       "workflow_proxy_hint": "Sie sind nicht der zugewiesene Prüfer dieses Schritts. Beim Absenden wird eine Administrator-Stellvertretung protokolliert.",
-      "workflow_proxy_comment_placeholder": "Grund für Stellvertretung eingeben (erforderlich)..."
+      "workflow_proxy_comment_placeholder": "Grund für Stellvertretung eingeben (erforderlich)...",
+      "workflow_parallel_batch": "Parallel Countersign ({{ mode }}) — {{ count }} pending"
     },
     "edit": {
       "document_edited_with_errors": "Dokument erfolgreich bearbeitet, aber einige Dateien konnten nicht hochgeladen werden",
@@ -646,8 +647,8 @@
       "admin_dn": "Admin-DN",
       "admin_password": "Admin Passwort",
       "base_dn": "Basis-Such-DN",
-      "filter": "Suchfilter (muss USERNAME enthalten, zum Beispiel \"(uid=USERNAME)\")",
-      "default_email": "Standard-E-Mail für LDAP-Benutzer",
+      "filter": "Suchfilter (USERNAME)",
+      "default_email": "Fallback-E-Mail (optional)",
       "default_storage": "Standard Quota für LDAP-Benutzer",
       "saved": "LDAP-Konfiguration erfolgreich gespeichert",
       "default_group": "Standardgruppe",
@@ -669,7 +670,20 @@
       "test_success": "Verbindung und Authentifizierung beim LDAP-Server erfolgreich",
       "test_error": "Verbindung zum LDAP-Server fehlgeschlagen",
       "default_name_attribute": "Standard-Namensattribut",
-      "default_name_attribute_help": "LDAP-Attribut für den Anzeigenamen (Standard: cn; Fallback: displayName -> cn)"
+      "default_name_attribute_help": "LDAP-Attribut für den Anzeigenamen (Standard: cn; Fallback: displayName -> cn)",
+      "trust_self_signed": "SSL/TLS-Zertifikatsprüfung überspringen (selbstsigniert vertrauen)",
+      "trust_self_signed_help": "Aktivieren Sie dies, wenn Ihr interner LDAP/AD-Server ein selbstsigniertes Zertifikat verwendet.",
+      "default_email_help": "Das LDAP-Attribut „mail“ wird automatisch gelesen. Geben Sie hier eine Fallback-E-Mail-Adresse (z. B. noreply@example.com) für Konten ohne „mail“-Attribut an.",
+      "presets_label": "Schnellvorlagen",
+      "preset_lldap": "LLDAP-Beispiel (kafeiou.pw)",
+      "preset_ad2025": "Windows AD 2025 (LDAPS 636)",
+      "presets_help": "Klicken Sie, um empfohlene Einstellungen (LDAPS Port 636, DN, Filter & Namensattribut) vorab auszufüllen.",
+      "default_groupmembership_help": "Unterstützt mehrwertige Attribute (z. B. memberOf) und extrahiert automatisch den CN aus DNs. Nur bereits vorhandene Gruppen werden zugeordnet.",
+      "group_sync_mode": "Gruppensynchronisierung",
+      "group_sync_first_login": "Nur bei der ersten Anmeldung (Standard)",
+      "group_sync_add_only": "Bei jeder Anmeldung passende Gruppen hinzufügen (nie entfernen)",
+      "group_sync_full_sync": "Vollständige Synchronisierung von ORG-Gruppen (Funktionsrollen geschützt)",
+      "group_sync_mode_help": "Steuert die Synchronisierung von LDAP-Gruppen. System- und Funktionsrollen werden nie automatisch entfernt."
     },
     "user": {
       "title": "Benutzerverwaltung",
@@ -729,8 +743,20 @@
         "direct_manager_none": "(Nicht festgelegt)",
         "job_title_rank": "Jobtitel / Rang",
         "job_title_placeholder": "Jobtitel (optional)",
-        "job_rank_none": "-- Rang (optional) --"
-      }
+        "job_rank_none": "-- Rang (optional) --",
+        "impersonate_btn": "Zu diesem Benutzer wechseln",
+        "impersonate_confirm_title": "Benutzerwechsel bestätigen",
+        "impersonate_confirm_message": "In die Sitzung von {{ target }} wechseln? Passwort, 2FA und Kontolöschung bleiben deaktiviert.",
+        "impersonate_error_title": "Wechsel fehlgeschlagen"
+      },
+      "search_placeholder": "Name, Benutzername oder E-Mail suchen...",
+      "filter_active": "Aktiv",
+      "filter_disabled": "Deaktiviert",
+      "filter_all": "Alle",
+      "disabled_badge": "Deaktiviert",
+      "no_matching_users": "Keine passenden Benutzer gefunden.",
+      "filter_org_all": "Alle Unternehmen / Organisationen",
+      "filter_org_unassigned": "Ohne Organisation"
     },
     "workflow": {
       "title": "Workflows",
@@ -782,7 +808,33 @@
         "target_rank_manager_hint": "Sucht in der Hierarchie aufwärts den nächsten aktiven Leiter mit mindestens diesem Rang.",
         "target_group_manager_placeholder": "Gruppe wählen...",
         "target_group_manager_hint": "Leitet an den Leiter dieser Gruppe weiter (oder aufwärts bei fehlendem/eigenem Leiter).",
-        "skip_if_unassigned": "Automatisch überspringen, wenn kein passender Leiter gefunden wird"
+        "skip_if_unassigned": "Automatisch überspringen, wenn kein passender Leiter gefunden wird",
+        "target_mode_form_targets": "Form Multi-Targets (TARGET_PICKER)",
+        "target_form_targets_placeholder": "Select a multi-target form field...",
+        "target_form_targets_empty": "Add a Users / Groups (Multi-select) field to the form first.",
+        "multi_mode_parallel": "Parallel Countersign",
+        "multi_mode_sequential": "Sequential Steps",
+        "parallel_mode_all": "All Must Approve",
+        "parallel_mode_any": "Any One Approves",
+        "group_expand_manager": "Send to Group Manager",
+        "group_expand_group": "Send to Group (Any Member)",
+        "conditional_rules_title": "Conditional Routing Rules (Advanced)",
+        "conditional_rules_no_fields": "Add initiation or prior-step form fields first to configure conditional rules.",
+        "step_condition_label": "Run This Step Only When (otherwise auto-skip)",
+        "add_condition_clause": "Add Condition",
+        "target_rules_label": "Override Reviewer By Condition (first match wins)",
+        "add_target_rule": "Add Override Rule",
+        "cond_value_placeholder": "Value (or days for date range)",
+        "cond_op_EQ": "= Equals",
+        "cond_op_NEQ": "!= Not Equals",
+        "cond_op_GT": "> Greater Than",
+        "cond_op_GTE": ">= Greater or Equal",
+        "cond_op_LT": "< Less Than",
+        "cond_op_LTE": "<= Less or Equal",
+        "cond_op_CONTAINS": "Contains",
+        "cond_op_NOT_CONTAINS": "Does Not Contain",
+        "cond_op_IS_EMPTY": "Is Empty",
+        "cond_op_IS_NOT_EMPTY": "Is Not Empty"
       }
     },
     "security": {
@@ -1394,7 +1446,9 @@
     "tab_manage": "Workflows verwalten",
     "btn_proxy_review": "Prüfen / Vertretung",
     "btn_proxy_review_tooltip": "Dokument öffnen, um den aktuellen Schritt als Administrator stellvertretend zu genehmigen",
-    "proxy_label": "Vertretung"
+    "proxy_label": "Vertretung",
+    "auto_skipped_condition": "Auto-skipped (step condition not matched)",
+    "auto_skipped_parallel_any": "Auto-skipped (completed by another parallel reviewer)"
   },
   "workflow_form": {
     "init_fields_title": "Start-Formularfelder (optional)",
@@ -1428,7 +1482,9 @@
     "err_number": "{{ label }} muss eine gültige Zahl sein.",
     "err_min": "{{ label }} muss mindestens {{ min }} sein.",
     "err_max": "{{ label }} darf höchstens {{ max }} sein.",
-    "show_in_summary": "In der Workflow-Listenübersicht anzeigen"
+    "show_in_summary": "In der Workflow-Listenübersicht anzeigen",
+    "select_targets_placeholder": "Add user or group / department...",
+    "type_target_picker": "Users / Groups (Multi-select)"
   },
   "workflow_picker": {
     "search_placeholder": "Workflow oder Kategorie suchen...",
@@ -1473,7 +1529,8 @@
     "cancel_reason_required": "Ein Abbruchgrund ist erforderlich.",
     "return_to_self_not_allowed": "Ein Schritt kann nicht an Sie selbst zurückgegeben werden.",
     "reject_reason_required": "Ein Ablehnungsgrund ist erforderlich.",
-    "proxy_comment_required": "Bei einer Administrator-Stellvertretung ist eine Begründung erforderlich."
+    "proxy_comment_required": "Bei einer Administrator-Stellvertretung ist eine Begründung erforderlich.",
+    "no_executable_steps": "No workflow steps match the submitted form conditions."
   },
   "workflow_share": {
     "toggle_label": "Öffentlichen PDF-Link aktivieren (ohne Anmeldung)",
@@ -1516,5 +1573,12 @@
     "r8": "Senior Manager",
     "r9": "Direktor",
     "r10": "Vorstand / VP"
+  },
+  "impersonation": {
+    "banner_text": "Aktuelle Ansicht als {{ target }} (Admin: {{ admin }})",
+    "revert_btn": "Zurück zum Admin",
+    "revert_error_title": "Rückkehr fehlgeschlagen",
+    "revert_error_message": "Die ursprüngliche Admin-Sitzung konnte nicht wiederhergestellt werden. Bitte melden Sie sich erneut an.",
+    "sensitive_action_disabled": "Passwortänderung, 2FA und Kontolöschung sind während des Benutzerwechsels deaktiviert."
   }
 }

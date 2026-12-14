@@ -1657,6 +1657,7 @@ public class AppResource extends BaseResource {
                     .add("port", cfg.getPort() != null ? cfg.getPort() : 389)
                     .add("usessl", cfg.isUseSsl())
                     .add("usestarttls", cfg.isUseStartTls())
+                    .add("trust_self_signed", cfg.isTrustSelfSigned())
                     .add("admin_dn", Strings.nullToEmpty(cfg.getAdminDn()))
                     .add("admin_password", Strings.nullToEmpty(cfg.getAdminPassword()))
                     .add("base_dn", Strings.nullToEmpty(cfg.getBaseDn()))
@@ -1664,6 +1665,7 @@ public class AppResource extends BaseResource {
                     .add("default_email", Strings.nullToEmpty(cfg.getDefaultEmail()))
                     .add("default_storage", cfg.getDefaultStorage() != null ? cfg.getDefaultStorage() : 100000000L)
                     .add("default_groupmembership", Strings.nullToEmpty(cfg.getDefaultGroupMembership()))
+                    .add("group_sync_mode", Strings.isNullOrEmpty(cfg.getGroupSyncMode()) ? "FIRST_LOGIN" : cfg.getGroupSyncMode())
                     .add("default_name_attribute", Strings.isNullOrEmpty(cfg.getDefaultNameAttribute()) ? "cn" : cfg.getDefaultNameAttribute())
                     .add("default_group", sGroupId));
         }
@@ -1684,6 +1686,7 @@ public class AppResource extends BaseResource {
                     .add("port", primary.getPort() != null ? primary.getPort() : 389)
                     .add("usessl", primary.isUseSsl())
                     .add("usestarttls", primary.isUseStartTls())
+                    .add("trust_self_signed", primary.isTrustSelfSigned())
                     .add("admin_dn", Strings.nullToEmpty(primary.getAdminDn()))
                     .add("admin_password", Strings.nullToEmpty(primary.getAdminPassword()))
                     .add("base_dn", Strings.nullToEmpty(primary.getBaseDn()))
@@ -1691,6 +1694,7 @@ public class AppResource extends BaseResource {
                     .add("default_email", Strings.nullToEmpty(primary.getDefaultEmail()))
                     .add("default_storage", primary.getDefaultStorage() != null ? primary.getDefaultStorage() : 100000000L)
                     .add("default_groupmembership", Strings.nullToEmpty(primary.getDefaultGroupMembership()))
+                    .add("group_sync_mode", Strings.isNullOrEmpty(primary.getGroupSyncMode()) ? "FIRST_LOGIN" : primary.getGroupSyncMode())
                     .add("default_name_attribute", Strings.isNullOrEmpty(primary.getDefaultNameAttribute()) ? "cn" : primary.getDefaultNameAttribute())
                     .add("default_group", sGroupId);
         } else {
@@ -1709,6 +1713,7 @@ public class AppResource extends BaseResource {
                         .add("port", ConfigUtil.getConfigIntegerValue(ConfigType.LDAP_PORT))
                         .add("usessl", ConfigUtil.getConfigBooleanValue(ConfigType.LDAP_USESSL))
                         .add("usestarttls", ConfigUtil.getConfigBooleanValue(ConfigType.LDAP_USESTARTTLS, false))
+                        .add("trust_self_signed", ConfigUtil.getConfigBooleanValue(ConfigType.LDAP_TRUST_SELF_SIGNED, true))
                         .add("admin_dn", ConfigUtil.getConfigStringValue(ConfigType.LDAP_ADMIN_DN))
                         .add("admin_password", ConfigUtil.getConfigStringValue(ConfigType.LDAP_ADMIN_PASSWORD))
                         .add("base_dn", ConfigUtil.getConfigStringValue(ConfigType.LDAP_BASE_DN))
@@ -1716,6 +1721,8 @@ public class AppResource extends BaseResource {
                         .add("default_email", ConfigUtil.getConfigStringValue(ConfigType.LDAP_DEFAULT_EMAIL))
                         .add("default_storage", ConfigUtil.getConfigLongValue(ConfigType.LDAP_DEFAULT_STORAGE))
                         .add("default_groupmembership", ConfigUtil.getConfigStringValue(ConfigType.LDAP_DEFAULT_GROUPMEMBERSHIP))
+                        .add("group_sync_mode", Strings.isNullOrEmpty(ConfigUtil.getConfigStringValue(ConfigType.LDAP_GROUP_SYNC_MODE))
+                                ? "FIRST_LOGIN" : ConfigUtil.getConfigStringValue(ConfigType.LDAP_GROUP_SYNC_MODE))
                         .add("default_name_attribute", nameAttr)
                         .add("default_group", sGroupID);
             } else {
@@ -1739,6 +1746,7 @@ public class AppResource extends BaseResource {
                                @FormParam("port") String portStr,
                                @FormParam("usessl") Boolean usessl,
                                @FormParam("usestarttls") Boolean usestarttls,
+                               @FormParam("trust_self_signed") Boolean trustSelfSigned,
                                @FormParam("admin_dn") String adminDn,
                                @FormParam("admin_password") String adminPassword,
                                @FormParam("base_dn") String baseDn,
@@ -1746,6 +1754,7 @@ public class AppResource extends BaseResource {
                                @FormParam("default_email") String defaultEmail,
                                @FormParam("default_storage") String defaultStorageStr,
                                @FormParam("default_groupmembership") String defaultGroupMemberShipStr,
+                               @FormParam("group_sync_mode") String groupSyncModeStr,
                                @FormParam("default_name_attribute") String defaultNameAttrStr,
                                @FormParam("default_group") String defaultGroupStr) {
         if (!authenticate()) {
@@ -1784,6 +1793,7 @@ public class AppResource extends BaseResource {
                 String srvPortStr = obj.containsKey("port") && !obj.isNull("port") ? obj.get("port").toString().replace("\"", "") : "389";
                 boolean srvSsl = obj.containsKey("usessl") && !obj.isNull("usessl") && obj.getBoolean("usessl");
                 boolean srvStartTls = !srvSsl && obj.containsKey("usestarttls") && !obj.isNull("usestarttls") && obj.getBoolean("usestarttls");
+                boolean srvTrustSelfSigned = !obj.containsKey("trust_self_signed") || obj.isNull("trust_self_signed") || obj.getBoolean("trust_self_signed");
                 String srvAdminDn = obj.containsKey("admin_dn") && !obj.isNull("admin_dn") ? obj.getString("admin_dn").trim() : "";
                 String srvAdminPass = obj.containsKey("admin_password") && !obj.isNull("admin_password") ? obj.getString("admin_password") : "";
                 String srvBaseDn = obj.containsKey("base_dn") && !obj.isNull("base_dn") ? obj.getString("base_dn").trim() : "";
@@ -1791,10 +1801,11 @@ public class AppResource extends BaseResource {
                 String srvEmail = obj.containsKey("default_email") && !obj.isNull("default_email") ? obj.getString("default_email").trim() : "";
                 String srvStorageStr = obj.containsKey("default_storage") && !obj.isNull("default_storage") ? obj.get("default_storage").toString().replace("\"", "") : "100000000";
                 String srvGroupAttr = obj.containsKey("default_groupmembership") && !obj.isNull("default_groupmembership") ? obj.getString("default_groupmembership").trim() : "";
-                String srvNameAttr = obj.containsKey("default_name_attribute") && !obj.isNull("default_name_attribute") ? obj.getString("default_name_attribute").trim() : "cn";
-                if (srvNameAttr.isEmpty()) {
-                    srvNameAttr = "cn";
+                String srvGroupSyncMode = obj.containsKey("group_sync_mode") && !obj.isNull("group_sync_mode") ? obj.getString("group_sync_mode").trim().toUpperCase() : "FIRST_LOGIN";
+                if (!"FIRST_LOGIN".equals(srvGroupSyncMode) && !"ADD_ONLY".equals(srvGroupSyncMode) && !"FULL_SYNC".equals(srvGroupSyncMode)) {
+                    srvGroupSyncMode = "FIRST_LOGIN";
                 }
+                String srvNameAttr = obj.containsKey("default_name_attribute") && !obj.isNull("default_name_attribute") ? obj.getString("default_name_attribute").trim() : "";
                 String srvGroup = obj.containsKey("default_group") && !obj.isNull("default_group") ? obj.getString("default_group").trim() : "";
 
                 if (srvEnabled) {
@@ -1807,8 +1818,11 @@ public class AppResource extends BaseResource {
                     if (!srvFilter.contains("USERNAME")) {
                         throw new ClientException("ValidationError", "'filter' must contains 'USERNAME'");
                     }
-                    ValidationUtil.validateLength(srvEmail, "default_email", 1, 250);
+                    ValidationUtil.validateLength(srvEmail, "default_email", 0, 250, true);
+                    ValidationUtil.validateLength(srvNameAttr, "default_name_attribute", 1, 250);
                     ValidationUtil.validateLong(srvStorageStr, "default_storage");
+                } else if (srvNameAttr.isEmpty()) {
+                    srvNameAttr = "cn";
                 }
 
                 int parsedPort = 389;
@@ -1831,6 +1845,7 @@ public class AppResource extends BaseResource {
                         .setPort(parsedPort)
                         .setUseSsl(srvSsl)
                         .setUseStartTls(srvStartTls)
+                        .setTrustSelfSigned(srvTrustSelfSigned)
                         .setAdminDn(srvAdminDn)
                         .setAdminPassword(srvAdminPass)
                         .setBaseDn(srvBaseDn)
@@ -1838,6 +1853,7 @@ public class AppResource extends BaseResource {
                         .setDefaultEmail(srvEmail)
                         .setDefaultStorage(parsedStorage)
                         .setDefaultGroupMembership(srvGroupAttr)
+                        .setGroupSyncMode(srvGroupSyncMode)
                         .setDefaultNameAttribute(srvNameAttr)
                         .setDefaultGroup(srvGroup);
 
@@ -1872,6 +1888,7 @@ public class AppResource extends BaseResource {
                 configDao.update(ConfigType.LDAP_PORT, String.valueOf(mirror.getPort()));
                 configDao.update(ConfigType.LDAP_USESSL, String.valueOf(mirror.isUseSsl()));
                 configDao.update(ConfigType.LDAP_USESTARTTLS, String.valueOf(mirror.isUseStartTls()));
+                configDao.update(ConfigType.LDAP_TRUST_SELF_SIGNED, String.valueOf(mirror.isTrustSelfSigned()));
                 configDao.update(ConfigType.LDAP_ADMIN_DN, mirror.getAdminDn());
                 configDao.update(ConfigType.LDAP_ADMIN_PASSWORD, mirror.getAdminPassword());
                 configDao.update(ConfigType.LDAP_BASE_DN, mirror.getBaseDn());
@@ -1879,6 +1896,7 @@ public class AppResource extends BaseResource {
                 configDao.update(ConfigType.LDAP_DEFAULT_EMAIL, mirror.getDefaultEmail());
                 configDao.update(ConfigType.LDAP_DEFAULT_STORAGE, String.valueOf(mirror.getDefaultStorage()));
                 configDao.update(ConfigType.LDAP_DEFAULT_GROUPMEMBERSHIP, Strings.nullToEmpty(mirror.getDefaultGroupMembership()));
+                configDao.update(ConfigType.LDAP_GROUP_SYNC_MODE, Strings.isNullOrEmpty(mirror.getGroupSyncMode()) ? "FIRST_LOGIN" : mirror.getGroupSyncMode());
                 configDao.update(ConfigType.LDAP_DEFAULT_NAMEATTRIBUTE, Strings.isNullOrEmpty(mirror.getDefaultNameAttribute()) ? "cn" : mirror.getDefaultNameAttribute());
                 configDao.update(ConfigType.LDAP_DEFAULT_GROUP, Strings.nullToEmpty(mirror.getDefaultGroup()));
             } else {
@@ -1899,15 +1917,20 @@ public class AppResource extends BaseResource {
             if (!filter.contains("USERNAME")) {
                 throw new ClientException("ValidationError", "'filter' must contains 'USERNAME'");
             }
-            ValidationUtil.validateLength(defaultEmail, "default_email", 1, 250);
+            defaultEmail = defaultEmail == null ? "" : defaultEmail.trim();
+            ValidationUtil.validateLength(defaultEmail, "default_email", 0, 250, true);
+            defaultNameAttrStr = defaultNameAttrStr == null ? "" : defaultNameAttrStr.trim();
+            ValidationUtil.validateLength(defaultNameAttrStr, "default_name_attribute", 1, 250);
             long defaultStorage = ValidationUtil.validateLong(defaultStorageStr, "default_storage");
             configDao.update(ConfigType.LDAP_ENABLED, Boolean.TRUE.toString());
             configDao.update(ConfigType.LDAP_HOST, host);
             configDao.update(ConfigType.LDAP_PORT, portStr);
             if (usessl == null) usessl = false;
             if (usestarttls == null || usessl) usestarttls = false;
+            if (trustSelfSigned == null) trustSelfSigned = true;
             configDao.update(ConfigType.LDAP_USESSL, usessl.toString());
             configDao.update(ConfigType.LDAP_USESTARTTLS, usestarttls.toString());
+            configDao.update(ConfigType.LDAP_TRUST_SELF_SIGNED, trustSelfSigned.toString());
             configDao.update(ConfigType.LDAP_ADMIN_DN, adminDn);
             configDao.update(ConfigType.LDAP_ADMIN_PASSWORD, adminPassword);
             configDao.update(ConfigType.LDAP_BASE_DN, baseDn);
@@ -1916,8 +1939,11 @@ public class AppResource extends BaseResource {
             configDao.update(ConfigType.LDAP_DEFAULT_STORAGE, defaultStorageStr);
             if (defaultGroupMemberShipStr == null) defaultGroupMemberShipStr = "";
             configDao.update(ConfigType.LDAP_DEFAULT_GROUPMEMBERSHIP, defaultGroupMemberShipStr);
-            if (defaultNameAttrStr == null || defaultNameAttrStr.trim().isEmpty()) defaultNameAttrStr = "cn";
-            else defaultNameAttrStr = defaultNameAttrStr.trim();
+            String normalizedSyncMode = groupSyncModeStr == null ? "FIRST_LOGIN" : groupSyncModeStr.trim().toUpperCase();
+            if (!"FIRST_LOGIN".equals(normalizedSyncMode) && !"ADD_ONLY".equals(normalizedSyncMode) && !"FULL_SYNC".equals(normalizedSyncMode)) {
+                normalizedSyncMode = "FIRST_LOGIN";
+            }
+            configDao.update(ConfigType.LDAP_GROUP_SYNC_MODE, normalizedSyncMode);
             configDao.update(ConfigType.LDAP_DEFAULT_NAMEATTRIBUTE, defaultNameAttrStr);
             if (defaultGroupStr == null) defaultGroupStr = "";
             configDao.update(ConfigType.LDAP_DEFAULT_GROUP, defaultGroupStr);
@@ -1933,6 +1959,7 @@ public class AppResource extends BaseResource {
                         .setPort(port)
                         .setUseSsl(usessl)
                         .setUseStartTls(usestarttls)
+                        .setTrustSelfSigned(trustSelfSigned)
                         .setAdminDn(adminDn)
                         .setAdminPassword(adminPassword)
                         .setBaseDn(baseDn)
@@ -1940,6 +1967,7 @@ public class AppResource extends BaseResource {
                         .setDefaultEmail(defaultEmail)
                         .setDefaultStorage(defaultStorage)
                         .setDefaultGroupMembership(defaultGroupMemberShipStr)
+                        .setGroupSyncMode(normalizedSyncMode)
                         .setDefaultNameAttribute(defaultNameAttrStr)
                         .setDefaultGroup(defaultGroupStr));
             } else {
@@ -1950,6 +1978,7 @@ public class AppResource extends BaseResource {
                         .setPort(port)
                         .setUseSsl(usessl)
                         .setUseStartTls(usestarttls)
+                        .setTrustSelfSigned(trustSelfSigned)
                         .setAdminDn(adminDn)
                         .setAdminPassword(adminPassword)
                         .setBaseDn(baseDn)
@@ -1957,6 +1986,7 @@ public class AppResource extends BaseResource {
                         .setDefaultEmail(defaultEmail)
                         .setDefaultStorage(defaultStorage)
                         .setDefaultGroupMembership(defaultGroupMemberShipStr)
+                        .setGroupSyncMode(normalizedSyncMode)
                         .setDefaultNameAttribute(defaultNameAttrStr)
                         .setDefaultGroup(defaultGroupStr);
                 ldapConfigDao.update(primary);
@@ -1991,6 +2021,7 @@ public class AppResource extends BaseResource {
                              @FormParam("port") String portStr,
                              @FormParam("usessl") Boolean usessl,
                              @FormParam("usestarttls") Boolean usestarttls,
+                             @FormParam("trust_self_signed") Boolean trustSelfSigned,
                              @FormParam("admin_dn") String adminDn,
                              @FormParam("admin_password") String adminPassword,
                              @FormParam("base_dn") String baseDn) {
@@ -2006,6 +2037,7 @@ public class AppResource extends BaseResource {
 
         boolean ssl = usessl != null && usessl;
         boolean startTls = !ssl && usestarttls != null && usestarttls;
+        boolean skipCertVerify = trustSelfSigned == null || trustSelfSigned;
 
         String normalizedBaseDn = "";
         if (baseDn != null) {
@@ -2024,6 +2056,7 @@ public class AppResource extends BaseResource {
                 .setPort(port)
                 .setUseSsl(ssl)
                 .setUseStartTls(startTls)
+                .setTrustSelfSigned(skipCertVerify)
                 .setAdminDn(adminDn.trim())
                 .setAdminPassword(adminPassword)
                 .setBaseDn(normalizedBaseDn);

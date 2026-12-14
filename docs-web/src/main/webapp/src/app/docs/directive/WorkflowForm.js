@@ -35,7 +35,7 @@ angular.module('docs')
   return {
     FIELD_TYPES: [
       'TEXT', 'TEXTAREA', 'NUMBER', 'DATE', 'DATE_RANGE', 'DATETIME_RANGE',
-      'SELECT', 'CHECKBOX_GROUP', 'CHECKBOX', 'USER_PICKER'
+      'SELECT', 'CHECKBOX_GROUP', 'CHECKBOX', 'USER_PICKER', 'TARGET_PICKER'
     ],
 
     serializeData: function (fields, rawData) {
@@ -87,6 +87,18 @@ angular.module('docs')
           }
           case 'CHECKBOX': {
             if (v === true) out[f.key] = true;
+            break;
+          }
+          case 'TARGET_PICKER': {
+            if (angular.isArray(v) && v.length > 0) {
+              var cleanTargets = [];
+              _.each(v, function (item) {
+                if (item && item.type && item.name) {
+                  cleanTargets.push({ type: item.type, name: item.name });
+                }
+              });
+              if (cleanTargets.length > 0) out[f.key] = cleanTargets;
+            }
             break;
           }
           default: {
@@ -159,6 +171,12 @@ angular.module('docs')
             }
             break;
           }
+          case 'TARGET_PICKER': {
+            if (f.required && (!angular.isArray(v) || v.length === 0)) {
+              return $translate.instant('workflow_form.err_required', { label: f.label });
+            }
+            break;
+          }
           default: {
             if (f.required && (!v || !String(v).trim())) {
               return $translate.instant('workflow_form.err_required', { label: f.label });
@@ -200,6 +218,9 @@ angular.module('docs')
       }
       if (type === 'ProxyCommentRequired') {
         return $translate.instant('workflow_error.proxy_comment_required');
+      }
+      if (type === 'NoExecutableSteps') {
+        return $translate.instant('workflow_error.no_executable_steps');
       }
       if (type === 'UploadRequired') {
         return $translate.instant('document.view.workflow_upload_required_error');
@@ -498,6 +519,21 @@ angular.module('docs')
       + '      <user-target-picker ng-if="f.type === \'USER_PICKER\'" selected-value="data[f.key]" allow-groups="false" '
       + '                          allow-clear="{{ f.required ? \'false\' : \'true\' }}" compact="{{ isCompact() ? \'true\' : \'false\' }}" '
       + '                          placeholder="{{ \'workflow_form.select_user_placeholder\' | translate }}"></user-target-picker>'
+      /* TARGET_PICKER (multi-select users and groups/departments for countersign routing) */
+      + '      <div ng-if="f.type === \'TARGET_PICKER\'">'
+      + '        <div ng-if="data[f.key] && data[f.key].length > 0" style="margin-bottom: 6px; display: flex; flex-wrap: wrap; gap: 4px;">'
+      + '          <span class="label" ng-class="t.type === \'GROUP\' ? \'label-primary\' : \'label-info\'" '
+      + '                ng-repeat="t in data[f.key] track by (t.type + \':\' + t.name)" style="font-size: 12px; padding: 4px 7px;">'
+      + '            <span class="fas" ng-class="t.type === \'GROUP\' ? \'fa-users\' : \'fa-user\'"></span> '
+      + '            {{ formatTargetChip(t) }}'
+      + '            <a href="" ng-click="removeTargetChip(f.key, $index)" style="color: #fff; margin-left: 4px; text-decoration: none;">&times;</a>'
+      + '          </span>'
+      + '        </div>'
+      + '        <user-target-picker selected-value="targetPickerDraft[f.key]" allow-groups="true" allow-clear="true" '
+      + '                            compact="{{ isCompact() ? \'true\' : \'false\' }}" '
+      + '                            on-change="addTargetChip(f.key, val)" '
+      + '                            placeholder="{{ \'workflow_form.select_targets_placeholder\' | translate }}"></user-target-picker>'
+      + '      </div>'
       + '    </div>'
       + '  </div>'
       + '</div>',
@@ -510,6 +546,52 @@ angular.module('docs')
       };
       $scope.activeUsers = $rootScope._wfActiveUsers || [];
       $scope.dtParts = {};
+      $scope.targetPickerDraft = {};
+
+      $scope.formatTargetChip = function (t) {
+        if (!t) return '';
+        if (t.type === 'GROUP') {
+          return $rootScope.formatGroupDisplay ? $rootScope.formatGroupDisplay(t.name) : t.name;
+        }
+        return $rootScope.formatUserDisplay ? $rootScope.formatUserDisplay(t.name) : t.name;
+      };
+
+      $scope.addTargetChip = function (fieldKey, rawVal) {
+        var keyVal = rawVal || $scope.targetPickerDraft[fieldKey];
+        if (!keyVal) return;
+        var idx = String(keyVal).indexOf(':');
+        if (idx <= 0) return;
+        var tType = keyVal.substring(0, idx);
+        var tName = keyVal.substring(idx + 1);
+        if (!$scope.data) $scope.data = {};
+        if (!angular.isArray($scope.data[fieldKey])) $scope.data[fieldKey] = [];
+        if ($scope.data[fieldKey].length >= 30) {
+          $scope.targetPickerDraft[fieldKey] = '';
+          return;
+        }
+        var exists = _.some($scope.data[fieldKey], function (item) {
+          return item.type === tType && item.name === tName;
+        });
+        if (!exists) {
+          $scope.data[fieldKey].push({ type: tType, name: tName });
+        }
+        $scope.targetPickerDraft[fieldKey] = '';
+      };
+
+      $scope.removeTargetChip = function (fieldKey, index) {
+        if ($scope.data && angular.isArray($scope.data[fieldKey])) {
+          $scope.data[fieldKey].splice(index, 1);
+        }
+      };
+
+      $scope.$watchCollection('targetPickerDraft', function (newMap) {
+        if (!newMap) return;
+        _.each(newMap, function (val, key) {
+          if (val) {
+            $scope.addTargetChip(key, val);
+          }
+        });
+      });
       $scope.timeOptions = [];
       for (var h = 0; h < 24; h++) {
         var hh = h < 10 ? ('0' + h) : String(h);
@@ -549,6 +631,8 @@ angular.module('docs')
             $scope.data[f.key] = { start: null, end: null };
           } else if (f.type === 'CHECKBOX_GROUP' && !angular.isObject($scope.data[f.key])) {
             $scope.data[f.key] = {};
+          } else if (f.type === 'TARGET_PICKER' && !angular.isArray($scope.data[f.key])) {
+            $scope.data[f.key] = [];
           } else if (f.type === 'USER_PICKER') {
             needsUsers = true;
           }
@@ -589,6 +673,10 @@ angular.module('docs')
         }
         if (f.type === 'CHECKBOX') {
           return v === true ? $translate.instant('yes') : $translate.instant('no');
+        }
+        if (f.type === 'TARGET_PICKER') {
+          if (!angular.isArray(v) || v.length === 0) return '-';
+          return _.map(v, function (item) { return $scope.formatTargetChip(item); }).join(', ');
         }
         return String(v);
       };

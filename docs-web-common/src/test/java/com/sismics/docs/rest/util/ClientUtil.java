@@ -61,6 +61,7 @@ public class ClientUtil {
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
                 .put(Entity.form(new Form()
                         .param("username", username)
+                        .param("name", username)
                         .param("email", username + "@docs.com")
                         .param("password", "12345678")
                         .param("storage_quota", String.valueOf(quota))), JsonObject.class);

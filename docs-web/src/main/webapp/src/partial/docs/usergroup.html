@@ -1,17 +1,23 @@
 <div class="row">
   <div class="col-md-4">
     <div class="well well-3d" ng-if="userInfo.username != 'guest'">
-      <p class="input-group">
+      <p class="input-group input-group-sm">
         <span class="input-group-addon"><span class="fas fa-search"></span></span>
-        <input type="search" class="form-control" ng-attr-placeholder="{{ 'usergroup.search_groups' | translate }}" ng-model="searchGroup">
+        <input type="search" class="form-control" ng-attr-placeholder="{{ 'usergroup.search_groups' | translate }}"
+               ng-model="filters.searchGroup" ng-change="applyGroupFilter()">
       </p>
 
-      <table class="row table table-hover">
+      <table class="row table table-hover" style="margin-bottom: 0;">
         <tbody>
-        <tr class="pointer" ng-repeat="group in groups | filter: { name: searchGroup }"
+        <tr class="pointer" ng-repeat="group in filteredGroups track by group.id"
             ng-click="openGroup(group)" ng-class="{ active: $stateParams.name == group.name }">
           <td class="col-xs-4">
-            <div>{{ group.name }}</div>
+            <div>
+              <span ng-if="group.org_level == 4" class="fas fa-building text-primary" style="margin-right: 4px;"></span>
+              <span ng-if="group.org_level > 0 && group.org_level < 4" class="fas fa-sitemap text-muted" style="margin-right: 4px;"></span>
+              <span ng-if="!group.org_level" class="fas fa-users text-muted" style="margin-right: 4px;"></span>
+              {{ group._indentedLabel }}
+            </div>
             <div class="small text-muted" ng-if="group.description">{{ group.description }}</div>
           </td>
         </tr>
@@ -24,26 +30,70 @@
     </div>
 
     <div class="well well-3d">
-      <p class="input-group">
-        <span class="input-group-addon"><span class="fas fa-search"></span></span>
-        <input type="search" class="form-control" ng-attr-placeholder="{{ 'usergroup.search_users' | translate }}" ng-model="searchUser">
-      </p>
+      <div style="margin-bottom: 8px;">
+        <div class="input-group input-group-sm">
+          <span class="input-group-addon"><span class="fas fa-search"></span></span>
+          <input type="search" class="form-control" ng-attr-placeholder="{{ 'usergroup.search_users' | translate }}"
+                 ng-model="filters.searchUser" ng-change="applyUserFilters(true)">
+          <span class="input-group-btn" ng-if="filters.searchUser">
+            <button type="button" class="btn btn-default" ng-click="clearUserSearch()" title="{{ 'clear' | translate }}">
+              <span class="fas fa-times"></span>
+            </button>
+          </span>
+        </div>
+      </div>
 
-      <table class="row table table-hover">
+      <div ng-if="hasCompanyGroups" style="margin-bottom: 8px;">
+        <div class="input-group input-group-sm">
+          <span class="input-group-addon"><span class="fas fa-building"></span></span>
+          <select class="form-control" ng-model="filters.orgFilter" ng-change="applyUserFilters(true)">
+            <option value="">{{ 'settings.user.filter_org_all' | translate }}</option>
+            <option ng-repeat="opt in orgFilterOptions track by opt.id" value="{{ opt.id }}">{{ opt.label }}</option>
+            <option ng-if="hasUnassignedUsers" value="__UNASSIGNED__">{{ 'settings.user.filter_org_unassigned' | translate }}</option>
+          </select>
+        </div>
+      </div>
+
+      <table class="row table table-hover" style="margin-bottom: 8px;">
         <tbody>
-        <tr class="pointer" ng-repeat="user in users | filter: searchUser"
+        <tr class="pointer" ng-repeat="user in pagedUsers track by user.username"
             ng-click="openUser(user)" ng-class="{ active: $stateParams.username == user.username }">
           <td class="col-xs-4">
-            <span uib-tooltip="{{ getUserTooltip(user.username, user.name) }}" tooltip-append-to-body="true">
-              <span class="fas fa-user"></span>
-              <span ng-if="!user.disabled">{{ formatUserDisplay(user.username, user.name) }}</span>
-              <s ng-if="user.disabled" class="text-muted">{{ formatUserDisplay(user.username, user.name) }}</s>
-            </span>
-            <span class="text-muted" ng-if="userInfo.username == user.username">{{ 'usergroup.you' | translate }}</span>
+            <div>
+              <span uib-tooltip="{{ getUserTooltip(user.username, user.name) }}" tooltip-append-to-body="true">
+                <span class="fas fa-user"></span>
+                <span ng-if="!user.disabled">{{ formatUserDisplay(user.username, user.name) }}</span>
+                <s ng-if="user.disabled" class="text-muted">{{ formatUserDisplay(user.username, user.name) }}</s>
+              </span>
+              <span class="text-muted" ng-if="userInfo.username == user.username">{{ 'usergroup.you' | translate }}</span>
+            </div>
+            <div ng-if="hasCompanyGroups && user._orgLabel" class="small text-muted" style="font-size: 11px; margin-top: 1px;">
+              <span class="fas fa-sitemap" style="margin-right: 3px; opacity: 0.7;"></span>{{ user._orgLabel }}
+            </div>
+          </td>
+        </tr>
+        <tr ng-if="pagedUsers.length === 0">
+          <td class="text-center text-muted" style="padding: 14px 8px;">
+            {{ 'settings.user.no_matching_users' | translate }}
           </td>
         </tr>
         </tbody>
       </table>
+
+      <div class="clearfix small text-muted" ng-if="filteredUsers.length > 0" style="padding-top: 4px; display: flex; align-items: center; justify-content: space-between;">
+        <span>
+          {{ pageStart }}–{{ pageEnd }} / {{ filteredUsers.length }}
+        </span>
+        <div class="btn-group btn-group-xs" ng-if="totalPages > 1">
+          <button type="button" class="btn btn-default" ng-click="prevPage()" ng-disabled="currentPage <= 1">
+            <span class="fas fa-chevron-left"></span>
+          </button>
+          <span class="btn btn-default disabled">{{ currentPage }} / {{ totalPages }}</span>
+          <button type="button" class="btn btn-default" ng-click="nextPage()" ng-disabled="currentPage >= totalPages">
+            <span class="fas fa-chevron-right"></span>
+          </button>
+        </div>
+      </div>
 
       <div class="well-3d-background">
         <span class="fas fa-user"></span>

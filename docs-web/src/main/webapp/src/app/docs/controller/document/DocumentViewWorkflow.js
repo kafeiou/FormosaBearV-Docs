@@ -67,7 +67,13 @@ angular.module('docs').controller('DocumentViewWorkflow', function ($scope, $roo
 
   $scope.isCurrentStep = function (route, step) {
     var cur = $scope.getCurrentStep(route);
-    return !!(cur && step && cur.id === step.id);
+    if (!cur || !step || step.end_date) {
+      return false;
+    }
+    if (cur.id === step.id) {
+      return true;
+    }
+    return !!(cur.parallel_group && cur.parallel_group === step.parallel_group);
   };
 
   if ($scope.isAdmin()) {

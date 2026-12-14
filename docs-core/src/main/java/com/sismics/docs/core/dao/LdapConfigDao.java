@@ -98,6 +98,7 @@ public class LdapConfigDao {
         dbConfig.setPort(ldapConfig.getPort());
         dbConfig.setUseSsl(ldapConfig.isUseSsl());
         dbConfig.setUseStartTls(ldapConfig.isUseStartTls());
+        dbConfig.setTrustSelfSigned(ldapConfig.isTrustSelfSigned());
         dbConfig.setAdminDn(ldapConfig.getAdminDn());
         dbConfig.setAdminPassword(ldapConfig.getAdminPassword());
         dbConfig.setBaseDn(ldapConfig.getBaseDn());
@@ -106,6 +107,7 @@ public class LdapConfigDao {
         dbConfig.setDefaultStorage(ldapConfig.getDefaultStorage());
         dbConfig.setDefaultGroup(ldapConfig.getDefaultGroup());
         dbConfig.setDefaultGroupMembership(ldapConfig.getDefaultGroupMembership());
+        dbConfig.setGroupSyncMode(ldapConfig.getGroupSyncMode() != null ? ldapConfig.getGroupSyncMode() : "FIRST_LOGIN");
         dbConfig.setDefaultNameAttribute(ldapConfig.getDefaultNameAttribute());
         return dbConfig;
     }

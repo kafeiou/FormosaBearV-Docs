@@ -427,6 +427,23 @@ public class TestAppResource extends BaseJerseyTest {
                 Assert.assertFalse(json.getBoolean("enabled"));
         }
 
+        // Missing default_name_attribute when LDAP enabled must be rejected (400)
+        Response missingNameAttrResp = target().path("/app/config_ldap").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .post(Entity.form(new Form()
+                        .param("enabled", "true")
+                        .param("host", "localhost")
+                        .param("port", "11389")
+                        .param("usessl", "false")
+                        .param("admin_dn", "uid=admin,ou=system")
+                        .param("admin_password", "secret")
+                        .param("base_dn", "o=TEST")
+                        .param("filter", "(&(objectclass=inetOrgPerson)(uid=USERNAME))")
+                        .param("default_email", "devnull@teedy.io")
+                        .param("default_storage", "100000000")
+                ));
+        Assert.assertEquals(Status.BAD_REQUEST, Status.fromStatusCode(missingNameAttrResp.getStatus()));
+
         // Change LDAP configuration
         target().path("/app/config_ldap").request()
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
@@ -440,6 +457,7 @@ public class TestAppResource extends BaseJerseyTest {
                         .param("base_dn", "o=TEST")
                         .param("filter", "(&(objectclass=inetOrgPerson)(uid=USERNAME))")
                         .param("default_email", "devnull@teedy.io")
+                        .param("default_name_attribute", "cn")
                         .param("default_storage", "100000000")
                 ), JsonObject.class);
         configLdapChanged = true;
@@ -477,14 +495,25 @@ public class TestAppResource extends BaseJerseyTest {
         JsonArray documents = json.getJsonArray("documents");
         Assert.assertEquals(0, documents.size());
 
+        // Multi-LDAP test: Missing default_name_attribute when enabled must be rejected (400)
+        String invalidServersJson = "["
+                + "{\"name\":\"Missing Name Attr\",\"enabled\":true,\"host\":\"localhost\",\"port\":11389,\"usessl\":false,\"usestarttls\":false,"
+                + "\"admin_dn\":\"uid=admin,ou=system\",\"admin_password\":\"secret\",\"base_dn\":\"o=TEST\","
+                + "\"filter\":\"(&(objectclass=inetOrgPerson)(uid=USERNAME))\",\"default_email\":\"hq@teedy.io\",\"default_name_attribute\":\"\",\"default_storage\":100000000}"
+                + "]";
+        Response invalidMultiResp = target().path("/app/config_ldap").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .post(Entity.form(new Form().param("servers_json", invalidServersJson)));
+        Assert.assertEquals(Status.BAD_REQUEST, Status.fromStatusCode(invalidMultiResp.getStatus()));
+
         // Multi-LDAP test: Configure 2 LDAP servers (Server 1 with non-matching filter, Server 2 matching)
         String serversJson = "["
                 + "{\"name\":\"Branch LDAP (No match)\",\"enabled\":true,\"host\":\"localhost\",\"port\":11389,\"usessl\":false,\"usestarttls\":true,"
                 + "\"admin_dn\":\"uid=admin,ou=system\",\"admin_password\":\"secret\",\"base_dn\":\"o=TEST\","
-                + "\"filter\":\"(&(objectclass=inetOrgPerson)(uid=NONEXISTENT_USERNAME))\",\"default_email\":\"branch@teedy.io\",\"default_storage\":100000000},"
+                + "\"filter\":\"(&(objectclass=inetOrgPerson)(uid=NONEXISTENT_USERNAME))\",\"default_email\":\"branch@teedy.io\",\"default_name_attribute\":\"cn\",\"default_storage\":100000000},"
                 + "{\"name\":\"HQ LDAP (Match)\",\"enabled\":true,\"host\":\"localhost\",\"port\":11389,\"usessl\":false,\"usestarttls\":false,"
                 + "\"admin_dn\":\"uid=admin,ou=system\",\"admin_password\":\"secret\",\"base_dn\":\"o=TEST\","
-                + "\"filter\":\"(&(objectclass=inetOrgPerson)(uid=USERNAME))\",\"default_email\":\"hq@teedy.io\",\"default_storage\":200000000}"
+                + "\"filter\":\"(&(objectclass=inetOrgPerson)(uid=USERNAME))\",\"default_email\":\"hq@teedy.io\",\"default_name_attribute\":\"cn\",\"default_storage\":200000000}"
                 + "]";
         Response multiResp = target().path("/app/config_ldap").request()
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
@@ -543,6 +572,14 @@ public class TestAppResource extends BaseJerseyTest {
         // Authenticate via fallback to 2nd LDAP server
         String multiLdapToken = clientUtil.login("ldap1", "secret", false);
         Assert.assertNotNull(multiLdapToken);
+
+        // Verify DN CN extraction helper for multi-valued memberOf attributes
+        Assert.assertEquals("研發部", com.sismics.docs.core.util.authentication.LdapAuthenticationHandler
+                .extractGroupNameFromValue("CN=研發部,OU=Groups,DC=corp,DC=example,DC=com"));
+        Assert.assertEquals("lldap_admin", com.sismics.docs.core.util.authentication.LdapAuthenticationHandler
+                .extractGroupNameFromValue("cn=lldap_admin,ou=groups,dc=kafeiou,dc=pw"));
+        Assert.assertEquals("Engineering", com.sismics.docs.core.util.authentication.LdapAuthenticationHandler
+                .extractGroupNameFromValue("Engineering"));
 
         // Stop LDAP server
         ldapServer.stop();

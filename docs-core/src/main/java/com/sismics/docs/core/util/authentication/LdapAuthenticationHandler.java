@@ -50,6 +50,40 @@ public class LdapAuthenticationHandler implements AuthenticationHandler {
         config.setLdapHost(ldapCfg.getHost());
         config.setLdapPort(ldapCfg.getPort() != null ? ldapCfg.getPort() : (ldapCfg.isUseSsl() ? 636 : 389));
         config.setUseSsl(ldapCfg.isUseSsl());
+        if ((ldapCfg.isUseSsl() || ldapCfg.isUseStartTls()) && ldapCfg.isTrustSelfSigned()) {
+            // Extend X509ExtendedTrustManager so JSSE also skips endpoint/SAN hostname verification
+            // when connecting to internal LDAPS/STARTTLS servers by IP with self-signed certificates.
+            config.setTrustManagers(new javax.net.ssl.X509ExtendedTrustManager() {
+                @Override
+                public void checkClientTrusted(java.security.cert.X509Certificate[] chain, String authType) {
+                }
+
+                @Override
+                public void checkServerTrusted(java.security.cert.X509Certificate[] chain, String authType) {
+                }
+
+                @Override
+                public void checkClientTrusted(java.security.cert.X509Certificate[] chain, String authType, java.net.Socket socket) {
+                }
+
+                @Override
+                public void checkServerTrusted(java.security.cert.X509Certificate[] chain, String authType, java.net.Socket socket) {
+                }
+
+                @Override
+                public void checkClientTrusted(java.security.cert.X509Certificate[] chain, String authType, javax.net.ssl.SSLEngine engine) {
+                }
+
+                @Override
+                public void checkServerTrusted(java.security.cert.X509Certificate[] chain, String authType, javax.net.ssl.SSLEngine engine) {
+                }
+
+                @Override
+                public java.security.cert.X509Certificate[] getAcceptedIssuers() {
+                    return new java.security.cert.X509Certificate[0];
+                }
+            });
+        }
         config.setName(ldapCfg.getAdminDn());
         config.setCredentials(ldapCfg.getAdminPassword());
         config.setTimeout(5000L);
@@ -115,6 +149,7 @@ public class LdapAuthenticationHandler implements AuthenticationHandler {
                     .setPort(ConfigUtil.getConfigIntegerValue(ConfigType.LDAP_PORT))
                     .setUseSsl(ConfigUtil.getConfigBooleanValue(ConfigType.LDAP_USESSL, false))
                     .setUseStartTls(ConfigUtil.getConfigBooleanValue(ConfigType.LDAP_USESTARTTLS, false))
+                    .setTrustSelfSigned(ConfigUtil.getConfigBooleanValue(ConfigType.LDAP_TRUST_SELF_SIGNED, true))
                     .setAdminDn(ConfigUtil.getConfigStringValue(ConfigType.LDAP_ADMIN_DN))
                     .setAdminPassword(ConfigUtil.getConfigStringValue(ConfigType.LDAP_ADMIN_PASSWORD))
                     .setBaseDn(ConfigUtil.getConfigStringValue(ConfigType.LDAP_BASE_DN))
@@ -128,6 +163,10 @@ public class LdapAuthenticationHandler implements AuthenticationHandler {
             Config groupAttrCfg = configDao.getById(ConfigType.LDAP_DEFAULT_GROUPMEMBERSHIP);
             if (groupAttrCfg != null) {
                 legacy.setDefaultGroupMembership(groupAttrCfg.getValue());
+            }
+            Config groupSyncCfg = configDao.getById(ConfigType.LDAP_GROUP_SYNC_MODE);
+            if (groupSyncCfg != null && !Strings.isNullOrEmpty(groupSyncCfg.getValue())) {
+                legacy.setGroupSyncMode(groupSyncCfg.getValue().trim());
             }
             Config nameAttrCfg = configDao.getById(ConfigType.LDAP_DEFAULT_NAMEATTRIBUTE);
             if (nameAttrCfg != null && !Strings.isNullOrEmpty(nameAttrCfg.getValue())) {
@@ -155,26 +194,28 @@ public class LdapAuthenticationHandler implements AuthenticationHandler {
 
         Entry matchedEntry = null;
         LdapConfig matchedConfig = null;
-        String sGroupName = null;
+        List<String> ldapGroupNames = new ArrayList<>();
 
         for (LdapConfig ldapCfg : enabledConfigs) {
             try (LdapNetworkConnection ldapConnection = createConnection(ldapCfg)) {
                 connectAndBind(ldapConnection, ldapCfg);
 
+                String groupAttr = Strings.nullToEmpty(ldapCfg.getDefaultGroupMembership()).trim();
+                String[] requestedAttrs = groupAttr.isEmpty()
+                        ? new String[] { "*" }
+                        : new String[] { "*", groupAttr };
                 try (EntryCursor cursor = ldapConnection.search(
                         ldapCfg.getBaseDn(),
                         ldapCfg.getFilter().replace("USERNAME", safeUsername),
-                        SearchScope.SUBTREE)) {
+                        SearchScope.SUBTREE,
+                        requestedAttrs)) {
                     if (cursor.next()) {
                         Entry candidateEntry = cursor.get();
                         ldapConnection.bind(candidateEntry.getDn(), password);
 
                         matchedEntry = candidateEntry;
                         matchedConfig = ldapCfg;
-                        String groupAttr = ldapCfg.getDefaultGroupMembership();
-                        if (!Strings.isNullOrEmpty(groupAttr) && candidateEntry.get(groupAttr) != null) {
-                            sGroupName = candidateEntry.get(groupAttr).getString();
-                        }
+                        ldapGroupNames = extractGroupNames(candidateEntry, ldapCfg.getDefaultGroupMembership());
                         break;
                     }
                 }
@@ -200,14 +241,13 @@ public class LdapAuthenticationHandler implements AuthenticationHandler {
             user = new User();
             user.setRoleId(Constants.DEFAULT_USER_ROLE);
             user.setUsername(username);
-            if (!Strings.isNullOrEmpty(ldapDisplayName)) {
-                user.setName(ldapDisplayName);
-            }
+            user.setName(!Strings.isNullOrEmpty(ldapDisplayName) ? ldapDisplayName : username);
             user.setAuthSource("LDAP");
             user.setPassword(UUID.randomUUID().toString()); // No authentication using the internal database
             Attribute mailAttribute = matchedEntry.get("mail");
-            if (mailAttribute == null || mailAttribute.get() == null) {
-                user.setEmail(matchedConfig.getDefaultEmail());
+            if (mailAttribute == null || mailAttribute.get() == null || Strings.isNullOrEmpty(mailAttribute.get().getString())) {
+                String fallbackEmail = Strings.nullToEmpty(matchedConfig.getDefaultEmail()).trim();
+                user.setEmail(fallbackEmail.isEmpty() ? (username + "@ldap.local") : fallbackEmail);
             } else {
                 Value value = mailAttribute.get();
                 user.setEmail(value.getString());
@@ -225,15 +265,8 @@ public class LdapAuthenticationHandler implements AuthenticationHandler {
                         groupDao.addMember(userGroup);
                     }
                 }
-                if (sGroupName != null) {
-                    GroupDao groupDao = new GroupDao();
-                    UserGroup userGroup = new UserGroup();
-                    userGroup.setUserId(user.getId());
-                    com.sismics.docs.core.model.jpa.Group aGroup = groupDao.getActiveByName(sGroupName);
-                    if (aGroup != null) {
-                        userGroup.setGroupId(aGroup.getId());
-                        groupDao.addMember(userGroup);
-                    }
+                if (!Strings.isNullOrEmpty(matchedConfig.getDefaultGroupMembership())) {
+                    syncLdapGroups(user, ldapGroupNames, matchedConfig.getGroupSyncMode(), true);
                 }
             } catch (Exception e) {
                 log.error("Error while creating the internal user", e);
@@ -264,9 +297,123 @@ public class LdapAuthenticationHandler implements AuthenticationHandler {
             if (needsUpdate) {
                 userDao.update(user, "admin");
             }
+            if (!Strings.isNullOrEmpty(matchedConfig.getDefaultGroupMembership())) {
+                syncLdapGroups(user, ldapGroupNames, matchedConfig.getGroupSyncMode(), false);
+            }
         }
 
         return user;
+    }
+
+    /**
+     * Extract all group names from a multi-valued LDAP attribute (e.g. memberOf).
+     * Automatically extracts CN from DN strings (e.g. "CN=RD,OU=Groups,DC=corp,DC=com" -> "RD").
+     */
+    private static List<String> extractGroupNames(Entry entry, String groupAttr) {
+        List<String> result = new ArrayList<>();
+        if (entry == null || Strings.isNullOrEmpty(groupAttr)) {
+            return result;
+        }
+        Attribute attr = entry.get(groupAttr.trim());
+        if (attr == null) {
+            return result;
+        }
+        java.util.Set<String> seen = new java.util.LinkedHashSet<>();
+        for (Value val : attr) {
+            if (val == null) {
+                continue;
+            }
+            String extracted = extractGroupNameFromValue(val.getString());
+            if (!Strings.isNullOrEmpty(extracted)) {
+                seen.add(extracted);
+            }
+        }
+        result.addAll(seen);
+        return result;
+    }
+
+    /**
+     * Extracts the CN value from an LDAP DN string, or returns the trimmed raw string if not a DN.
+     */
+    public static String extractGroupNameFromValue(String raw) {
+        if (Strings.isNullOrEmpty(raw)) {
+            return null;
+        }
+        String trimmed = raw.trim();
+        if (trimmed.isEmpty()) {
+            return null;
+        }
+        if (trimmed.contains("=")) {
+            try {
+                javax.naming.ldap.LdapName dn = new javax.naming.ldap.LdapName(trimmed);
+                List<javax.naming.ldap.Rdn> rdns = dn.getRdns();
+                for (int i = rdns.size() - 1; i >= 0; i--) {
+                    javax.naming.ldap.Rdn rdn = rdns.get(i);
+                    if ("cn".equalsIgnoreCase(rdn.getType()) && rdn.getValue() != null) {
+                        String cn = String.valueOf(rdn.getValue()).trim();
+                        if (!cn.isEmpty()) {
+                            return cn;
+                        }
+                    }
+                }
+            } catch (Exception ignored) {
+                // Not a valid DN; fall through to raw string
+            }
+        }
+        return trimmed;
+    }
+
+    /**
+     * Synchronize existing system groups matching LDAP group names according to syncMode:
+     * - FIRST_LOGIN: add matching groups only when creating the user
+     * - ADD_ONLY: add matching groups on every login without removing existing groups
+     * - FULL_SYNC: add matching groups and remove non-matching ORG groups on every login
+     *              (always preserves administrators and FUNCTIONAL role groups)
+     */
+    private static void syncLdapGroups(User user, List<String> ldapGroupNames, String syncMode, boolean isNewUser) {
+        String mode = Strings.isNullOrEmpty(syncMode) ? "FIRST_LOGIN" : syncMode.trim().toUpperCase();
+        if (!isNewUser && "FIRST_LOGIN".equals(mode)) {
+            return;
+        }
+
+        GroupDao groupDao = new GroupDao();
+        java.util.Set<String> matchedGroupIds = new java.util.LinkedHashSet<>();
+        for (String groupName : ldapGroupNames) {
+            com.sismics.docs.core.model.jpa.Group g = groupDao.getActiveByName(groupName);
+            if (g != null) {
+                matchedGroupIds.add(g.getId());
+            }
+        }
+
+        List<com.sismics.docs.core.dao.dto.GroupDto> currentDirectGroups = groupDao.findByCriteria(
+                new com.sismics.docs.core.dao.criteria.GroupCriteria().setUserId(user.getId()), null);
+        java.util.Set<String> currentGroupIds = new java.util.HashSet<>();
+        for (com.sismics.docs.core.dao.dto.GroupDto gd : currentDirectGroups) {
+            currentGroupIds.add(gd.getId());
+        }
+
+        for (String gid : matchedGroupIds) {
+            if (!currentGroupIds.contains(gid)) {
+                UserGroup ug = new UserGroup();
+                ug.setGroupId(gid);
+                ug.setUserId(user.getId());
+                groupDao.addMember(ug);
+                currentGroupIds.add(gid);
+            }
+        }
+
+        if (!isNewUser && "FULL_SYNC".equals(mode)) {
+            for (com.sismics.docs.core.dao.dto.GroupDto gd : currentDirectGroups) {
+                if (matchedGroupIds.contains(gd.getId())) {
+                    continue;
+                }
+                if ("administrators".equalsIgnoreCase(gd.getName())
+                        || gd.getOrgLevel() == 0) {
+                    continue;
+                }
+                groupDao.removeMember(gd.getId(), user.getId());
+            }
+        }
     }
 
     /**

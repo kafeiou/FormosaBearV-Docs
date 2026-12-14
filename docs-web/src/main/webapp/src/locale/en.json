@@ -178,7 +178,8 @@
       "workflow_upload_error": "Failed to upload file.",
       "workflow_proxy_mode": "Admin Proxy Sign Mode",
       "workflow_proxy_hint": "You are not the assigned reviewer for this step. Submitting will record an administrator proxy signature.",
-      "workflow_proxy_comment_placeholder": "Enter proxy sign reason (required)..."
+      "workflow_proxy_comment_placeholder": "Enter proxy sign reason (required)...",
+      "workflow_parallel_batch": "Parallel Countersign ({{ mode }}) — {{ count }} pending"
     },
     "edit": {
       "document_edited_with_errors": "Document successfully edited but some files cannot be uploaded",
@@ -646,8 +647,8 @@
       "admin_dn": "Admin DN",
       "admin_password": "Admin password",
       "base_dn": "Base search DN",
-      "filter": "Search filter (must contains USERNAME, eg. \"(uid=USERNAME)\")",
-      "default_email": "Default email for LDAP user",
+      "filter": "Search filter (USERNAME)",
+      "default_email": "Fallback email (optional)",
       "default_storage": "Default storage for LDAP user",
       "saved": "LDAP configuration saved successfully",
       "default_group": "Default Group",
@@ -669,7 +670,20 @@
       "test_success": "Successfully connected and authenticated to LDAP server",
       "test_error": "Failed to connect to LDAP server",
       "default_name_attribute": "Default name attribute",
-      "default_name_attribute_help": "LDAP attribute for user display name (defaults to cn; falls back to displayName -> cn)"
+      "default_name_attribute_help": "LDAP attribute for user display name (defaults to cn; falls back to displayName -> cn)",
+      "trust_self_signed": "Skip SSL/TLS certificate verification (trust self-signed)",
+      "trust_self_signed_help": "Enable this if your internal LDAP/AD server uses a self-signed or private CA certificate.",
+      "default_email_help": "The LDAP \"mail\" attribute is read automatically. Enter a fallback email address (e.g. noreply@example.com) used only when an LDAP user has no \"mail\" attribute.",
+      "presets_label": "Quick Presets",
+      "preset_lldap": "LLDAP Example (kafeiou.pw)",
+      "preset_ad2025": "Windows Server 2025 AD (LDAPS 636)",
+      "presets_help": "Click to pre-fill recommended settings (LDAPS port 636, DN, filter & display name attribute). Your password will not be overwritten.",
+      "default_groupmembership_help": "Supports multi-valued attributes (e.g. memberOf) and automatically extracts CN from DN strings. Only matches groups that already exist in this system.",
+      "group_sync_mode": "Group sync mode",
+      "group_sync_first_login": "First login only (default)",
+      "group_sync_add_only": "Add matching groups on every login (never remove)",
+      "group_sync_full_sync": "Full sync on every login (add & remove ORG groups; protects system roles)",
+      "group_sync_mode_help": "Controls how LDAP group memberships sync with matching existing groups. System/functional role groups (e.g. administrators) are never auto-removed."
     },
     "user": {
       "title": "Users management",
@@ -729,8 +743,20 @@
         "direct_manager_none": "(Not configured)",
         "job_title_rank": "Job title / Rank",
         "job_title_placeholder": "Job title (optional, e.g. Manager)",
-        "job_rank_none": "-- Job rank (optional) --"
-      }
+        "job_rank_none": "-- Job rank (optional) --",
+        "impersonate_btn": "Switch to User",
+        "impersonate_confirm_title": "Switch User Identity",
+        "impersonate_confirm_message": "Switch into {{ target }}'s session to view and operate as this user? Password, 2FA, and account deletion remain disabled.",
+        "impersonate_error_title": "Switch Failed"
+      },
+      "search_placeholder": "Search name, username, or email...",
+      "filter_active": "Active",
+      "filter_disabled": "Disabled",
+      "filter_all": "All",
+      "disabled_badge": "Disabled",
+      "no_matching_users": "No matching users found.",
+      "filter_org_all": "All Companies / Organizations",
+      "filter_org_unassigned": "Unassigned Organization"
     },
     "workflow": {
       "title": "Workflow configuration",
@@ -782,7 +808,33 @@
         "target_rank_manager_hint": "Walks up the applicant's org hierarchy to the nearest active unit manager whose job rank meets or exceeds this rank.",
         "target_group_manager_placeholder": "Select a group...",
         "target_group_manager_hint": "Routes to this group's manager (or walks up its parent hierarchy if unset/self).",
-        "skip_if_unassigned": "Auto-skip if no matching manager is found"
+        "skip_if_unassigned": "Auto-skip if no matching manager is found",
+        "target_mode_form_targets": "Form Multi-Targets (TARGET_PICKER)",
+        "target_form_targets_placeholder": "Select a multi-target form field...",
+        "target_form_targets_empty": "Add a Users / Groups (Multi-select) field to the form first.",
+        "multi_mode_parallel": "Parallel Countersign",
+        "multi_mode_sequential": "Sequential Steps",
+        "parallel_mode_all": "All Must Approve",
+        "parallel_mode_any": "Any One Approves",
+        "group_expand_manager": "Send to Group Manager",
+        "group_expand_group": "Send to Group (Any Member)",
+        "conditional_rules_title": "Conditional Routing Rules (Advanced)",
+        "conditional_rules_no_fields": "Add initiation or prior-step form fields first to configure conditional rules.",
+        "step_condition_label": "Run This Step Only When (otherwise auto-skip)",
+        "add_condition_clause": "Add Condition",
+        "target_rules_label": "Override Reviewer By Condition (first match wins)",
+        "add_target_rule": "Add Override Rule",
+        "cond_value_placeholder": "Value (or days for date range)",
+        "cond_op_EQ": "= Equals",
+        "cond_op_NEQ": "!= Not Equals",
+        "cond_op_GT": "> Greater Than",
+        "cond_op_GTE": ">= Greater or Equal",
+        "cond_op_LT": "< Less Than",
+        "cond_op_LTE": "<= Less or Equal",
+        "cond_op_CONTAINS": "Contains",
+        "cond_op_NOT_CONTAINS": "Does Not Contain",
+        "cond_op_IS_EMPTY": "Is Empty",
+        "cond_op_IS_NOT_EMPTY": "Is Not Empty"
       }
     },
     "security": {
@@ -1394,7 +1446,9 @@
     "tab_manage": "Manage Workflows",
     "btn_proxy_review": "Review / Proxy",
     "btn_proxy_review_tooltip": "Open document to review or proxy-sign the current step",
-    "proxy_label": "Proxy"
+    "proxy_label": "Proxy",
+    "auto_skipped_condition": "Auto-skipped (step condition not matched)",
+    "auto_skipped_parallel_any": "Auto-skipped (completed by another parallel reviewer)"
   },
   "workflow_form": {
     "init_fields_title": "Initiation Form Fields (optional)",
@@ -1428,7 +1482,9 @@
     "err_number": "{{ label }} must be a valid number.",
     "err_min": "{{ label }} must be at least {{ min }}.",
     "err_max": "{{ label }} must be at most {{ max }}.",
-    "show_in_summary": "Show in workflow list summary"
+    "show_in_summary": "Show in workflow list summary",
+    "select_targets_placeholder": "Add user or group / department...",
+    "type_target_picker": "Users / Groups (Multi-select)"
   },
   "workflow_picker": {
     "search_placeholder": "Search workflow or category...",
@@ -1473,7 +1529,8 @@
     "cancel_reason_required": "Cancellation reason is required.",
     "return_to_self_not_allowed": "Cannot return a step to yourself.",
     "reject_reason_required": "Rejection reason is required.",
-    "proxy_comment_required": "A reason is required when proxy-signing a workflow step."
+    "proxy_comment_required": "A reason is required when proxy-signing a workflow step.",
+    "no_executable_steps": "No workflow steps match the submitted form conditions."
   },
   "workflow_share": {
     "toggle_label": "Enable public PDF link (no login required)",
@@ -1516,5 +1573,12 @@
     "r8": "Senior Manager",
     "r9": "Director",
     "r10": "VP / Executive"
+  },
+  "impersonation": {
+    "banner_text": "Currently viewing as {{ target }} (Admin: {{ admin }})",
+    "revert_btn": "Return to Admin",
+    "revert_error_title": "Unable to Return",
+    "revert_error_message": "Could not restore the original administrator session. Please sign in again.",
+    "sensitive_action_disabled": "Changing password, 2FA, or deleting this account is disabled while impersonating."
   }
 }

@@ -79,21 +79,161 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $dial
       form_fields: [],
       _targetMode: 'STATIC',
       _formUserKey: '',
+      _formTargetsKey: '',
       _orgLevel: '2',
       _jobRank: '6',
-      _groupManagerName: ''
+      _groupManagerName: '',
+      multi_mode: 'PARALLEL',
+      parallel_mode: 'ALL',
+      group_expand_mode: 'GROUP_MANAGER',
+      _showRules: false,
+      _stepCondLogic: 'AND',
+      _stepCondClauses: [],
+      _targetRules: [],
+      _availFields: [],
+      _userPickerFields: [],
+      _targetPickerFields: []
     };
     $scope.updateTransitions(step);
     $scope.workflow.steps.push(step);
+    $scope.rebuildStepFieldCaches();
   };
 
-  $scope.getUserPickerFields = function () {
-    return _.filter(($scope.workflow && $scope.workflow.form_fields) || [], function (f) {
-      return f.type === 'USER_PICKER' && f.key;
+  $scope.CONDITION_OPERATORS = [
+    'EQ', 'NEQ', 'GT', 'GTE', 'LT', 'LTE', 'CONTAINS', 'NOT_CONTAINS', 'IS_EMPTY', 'IS_NOT_EMPTY'
+  ];
+
+  $scope.rebuildStepFieldCaches = function () {
+    if (!$scope.workflow || !$scope.workflow.steps) return;
+    var initFields = [];
+    _.each($scope.workflow.form_fields || [], function (f) {
+      if (f && f.key) initFields.push({ key: f.key, label: f.label || f.key, type: f.type });
+    });
+    var cumulative = initFields.slice();
+    _.each($scope.workflow.steps, function (step, idx) {
+      var avail = cumulative.slice();
+      step._availFields = avail;
+      step._userPickerFields = _.filter(avail, function (f) { return f.type === 'USER_PICKER'; });
+      step._targetPickerFields = _.filter(avail, function (f) { return f.type === 'TARGET_PICKER'; });
+      _.each(step.form_fields || [], function (sf) {
+        if (sf && sf.key) {
+          cumulative.push({ key: sf.key, label: (sf.label || sf.key) + ' [' + (step.name || ('#' + (idx + 1))) + ']', type: sf.type });
+        }
+      });
     });
   };
 
-  $scope.onTargetModeChange = function (step) {
+  $scope.$watch(function () {
+    if (!$scope.workflow) return '';
+    var sig = _.map($scope.workflow.form_fields || [], function (f) { return (f.key || '') + ':' + (f.type || '') + ':' + (f.label || ''); }).join('|');
+    sig += '||' + _.map($scope.workflow.steps || [], function (s) {
+      return (s.name || '') + '(' + _.map(s.form_fields || [], function (f) { return (f.key || '') + ':' + (f.type || ''); }).join(',') + ')';
+    }).join('|');
+    return sig;
+  }, function () {
+    $scope.rebuildStepFieldCaches();
+  });
+
+  $scope.getAvailableFieldsForStep = function (stepIdx) {
+    var steps = ($scope.workflow && $scope.workflow.steps) || [];
+    if (typeof stepIdx === 'number' && steps[stepIdx] && steps[stepIdx]._availFields) {
+      return steps[stepIdx]._availFields;
+    }
+    return [];
+  };
+
+  $scope.getUserPickerFields = function (stepIdx) {
+    var steps = ($scope.workflow && $scope.workflow.steps) || [];
+    if (typeof stepIdx === 'number' && steps[stepIdx] && steps[stepIdx]._userPickerFields) {
+      return steps[stepIdx]._userPickerFields;
+    }
+    return [];
+  };
+
+  $scope.getTargetPickerFields = function (stepIdx) {
+    var steps = ($scope.workflow && $scope.workflow.steps) || [];
+    if (typeof stepIdx === 'number' && steps[stepIdx] && steps[stepIdx]._targetPickerFields) {
+      return steps[stepIdx]._targetPickerFields;
+    }
+    return [];
+  };
+
+  $scope.getStepRulesCount = function (step) {
+    if (!step) return 0;
+    var c = (step._stepCondClauses && step._stepCondClauses.length > 0) ? 1 : 0;
+    return c + ((step._targetRules && step._targetRules.length) || 0);
+  };
+
+  $scope.addStepCondClause = function (step, stepIdx) {
+    if (!step._stepCondClauses) step._stepCondClauses = [];
+    var avail = $scope.getAvailableFieldsForStep(stepIdx);
+    step._stepCondClauses.push({
+      field: avail.length > 0 ? avail[0].key : '',
+      operator: 'EQ',
+      value: ''
+    });
+  };
+
+  $scope.removeStepCondClause = function (step, idx) {
+    step._stepCondClauses.splice(idx, 1);
+  };
+
+  $scope.addTargetRule = function (step, stepIdx) {
+    if (!step._targetRules) step._targetRules = [];
+    var avail = $scope.getAvailableFieldsForStep(stepIdx);
+    step._targetRules.push({
+      logic: 'AND',
+      clauses: [{ field: avail.length > 0 ? avail[0].key : '', operator: 'EQ', value: '' }],
+      _targetMode: 'STATIC',
+      target: null,
+      _orgLevel: '2',
+      _jobRank: '6',
+      _groupManagerName: '',
+      _formUserKey: '',
+      _formTargetsKey: ''
+    });
+  };
+
+  $scope.removeTargetRule = function (step, idx) {
+    step._targetRules.splice(idx, 1);
+  };
+
+  $scope.addRuleClause = function (rule, stepIdx) {
+    if (!rule.clauses) rule.clauses = [];
+    var avail = $scope.getAvailableFieldsForStep(stepIdx);
+    rule.clauses.push({ field: avail.length > 0 ? avail[0].key : '', operator: 'EQ', value: '' });
+  };
+
+  $scope.removeRuleClause = function (rule, idx) {
+    rule.clauses.splice(idx, 1);
+  };
+
+  $scope.onRuleTargetModeChange = function (rule, stepIdx) {
+    if (rule._targetMode === 'DIRECT_MANAGER') {
+      rule.target = { type: 'DIRECT_MANAGER', name: 'DIRECT_MANAGER' };
+    } else if (rule._targetMode === 'ORG_MANAGER') {
+      rule._orgLevel = rule._orgLevel || '2';
+      rule.target = { type: 'ORG_MANAGER', name: String(rule._orgLevel) };
+    } else if (rule._targetMode === 'RANK_MANAGER') {
+      rule._jobRank = rule._jobRank || '6';
+      rule.target = { type: 'RANK_MANAGER', name: String(rule._jobRank) };
+    } else if (rule._targetMode === 'GROUP_MANAGER') {
+      rule._groupManagerName = rule._groupManagerName || '';
+      rule.target = rule._groupManagerName ? { type: 'GROUP_MANAGER', name: rule._groupManagerName } : null;
+    } else if (rule._targetMode === 'FORM_USER') {
+      var up = $scope.getUserPickerFields(stepIdx);
+      rule._formUserKey = rule._formUserKey || (up.length > 0 ? up[0].key : '');
+      rule.target = rule._formUserKey ? { type: 'FORM_USER', name: rule._formUserKey } : null;
+    } else if (rule._targetMode === 'FORM_TARGETS') {
+      var tp = $scope.getTargetPickerFields(stepIdx);
+      rule._formTargetsKey = rule._formTargetsKey || (tp.length > 0 ? tp[0].key : '');
+      rule.target = rule._formTargetsKey ? { type: 'FORM_TARGETS', name: rule._formTargetsKey } : null;
+    } else {
+      rule.target = null;
+    }
+  };
+
+  $scope.onTargetModeChange = function (step, stepIdx) {
     if (step._targetMode === 'DIRECT_MANAGER') {
       step.target = { type: 'DIRECT_MANAGER', name: 'DIRECT_MANAGER' };
     } else if (step._targetMode === 'ORG_MANAGER') {
@@ -106,12 +246,23 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $dial
       step._groupManagerName = step._groupManagerName || '';
       step.target = step._groupManagerName ? { type: 'GROUP_MANAGER', name: step._groupManagerName } : null;
     } else if (step._targetMode === 'FORM_USER') {
-      var pickers = $scope.getUserPickerFields();
+      var pickers = $scope.getUserPickerFields(stepIdx);
       step._formUserKey = step._formUserKey || (pickers.length > 0 ? pickers[0].key : '');
       step.target = step._formUserKey ? { type: 'FORM_USER', name: step._formUserKey } : null;
+    } else if (step._targetMode === 'FORM_TARGETS') {
+      var tPickers = $scope.getTargetPickerFields(stepIdx);
+      step._formTargetsKey = step._formTargetsKey || (tPickers.length > 0 ? tPickers[0].key : '');
+      step.multi_mode = step.multi_mode || 'PARALLEL';
+      step.parallel_mode = step.parallel_mode || 'ALL';
+      step.group_expand_mode = step.group_expand_mode || 'GROUP_MANAGER';
+      step.target = step._formTargetsKey ? { type: 'FORM_TARGETS', name: step._formTargetsKey } : null;
     } else {
       step.target = null;
     }
+  };
+
+  $scope.onFormTargetsKeyChange = function (step) {
+    step.target = step._formTargetsKey ? { type: 'FORM_TARGETS', name: step._formTargetsKey } : null;
   };
 
   $scope.onOrgLevelTargetChange = function (step) {
@@ -183,17 +334,89 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $dial
         step.target = { type: 'GROUP_MANAGER', name: step._groupManagerName || '' };
       } else if (step._targetMode === 'FORM_USER') {
         step.target = { type: 'FORM_USER', name: step._formUserKey || '' };
+      } else if (step._targetMode === 'FORM_TARGETS') {
+        step.target = { type: 'FORM_TARGETS', name: step._formTargetsKey || '' };
       }
+      if (step._targetMode !== 'FORM_TARGETS') {
+        delete step.multi_mode;
+        delete step.parallel_mode;
+        delete step.group_expand_mode;
+      } else {
+        step.multi_mode = step.multi_mode || 'PARALLEL';
+        step.parallel_mode = step.parallel_mode || 'ALL';
+        step.group_expand_mode = step.group_expand_mode || 'GROUP_MANAGER';
+      }
+
+      // Serialize step_condition
+      var cleanClauses = function (clauses) {
+        var out = [];
+        _.each(clauses || [], function (c) {
+          if (c && c.field && c.operator) {
+            out.push({ field: String(c.field).trim(), operator: c.operator, value: c.value != null ? String(c.value).trim() : '' });
+          }
+        });
+        return out;
+      };
+      var scClauses = cleanClauses(step._stepCondClauses);
+      if (scClauses.length > 0) {
+        step.step_condition = { logic: step._stepCondLogic || 'AND', clauses: scClauses };
+      } else {
+        delete step.step_condition;
+      }
+
+      // Serialize target_rules
+      var cleanRules = [];
+      _.each(step._targetRules || [], function (r) {
+        var rClauses = cleanClauses(r.clauses);
+        if (rClauses.length === 0) return;
+        var rTarget = null;
+        if (r._targetMode === 'DIRECT_MANAGER') {
+          rTarget = { type: 'DIRECT_MANAGER', name: 'DIRECT_MANAGER' };
+        } else if (r._targetMode === 'ORG_MANAGER') {
+          rTarget = { type: 'ORG_MANAGER', name: String(r._orgLevel || '2') };
+        } else if (r._targetMode === 'RANK_MANAGER') {
+          rTarget = { type: 'RANK_MANAGER', name: String(r._jobRank || '6') };
+        } else if (r._targetMode === 'GROUP_MANAGER') {
+          rTarget = { type: 'GROUP_MANAGER', name: r._groupManagerName || '' };
+        } else if (r._targetMode === 'FORM_USER') {
+          rTarget = { type: 'FORM_USER', name: r._formUserKey || '' };
+        } else if (r._targetMode === 'FORM_TARGETS') {
+          rTarget = { type: 'FORM_TARGETS', name: r._formTargetsKey || '' };
+        } else if (r.target && r.target.type && r.target.name) {
+          rTarget = { type: r.target.type, name: r.target.name };
+        }
+        if (rTarget && rTarget.name) {
+          cleanRules.push({
+            condition: { logic: r.logic || 'AND', clauses: rClauses },
+            target: rTarget
+          });
+        }
+      });
+      if (cleanRules.length > 0) {
+        step.target_rules = cleanRules;
+      } else {
+        delete step.target_rules;
+      }
+
       delete step._targetMode;
       delete step._formUserKey;
+      delete step._formTargetsKey;
       delete step._orgLevel;
       delete step._jobRank;
       delete step._groupManagerName;
+      delete step._showRules;
+      delete step._stepCondLogic;
+      delete step._stepCondClauses;
+      delete step._targetRules;
+      delete step._availFields;
+      delete step._userPickerFields;
+      delete step._targetPickerFields;
       step.allow_upload = !!step.allow_upload;
       step.require_upload = step.allow_upload && !!step.require_upload;
       step.skip_if_same_as_previous = idx > 0 && !!step.skip_if_same_as_previous;
       var isDynamicMgr = step.target && (step.target.type === 'DIRECT_MANAGER' || step.target.type === 'DEPARTMENT_MANAGER'
-        || step.target.type === 'ORG_MANAGER' || step.target.type === 'RANK_MANAGER' || step.target.type === 'GROUP_MANAGER');
+        || step.target.type === 'ORG_MANAGER' || step.target.type === 'RANK_MANAGER' || step.target.type === 'GROUP_MANAGER'
+        || step.target.type === 'FORM_TARGETS');
       step.skip_if_unassigned = isDynamicMgr && !!step.skip_if_unassigned;
       step.allow_reject = step.type === 'APPROVE' && !!step.allow_reject;
       step.allow_reassign = !!step.allow_reassign;
@@ -339,6 +562,10 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $dial
         step._orgLevel = '2';
         step._jobRank = '6';
         step._groupManagerName = '';
+        step._formTargetsKey = '';
+        step.multi_mode = step.multi_mode || 'PARALLEL';
+        step.parallel_mode = step.parallel_mode || 'ALL';
+        step.group_expand_mode = step.group_expand_mode || 'GROUP_MANAGER';
         if (step.target && step.target.type === 'DIRECT_MANAGER') {
           step._targetMode = 'DIRECT_MANAGER';
           step._formUserKey = '';
@@ -361,15 +588,63 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $dial
         } else if (step.target && step.target.type === 'FORM_USER') {
           step._targetMode = 'FORM_USER';
           step._formUserKey = step.target.name || '';
+        } else if (step.target && step.target.type === 'FORM_TARGETS') {
+          step._targetMode = 'FORM_TARGETS';
+          step._formTargetsKey = step.target.name || '';
+          step._formUserKey = '';
         } else {
           step._targetMode = 'STATIC';
           step._formUserKey = '';
         }
+
+        // Hydrate conditional routing rules
+        step._stepCondLogic = (step.step_condition && step.step_condition.logic) || 'AND';
+        step._stepCondClauses = (step.step_condition && angular.isArray(step.step_condition.clauses))
+          ? angular.copy(step.step_condition.clauses) : [];
+        step._targetRules = [];
+        _.each(step.target_rules || [], function (r) {
+          var rt = r.target || {};
+          var uiRule = {
+            logic: (r.condition && r.condition.logic) || 'AND',
+            clauses: (r.condition && angular.isArray(r.condition.clauses)) ? angular.copy(r.condition.clauses) : [],
+            _targetMode: 'STATIC',
+            target: null,
+            _orgLevel: '2',
+            _jobRank: '6',
+            _groupManagerName: '',
+            _formUserKey: '',
+            _formTargetsKey: ''
+          };
+          if (rt.type === 'DIRECT_MANAGER') {
+            uiRule._targetMode = 'DIRECT_MANAGER';
+          } else if (rt.type === 'ORG_MANAGER' || rt.type === 'DEPARTMENT_MANAGER') {
+            uiRule._targetMode = 'ORG_MANAGER';
+            uiRule._orgLevel = rt.type === 'DEPARTMENT_MANAGER' ? '2' : String(rt.name || '2');
+          } else if (rt.type === 'RANK_MANAGER') {
+            uiRule._targetMode = 'RANK_MANAGER';
+            uiRule._jobRank = String(rt.name || '6');
+          } else if (rt.type === 'GROUP_MANAGER') {
+            uiRule._targetMode = 'GROUP_MANAGER';
+            uiRule._groupManagerName = rt.name || '';
+          } else if (rt.type === 'FORM_USER') {
+            uiRule._targetMode = 'FORM_USER';
+            uiRule._formUserKey = rt.name || '';
+          } else if (rt.type === 'FORM_TARGETS') {
+            uiRule._targetMode = 'FORM_TARGETS';
+            uiRule._formTargetsKey = rt.name || '';
+          } else {
+            uiRule._targetMode = 'STATIC';
+            uiRule.target = { type: rt.type, name: rt.name };
+          }
+          step._targetRules.push(uiRule);
+        });
+        step._showRules = false;
         if (!step.transitions) {
           // Patch for old route models
           $scope.updateTransitions(step);
         }
       });
+      $scope.rebuildStepFieldCaches();
     });
   } else {
     $scope.workflow = {

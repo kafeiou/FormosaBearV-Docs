@@ -373,14 +373,30 @@ public class RouteResource extends BaseResource {
             stepsJson = reader.readArray();
         }
 
-        // Check if any step uses an applicant-org-unit dynamic target (DEPARTMENT_MANAGER, ORG_MANAGER, RANK_MANAGER)
+        // Check if any step (default target or conditional target_rules) uses an applicant-org-unit dynamic target
         boolean usesApplicantOrgUnit = false;
         for (int i = 0; i < stepsJson.size(); i++) {
-            JsonObject target = stepsJson.getJsonObject(i).getJsonObject("target");
+            JsonObject step = stepsJson.getJsonObject(i);
+            JsonObject target = step.getJsonObject("target");
             String tType = target != null ? target.getString("type", "") : "";
             if ("DEPARTMENT_MANAGER".equals(tType) || "ORG_MANAGER".equals(tType) || "RANK_MANAGER".equals(tType)) {
                 usesApplicantOrgUnit = true;
                 break;
+            }
+            if (step.containsKey("target_rules") && !step.isNull("target_rules")
+                    && step.get("target_rules").getValueType() == JsonValue.ValueType.ARRAY) {
+                JsonArray rules = step.getJsonArray("target_rules");
+                for (int ri = 0; ri < rules.size(); ri++) {
+                    JsonObject rTarget = rules.getJsonObject(ri).getJsonObject("target");
+                    String rtType = rTarget != null ? rTarget.getString("type", "") : "";
+                    if ("DEPARTMENT_MANAGER".equals(rtType) || "ORG_MANAGER".equals(rtType) || "RANK_MANAGER".equals(rtType)) {
+                        usesApplicantOrgUnit = true;
+                        break;
+                    }
+                }
+                if (usesApplicantOrgUnit) {
+                    break;
+                }
             }
         }
         String selectedDeptId = null;
@@ -421,63 +437,30 @@ public class RouteResource extends BaseResource {
         RouteDao routeDao = new RouteDao();
         routeDao.create(route, principal.getId());
 
-        // Create the steps (snapshotting allow_upload / require_upload / skip_if_same_as_previous / form_fields & resolving dynamic targets)
+        // Create the steps (evaluating initiation-time conditions, snapshotting deferred rules, and expanding FORM_TARGETS)
+        Set<String> priorStepFieldKeys = new HashSet<>();
         List<RouteStep> preparedSteps = new ArrayList<>();
-        List<Boolean> shouldAutoSkipUnassigned = new ArrayList<>();
+        List<String> autoSkipReasons = new ArrayList<>(); // null, "AUTO_SKIPPED_CONDITION", or "AUTO_SKIPPED_NO_TARGET"
         int nonSkippedCount = 0;
-        for (int order = 0; order < stepsJson.size(); order++) {
-            JsonObject step = stepsJson.getJsonObject(order);
-            JsonObject target = step.getJsonObject("target");
-            String targetTypeStr = target.getString("type");
-            String targetName = target.getString("name");
-            String resolvedTargetId;
-            if ("DIRECT_MANAGER".equals(targetTypeStr)) {
-                User initiator = userDao.getById(principal.getId());
-                User manager = (initiator != null && !Strings.isNullOrEmpty(initiator.getManagerId()))
-                        ? userDao.getById(initiator.getManagerId()) : null;
-                if (manager == null || manager.getDeleteDate() != null || manager.getDisableDate() != null
-                        || manager.getId().equals(principal.getId())) {
-                    resolvedTargetId = RoutingUtil.UNASSIGNED_TARGET_ID;
-                } else {
-                    resolvedTargetId = manager.getId();
-                }
-            } else if ("DEPARTMENT_MANAGER".equals(targetTypeStr)) {
-                resolvedTargetId = resolveOrgLevelManagerTargetId(selectedDeptId, 2, principal.getId(), groupDao, userDao);
-            } else if ("ORG_MANAGER".equals(targetTypeStr)) {
-                int targetLevel = Integer.parseInt(targetName);
-                resolvedTargetId = resolveOrgLevelManagerTargetId(selectedDeptId, targetLevel, principal.getId(), groupDao, userDao);
-            } else if ("RANK_MANAGER".equals(targetTypeStr)) {
-                int targetRank = Integer.parseInt(targetName);
-                resolvedTargetId = resolveRankManagerTargetId(selectedDeptId, targetRank, principal.getId(), groupDao, userDao);
-            } else if ("GROUP_MANAGER".equals(targetTypeStr)) {
-                com.sismics.docs.core.model.jpa.Group targetGrp = groupDao.getActiveByName(targetName);
-                resolvedTargetId = targetGrp != null
-                        ? resolveGroupManagerTargetId(targetGrp.getId(), principal.getId(), groupDao, userDao)
-                        : RoutingUtil.UNASSIGNED_TARGET_ID;
-            } else if ("FORM_USER".equals(targetTypeStr)) {
-                String pickedUsername = formDataObj.getString(targetName, "").trim();
-                if (pickedUsername.isEmpty()) {
-                    throw new ClientException("ValidationError", "Form user field '" + targetName + "' is required for workflow routing");
-                }
-                User pickedUser = userDao.getActiveByUsername(pickedUsername);
-                if (pickedUser == null || pickedUser.getDisableDate() != null) {
-                    throw new ClientException("ValidationError", "Selected user '" + pickedUsername + "' is not active");
-                }
-                if (pickedUser.getId().equals(principal.getId())) {
-                    throw new ClientException("SelfAssignmentNotAllowed", "You cannot assign yourself in field '" + targetName + "'");
-                }
-                resolvedTargetId = pickedUser.getId();
-            } else {
-                AclTargetType targetType = AclTargetType.valueOf(targetTypeStr);
-                resolvedTargetId = SecurityUtil.getTargetIdFromName(targetName, targetType);
-            }
-            String transitions = null;
-            if (step.containsKey("transitions")) {
-                transitions = step.getJsonArray("transitions").toString();
-            }
+        int conditionEligibleCount = 0;
+        int nextOrder = 0;
+
+        for (int idx = 0; idx < stepsJson.size(); idx++) {
+            JsonObject step = stepsJson.getJsonObject(idx);
+            JsonObject defaultTarget = step.getJsonObject("target");
+            JsonObject stepCondition = (step.containsKey("step_condition") && !step.isNull("step_condition")
+                    && step.get("step_condition").getValueType() == JsonValue.ValueType.OBJECT)
+                    ? com.sismics.docs.core.util.WorkflowRoutingRuleEvaluator.validateAndNormalizeConditionGroup(step.getJsonObject("step_condition"))
+                    : null;
+            JsonArray targetRules = (step.containsKey("target_rules") && !step.isNull("target_rules")
+                    && step.get("target_rules").getValueType() == JsonValue.ValueType.ARRAY)
+                    ? step.getJsonArray("target_rules")
+                    : null;
+
+            String transitions = step.containsKey("transitions") ? step.getJsonArray("transitions").toString() : null;
             boolean allowUpload = step.getBoolean("allow_upload", false);
             boolean requireUpload = step.getBoolean("require_upload", false);
-            boolean skipIfSame = order > 0 && step.getBoolean("skip_if_same_as_previous", false);
+            boolean skipIfSame = idx > 0 && step.getBoolean("skip_if_same_as_previous", false);
             boolean skipIfUnassigned = step.getBoolean("skip_if_unassigned", false);
             RouteStepType stepType = RouteStepType.valueOf(step.getString("type"));
             boolean allowReject = stepType == RouteStepType.APPROVE && step.getBoolean("allow_reject", true);
@@ -490,38 +473,156 @@ public class RouteResource extends BaseResource {
                 }
             }
 
-            RouteStep routeStep = new RouteStep()
-                    .setRouteId(route.getId())
-                    .setName(step.getString("name"))
-                    .setOrder(order)
-                    .setType(stepType)
-                    .setTransitions(transitions)
-                    .setAllowUpload(allowUpload)
-                    .setRequireUpload(requireUpload)
-                    .setSkipIfSameAsPrevious(skipIfSame)
-                    .setAllowReject(allowReject)
-                    .setAllowReassign(allowReassign)
-                    .setFormFields(stepFormFields)
-                    .setTargetId(resolvedTargetId);
-
-            if (routeStep.getTargetId() == null) {
-                throw new ClientException("InvalidRouteModel", "A step has an invalid target");
+            // Determine whether any rule or dynamic target references a field filled in an earlier step
+            Set<String> referencedFields = com.sismics.docs.core.util.WorkflowRoutingRuleEvaluator.extractReferencedFields(stepCondition, targetRules);
+            if ("FORM_USER".equals(defaultTarget.getString("type", "")) || "FORM_TARGETS".equals(defaultTarget.getString("type", ""))) {
+                referencedFields.add(defaultTarget.getString("name", ""));
+            }
+            if (targetRules != null) {
+                for (int ri = 0; ri < targetRules.size(); ri++) {
+                    JsonObject rt = targetRules.getJsonObject(ri).getJsonObject("target");
+                    if (rt != null && ("FORM_USER".equals(rt.getString("type", "")) || "FORM_TARGETS".equals(rt.getString("type", "")))) {
+                        referencedFields.add(rt.getString("name", ""));
+                    }
+                }
+            }
+            boolean dependsOnPriorStep = false;
+            for (String rf : referencedFields) {
+                if (priorStepFieldKeys.contains(rf)) {
+                    dependsOnPriorStep = true;
+                    break;
+                }
             }
 
-            boolean willSkip = skipIfUnassigned && RoutingUtil.UNASSIGNED_TARGET_ID.equals(resolvedTargetId);
-            if (!willSkip) {
+            if (dependsOnPriorStep) {
+                // Defer rule evaluation & FORM_TARGETS expansion until advancement when prior steps have completed
+                String placeholderTargetId = resolveSingleOrFallbackTargetId(
+                        defaultTarget, formDataObj, principal.getId(), selectedDeptId, groupDao, userDao, true);
+                String snapshotJson = buildRoutingRulesSnapshot(
+                        stepCondition, targetRules, defaultTarget,
+                        step.getString("multi_mode", "PARALLEL"),
+                        step.getString("parallel_mode", "ALL"),
+                        step.getString("group_expand_mode", "GROUP_MANAGER"),
+                        skipIfUnassigned, principal.getId(), selectedDeptId);
+                RouteStep deferred = new RouteStep()
+                        .setRouteId(route.getId())
+                        .setName(step.getString("name"))
+                        .setOrder(nextOrder++)
+                        .setType(stepType)
+                        .setTransitions(transitions)
+                        .setAllowUpload(allowUpload)
+                        .setRequireUpload(requireUpload)
+                        .setSkipIfSameAsPrevious(skipIfSame)
+                        .setAllowReject(allowReject)
+                        .setAllowReassign(allowReassign)
+                        .setFormFields(stepFormFields)
+                        .setRoutingRules(snapshotJson)
+                        .setTargetId(placeholderTargetId);
+                preparedSteps.add(deferred);
+                autoSkipReasons.add(null);
+                conditionEligibleCount++;
                 nonSkippedCount++;
+            } else {
+                // Evaluate step_condition immediately against initiation form data
+                boolean conditionMatched = com.sismics.docs.core.util.WorkflowRoutingRuleEvaluator.evaluateConditionGroup(stepCondition, formDataObj);
+                if (!conditionMatched) {
+                    String fallbackId = resolveSingleOrFallbackTargetId(
+                            defaultTarget, formDataObj, principal.getId(), selectedDeptId, groupDao, userDao, true);
+                    RouteStep skippedStep = new RouteStep()
+                            .setRouteId(route.getId())
+                            .setName(step.getString("name"))
+                            .setOrder(nextOrder++)
+                            .setType(stepType)
+                            .setTransitions(transitions)
+                            .setAllowUpload(allowUpload)
+                            .setRequireUpload(requireUpload)
+                            .setSkipIfSameAsPrevious(skipIfSame)
+                            .setAllowReject(allowReject)
+                            .setAllowReassign(allowReassign)
+                            .setFormFields(stepFormFields)
+                            .setTargetId(fallbackId);
+                    preparedSteps.add(skippedStep);
+                    autoSkipReasons.add("AUTO_SKIPPED_CONDITION");
+                } else {
+                    conditionEligibleCount++;
+                    JsonObject matchedRule = com.sismics.docs.core.util.WorkflowRoutingRuleEvaluator.findFirstMatchingTargetRule(targetRules, formDataObj);
+                    JsonObject effectiveSpec = matchedRule != null ? matchedRule : step;
+                    JsonObject effectiveTarget = effectiveSpec.getJsonObject("target");
+                    String multiMode = effectiveSpec.getString("multi_mode", step.getString("multi_mode", "PARALLEL")).toUpperCase(java.util.Locale.ROOT);
+                    String parallelMode = effectiveSpec.getString("parallel_mode", step.getString("parallel_mode", "ALL")).toUpperCase(java.util.Locale.ROOT);
+                    String groupExpandMode = effectiveSpec.getString("group_expand_mode", step.getString("group_expand_mode", "GROUP_MANAGER")).toUpperCase(java.util.Locale.ROOT);
+
+                    List<String> resolvedIds = resolveTargetIdsForSpec(
+                            effectiveTarget, groupExpandMode, formDataObj, principal.getId(), selectedDeptId, groupDao, userDao, false);
+                    boolean isParallel = "FORM_TARGETS".equals(effectiveTarget.getString("type", ""))
+                            && "PARALLEL".equals(multiMode) && resolvedIds.size() > 1;
+                    String pgUuid = isParallel ? java.util.UUID.randomUUID().toString() : null;
+
+                    for (int ti = 0; ti < resolvedIds.size(); ti++) {
+                        String tid = resolvedIds.get(ti);
+                        if (tid == null) {
+                            throw new ClientException("InvalidRouteModel", "A step has an invalid target");
+                        }
+                        RouteStep rs = new RouteStep()
+                                .setRouteId(route.getId())
+                                .setName(step.getString("name"))
+                                .setOrder(nextOrder++)
+                                .setType(stepType)
+                                .setTransitions(transitions)
+                                .setAllowUpload(allowUpload)
+                                .setRequireUpload(requireUpload)
+                                .setSkipIfSameAsPrevious(isParallel ? false : skipIfSame)
+                                .setAllowReject(allowReject)
+                                .setAllowReassign(allowReassign)
+                                .setFormFields(stepFormFields)
+                                .setParallelGroup(pgUuid)
+                                .setParallelMode(isParallel ? parallelMode : null)
+                                .setTargetId(tid);
+                        boolean willSkipUnassigned = skipIfUnassigned && RoutingUtil.UNASSIGNED_TARGET_ID.equals(tid);
+                        if (!willSkipUnassigned) {
+                            nonSkippedCount++;
+                        }
+                        preparedSteps.add(rs);
+                        autoSkipReasons.add(willSkipUnassigned ? "AUTO_SKIPPED_NO_TARGET" : null);
+                    }
+                }
             }
-            preparedSteps.add(routeStep);
-            shouldAutoSkipUnassigned.add(willSkip);
+
+            // Record this step's form field keys so later steps can detect prior-step dependencies
+            if (stepFormFields != null) {
+                JsonArray sff = WorkflowFormUtil.parseArrayOrEmpty(stepFormFields);
+                for (int sfi = 0; sfi < sff.size(); sfi++) {
+                    String sk = sff.getJsonObject(sfi).getString("key", "").trim();
+                    if (!sk.isEmpty()) {
+                        priorStepFieldKeys.add(sk);
+                    }
+                }
+            }
         }
 
-        // Guardrail: if ALL steps would be auto-skipped (0 human reviewers), keep the last step UNASSIGNED for admin assignment
+        // Guardrail: if ALL steps were skipped by step_condition at initiation, block initiation
+        if (conditionEligibleCount == 0) {
+            throw new ClientException("NoExecutableSteps", "No workflow steps match the submitted form conditions");
+        }
+
+        // Guardrail: if ALL condition-eligible steps would be auto-skipped as UNASSIGNED, keep the last eligible step UNASSIGNED
+        int lastEligibleIdx = -1;
+        for (int i = preparedSteps.size() - 1; i >= 0; i--) {
+            if (!"AUTO_SKIPPED_CONDITION".equals(autoSkipReasons.get(i))) {
+                lastEligibleIdx = i;
+                break;
+            }
+        }
+
         Date skipNow = new Date();
         for (int i = 0; i < preparedSteps.size(); i++) {
             RouteStep routeStep = preparedSteps.get(i);
-            boolean autoSkip = shouldAutoSkipUnassigned.get(i);
-            if (autoSkip && (nonSkippedCount > 0 || i < preparedSteps.size() - 1)) {
+            String skipReason = autoSkipReasons.get(i);
+            if ("AUTO_SKIPPED_CONDITION".equals(skipReason)) {
+                routeStep.setEndDate(skipNow);
+                routeStep.setTransition(RouteStepTransition.SKIPPED);
+                routeStep.setComment("AUTO_SKIPPED_CONDITION");
+            } else if ("AUTO_SKIPPED_NO_TARGET".equals(skipReason) && (nonSkippedCount > 0 || i != lastEligibleIdx)) {
                 routeStep.setEndDate(skipNow);
                 routeStep.setTransition(RouteStepTransition.SKIPPED);
                 routeStep.setComment("AUTO_SKIPPED_NO_TARGET");
@@ -529,11 +630,141 @@ public class RouteResource extends BaseResource {
             routeStepDao.create(routeStep);
         }
 
-        // Initialize ACLs on the first step
-        RouteStepDto routeStepDto = routeStepDao.getCurrentStep(documentId);
-        RoutingUtil.updateAcl(documentId, routeStepDto, null, principal.getId());
-        RoutingUtil.sendRouteStepEmail(documentId, routeStepDto);
-        return routeStepDto;
+        // Initialize ACLs & notifications on all leading active steps (single or parallel batch)
+        List<RouteStepDto> leadingSteps = routeStepDao.getCurrentSteps(documentId);
+        RoutingUtil.updateAclBatch(documentId, leadingSteps, java.util.Collections.emptyList(), principal.getId());
+        RoutingUtil.sendRouteStepsEmail(documentId, leadingSteps);
+        return leadingSteps.isEmpty() ? null : leadingSteps.get(0);
+    }
+
+    private static String buildRoutingRulesSnapshot(JsonObject stepCondition, JsonArray targetRules,
+                                                    JsonObject defaultTarget, String multiMode,
+                                                    String parallelMode, String groupExpandMode,
+                                                    boolean skipIfUnassigned, String initiatorUserId,
+                                                    String selectedDeptId) {
+        JsonObjectBuilder b = Json.createObjectBuilder()
+                .add("default_target", defaultTarget)
+                .add("multi_mode", Strings.nullToEmpty(multiMode).isEmpty() ? "PARALLEL" : multiMode)
+                .add("parallel_mode", Strings.nullToEmpty(parallelMode).isEmpty() ? "ALL" : parallelMode)
+                .add("group_expand_mode", Strings.nullToEmpty(groupExpandMode).isEmpty() ? "GROUP_MANAGER" : groupExpandMode)
+                .add("skip_if_unassigned", skipIfUnassigned)
+                .add("initiator_user_id", Strings.nullToEmpty(initiatorUserId))
+                .add("department_group_id", Strings.nullToEmpty(selectedDeptId));
+        if (stepCondition != null) {
+            b.add("step_condition", stepCondition);
+        }
+        if (targetRules != null && !targetRules.isEmpty()) {
+            b.add("target_rules", targetRules);
+        }
+        return b.build().toString();
+    }
+
+    private static String resolveSingleOrFallbackTargetId(JsonObject target, JsonObject formDataObj,
+                                                          String initiatorUserId, String selectedDeptId,
+                                                          GroupDao groupDao, UserDao userDao, boolean allowUnassignedFallback) {
+        List<String> ids = resolveTargetIdsForSpec(target, "GROUP_MANAGER", formDataObj, initiatorUserId, selectedDeptId, groupDao, userDao, allowUnassignedFallback);
+        return ids.isEmpty() ? RoutingUtil.UNASSIGNED_TARGET_ID : ids.get(0);
+    }
+
+    /**
+     * Resolves a target spec (static USER/GROUP, dynamic manager, FORM_USER, or FORM_TARGETS) into a deduplicated list of target IDs.
+     */
+    private static List<String> resolveTargetIdsForSpec(JsonObject target, String groupExpandMode, JsonObject formDataObj,
+                                                        String initiatorUserId, String selectedDeptId,
+                                                        GroupDao groupDao, UserDao userDao, boolean allowUnassignedFallback) {
+        String targetTypeStr = target.getString("type");
+        String targetName = target.getString("name");
+        if ("FORM_TARGETS".equals(targetTypeStr)) {
+            Set<String> resolved = new java.util.LinkedHashSet<>();
+            if (formDataObj != null && formDataObj.containsKey(targetName) && !formDataObj.isNull(targetName)
+                    && formDataObj.get(targetName).getValueType() == JsonValue.ValueType.ARRAY) {
+                JsonArray picked = formDataObj.getJsonArray(targetName);
+                boolean expandToGroup = "GROUP".equalsIgnoreCase(groupExpandMode);
+                for (int i = 0; i < picked.size(); i++) {
+                    if (picked.get(i).getValueType() != JsonValue.ValueType.OBJECT) {
+                        continue;
+                    }
+                    JsonObject item = picked.getJsonObject(i);
+                    String tType = item.getString("type", "").trim().toUpperCase(java.util.Locale.ROOT);
+                    String tName = item.getString("name", "").trim();
+                    if ("USER".equals(tType)) {
+                        User u = userDao.getActiveByUsername(tName);
+                        if (u != null && u.getDisableDate() == null) {
+                            resolved.add(u.getId());
+                        }
+                    } else if ("GROUP".equals(tType)) {
+                        com.sismics.docs.core.model.jpa.Group grp = groupDao.getActiveByName(tName);
+                        if (grp != null) {
+                            if (expandToGroup) {
+                                resolved.add(grp.getId());
+                            } else {
+                                String mgrId = resolveGroupManagerTargetId(grp.getId(), initiatorUserId, groupDao, userDao);
+                                resolved.add(mgrId);
+                            }
+                        }
+                    }
+                }
+            }
+            if (resolved.isEmpty()) {
+                return java.util.Collections.singletonList(RoutingUtil.UNASSIGNED_TARGET_ID);
+            }
+            return new ArrayList<>(resolved);
+        }
+
+        String singleId;
+        if ("DIRECT_MANAGER".equals(targetTypeStr)) {
+            User initiator = userDao.getById(initiatorUserId);
+            User manager = (initiator != null && !Strings.isNullOrEmpty(initiator.getManagerId()))
+                    ? userDao.getById(initiator.getManagerId()) : null;
+            if (manager == null || manager.getDeleteDate() != null || manager.getDisableDate() != null
+                    || manager.getId().equals(initiatorUserId)) {
+                singleId = RoutingUtil.UNASSIGNED_TARGET_ID;
+            } else {
+                singleId = manager.getId();
+            }
+        } else if ("DEPARTMENT_MANAGER".equals(targetTypeStr)) {
+            singleId = resolveOrgLevelManagerTargetId(selectedDeptId, 2, initiatorUserId, groupDao, userDao);
+        } else if ("ORG_MANAGER".equals(targetTypeStr)) {
+            int targetLevel = Integer.parseInt(targetName);
+            singleId = resolveOrgLevelManagerTargetId(selectedDeptId, targetLevel, initiatorUserId, groupDao, userDao);
+        } else if ("RANK_MANAGER".equals(targetTypeStr)) {
+            int targetRank = Integer.parseInt(targetName);
+            singleId = resolveRankManagerTargetId(selectedDeptId, targetRank, initiatorUserId, groupDao, userDao);
+        } else if ("GROUP_MANAGER".equals(targetTypeStr)) {
+            com.sismics.docs.core.model.jpa.Group targetGrp = groupDao.getActiveByName(targetName);
+            singleId = targetGrp != null
+                    ? resolveGroupManagerTargetId(targetGrp.getId(), initiatorUserId, groupDao, userDao)
+                    : RoutingUtil.UNASSIGNED_TARGET_ID;
+        } else if ("FORM_USER".equals(targetTypeStr)) {
+            String pickedUsername = formDataObj != null ? formDataObj.getString(targetName, "").trim() : "";
+            if (pickedUsername.isEmpty()) {
+                if (allowUnassignedFallback) {
+                    singleId = RoutingUtil.UNASSIGNED_TARGET_ID;
+                } else {
+                    throw new ClientException("ValidationError", "Form user field '" + targetName + "' is required for workflow routing");
+                }
+            } else {
+                User pickedUser = userDao.getActiveByUsername(pickedUsername);
+                if (pickedUser == null || pickedUser.getDisableDate() != null) {
+                    if (allowUnassignedFallback) {
+                        singleId = RoutingUtil.UNASSIGNED_TARGET_ID;
+                    } else {
+                        throw new ClientException("ValidationError", "Selected user '" + pickedUsername + "' is not active");
+                    }
+                } else if (!allowUnassignedFallback && pickedUser.getId().equals(initiatorUserId)) {
+                    throw new ClientException("SelfAssignmentNotAllowed", "You cannot assign yourself in field '" + targetName + "'");
+                } else {
+                    singleId = pickedUser.getId();
+                }
+            }
+        } else {
+            AclTargetType targetType = AclTargetType.valueOf(targetTypeStr);
+            singleId = SecurityUtil.getTargetIdFromName(targetName, targetType);
+            if (singleId == null && allowUnassignedFallback) {
+                singleId = RoutingUtil.UNASSIGNED_TARGET_ID;
+            }
+        }
+        return java.util.Collections.singletonList(singleId);
     }
 
     /**
@@ -649,7 +880,8 @@ public class RouteResource extends BaseResource {
                              @FormParam("transition") String transitionStr,
                              @FormParam("comment") String comment,
                              @FormParam("formData") String formData,
-                             @FormParam("returnToStepId") String returnToStepId) {
+                             @FormParam("returnToStepId") String returnToStepId,
+                             @FormParam("stepId") String stepId) {
         if (!authenticate()) {
             throw new ForbiddenClientException();
         }
@@ -666,11 +898,34 @@ public class RouteResource extends BaseResource {
             throw new NotFoundException();
         }
 
-        // Get the current step
+        // Get currently active step(s) (single step or parallel batch)
         RouteStepDao routeStepDao = new RouteStepDao();
-        RouteStepDto routeStepDto = routeStepDao.getCurrentStep(documentId);
-        if (routeStepDto == null) {
+        List<RouteStepDto> currentBatch = routeStepDao.getCurrentSteps(documentId);
+        if (currentBatch.isEmpty()) {
             throw new NotFoundException();
+        }
+        RouteStepDto routeStepDto = null;
+        if (!Strings.isNullOrEmpty(stepId)) {
+            for (RouteStepDto s : currentBatch) {
+                if (stepId.equals(s.getId())) {
+                    routeStepDto = s;
+                    break;
+                }
+            }
+            if (routeStepDto == null) {
+                throw new NotFoundException();
+            }
+        } else {
+            for (RouteStepDto s : currentBatch) {
+                if (!RoutingUtil.UNASSIGNED_TARGET_ID.equals(s.getTargetId())
+                        && targetIdList.contains(s.getTargetId())) {
+                    routeStepDto = s;
+                    break;
+                }
+            }
+            if (routeStepDto == null) {
+                routeStepDto = currentBatch.get(0);
+            }
         }
 
         // Check permission to validate this step (direct target or admin/workflow-manager proxy)
@@ -759,6 +1014,8 @@ public class RouteResource extends BaseResource {
         }
 
         // Validate the step; if REJECTED, either return to an earlier step (preserving history) or terminate the route
+        String completedParallelGroup = routeStepDto.getParallelGroup();
+        boolean batchFinished = true;
         if (routeStepTransition == RouteStepTransition.REJECTED && !Strings.isNullOrEmpty(returnToStepId)) {
             List<RouteStepDto> allSteps = routeStepDao.findByCriteria(
                     new RouteStepCriteria().setRouteId(routeStepDto.getRouteId()), new SortCriteria(6, true));
@@ -779,7 +1036,9 @@ public class RouteResource extends BaseResource {
             int targetIdx = -1;
             for (int idx = lastRejectIdx + 1; idx < currentIdx; idx++) {
                 RouteStepDto candidate = allSteps.get(idx);
-                if (returnToStepId.equals(candidate.getId()) && candidate.getEndDateTimestamp() != null) {
+                boolean sameParallelBatch = completedParallelGroup != null
+                        && completedParallelGroup.equals(candidate.getParallelGroup());
+                if (!sameParallelBatch && returnToStepId.equals(candidate.getId()) && candidate.getEndDateTimestamp() != null) {
                     targetIdx = idx;
                     break;
                 }
@@ -798,12 +1057,21 @@ public class RouteResource extends BaseResource {
                 finalComment = finalComment.substring(0, 500);
             }
             routeStepDao.endRouteStep(routeStepDto.getId(), routeStepTransition, finalComment, principal.getId(), normalizedStepFormData);
+            if (completedParallelGroup != null) {
+                routeStepDao.endParallelSiblings(routeStepDto.getRouteId(), completedParallelGroup, routeStepDto.getId(),
+                        RouteStepTransition.CANCELLED, null, principal.getId());
+            }
 
             // Soft-delete unexecuted future placeholders, then clone [targetIdx .. end] as fresh pending steps
             routeStepDao.deletePendingSteps(routeStepDto.getRouteId());
             int nextOrder = maxOrder + 1;
+            Map<String, String> clonedPgMap = new java.util.HashMap<>();
             for (int idx = targetIdx; idx < allSteps.size(); idx++) {
                 RouteStepDto src = allSteps.get(idx);
+                String clonedPg = null;
+                if (src.getParallelGroup() != null && !src.getParallelGroup().isEmpty()) {
+                    clonedPg = clonedPgMap.computeIfAbsent(src.getParallelGroup(), k -> java.util.UUID.randomUUID().toString());
+                }
                 RouteStep cloned = new RouteStep()
                         .setRouteId(routeStepDto.getRouteId())
                         .setName(src.getName())
@@ -816,44 +1084,188 @@ public class RouteResource extends BaseResource {
                         .setAllowReject(src.isAllowReject())
                         .setAllowReassign(src.isAllowReassign())
                         .setFormFields(src.getFormFields())
+                        .setParallelGroup(clonedPg)
+                        .setParallelMode(src.getParallelMode())
+                        .setRoutingRules(src.getRoutingRules())
                         .setTargetId(src.getTargetId());
                 routeStepDao.create(cloned);
             }
         } else {
             routeStepDao.endRouteStep(routeStepDto.getId(), routeStepTransition, comment, principal.getId(), normalizedStepFormData);
             if (routeStepTransition == RouteStepTransition.REJECTED) {
+                if (completedParallelGroup != null) {
+                    routeStepDao.endParallelSiblings(routeStepDto.getRouteId(), completedParallelGroup, routeStepDto.getId(),
+                            RouteStepTransition.CANCELLED, null, principal.getId());
+                }
                 routeStepDao.cancelRemainingSteps(routeStepDto.getRouteId());
+            } else if (completedParallelGroup != null) {
+                if ("ANY".equalsIgnoreCase(routeStepDto.getParallelMode())) {
+                    routeStepDao.endParallelSiblings(routeStepDto.getRouteId(), completedParallelGroup, routeStepDto.getId(),
+                            RouteStepTransition.SKIPPED, "AUTO_SKIPPED_PARALLEL_ANY", principal.getId());
+                } else {
+                    // ALL mode: check whether siblings in the same parallel group are still pending
+                    List<RouteStepDto> remainingSameBatch = routeStepDao.getCurrentSteps(documentId);
+                    if (!remainingSameBatch.isEmpty() && completedParallelGroup.equals(remainingSameBatch.get(0).getParallelGroup())) {
+                        batchFinished = false;
+                    }
+                }
             }
         }
-        RouteStepDto newRouteStep = routeStepDao.getCurrentStep(documentId);
-        // Auto-skip consecutive subsequent steps configured with skip_if_same_as_previous targeting the same reviewer
-        // (Disabled during admin proxy signing so proxy action only affects the single current step)
-        if (routeStepTransition != RouteStepTransition.REJECTED && !isProxy) {
-            int skipGuard = 0;
-            while (newRouteStep != null && skipGuard++ < 30
-                    && newRouteStep.isSkipIfSameAsPrevious()
-                    && !RoutingUtil.UNASSIGNED_TARGET_ID.equals(newRouteStep.getTargetId())
-                    && principal.getId().equals(newRouteStep.getTargetId())) {
-                routeStepDao.endRouteStep(newRouteStep.getId(), RouteStepTransition.SKIPPED,
-                        "AUTO_SKIPPED_SAME_REVIEWER", principal.getId(), null);
-                newRouteStep = routeStepDao.getCurrentStep(documentId);
-            }
+
+        // Advance and dynamically evaluate subsequent steps once the current step/batch finishes
+        if (routeStepTransition != RouteStepTransition.REJECTED && batchFinished) {
+            advanceAndEvaluateNextSteps(documentId, routeStepDto.getRouteId(), routeStepDao,
+                    principal.getId(), isProxy, completedParallelGroup != null);
         }
-        RoutingUtil.updateAcl(documentId, newRouteStep, routeStepDto, principal.getId());
-        if (newRouteStep != null) {
-            RoutingUtil.sendRouteStepEmail(documentId, newRouteStep);
+
+        List<RouteStepDto> nextBatch = routeStepDao.getCurrentSteps(documentId);
+        RoutingUtil.updateAclBatch(documentId, nextBatch, currentBatch, principal.getId());
+        if (batchFinished && !nextBatch.isEmpty()) {
+            RoutingUtil.sendRouteStepsEmail(documentId, nextBatch);
         }
 
         boolean stillReadable = aclDao.checkPermission(documentId, PermType.READ, targetIdList)
-                || (canManageWorkflows() && newRouteStep != null);
+                || (canManageWorkflows() && !nextBatch.isEmpty());
         JsonObjectBuilder response = Json.createObjectBuilder()
                 .add("readable", stillReadable);
-        if (newRouteStep != null) {
-            JsonObjectBuilder step = newRouteStep.toJson();
-            addTransitionFlags(step, newRouteStep, targetIdList);
+        if (!nextBatch.isEmpty()) {
+            RouteStepDto primaryNext = nextBatch.get(0);
+            JsonArrayBuilder stepsArr = Json.createArrayBuilder();
+            for (RouteStepDto s : nextBatch) {
+                if (!RoutingUtil.UNASSIGNED_TARGET_ID.equals(s.getTargetId()) && targetIdList.contains(s.getTargetId())) {
+                    primaryNext = s;
+                }
+                JsonObjectBuilder sb = s.toJson();
+                addTransitionFlags(sb, s, targetIdList);
+                stepsArr.add(sb);
+            }
+            JsonObjectBuilder step = primaryNext.toJson();
+            addTransitionFlags(step, primaryNext, targetIdList);
             response.add("route_step", step);
+            response.add("route_steps", stepsArr);
         }
         return Response.ok().entity(response.build()).build();
+    }
+
+    /**
+     * Dynamically evaluates deferred routing_rules (using merged initiation + completed step form data),
+     * expands FORM_TARGETS mid-flight if needed, and applies skip_if_unassigned / skip_if_same_as_previous.
+     */
+    private void advanceAndEvaluateNextSteps(String documentId, String routeId, RouteStepDao routeStepDao,
+                                             String actorUserId, boolean isProxy, boolean fromParallelBatch) {
+        GroupDao groupDao = new GroupDao();
+        UserDao userDao = new UserDao();
+        RouteDao routeDao = new RouteDao();
+        int guard = 0;
+        while (guard++ < 30) {
+            List<RouteStepDto> nextBatch = routeStepDao.getCurrentSteps(documentId);
+            if (nextBatch.isEmpty()) {
+                return;
+            }
+            RouteStepDto lead = nextBatch.get(0);
+            if (!Strings.isNullOrEmpty(lead.getRoutingRules())) {
+                JsonObject mergedData = buildMergedCycleFormData(routeId, routeDao, routeStepDao);
+                JsonObject rulesObj;
+                try (JsonReader rr = Json.createReader(new StringReader(lead.getRoutingRules()))) {
+                    rulesObj = rr.readObject();
+                } catch (Exception e) {
+                    routeStepDao.updateTargetAndRules(lead.getId(), lead.getTargetId(), null);
+                    return;
+                }
+                JsonObject stepCondition = rulesObj.containsKey("step_condition") && !rulesObj.isNull("step_condition")
+                        ? rulesObj.getJsonObject("step_condition") : null;
+                if (!com.sismics.docs.core.util.WorkflowRoutingRuleEvaluator.evaluateConditionGroup(stepCondition, mergedData)) {
+                    routeStepDao.endRouteStep(lead.getId(), RouteStepTransition.SKIPPED, "AUTO_SKIPPED_CONDITION", actorUserId, null);
+                    continue;
+                }
+                JsonArray targetRules = rulesObj.containsKey("target_rules") && !rulesObj.isNull("target_rules")
+                        ? rulesObj.getJsonArray("target_rules") : null;
+                JsonObject defaultTarget = rulesObj.getJsonObject("default_target");
+                JsonObject matchedRule = com.sismics.docs.core.util.WorkflowRoutingRuleEvaluator.findFirstMatchingTargetRule(targetRules, mergedData);
+                JsonObject effectiveSpec = matchedRule != null ? matchedRule : rulesObj;
+                JsonObject effectiveTarget = effectiveSpec.containsKey("target") && !effectiveSpec.isNull("target")
+                        ? effectiveSpec.getJsonObject("target") : defaultTarget;
+                String multiMode = effectiveSpec.getString("multi_mode", rulesObj.getString("multi_mode", "PARALLEL")).toUpperCase(java.util.Locale.ROOT);
+                String parallelMode = effectiveSpec.getString("parallel_mode", rulesObj.getString("parallel_mode", "ALL")).toUpperCase(java.util.Locale.ROOT);
+                String groupExpandMode = effectiveSpec.getString("group_expand_mode", rulesObj.getString("group_expand_mode", "GROUP_MANAGER")).toUpperCase(java.util.Locale.ROOT);
+                boolean skipIfUnassigned = rulesObj.getBoolean("skip_if_unassigned", false);
+                String initUserId = rulesObj.getString("initiator_user_id", "");
+                String deptGroupId = rulesObj.getString("department_group_id", "");
+
+                List<String> resolvedIds = resolveTargetIdsForSpec(
+                        effectiveTarget, groupExpandMode, mergedData, initUserId, deptGroupId, groupDao, userDao, true);
+                if ("FORM_TARGETS".equals(effectiveTarget.getString("type", "")) && resolvedIds.size() > 1) {
+                    // Expand placeholder step into parallel or sequential steps in-place
+                    boolean isParallel = "PARALLEL".equals(multiMode);
+                    String pgUuid = isParallel ? java.util.UUID.randomUUID().toString() : null;
+                    routeStepDao.shiftPendingOrdersAfter(routeId, lead.getOrder(), resolvedIds.size() - 1);
+                    routeStepDao.softDeleteStep(lead.getId());
+                    int ord = lead.getOrder();
+                    for (String tid : resolvedIds) {
+                        RouteStep expanded = new RouteStep()
+                                .setRouteId(routeId)
+                                .setName(lead.getName())
+                                .setOrder(ord++)
+                                .setType(lead.getType())
+                                .setTransitions(lead.getTransitions())
+                                .setAllowUpload(lead.isAllowUpload())
+                                .setRequireUpload(lead.isRequireUpload())
+                                .setSkipIfSameAsPrevious(isParallel ? false : lead.isSkipIfSameAsPrevious())
+                                .setAllowReject(lead.isAllowReject())
+                                .setAllowReassign(lead.isAllowReassign())
+                                .setFormFields(lead.getFormFields())
+                                .setParallelGroup(pgUuid)
+                                .setParallelMode(isParallel ? parallelMode : null)
+                                .setTargetId(tid);
+                        routeStepDao.create(expanded);
+                    }
+                    return;
+                }
+                String resolvedId = resolvedIds.isEmpty() ? RoutingUtil.UNASSIGNED_TARGET_ID : resolvedIds.get(0);
+                routeStepDao.updateTargetAndRules(lead.getId(), resolvedId, null);
+                if (skipIfUnassigned && RoutingUtil.UNASSIGNED_TARGET_ID.equals(resolvedId)) {
+                    List<RouteStepDto> remainingPending = routeStepDao.findByCriteria(
+                            new RouteStepCriteria().setRouteId(routeId).setEndDateIsNull(true), new SortCriteria(6, true));
+                    if (remainingPending.size() > 1) {
+                        routeStepDao.endRouteStep(lead.getId(), RouteStepTransition.SKIPPED, "AUTO_SKIPPED_NO_TARGET", actorUserId, null);
+                        continue;
+                    }
+                }
+                // Refresh lead target and fall through to check skip_if_same_as_previous
+                lead.setTargetId(resolvedId);
+            }
+
+            if (!isProxy && !fromParallelBatch && lead.getParallelGroup() == null
+                    && lead.isSkipIfSameAsPrevious()
+                    && !RoutingUtil.UNASSIGNED_TARGET_ID.equals(lead.getTargetId())
+                    && actorUserId.equals(lead.getTargetId())) {
+                routeStepDao.endRouteStep(lead.getId(), RouteStepTransition.SKIPPED,
+                        "AUTO_SKIPPED_SAME_REVIEWER", actorUserId, null);
+                continue;
+            }
+            return;
+        }
+    }
+
+    private static JsonObject buildMergedCycleFormData(String routeId, RouteDao routeDao, RouteStepDao routeStepDao) {
+        Map<String, Object> header = routeDao.findRouteHeaderById(routeId);
+        String initFormData = header != null ? (String) header.get("form_data") : null;
+        List<RouteStepDto> allSteps = routeStepDao.findByCriteria(
+                new RouteStepCriteria().setRouteId(routeId), new SortCriteria(6, true));
+        int lastRejectIdx = -1;
+        for (int i = 0; i < allSteps.size(); i++) {
+            if ("REJECTED".equalsIgnoreCase(allSteps.get(i).getTransition())) {
+                lastRejectIdx = i;
+            }
+        }
+        List<String> stepFormJsons = new ArrayList<>();
+        for (int i = lastRejectIdx + 1; i < allSteps.size(); i++) {
+            RouteStepDto s = allSteps.get(i);
+            if (s.getEndDateTimestamp() != null && !Strings.isNullOrEmpty(s.getFormData())) {
+                stepFormJsons.add(s.getFormData());
+            }
+        }
+        return com.sismics.docs.core.util.WorkflowRoutingRuleEvaluator.mergeFormData(initFormData, stepFormJsons);
     }
 
     /**

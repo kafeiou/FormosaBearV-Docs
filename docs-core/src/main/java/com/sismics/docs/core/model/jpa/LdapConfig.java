@@ -40,6 +40,9 @@ public class LdapConfig {
     @Column(name = "LDC_USESTARTTLS_B", nullable = false)
     private boolean useStartTls;
 
+    @Column(name = "LDC_TRUSTSELFSIGNED_B", nullable = false)
+    private boolean trustSelfSigned = true;
+
     @Column(name = "LDC_ADMIN_DN_C", nullable = false, length = 250)
     private String adminDn;
 
@@ -63,6 +66,9 @@ public class LdapConfig {
 
     @Column(name = "LDC_DEFAULT_GROUPMEMBERSHIP_C", length = 250)
     private String defaultGroupMembership;
+
+    @Column(name = "LDC_GROUPSYNCMODE_C", nullable = false, length = 20)
+    private String groupSyncMode = "FIRST_LOGIN";
 
     @Column(name = "LDC_DEFAULT_NAMEATTR_C", length = 250)
     private String defaultNameAttribute = "cn";
@@ -142,6 +148,15 @@ public class LdapConfig {
         return this;
     }
 
+    public boolean isTrustSelfSigned() {
+        return trustSelfSigned;
+    }
+
+    public LdapConfig setTrustSelfSigned(boolean trustSelfSigned) {
+        this.trustSelfSigned = trustSelfSigned;
+        return this;
+    }
+
     public String getAdminDn() {
         return adminDn;
     }
@@ -211,6 +226,15 @@ public class LdapConfig {
 
     public LdapConfig setDefaultGroupMembership(String defaultGroupMembership) {
         this.defaultGroupMembership = defaultGroupMembership;
+        return this;
+    }
+
+    public String getGroupSyncMode() {
+        return groupSyncMode;
+    }
+
+    public LdapConfig setGroupSyncMode(String groupSyncMode) {
+        this.groupSyncMode = groupSyncMode;
         return this;
     }
 

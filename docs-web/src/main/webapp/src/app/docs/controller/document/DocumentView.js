@@ -213,6 +213,14 @@ angular.module('docs').controller('DocumentView', function ($scope, $rootScope, 
 
   $scope.stepFormData = {};
 
+  $scope.selectActiveRouteStep = function (step) {
+    if (!step || !$scope.document) return;
+    $scope.document.route_step = step;
+    $scope.workflowComment = '';
+    $scope.stepFormData = {};
+    $scope.stepUploadError = '';
+  };
+
   /**
    * Validate the workflow.
    */
@@ -236,6 +244,9 @@ angular.module('docs').controller('DocumentView', function ($scope, $rootScope, 
       transition: transition,
       comment: commentText
     };
+    if ($scope.document && $scope.document.route_step && $scope.document.route_step.id) {
+      payload.stepId = $scope.document.route_step.id;
+    }
     if (returnToStepId) {
       payload.returnToStepId = returnToStepId;
     }
@@ -253,6 +264,7 @@ angular.module('docs').controller('DocumentView', function ($scope, $rootScope, 
 
       if (data.readable) {
         $scope.document.route_step = data.route_step;
+        $scope.document.route_steps = data.route_steps || (data.route_step ? [data.route_step] : []);
       } else {
         if ($scope.loadDocuments) {
           $scope.loadDocuments();
