@@ -3,7 +3,7 @@
 Demo https://formosabearv.kafeiou.pw/    
 account : admin    
 password : Demo@2026     
-All account in this demo site demo system use the same password "Demo@2026"
+• All demo accounts use the same password: Demo@2026
 
 # FormosaBearV (3.0.2)
 
