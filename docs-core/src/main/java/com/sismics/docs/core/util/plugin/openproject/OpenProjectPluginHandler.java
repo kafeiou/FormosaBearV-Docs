@@ -721,16 +721,17 @@ public class OpenProjectPluginHandler implements PluginHandler {
     private PluginResult handleAdminTestToken(PluginContext ctx) {
         JsonObject existing = loadGlobalConfig();
         JsonObject body = parseJson(ctx.getRequestBody());
-        String baseUrl = body.getString("base_url", existing.getString("base_url", "")).trim();
+        String configuredBaseUrl = existing.getString("base_url", "").trim();
         String token = body.getString("admin_api_token", "").trim();
         if (token.isEmpty()) {
             token = PluginSecretCipher.decrypt(existing.getString("admin_api_token_enc", ""));
         }
-        if (baseUrl.isEmpty() || token.isEmpty()) {
+        if (configuredBaseUrl.isEmpty() || token.isEmpty()) {
             return error(400, "ValidationError", "OpenProject URL and Admin API Token are required");
         }
         try {
-            JsonObject me = client.getCurrentUser(baseUrl, OpenProjectClient.basicApiKeyHeader(token));
+            String normalizedBaseUrl = OpenProjectClient.normalizeBaseUrl(configuredBaseUrl);
+            JsonObject me = client.getCurrentUser(normalizedBaseUrl, OpenProjectClient.basicApiKeyHeader(token));
             return PluginResult.ok(Json.createObjectBuilder()
                     .add("ok", true)
                     .add("op_user_id", String.valueOf(me.getInt("id", 0)))
