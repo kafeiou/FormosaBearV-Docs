@@ -835,7 +835,27 @@
         "cond_op_NOT_CONTAINS": "Không chứa",
         "cond_op_IS_EMPTY": "Rỗng",
         "cond_op_IS_NOT_EMPTY": "Không rỗng"
-      }
+      },
+      "export_json": "Xuất JSON",
+      "import_json": "Nhập JSON",
+      "search_with_acl_placeholder": "Tìm quy trình, phân loại hoặc nhóm/tài khoản có quyền...",
+      "acl_none": "Chỉ quản trị viên",
+      "no_matching_workflows": "Không tìm thấy quy trình phù hợp.",
+      "import_error_title": "Nhập thất bại",
+      "import_file_too_large": "Tệp JSON vượt quá giới hạn 1 MB.",
+      "import_error_invalid": "Định dạng JSON quy trình không hợp lệ.",
+      "import_draft_title": "Đã tải bản nháp từ JSON",
+      "import_draft_ready": "Tất cả đối tượng duyệt đều tồn tại. Kiểm tra và nhấn Thêm để lưu quy trình mới.",
+      "import_recheck_ok": "Đã đủ tất cả đối tượng! Bạn có thể nhấn Thêm để lưu.",
+      "import_name_conflict": "Đã tồn tại quy trình cùng tên; tên đã được tự động điều chỉnh để tạo mới.",
+      "import_missing_title": "Phát hiện {{ count }} người dùng hoặc nhóm chưa tồn tại",
+      "import_missing_desc": "Tạo tài khoản/nhóm còn thiếu ở tab mới rồi nhấn \"Kiểm tra lại đối tượng\" (không cần tải lại JSON), hoặc chọn lại đối tượng ở bước đánh dấu đỏ.",
+      "import_type_user": "Tài khoản",
+      "import_type_group": "Nhóm",
+      "import_create_user_tab": "Tạo tài khoản (Tab mới)",
+      "import_create_group_tab": "Tạo nhóm (Tab mới)",
+      "import_recheck_btn": "Kiểm tra lại đối tượng",
+      "import_step_missing_badge": "Không tồn tại"
     },
     "security": {
       "enable_totp": "Bật xác thực hai yếu tố",

@@ -835,7 +835,27 @@
         "cond_op_NOT_CONTAINS": "Does Not Contain",
         "cond_op_IS_EMPTY": "Is Empty",
         "cond_op_IS_NOT_EMPTY": "Is Not Empty"
-      }
+      },
+      "export_json": "Export JSON",
+      "import_json": "Import JSON",
+      "search_with_acl_placeholder": "Search workflow, category, or permitted group/user...",
+      "acl_none": "Admins only",
+      "no_matching_workflows": "No matching workflows found.",
+      "import_error_title": "Import Failed",
+      "import_file_too_large": "The selected JSON file exceeds the 1 MB size limit.",
+      "import_error_invalid": "Invalid workflow JSON format.",
+      "import_draft_title": "Imported Workflow Draft",
+      "import_draft_ready": "All referenced users and groups exist. Review and click Add to create this workflow.",
+      "import_recheck_ok": "All missing targets are now resolved! You can click Add to save.",
+      "import_name_conflict": "A workflow with the same name already exists. The name has been adjusted so you can save it as a new workflow.",
+      "import_missing_title": "{{ count }} missing user(s) or group(s) detected",
+      "import_missing_desc": "Create the missing account(s)/group(s) in a new browser tab, then click \"Re-check Targets\" below without re-uploading the JSON — or reassign the highlighted step(s) directly.",
+      "import_type_user": "User",
+      "import_type_group": "Group",
+      "import_create_user_tab": "Create User (New Tab)",
+      "import_create_group_tab": "Create Group (New Tab)",
+      "import_recheck_btn": "Re-check Targets",
+      "import_step_missing_badge": "Missing target"
     },
     "security": {
       "enable_totp": "Activar autenticación en dos pasos",

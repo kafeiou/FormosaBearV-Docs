@@ -1,22 +1,32 @@
 <div class="clearfix" style="margin-bottom: 12px;">
   <h3 class="pull-left" style="margin: 4px 0 0;" translate="settings.workflow.title"></h3>
-  <a class="btn btn-primary btn-sm pull-right" href="#/workflow/manage/add">
-    <span class="fas fa-plus"></span> {{ 'settings.workflow.add_workflow' | translate }}
-  </a>
+  <div class="pull-right" style="display: flex; gap: 6px; align-items: center;">
+    <input type="file" id="workflowJsonImportInput" accept=".json,application/json" style="display: none;"
+           onchange="angular.element(this).scope().handleImportFile(this.files)" />
+    <button type="button" class="btn btn-default btn-sm" ng-click="triggerImportJson()" ng-disabled="isImporting">
+      <span class="fas" ng-class="isImporting ? 'fa-circle-notch fa-spin' : 'fa-file-import'"></span>
+      {{ 'settings.workflow.import_json' | translate }}
+    </button>
+    <a class="btn btn-primary btn-sm" href="#/workflow/manage/add">
+      <span class="fas fa-plus"></span> {{ 'settings.workflow.add_workflow' | translate }}
+    </a>
+  </div>
 </div>
 
 <div class="row">
   <div class="col-md-3 well">
     <div style="margin-bottom: 10px;">
       <input type="text" class="form-control input-sm" style="margin-bottom: 6px;"
-             ng-model="filter.query" ng-attr-placeholder="{{ 'workflow_picker.search_placeholder' | translate }}" />
-      <select class="form-control input-sm" ng-model="filter.category" ng-if="categories.length > 0">
+             ng-model="filter.query" ng-change="applyWorkflowFilters(true)"
+             ng-attr-placeholder="{{ 'settings.workflow.search_with_acl_placeholder' | translate }}" />
+      <select class="form-control input-sm" ng-model="filter.category" ng-change="applyWorkflowFilters(true)" ng-if="categories.length > 0">
         <option value="">{{ 'workflow_picker.all_categories' | translate }}</option>
-        <option ng-repeat="cat in categories" value="{{ cat.name }}">{{ cat.name }} ({{ cat.count }})</option>
+        <option ng-repeat="cat in categories track by cat.name" value="{{ cat.name }}">{{ cat.name }} ({{ cat.count }})</option>
         <option value="__uncategorized__">{{ 'workflow_picker.uncategorized' | translate }}</option>
       </select>
     </div>
-    <table class="table table-hover table-users">
+
+    <table class="table table-hover table-users" style="margin-bottom: 8px;">
       <thead>
         <tr>
           <th>{{ 'settings.workflow.name' | translate }}</th>
@@ -24,16 +34,50 @@
         </tr>
       </thead>
       <tbody>
-        <tr ng-repeat="workflow in workflows | filter: matchesWorkflowFilter | orderBy: 'name'" ng-click="editWorkflow(workflow)"
+        <tr ng-repeat="workflow in pagedWorkflows track by workflow.id" ng-click="editWorkflow(workflow)"
             ng-class="{ active: $stateParams.id == workflow.id }">
           <td>
-            <span class="label label-default" ng-if="workflow.category" style="margin-right: 4px;">{{ workflow.category }}</span>
-            {{ workflow.name }} <span class="label label-info">v{{ workflow.version || 1 }}</span>
+            <div>
+              <span class="label label-default" ng-if="workflow.category" style="margin-right: 4px;">{{ workflow.category }}</span>
+              <strong>{{ workflow.name }}</strong>
+              <span class="label label-info" style="font-size: 10px;">v{{ workflow.version || 1 }}</span>
+            </div>
+            <div style="margin-top: 3px; line-height: 1.5;" uib-tooltip="{{ workflow._aclAllTooltip }}" tooltip-enable="workflow._aclOverflowCount > 0" tooltip-append-to-body="true">
+              <span ng-repeat="chip in workflow._aclChips track by $index"
+                    class="label" ng-class="chip.type == 'GROUP' ? 'label-default' : 'label-primary'"
+                    style="font-size: 10px; font-weight: normal; margin-right: 3px; opacity: 0.88;">
+                <span class="fas" ng-class="chip.type == 'GROUP' ? 'fa-users' : 'fa-user'" style="margin-right: 2px;"></span>{{ chip.label }}
+              </span>
+              <span ng-if="workflow._aclOverflowCount > 0" class="label label-default" style="font-size: 10px;">+{{ workflow._aclOverflowCount }}</span>
+              <span ng-if="!workflow._aclChips || workflow._aclChips.length === 0" class="small text-muted" style="font-size: 11px;">
+                <span class="fas fa-lock" style="margin-right: 2px; opacity: 0.6;"></span>{{ 'settings.workflow.acl_none' | translate }}
+              </span>
+            </div>
           </td>
-          <td>{{ workflow.create_date | date: dateFormat }}</td>
+          <td class="small">{{ workflow.create_date | date: dateFormat }}</td>
+        </tr>
+        <tr ng-if="pagedWorkflows.length === 0">
+          <td colspan="2" class="text-center text-muted" style="padding: 14px 8px;">
+            {{ 'settings.workflow.no_matching_workflows' | translate }}
+          </td>
         </tr>
       </tbody>
     </table>
+
+    <div class="clearfix small text-muted" ng-if="filteredWorkflows.length > 0" style="padding-top: 4px; display: flex; align-items: center; justify-content: space-between;">
+      <span>
+        {{ pageStart }}–{{ pageEnd }} / {{ filteredWorkflows.length }}
+      </span>
+      <div class="btn-group btn-group-xs" ng-if="totalPages > 1">
+        <button type="button" class="btn btn-default" ng-click="prevPage()" ng-disabled="currentPage <= 1">
+          <span class="fas fa-chevron-left"></span>
+        </button>
+        <span class="btn btn-default disabled">{{ currentPage }} / {{ totalPages }}</span>
+        <button type="button" class="btn btn-default" ng-click="nextPage()" ng-disabled="currentPage >= totalPages">
+          <span class="fas fa-chevron-right"></span>
+        </button>
+      </div>
+    </div>
   </div>
 
   <div class="col-md-9">
