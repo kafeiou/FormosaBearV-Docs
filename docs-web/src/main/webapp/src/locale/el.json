@@ -443,7 +443,14 @@
     "default": {
       "title": "Χρήστες & Ομάδες",
       "message": "Εδώ μπορείς να δεις πληροφορίες για χρήστες και ομάδες."
-    }
+    },
+    "tab_org_tree": "Org Directory",
+    "tab_people_list": "People",
+    "search_tree_placeholder": "Search groups or people...",
+    "expand_all": "Expand all",
+    "collapse_all": "Collapse all",
+    "section_org_hierarchy": "Organization Hierarchy",
+    "section_functional_groups": "Functional / Role Groups"
   },
   "settings": {
     "config": {

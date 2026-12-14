@@ -443,7 +443,14 @@
     "default": {
       "title": "Użytkownicy i grupy",
       "message": "Tutaj dowiesz się o użytkownikach i grupach."
-    }
+    },
+    "tab_org_tree": "Org Directory",
+    "tab_people_list": "People",
+    "search_tree_placeholder": "Search groups or people...",
+    "expand_all": "Expand all",
+    "collapse_all": "Collapse all",
+    "section_org_hierarchy": "Organization Hierarchy",
+    "section_functional_groups": "Functional / Role Groups"
   },
   "settings": {
     "config": {

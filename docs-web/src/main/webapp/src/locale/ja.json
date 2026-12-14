@@ -443,7 +443,14 @@
     "default": {
       "title": "ユーザーとグループ",
       "message": "ここではユーザーおよびグループの情報を閲覧・管理できます。"
-    }
+    },
+    "tab_org_tree": "組織ディレクトリ",
+    "tab_people_list": "ユーザー一覧",
+    "search_tree_placeholder": "グループまたはユーザーを検索...",
+    "expand_all": "すべて展開",
+    "collapse_all": "すべて折りたたむ",
+    "section_org_hierarchy": "組織階層",
+    "section_functional_groups": "機能・ロールグループ"
   },
   "settings": {
     "config": {
