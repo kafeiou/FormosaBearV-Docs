@@ -13,7 +13,7 @@
     <span class="tag-tree-toggle pointer"
           ng-if="hasExpandableContent(tag)"
           ng-click="toggleTagExpand(tag.id, $event)">
-      <span class="fas" ng-class="{ 'fa-caret-down': isTagExpanded(tag.id), 'fa-caret-right': !isTagExpanded(tag.id) }"></span>
+      <span class="fas" ng-class="{ 'fa-caret-down': isTagExpandedInTree(tag.id), 'fa-caret-right': !isTagExpandedInTree(tag.id) }"></span>
     </span>
     <span class="tag-tree-toggle-placeholder" ng-if="!hasExpandableContent(tag)"></span>
     <span class="fas fa-tag" ng-style="{ 'color': tag.is_container ? '#999999' : tag.color }"></span>
@@ -42,8 +42,8 @@
       </span>
     </span>
   </div>
-  <ul class="list-unstyled tag-tree-children" ng-if="hasExpandableContent(tag) && isTagExpanded(tag.id)">
-    <li ng-repeat="tag in getChildrenTags(tag.id)" ng-include="'tag-admin-tree-item'"></li>
+  <ul class="list-unstyled tag-tree-children" ng-if="hasExpandableContent(tag) && isTagExpandedInTree(tag.id)">
+    <li ng-repeat="tag in getChildrenTags(tag.id)" ng-if="isTagVisibleInTree(tag)" ng-include="'tag-admin-tree-item'"></li>
     <li ng-if="showTreeDocuments && tagDocs[tag.id] && tagDocs[tag.id].loading && tagDocs[tag.id].documents.length === 0" class="text-muted small" style="padding: 3px 6px;">
       <span class="fas fa-circle-notch fa-spin"></span>
     </li>
@@ -232,8 +232,26 @@
         <span class="fas fa-level-up-alt"></span> {{ 'tag.dnd.drop_to_root' | translate }}
       </div>
 
-      <ul class="tag-tree">
-        <li ng-repeat="tag in getAdminRootTags()" ng-include="'tag-admin-tree-item'"></li>
+      <div ng-if="tags.length > 0" style="margin-bottom: 8px;">
+        <div class="input-group input-group-sm">
+          <span class="input-group-addon"><span class="fas fa-search"></span></span>
+          <input type="search" class="form-control" ng-model="tagTreeFilter.search" ng-change="rebuildTagSearchFilter()"
+                 ng-attr-placeholder="{{ 'tag.tree_filter_placeholder' | translate }}">
+          <span class="input-group-btn" ng-if="tagTreeFilter.search">
+            <button type="button" class="btn btn-default" ng-click="clearTagTreeSearch()" title="{{ 'clear' | translate }}">
+              <span class="fas fa-times"></span>
+            </button>
+          </span>
+        </div>
+      </div>
+
+      <p class="text-center text-muted well-sm" ng-if="tags.length > 0 && !tagSearchHasResults">
+        {{ 'tag.no_matching_tags' | translate }}
+      </p>
+
+      <div style="max-height: 68vh; overflow-y: auto;">
+        <ul class="tag-tree">
+          <li ng-repeat="tag in getAdminRootTags()" ng-if="isTagVisibleInTree(tag)" ng-include="'tag-admin-tree-item'"></li>
         <!-- Virtual folder for untagged documents -->
         <li ng-if="showTreeDocuments && !isFocusMode() && userInfo && userInfo.username != 'guest'" style="margin-top: 10px; padding-top: 8px; border-top: 1px solid #e5e5e5;">
           <div class="tag-tree-row">
@@ -286,6 +304,7 @@
           </ul>
         </li>
       </ul>
+      </div>
 
       <div class="well-3d-background">
         <span class="fas fa-sliders-h"></span>

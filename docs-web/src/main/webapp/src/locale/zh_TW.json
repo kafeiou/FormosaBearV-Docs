@@ -414,7 +414,8 @@
       "btn_add_tag": "同時加掛此標籤",
       "confirm_doc_move_or_add": "已將文件「{{ doc }}」從「{{ from }}」拖曳至「{{ to }}」。請問要將文件搬移至此標籤（移除原標籤），還是保留原標籤並同時加掛此標籤？",
       "btn_move_tag": "搬移至此標籤"
-    }
+    },
+    "no_matching_tags": "找不到符合的標籤。"
   },
   "group": {
     "profile": {
@@ -1033,7 +1034,10 @@
       "reindex_finished_at": "完成時間",
       "reindex_failed_files": "OCR 失敗檔案（共 {{ count }} 筆）",
       "reindex_failed_file": "檔案名稱",
-      "reindex_failed_reason": "失敗原因"
+      "reindex_failed_reason": "失敗原因",
+      "log_level_all": "全部等級",
+      "log_search_placeholder": "搜尋日誌訊息...",
+      "log_empty": "沒有符合條件的伺服器日誌。"
     },
     "session": {
       "title": "已開啟 <small>連線</small>",
@@ -1240,7 +1244,9 @@
       "Tag": "標籤",
       "User": "帳號",
       "Webhook": "Webhook",
-      "log_restored": "還原"
+      "log_restored": "還原",
+      "filter_all": "全部操作類型",
+      "empty": "沒有符合條件的活動紀錄。"
     },
     "selectrelation": {
       "typeahead": "請輸入文件名稱"
@@ -1305,7 +1311,8 @@
     "previous": "上一頁",
     "next": "下一頁",
     "first": "頁首",
-    "last": "頁尾"
+    "last": "頁尾",
+    "per_page": "頁"
   },
   "onboarding": {
     "step1": {

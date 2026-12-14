@@ -9,6 +9,11 @@
 ## [v3.03-SNAPSHOT]（未發布）
 
 ### 新增與優化 (Added & Improved)
+- **五大高危清單分頁與即時搜尋擴展性升級（`AuditLogCriteria.java`、`AuditLogDao.java`、`AuditLogResource.java`、`TestAuditLogResource.java`、`AuditLog.js`、`directive.auditlog.html`、`DocumentDefault.js`、`document.default.html`、`DocumentViewActivity.js`、`document.view.activity.html`、`Trash.js`、`trash.html`、`SettingsShare.js`、`settings.share.html`、`SettingsMonitoring.js`、`settings.monitoring.html`、`Tag.js`、`tag.html`、`tag.admin.html`、16 國語系）**：
+  - **稽核紀錄後端真分頁與操作類型篩選（`GET /api/auditlog`）**：新增 `limit`（預設 `20`、上限 `100`）、`offset` 與選填 `type`（`CREATE`/`UPDATE`/`DELETE`/`DOWNLOAD`/`RESTORE`，非法值回 `400 ValidationError`），打破既有寫死僅回傳最新 20 筆之限制；共用 `<audit-log>` 指令與兩處呼叫頁（文件首頁最新活動、文件活動分頁）同步升級為操作類型篩選＋後端真分頁。
+  - **系統監控伺服器日誌後端真分頁與完整性掃描分頁（`SettingsMonitoring`）**：伺服器日誌完整對接 `GET /api/app/log` 之 `level`/`message`/`limit`/`offset`，新增等級篩選（全部／`INFO+`／`WARN+`／`ERROR+`）、關鍵字搜尋、`20/50/100` 筆切換與後端分頁；儲存完整性掃描 3 類結果表格同步加上 `360px` 獨立捲動與每頁 20 筆分頁，並維持「全選／全不選」作用於該分類全部項目。
+  - **回收桶與已分享連結分頁升級（`Trash`、`SettingsShare`）**：回收桶雙頁籤新增獨立分頁＋`20/50/100` 筆切換與搜尋清除鈕；已分享連結修復原 `ng-if` 包住 `searchQuery` 造成的子作用域遮蔽問題（改為 `filters.searchQuery`），並為文件分享與工作流程 PDF 分享雙頁籤加上每頁 20 筆分頁。
+  - **標籤樹側欄即時搜尋與捲動上限（`#/tag`、`#/tagadmin`）**：於標籤瀏覽與標籤管理樹上方新增標籤名稱／說明即時搜尋框（命中自動展開祖先路徑、附清除鈕與空結果提示）與 `68vh` 獨立捲動容器，完整保留既有拖曳排序、Focus 模式與文件懶載入機制。
 - **帳號與群組「組織通訊錄」樹狀圖與「人員清單」雙分頁改版（`UserResource.java`、`UserGroup.js`、`usergroup.html`、16 國語系）**：
   - **組織通訊錄可展開成員樹與人員清單分頁（`#/user`）**：將「帳號與群組」左側面板整合為雙分頁（預設 **組織通訊錄**｜**人員清單**）；`GET /api/user/list` 以單次查詢同步回傳使用者直屬可見群組 `group_ids` 與組織群組 `org_group_ids`，讓「組織通訊錄」以可收合樹狀呈現組織架構（公司→處→部門→課）、功能／角色群組與未歸屬組織（預設全收合），展開群組即同時列出子群組與直屬成員（附人數徽章、職稱與懸停提示），並支援群組＋人員統一搜尋（自動展開命中分支）與全部展開／收合；「人員清單」保留扁平搜尋、條件式公司篩選與每頁 20 筆分頁，完整延續 `OrgScopeUtil` 跨公司隔離與配額隱私保護。
 - **工作流程 JSON 單筆匯出／匯入與工作流程管理權限一覽／分頁（`RouteModelResource.java`、`SettingsWorkflow.js`、`settings.workflow.html`、`SettingsWorkflowEdit.js`、`settings.workflow.edit.html`、`TestRouteModelResource.java`、16 國語系）**：

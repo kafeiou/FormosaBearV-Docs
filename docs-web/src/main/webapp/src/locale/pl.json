@@ -414,7 +414,8 @@
       "btn_add_tag": "Dodaj również ten tag",
       "confirm_doc_move_or_add": "Dokument \"{{ doc }}\" przeciągnięto z \"{{ from }}\" do \"{{ to }}\". Przenieść go (usuwając stary tag) czy dodać również ten tag?",
       "btn_move_tag": "Przenieś do tego tagu"
-    }
+    },
+    "no_matching_tags": "Nie znaleziono pasujących tagów."
   },
   "group": {
     "profile": {
@@ -1033,7 +1034,10 @@
       "reindex_finished_at": "Zakończono",
       "reindex_failed_files": "Pliki z błędem OCR ({{ count }})",
       "reindex_failed_file": "Plik",
-      "reindex_failed_reason": "Przyczyna"
+      "reindex_failed_reason": "Przyczyna",
+      "log_level_all": "Wszystkie poziomy",
+      "log_search_placeholder": "Szukaj w komunikatach dziennika...",
+      "log_empty": "Brak pasujących dzienników serwera."
     },
     "session": {
       "title": "otwarte sesje",
@@ -1240,7 +1244,9 @@
       "Tag": "Etykieta",
       "User": "Użytkownik",
       "Webhook": "Webhook",
-      "log_restored": "przywrócono"
+      "log_restored": "przywrócono",
+      "filter_all": "Wszystkie akcje",
+      "empty": "Brak pasujących wpisów aktywności."
     },
     "selectrelation": {
       "typeahead": "Wpisz tytuł dokumentu"
@@ -1305,7 +1311,8 @@
     "previous": "Poprzedni",
     "next": "Następny",
     "first": "Pierwszy",
-    "last": "Ostatni"
+    "last": "Ostatni",
+    "per_page": "stronę"
   },
   "onboarding": {
     "step1": {

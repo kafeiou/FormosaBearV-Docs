@@ -414,7 +414,8 @@
       "btn_add_tag": "Ajouter aussi cette étiquette",
       "confirm_doc_move_or_add": "Le document « {{ doc }} » a été glissé de « {{ from }} » vers « {{ to }} ». Voulez-vous le déplacer (retirer l'ancienne étiquette) ou ajouter aussi cette étiquette ?",
       "btn_move_tag": "Déplacer vers cette étiquette"
-    }
+    },
+    "no_matching_tags": "Aucun tag correspondant trouvé."
   },
   "group": {
     "profile": {
@@ -1033,7 +1034,10 @@
       "reindex_finished_at": "Terminé",
       "reindex_failed_files": "Fichiers en échec OCR ({{ count }})",
       "reindex_failed_file": "Fichier",
-      "reindex_failed_reason": "Raison"
+      "reindex_failed_reason": "Raison",
+      "log_level_all": "Tous les niveaux",
+      "log_search_placeholder": "Rechercher dans les journaux...",
+      "log_empty": "Aucun journal serveur correspondant."
     },
     "session": {
       "title": "Sessions ouvertes",
@@ -1240,7 +1244,9 @@
       "Tag": "Tag",
       "User": "Utilisateur",
       "Webhook": "Webhook",
-      "log_restored": "restauré"
+      "log_restored": "restauré",
+      "filter_all": "Toutes les actions",
+      "empty": "Aucune activité correspondante."
     },
     "selectrelation": {
       "typeahead": "Entrez un titre de document"
@@ -1305,7 +1311,8 @@
     "previous": "Précédent",
     "next": "Suivant",
     "first": "Première",
-    "last": "Dernière"
+    "last": "Dernière",
+    "per_page": "page"
   },
   "onboarding": {
     "step1": {

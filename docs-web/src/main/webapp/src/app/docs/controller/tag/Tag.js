@@ -6,6 +6,10 @@
 angular.module('docs').controller('Tag', function($scope, $rootScope, $state, $stateParams, $location, $timeout, Restangular, User, $uibModal, $dialog, $translate) {
   $scope.tag = { name: '', color: '#3a87ad', description: '', parent: '', hidden: false };
   $scope.expandedTags = {};
+  $scope.tagTreeFilter = { search: '' };
+  $scope.tagSearchHasResults = true;
+  var tagSearchVisibleMap = null;
+  var tagSearchExpandMap = {};
   $scope.showTreeDocuments = true;
   $scope.tagDocs = {};
   $scope.untaggedExpanded = false;
@@ -33,6 +37,7 @@ angular.module('docs').controller('Tag', function($scope, $rootScope, $state, $s
     var params = $rootScope.canManageTags ? { include_hidden: true } : {};
     Restangular.one('tag/list').get(params).then(function(data) {
       $scope.tags = data.tags;
+      $scope.rebuildTagSearchFilter();
       $scope.showAddTag = !!$rootScope.canManageTags;
       var currentTagId = $scope.getCurrentTagId();
       if (currentTagId) {
@@ -718,6 +723,84 @@ angular.module('docs').controller('Tag', function($scope, $rootScope, $state, $s
     } else {
       $scope.expandAllTags();
     }
+  };
+
+  /**
+   * Recompute sidebar tag tree search visibility and auto-expand maps.
+   */
+  $scope.rebuildTagSearchFilter = function() {
+    var q = ($scope.tagTreeFilter.search || '').trim().toLowerCase();
+    if (!q) {
+      tagSearchVisibleMap = null;
+      tagSearchExpandMap = {};
+      $scope.tagSearchHasResults = true;
+      return;
+    }
+    var tags = $scope.tags || [];
+    var byId = {};
+    var childrenByParent = {};
+    for (var i = 0; i < tags.length; i++) {
+      var t = tags[i];
+      byId[t.id] = t;
+      var pid = t.parent || '__ROOT__';
+      if (!childrenByParent[pid]) {
+        childrenByParent[pid] = [];
+      }
+      childrenByParent[pid].push(t);
+    }
+
+    var visible = {};
+    var expand = {};
+    var matchedCount = 0;
+
+    var markDescendants = function(tid) {
+      var kids = childrenByParent[tid] || [];
+      for (var k = 0; k < kids.length; k++) {
+        visible[kids[k].id] = true;
+        markDescendants(kids[k].id);
+      }
+    };
+
+    for (var j = 0; j < tags.length; j++) {
+      var node = tags[j];
+      var name = (node.name || '').toLowerCase();
+      var desc = (node.description || '').toLowerCase();
+      if (name.indexOf(q) !== -1 || desc.indexOf(q) !== -1) {
+        matchedCount++;
+        visible[node.id] = true;
+        markDescendants(node.id);
+        var p = node.parent;
+        var guard = 0;
+        while (p && byId[p] && guard < 20) {
+          visible[p] = true;
+          expand[p] = true;
+          p = byId[p].parent;
+          guard++;
+        }
+      }
+    }
+
+    tagSearchVisibleMap = visible;
+    tagSearchExpandMap = expand;
+    $scope.tagSearchHasResults = matchedCount > 0;
+  };
+
+  $scope.clearTagTreeSearch = function() {
+    $scope.tagTreeFilter.search = '';
+    $scope.rebuildTagSearchFilter();
+  };
+
+  $scope.isTagVisibleInTree = function(tag) {
+    if (!tag) return false;
+    if (!tagSearchVisibleMap) return true;
+    return !!tagSearchVisibleMap[tag.id];
+  };
+
+  $scope.isTagExpandedInTree = function(tagId) {
+    if (tagSearchExpandMap[tagId]) {
+      return true;
+    }
+    return $scope.isTagExpanded(tagId);
   };
 
   // Parent tag tree selector state

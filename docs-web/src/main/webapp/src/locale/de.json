@@ -414,7 +414,8 @@
       "btn_add_tag": "Tag zusätzlich hinzufügen",
       "confirm_doc_move_or_add": "Dokument \"{{ doc }}\" wurde von \"{{ from }}\" auf \"{{ to }}\" gezogen. Möchten Sie es verschieben (altes Tag entfernen) oder das Tag zusätzlich hinzufügen?",
       "btn_move_tag": "In dieses Tag verschieben"
-    }
+    },
+    "no_matching_tags": "Keine passenden Tags gefunden."
   },
   "group": {
     "profile": {
@@ -1033,7 +1034,10 @@
       "reindex_finished_at": "Beendet",
       "reindex_failed_files": "Fehlgeschlagene OCR-Dateien ({{ count }})",
       "reindex_failed_file": "Datei",
-      "reindex_failed_reason": "Grund"
+      "reindex_failed_reason": "Grund",
+      "log_level_all": "Alle Stufen",
+      "log_search_placeholder": "Protokollmeldungen durchsuchen...",
+      "log_empty": "Keine passenden Serverprotokolle."
     },
     "session": {
       "title": "Geöffnete Sitzungen",
@@ -1240,7 +1244,9 @@
       "Tag": "Tag",
       "User": "Benutzer",
       "Webhook": "Webhook",
-      "log_restored": "wiederhergestellt"
+      "log_restored": "wiederhergestellt",
+      "filter_all": "Alle Aktionen",
+      "empty": "Keine passenden Aktivitätseinträge."
     },
     "selectrelation": {
       "typeahead": "Geben Sie einen Dokumentnamen ein"
@@ -1305,7 +1311,8 @@
     "previous": "Vorherige",
     "next": "Nächste",
     "first": "Erste",
-    "last": "Letzte"
+    "last": "Letzte",
+    "per_page": "Seite"
   },
   "onboarding": {
     "step1": {

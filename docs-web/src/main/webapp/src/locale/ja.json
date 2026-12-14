@@ -414,7 +414,8 @@
       "btn_add_tag": "このタグも追加",
       "confirm_doc_move_or_add": "ドキュメント「{{ doc }}」を「{{ from }}」から「{{ to }}」へドロップしました。このタグへ移動（元タグを削除）しますか？それとも追加しますか？",
       "btn_move_tag": "このタグへ移動"
-    }
+    },
+    "no_matching_tags": "一致するタグが見つかりません。"
   },
   "group": {
     "profile": {
@@ -1033,7 +1034,10 @@
       "reindex_finished_at": "完了時刻",
       "reindex_failed_files": "OCR 失敗ファイル ({{ count }} 件)",
       "reindex_failed_file": "ファイル",
-      "reindex_failed_reason": "理由"
+      "reindex_failed_reason": "理由",
+      "log_level_all": "すべてのレベル",
+      "log_search_placeholder": "ログメッセージを検索...",
+      "log_empty": "一致するサーバーログがありません。"
     },
     "session": {
       "title": "アクティブなセッション",
@@ -1240,7 +1244,9 @@
       "Tag": "タグ",
       "User": "ユーザー",
       "Webhook": "Webhook",
-      "log_restored": "復元"
+      "log_restored": "復元",
+      "filter_all": "すべての操作",
+      "empty": "一致するアクティビティ履歴がありません。"
     },
     "selectrelation": {
       "typeahead": "関連ドキュメントのタイトルを入力"
@@ -1305,7 +1311,8 @@
     "previous": "前へ",
     "next": "次へ",
     "first": "最初",
-    "last": "最後"
+    "last": "最後",
+    "per_page": "ページ"
   },
   "onboarding": {
     "step1": {

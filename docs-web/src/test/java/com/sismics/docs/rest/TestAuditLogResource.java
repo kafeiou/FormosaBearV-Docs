@@ -115,9 +115,47 @@ public class TestAuditLogResource extends BaseJerseyTest {
                 .get(JsonObject.class);
         logs = json.getJsonArray("logs");
         Assert.assertEquals(4, logs.size());
+        Assert.assertEquals(4, json.getInt("total"));
         Assert.assertEquals(countByClass(logs, "Document"), 1);
         Assert.assertEquals(countByClass(logs, "Acl"), 2);
         Assert.assertEquals(countByClass(logs, "File"), 1);
+
+        // Verify server-side pagination (limit & offset)
+        json = target().path("/auditlog")
+                .queryParam("document", document1Id)
+                .queryParam("limit", 2)
+                .queryParam("offset", 0)
+                .request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, auditlog1Token)
+                .get(JsonObject.class);
+        Assert.assertEquals(2, json.getJsonArray("logs").size());
+        Assert.assertEquals(4, json.getInt("total"));
+
+        json = target().path("/auditlog")
+                .queryParam("document", document1Id)
+                .queryParam("limit", 2)
+                .queryParam("offset", 2)
+                .request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, auditlog1Token)
+                .get(JsonObject.class);
+        Assert.assertEquals(2, json.getJsonArray("logs").size());
+        Assert.assertEquals(4, json.getInt("total"));
+
+        // Verify type filter (DELETE returns only the deleted tag log for the user)
+        json = target().path("/auditlog")
+                .queryParam("type", "DELETE")
+                .request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, auditlog1Token)
+                .get(JsonObject.class);
+        Assert.assertEquals(1, json.getJsonArray("logs").size());
+        Assert.assertEquals("DELETE", json.getJsonArray("logs").getJsonObject(0).getString("type"));
+
+        // Verify invalid type returns 400
+        Assert.assertEquals(400, target().path("/auditlog")
+                .queryParam("type", "INVALID_TYPE")
+                .request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, auditlog1Token)
+                .get().getStatus());
 
         // Delete auditlog1
         String adminToken = adminToken();

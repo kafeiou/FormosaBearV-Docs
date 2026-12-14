@@ -26,20 +26,26 @@
         <div class="col-md-5">
           <div class="input-group">
             <span class="input-group-addon"><span class="fas fa-search"></span></span>
-            <input type="text" class="form-control" ng-model="searchText" ng-attr-placeholder="{{ 'trash.search_placeholder' | translate }}" />
+            <input type="text" class="form-control" ng-model="filters.searchText" ng-change="applyFilters(true)"
+                   ng-attr-placeholder="{{ 'trash.search_placeholder' | translate }}" />
+            <span class="input-group-btn" ng-if="filters.searchText">
+              <button type="button" class="btn btn-default" ng-click="clearSearch()" title="{{ 'clear' | translate }}">
+                <span class="fas fa-times"></span>
+              </button>
+            </span>
           </div>
         </div>
       </div>
 
       <ul class="nav nav-tabs" style="margin-bottom: 15px;">
         <li ng-class="{ active: activeTab == 'documents' }">
-          <a href ng-click="activeTab = 'documents'">
+          <a href ng-click="setActiveTab('documents')">
             <span class="fas fa-book"></span> {{ 'trash.tab_documents' | translate }}
             <span class="badge">{{ documents.length }}</span>
           </a>
         </li>
         <li ng-class="{ active: activeTab == 'files' }">
-          <a href ng-click="activeTab = 'files'">
+          <a href ng-click="setActiveTab('files')">
             <span class="fas fa-file"></span> {{ 'trash.tab_files' | translate }}
             <span class="badge">{{ files.length }}</span>
           </a>
@@ -52,7 +58,7 @@
 
       <!-- Deleted Documents Tab -->
       <div ng-if="!loading && activeTab == 'documents'">
-        <div class="table-responsive" ng-if="documents.length > 0">
+        <div class="table-responsive" ng-if="filteredDocuments.length > 0">
           <table class="table table-hover table-documents">
             <thead>
               <tr>
@@ -65,7 +71,7 @@
               </tr>
             </thead>
             <tbody>
-              <tr ng-repeat="doc in documents | filter: searchText">
+              <tr ng-repeat="doc in pagedDocuments track by doc.id">
                 <td uib-tooltip="{{ getDocumentTooltip(doc) }}" tooltip-append-to-body="true">
                   <strong>{{ doc.title }}</strong>
                   <span class="label label-default" ng-if="doc.language" style="margin-left: 4px;">{{ doc.language }}</span>
@@ -91,7 +97,26 @@
             </tbody>
           </table>
         </div>
-        <div class="well text-center text-muted" ng-if="documents.length == 0">
+        <div class="clearfix small text-muted" ng-if="filteredDocuments.length > 0" style="padding-top: 6px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;">
+          <span>{{ docPageStart }}–{{ docPageEnd }} / {{ filteredDocuments.length }}</span>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <select class="form-control input-sm" style="width: auto; height: 24px; padding: 2px 6px; font-size: 12px;"
+                    ng-model="pagination.docPageSize"
+                    ng-options="s as (s + ' / ' + ('pagination.per_page' | translate)) for s in pageSizeOptions"
+                    ng-change="applyFilters(true)">
+            </select>
+            <div class="btn-group btn-group-xs" ng-if="docTotalPages > 1">
+              <button type="button" class="btn btn-default" ng-click="prevDocPage()" ng-disabled="pagination.docPage <= 1">
+                <span class="fas fa-chevron-left"></span>
+              </button>
+              <span class="btn btn-default disabled">{{ pagination.docPage }} / {{ docTotalPages }}</span>
+              <button type="button" class="btn btn-default" ng-click="nextDocPage()" ng-disabled="pagination.docPage >= docTotalPages">
+                <span class="fas fa-chevron-right"></span>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="well text-center text-muted" ng-if="filteredDocuments.length == 0">
           <span class="fas fa-trash fa-2x" style="display: block; margin-bottom: 10px; opacity: 0.5;"></span>
           {{ 'trash.empty_documents' | translate }}
         </div>
@@ -99,7 +124,7 @@
 
       <!-- Deleted Files Tab -->
       <div ng-if="!loading && activeTab == 'files'">
-        <div class="table-responsive" ng-if="files.length > 0">
+        <div class="table-responsive" ng-if="filteredFiles.length > 0">
           <table class="table table-hover table-documents">
             <thead>
               <tr>
@@ -112,7 +137,7 @@
               </tr>
             </thead>
             <tbody>
-              <tr ng-repeat="file in files | filter: searchText">
+              <tr ng-repeat="file in pagedFiles track by file.id">
                 <td>
                   <strong>{{ file.name || file.id }}</strong>
                   <span class="label label-info" ng-if="file.version_label" style="margin-left: 4px;">{{ file.version_label }}</span>
@@ -144,7 +169,26 @@
             </tbody>
           </table>
         </div>
-        <div class="well text-center text-muted" ng-if="files.length == 0">
+        <div class="clearfix small text-muted" ng-if="filteredFiles.length > 0" style="padding-top: 6px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;">
+          <span>{{ filePageStart }}–{{ filePageEnd }} / {{ filteredFiles.length }}</span>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <select class="form-control input-sm" style="width: auto; height: 24px; padding: 2px 6px; font-size: 12px;"
+                    ng-model="pagination.filePageSize"
+                    ng-options="s as (s + ' / ' + ('pagination.per_page' | translate)) for s in pageSizeOptions"
+                    ng-change="applyFilters(true)">
+            </select>
+            <div class="btn-group btn-group-xs" ng-if="fileTotalPages > 1">
+              <button type="button" class="btn btn-default" ng-click="prevFilePage()" ng-disabled="pagination.filePage <= 1">
+                <span class="fas fa-chevron-left"></span>
+              </button>
+              <span class="btn btn-default disabled">{{ pagination.filePage }} / {{ fileTotalPages }}</span>
+              <button type="button" class="btn btn-default" ng-click="nextFilePage()" ng-disabled="pagination.filePage >= fileTotalPages">
+                <span class="fas fa-chevron-right"></span>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="well text-center text-muted" ng-if="filteredFiles.length == 0">
           <span class="fas fa-trash fa-2x" style="display: block; margin-bottom: 10px; opacity: 0.5;"></span>
           {{ 'trash.empty_files' | translate }}
         </div>

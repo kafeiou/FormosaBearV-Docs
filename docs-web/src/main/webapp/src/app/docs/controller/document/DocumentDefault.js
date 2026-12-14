@@ -48,10 +48,33 @@ angular.module('docs').controller('DocumentDefault', function ($scope, $rootScop
     stopProcessingPoll();
   });
 
-  // Load user audit log
-  Restangular.one('auditlog').get().then(function (data) {
-    $scope.logs = data.logs;
-  });
+  // Load user audit log (server-side paginated)
+  $scope.logsPage = 1;
+  $scope.logsPageSize = 20;
+  $scope.logsTotal = 0;
+  $scope.logsType = '';
+  $scope.logsLoading = false;
+  $scope.loadAuditLogs = function (page, type) {
+    $scope.logsPage = page || 1;
+    $scope.logsType = angular.isDefined(type) ? type : $scope.logsType;
+    $scope.logsLoading = true;
+    var params = {
+      limit: $scope.logsPageSize,
+      offset: ($scope.logsPage - 1) * $scope.logsPageSize
+    };
+    if ($scope.logsType) {
+      params.type = $scope.logsType;
+    }
+    Restangular.one('auditlog').get(params).then(function (data) {
+      $scope.logs = data.logs || [];
+      $scope.logsTotal = angular.isNumber(data.total) ? data.total : $scope.logs.length;
+      $scope.logsLoading = false;
+    }, function () {
+      $scope.logs = $scope.logs || [];
+      $scope.logsLoading = false;
+    });
+  };
+  $scope.loadAuditLogs(1, '');
 
   // Load unlinked files
   $scope.loadFiles = function () {
