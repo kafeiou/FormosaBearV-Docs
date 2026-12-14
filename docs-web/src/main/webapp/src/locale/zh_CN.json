@@ -443,7 +443,14 @@
     "default": {
       "title": "用户 & 群组",
       "message": "此处您可以浏览用户和群组信息."
-    }
+    },
+    "tab_org_tree": "组织通讯录",
+    "tab_people_list": "人员清单",
+    "search_tree_placeholder": "搜索群组或人员...",
+    "expand_all": "全部展开",
+    "collapse_all": "全部收起",
+    "section_org_hierarchy": "组织架构",
+    "section_functional_groups": "功能/角色群组"
   },
   "settings": {
     "config": {

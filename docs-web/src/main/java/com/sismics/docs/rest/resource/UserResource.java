@@ -1122,18 +1122,26 @@ public class UserResource extends BaseResource {
                 new UserCriteria().setGroupId(groupId).setExcludeDisabled(!isAdmin),
                 sortCriteria);
 
-        // Batch load active ORG group memberships in a single query for org-level filtering
+        // Batch load active group memberships (all + ORG) in a single query for org-level filtering & directory tree
         java.util.Map<String, java.util.List<String>> userOrgGroupIdsMap = new java.util.HashMap<>();
+        java.util.Map<String, java.util.List<String>> userAllGroupIdsMap = new java.util.HashMap<>();
         @SuppressWarnings("unchecked")
-        List<Object[]> orgMembershipRows = com.sismics.util.context.ThreadLocalContext.get().getEntityManager()
-                .createNativeQuery("select ug.UGP_IDUSER_C, ug.UGP_IDGROUP_C from T_USER_GROUP ug "
+        List<Object[]> membershipRows = com.sismics.util.context.ThreadLocalContext.get().getEntityManager()
+                .createNativeQuery("select ug.UGP_IDUSER_C, ug.UGP_IDGROUP_C, g.GRP_ORGLEVEL_N from T_USER_GROUP ug "
                         + "join T_GROUP g on g.GRP_ID_C = ug.UGP_IDGROUP_C "
-                        + "where ug.UGP_DELETEDATE_D is null and g.GRP_DELETEDATE_D is null and g.GRP_ORGLEVEL_N > 0")
+                        + "where ug.UGP_DELETEDATE_D is null and g.GRP_DELETEDATE_D is null")
                 .getResultList();
-        for (Object[] row : orgMembershipRows) {
+        for (Object[] row : membershipRows) {
             String uid = (String) row[0];
             String gid = (String) row[1];
-            userOrgGroupIdsMap.computeIfAbsent(uid, k -> new java.util.ArrayList<>()).add(gid);
+            int lvl = row[2] != null ? ((Number) row[2]).intValue() : 0;
+            if (!isAdmin && orgScope.isRestricted() && !orgScope.isGroupVisible(gid, lvl)) {
+                continue;
+            }
+            userAllGroupIdsMap.computeIfAbsent(uid, k -> new java.util.ArrayList<>()).add(gid);
+            if (lvl > 0) {
+                userOrgGroupIdsMap.computeIfAbsent(uid, k -> new java.util.ArrayList<>()).add(gid);
+            }
         }
 
         for (UserDto userDto : userDtoList) {
@@ -1148,6 +1156,10 @@ public class UserResource extends BaseResource {
             for (String ogid : userOrgGroupIdsMap.getOrDefault(userDto.getId(), java.util.Collections.emptyList())) {
                 orgGroupIds.add(ogid);
             }
+            JsonArrayBuilder allGroupIds = Json.createArrayBuilder();
+            for (String agid : userAllGroupIdsMap.getOrDefault(userDto.getId(), java.util.Collections.emptyList())) {
+                allGroupIds.add(agid);
+            }
             JsonObjectBuilder userBuilder = Json.createObjectBuilder()
                     .add("id", userDto.getId())
                     .add("username", userDto.getUsername())
@@ -1159,7 +1171,8 @@ public class UserResource extends BaseResource {
                     .add("disabled", userDto.getDisableTimestamp() != null)
                     .add("auth_source", userDto.getAuthSource() != null ? userDto.getAuthSource() : "INTERNAL")
                     .add("is_ldap", "LDAP".equals(userDto.getAuthSource()))
-                    .add("org_group_ids", orgGroupIds);
+                    .add("org_group_ids", orgGroupIds)
+                    .add("group_ids", allGroupIds);
             if (isAdmin || isSelf) {
                 userBuilder.add("storage_quota", userDto.getStorageQuota())
                         .add("storage_current", userDto.getStorageCurrent());

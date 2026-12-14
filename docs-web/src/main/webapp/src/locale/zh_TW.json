@@ -443,7 +443,14 @@
     "default": {
       "title": "帳號 & 群組",
       "message": "此處您可以瀏覽帳號和群組資訊."
-    }
+    },
+    "tab_org_tree": "組織通訊錄",
+    "tab_people_list": "人員清單",
+    "search_tree_placeholder": "搜尋群組或人員...",
+    "expand_all": "全部展開",
+    "collapse_all": "全部收合",
+    "section_org_hierarchy": "組織架構",
+    "section_functional_groups": "功能／角色群組"
   },
   "settings": {
     "config": {

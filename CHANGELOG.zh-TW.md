@@ -9,6 +9,8 @@
 ## [v3.03-SNAPSHOT]（未發布）
 
 ### 新增與優化 (Added & Improved)
+- **帳號與群組「組織通訊錄」樹狀圖與「人員清單」雙分頁改版（`UserResource.java`、`UserGroup.js`、`usergroup.html`、16 國語系）**：
+  - **組織通訊錄可展開成員樹與人員清單分頁（`#/user`）**：將「帳號與群組」左側面板整合為雙分頁（預設 **組織通訊錄**｜**人員清單**）；`GET /api/user/list` 以單次查詢同步回傳使用者直屬可見群組 `group_ids` 與組織群組 `org_group_ids`，讓「組織通訊錄」以可收合樹狀呈現組織架構（公司→處→部門→課）、功能／角色群組與未歸屬組織（預設全收合），展開群組即同時列出子群組與直屬成員（附人數徽章、職稱與懸停提示），並支援群組＋人員統一搜尋（自動展開命中分支）與全部展開／收合；「人員清單」保留扁平搜尋、條件式公司篩選與每頁 20 筆分頁，完整延續 `OrgScopeUtil` 跨公司隔離與配額隱私保護。
 - **工作流程 JSON 單筆匯出／匯入與工作流程管理權限一覽／分頁（`RouteModelResource.java`、`SettingsWorkflow.js`、`settings.workflow.html`、`SettingsWorkflowEdit.js`、`settings.workflow.edit.html`、`TestRouteModelResource.java`、16 國語系）**：
   - **工作流程 JSON 單筆匯出與匯入預檢（`GET /api/routemodel/{id}/export`、`POST /api/routemodel/import/preview`）**：開放 `ADMIN` 與工作流程管理群組（`canManageWorkflows()`）一鍵匯出 `schema_version: 1` 完整流程 JSON（不含 ACL 發起權限，避免測試機權限誤帶入正式機），匯入一律建立為**新流程**（上限 `1 MB`、同名自動調整為 `... (Imported)` 不覆蓋原流程）；直接預填至流程設計器，若目標環境缺少靜態指定帳號或群組，即於頂部與對應關卡標紅提醒，並提供 **「新分頁新增帳號／群組（`target="_blank"`）」** 與 **「重新檢查對象」** 按鈕，補齊對象後免重傳 JSON、草稿不遺失即可存檔。
   - **工作流程管理清單權限膠囊、權限搜尋與分頁**：`GET /api/routemodel`（管理員／流程管理員視角）以單次批次 SQL 附帶每筆流程之 `READ` 發起權限（含多語系群組名與帳號顯示名），於清單每筆流程下方顯示精簡權限膠囊（超過 3 個以 `+N` 與懸停提示呈現，無開放顯示「僅管理者」），支援以權限群組／帳號名稱即時反查並新增每頁 20 筆分頁。

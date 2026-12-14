@@ -443,7 +443,14 @@
     "default": {
       "title": "Người dùng & Nhóm",
       "message": "Tại đây bạn có thể xem thông tin về người dùng và nhóm."
-    }
+    },
+    "tab_org_tree": "Danh bạ tổ chức",
+    "tab_people_list": "Danh sách nhân sự",
+    "search_tree_placeholder": "Tìm nhóm hoặc nhân sự...",
+    "expand_all": "Mở rộng tất cả",
+    "collapse_all": "Thu gọn tất cả",
+    "section_org_hierarchy": "Cơ cấu tổ chức",
+    "section_functional_groups": "Nhóm chức năng / Vai trò"
   },
   "settings": {
     "config": {
