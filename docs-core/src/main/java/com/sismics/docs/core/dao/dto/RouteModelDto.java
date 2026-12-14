@@ -50,6 +50,10 @@ public class RouteModelDto {
 
     private boolean requireFiles;
 
+    private boolean apiEnabled;
+
+    private String apiSlug;
+
     public String getId() {
         return id;
     }
@@ -137,6 +141,24 @@ public class RouteModelDto {
 
     public RouteModelDto setRequireFiles(boolean requireFiles) {
         this.requireFiles = requireFiles;
+        return this;
+    }
+
+    public boolean isApiEnabled() {
+        return apiEnabled;
+    }
+
+    public RouteModelDto setApiEnabled(boolean apiEnabled) {
+        this.apiEnabled = apiEnabled;
+        return this;
+    }
+
+    public String getApiSlug() {
+        return apiSlug;
+    }
+
+    public RouteModelDto setApiSlug(String apiSlug) {
+        this.apiSlug = apiSlug;
         return this;
     }
 }

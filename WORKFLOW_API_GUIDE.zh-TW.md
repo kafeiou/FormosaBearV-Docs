@@ -348,3 +348,105 @@ ORDER BY rs.RTP_ORDER_N ASC;
   - `GROUP_MANAGER`（`name: "<groupCode>"`）：派送給指定群組之單位主管（未設／停用／本人則沿其上層群組尋找），並保護該群組不可被刪除或改名（`400 GroupUsedInRouteModel`）。
   - **智慧底層單位去重**：若申請人同時直接加入子單位（如 `L1` 課）與上層單位（如 `L2` 部），`GET /api/user`（`departments`）與發起流程時自動扣除上層重複單位、僅保留最底層單位，僅跨 2 個以上無上下游關係單位時才要求選擇。
   - **查無符合條件主管時自動略過（`skip_if_unassigned`）**：動態主管關卡（`DIRECT_MANAGER`、`ORG_MANAGER`、`RANK_MANAGER`、`GROUP_MANAGER`）可選填此開關；開啟且查無符合主管時（例如某分支最高僅到 `L2` 部、未設 `L3` 處），自動標記該關為 `SKIPPED`（`AUTO_SKIPPED_NO_TARGET`）並推進下一關（防呆：若全流程所有關卡皆會被略過，系統強制保留最後一關為 `UNASSIGNED` 待管理者指派）。
+
+
+---
+
+## 五、外部程式發起工作流程 API、獨立 API Key 與獨立 Java 21 工具
+
+### 1. 獨立 API Key 管理（`Authorization: Bearer fbv_...`）
+
+建議外部系統（ERP、HR、MES 或排程腳本）使用專屬 **API Key** 認證，無需存放使用者密碼：
+- **個人管理**：所有啟用帳號皆可於 **「設定 → 安全性」** 自行建立（每人上限 20 把、可選填到期天數）與撤銷 API Key（`GET/POST /api/apikey`、`DELETE /api/apikey/{id}`）。明文金鑰（`fbv_<48-hex>`）僅於建立當下顯示一次，資料庫僅儲存 SHA-256 雜湊。
+- **管理員強制撤銷**：`ADMIN` 可於 **「設定 → 使用者 → 編輯帳號」** 檢視並強制撤銷任一帳號之 API Key（`GET /api/apikey?username=<帳號>`）。
+- **安全隔離**：以 API Key 認證時，系統自動封鎖修改密碼、啟停 2FA、管理者變身與建立／撤銷 API Key（回傳 `403 ApiKeyActionForbidden`）。
+
+### 2. 開啟外部 API 觸發與設定穩定代碼（`api_slug`）
+
+於 **「工作流程 → 工作流程管理」** 編輯任一工作流程：
+1. 勾選 **「允許外部程式透過 API 發起此工作流程」**（`api_enabled`，預設關閉；內建 3 支示範流程預設亦為關閉，可一鍵開啟）。
+2. 選填穩定小寫 **API 識別代碼**（如 `leave-request`、`iso-doc-review`；2–64 字元 `[a-z0-9][a-z0-9-_]`）。
+3. 點擊 **儲存** —— 外部觸發端點與動態表單規格**免重啟立即更新**。
+4. 點擊設計器右上角 **「API 整合」** 按鈕，即可檢視最新欄位表、切換「本人發起／管理者代發起」與「JSON／Multipart 附檔」、一鍵複製 `cURL`／`Java`／`Python`／`JS` 範例與下載 OpenAPI 3.0 JSON。
+
+### 3. 查詢可發起流程清單與動態參數規格
+
+```bash
+# 查詢此 API Key 可發起且已開啟外部 API 的流程清單（管理者可加 ?initiator=<帳號>）
+curl -H "Authorization: Bearer fbv_YOUR_API_KEY" \
+  "https://<your-host>/api/routemodel?apiOnly=true"
+
+# 查詢最新儲存的動態表單規格與範例 Payload（支援 api_slug 或流程 UUID）
+curl -H "Authorization: Bearer fbv_YOUR_API_KEY" \
+  "https://<your-host>/api/routemodel/leave-request/api-spec"
+
+# 下載 OpenAPI 3.0.3 JSON 規格
+curl -H "Authorization: Bearer fbv_YOUR_API_KEY" \
+  "https://<your-host>/api/routemodel/leave-request/api-spec?format=openapi"
+```
+
+### 4. 發起工作流程（`POST /api/route/trigger/{idOrSlug}`）
+
+同一支 URL 同時支援 **`application/json`**（純 JSON 或帶預先上傳之 `file_ids`）與 **`multipart/form-data`**（單次請求帶 `payload` JSON ＋ 1～N 個實體檔案 `files`；系統會先完成全數欄位與目標帳號空間配額檢核後才建檔與落盤，確保失敗零孤兒檔）。
+
+#### A. 純 JSON 發起（本人發起或管理者／流程管理員指定 `initiator_username` 代發起）
+```bash
+curl -X POST "https://<your-host>/api/route/trigger/leave-request" \
+  -H "Authorization: Bearer fbv_YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "Annual Leave - ERP Sync",
+    "initiator_username": "alice_chang",
+    "department": "QA_Dept",
+    "form_data": {
+      "leave_type": "Annual Leave",
+      "leave_period": { "start": "2026-12-21T09:00", "end": "2026-12-23T18:00" },
+      "deputy": "bob_tsai"
+    }
+  }'
+```
+
+#### B. 單次請求 Multipart 附檔發起
+```bash
+curl -X POST "https://<your-host>/api/route/trigger/iso-doc-review" \
+  -H "Authorization: Bearer fbv_YOUR_API_KEY" \
+  -F 'payload={"title":"SOP-001 Rev 2.0","initiator_username":"alice_chang","form_data":{"doc_type":"ISO13485"}}' \
+  -F "files=@./SOP-001.pdf"
+```
+
+#### 常見錯誤碼對照
+| HTTP | `type` | 說明 |
+|---|---|---|
+| `403` | `RouteApiDisabled` | 該工作流程尚未開啟「允許外部 API 發起」 |
+| `403` | `ApiKeyActionForbidden` | 嘗試以 API Key 執行敏感操作（改密碼、2FA、變身、簽發／撤銷 Key） |
+| `403` | `ForbiddenError` | 無該流程發起權限，或非管理者／流程管理員嘗試指定他人 `initiator_username` |
+| `400` | `ValidationError` | 缺少必填表單欄位、格式錯誤或 `api_slug` 重複／不合法 |
+| `400` | `RouteFilesRequired` | 該流程設定為必含檔案但未附任何檔案 |
+| `400` | `DepartmentRequired` | 發起人隸屬 2 個以上部門且未傳入 `department`（接受部門 ID 或群組代碼） |
+| `400` | `QuotaReached` | 目標發起人空間配額不足 |
+
+### 5. 獨立 Java 21 範例與驗證工具（`tools/workflow-api-client/`）
+
+純 JDK 21 零第三方相依，可直接單檔執行（亦可直接 `import FormosaBearWorkflowClient` 嵌入外部 Java 專案）：
+
+```bash
+# 查詢可發起流程清單
+java tools/workflow-api-client/FormosaBearWorkflowClient.java \
+  --url http://localhost:8080 --api-key fbv_YOUR_API_KEY --list-workflows
+
+# 查詢指定流程最新參數（流程一儲存立即反映）
+java tools/workflow-api-client/FormosaBearWorkflowClient.java \
+  --url http://localhost:8080 --api-key fbv_YOUR_API_KEY --inspect leave-request
+
+# 附檔代發起流程
+java tools/workflow-api-client/FormosaBearWorkflowClient.java \
+  --url http://localhost:8080 --api-key fbv_ADMIN_API_KEY \
+  --trigger iso-doc-review --initiator alice_chang \
+  --title "SOP-001 Rev 2.0" --form-json '{"doc_type":"ISO13485"}' \
+  --file ./SOP-001.pdf
+
+# 自動化端對端正向＋反向驗證
+java tools/workflow-api-client/FormosaBearWorkflowClient.java \
+  --url http://localhost:8080 --api-key fbv_ADMIN_API_KEY \
+  --verify --workflow leave-request
+```

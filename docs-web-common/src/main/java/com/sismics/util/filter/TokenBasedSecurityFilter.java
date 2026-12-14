@@ -1,7 +1,9 @@
 package com.sismics.util.filter;
 
+import com.sismics.docs.core.dao.ApiKeyDao;
 import com.sismics.docs.core.dao.AuthenticationTokenDao;
 import com.sismics.docs.core.dao.UserDao;
+import com.sismics.docs.core.model.jpa.ApiKey;
 import com.sismics.docs.core.model.jpa.AuthenticationToken;
 import com.sismics.docs.core.model.jpa.User;
 
@@ -97,6 +99,23 @@ public class TokenBasedSecurityFilter extends SecurityFilter {
         String authTokenId = extractAuthToken(request);
         if (authTokenId == null) {
             return null;
+        }
+
+        // Standalone API key authentication (fbv_...)
+        if (authTokenId.startsWith(ApiKeyDao.KEY_PREFIX)) {
+            ApiKeyDao apiKeyDao = new ApiKeyDao();
+            ApiKey apiKey = apiKeyDao.findActiveByHash(ApiKeyDao.sha256Hex(authTokenId));
+            if (apiKey == null) {
+                return null;
+            }
+            User user = new UserDao().getById(apiKey.getUserId());
+            if (user == null || user.getDeleteDate() != null || user.getDisableDate() != null
+                    || "guest".equalsIgnoreCase(user.getUsername())) {
+                return null;
+            }
+            apiKeyDao.touchLastUsedThrottled(apiKey);
+            request.setAttribute(API_KEY_AUTH_ATTRIBUTE, Boolean.TRUE);
+            return user;
         }
 
         // Get the corresponding server token

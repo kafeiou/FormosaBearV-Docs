@@ -41,6 +41,8 @@
               <span class="label label-default" ng-if="workflow.category" style="margin-right: 4px;">{{ workflow.category }}</span>
               <strong>{{ workflow.name }}</strong>
               <span class="label label-info" style="font-size: 10px;">v{{ workflow.version || 1 }}</span>
+              <span class="label label-success" ng-if="workflow.api_enabled" style="font-size: 10px; margin-left: 2px;"
+                    uib-tooltip="{{ workflow.api_slug ? ('API: ' + workflow.api_slug) : 'API' }}" tooltip-append-to-body="true">API</span>
             </div>
             <div style="margin-top: 3px; line-height: 1.5;" uib-tooltip="{{ workflow._aclAllTooltip }}" tooltip-enable="workflow._aclOverflowCount > 0" tooltip-append-to-body="true">
               <span ng-repeat="chip in workflow._aclChips track by $index"

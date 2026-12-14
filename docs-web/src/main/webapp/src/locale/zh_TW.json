@@ -842,7 +842,11 @@
         "cond_op_CONTAINS": "包含",
         "cond_op_NOT_CONTAINS": "不包含",
         "cond_op_IS_EMPTY": "為空值",
-        "cond_op_IS_NOT_EMPTY": "非空值"
+        "cond_op_IS_NOT_EMPTY": "非空值",
+        "api_section_label": "外部 API 觸發",
+        "api_enabled": "允許外部程式透過 API 發起此工作流程",
+        "api_slug_placeholder": "選填代碼（例如：leave-request）",
+        "api_slug_help": "選填穩定小寫識別代碼（2–64 字元：a-z、0-9、-、_）；留空則直接使用流程 ID。"
       },
       "export_json": "匯出 JSON",
       "import_json": "匯入 JSON",
@@ -863,7 +867,14 @@
       "import_create_user_tab": "新分頁新增帳號",
       "import_create_group_tab": "新分頁新增群組",
       "import_recheck_btn": "重新檢查對象",
-      "import_step_missing_badge": "對象不存在"
+      "import_step_missing_badge": "對象不存在",
+      "api_guide_btn": "API 整合",
+      "api_guide_title": "外部 API 觸發規格與範例",
+      "api_guide_disabled_warning": "此工作流程目前尚未開啟「允許外部 API 觸發」，請勾選並儲存後外部程式才可呼叫。",
+      "api_guide_fields": "即時表單欄位規格（隨存檔自動更新）",
+      "api_mode_self": "本人發起",
+      "api_mode_on_behalf": "指定帳號代發起（管理者）",
+      "import_slug_conflict": "匯入檔案的 API 代碼「{{ slug }}」已被佔用，系統已自動清空，請視需要重新設定。"
     },
     "security": {
       "enable_totp": "啟用雙因素驗證",
@@ -885,7 +896,24 @@
       },
       "test_totp": "請輸入手機上顯示的驗證碼：",
       "test_code_success": "驗證碼正確",
-      "test_code_fail": "驗證碼無效，請仔細檢查您的手機設定是否正確或停用雙因素驗證"
+      "test_code_fail": "驗證碼無效，請仔細檢查您的手機設定是否正確或停用雙因素驗證",
+      "apikey_title": "API 金鑰 (API Keys)",
+      "apikey_subtitle": "建立個人專屬 API 金鑰（Bearer fbv_...）供外部系統呼叫 REST API，無需提供帳號密碼。",
+      "apikey_created_once_warning": "API 金鑰已建立！請立刻複製並妥善保存，離開後將無法再次檢視明文。",
+      "apikey_name_placeholder": "金鑰名稱（例如：ERP 整合用）",
+      "apikey_expiry_never": "永不過期",
+      "apikey_days": "天",
+      "apikey_create_btn": "建立 API 金鑰",
+      "apikey_col_name": "名稱",
+      "apikey_col_prefix": "金鑰前綴",
+      "apikey_col_created": "建立時間",
+      "apikey_col_expires": "到期日",
+      "apikey_col_last_used": "最後使用",
+      "apikey_expired": "已過期",
+      "apikey_revoke_btn": "撤銷",
+      "apikey_revoke_title": "撤銷 API 金鑰",
+      "apikey_revoke_confirm": "確定要撤銷「{{ name }}」嗎？使用此金鑰的外部程式將立即失效。",
+      "apikey_empty": "目前尚未建立任何 API 金鑰。"
     },
     "group": {
       "title": "群組 <small>管理</small>",

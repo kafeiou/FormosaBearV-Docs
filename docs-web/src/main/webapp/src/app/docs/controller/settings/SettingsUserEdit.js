@@ -318,4 +318,40 @@ angular.module('docs').controller('SettingsUserEdit', function($scope, $rootScop
       }
     });
   };
+
+  // --- Admin view/revoke user's API keys ---
+  $scope.userApiKeys = [];
+  $scope.loadUserApiKeys = function () {
+    if (!$scope.isEdit() || !$stateParams.username || $stateParams.username === 'guest') {
+      return;
+    }
+    if ($rootScope.userInfo && $rootScope.userInfo.impersonating) {
+      return;
+    }
+    Restangular.one('apikey').get({ username: $stateParams.username }).then(function (data) {
+      $scope.userApiKeys = data.keys || [];
+    }, function () {
+      $scope.userApiKeys = [];
+    });
+  };
+
+  $scope.revokeUserApiKey = function (key) {
+    var title = $translate.instant('settings.security.apikey_revoke_title');
+    var msg = $translate.instant('settings.security.apikey_revoke_confirm', { name: key.name });
+    var btns = [
+      { result: 'cancel', label: $translate.instant('cancel') },
+      { result: 'ok', label: $translate.instant('settings.security.apikey_revoke_btn'), cssClass: 'btn-danger' }
+    ];
+    $dialog.messageBox(title, msg, btns, function (result) {
+      if (result === 'ok') {
+        Restangular.one('apikey', key.id).remove().then(function () {
+          $scope.loadUserApiKeys();
+        });
+      }
+    });
+  };
+
+  if ($scope.isEdit()) {
+    $scope.loadUserApiKeys();
+  }
 });

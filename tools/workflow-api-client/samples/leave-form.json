@@ -1,0 +1,8 @@
+{
+  "leave_type": "Annual Leave",
+  "leave_period": {
+    "start": "2026-12-21T09:00",
+    "end": "2026-12-23T18:00"
+  },
+  "deputy": "bob_tsai"
+}

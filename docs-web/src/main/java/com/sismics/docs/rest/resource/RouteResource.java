@@ -37,6 +37,9 @@ import com.sismics.rest.exception.ServerException;
 import com.sismics.rest.util.ValidationUtil;
 import com.sismics.util.context.ThreadLocalContext;
 
+import org.glassfish.jersey.media.multipart.FormDataBodyPart;
+import org.glassfish.jersey.media.multipart.FormDataParam;
+
 import jakarta.json.*;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.HttpHeaders;
@@ -44,10 +47,13 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.StreamingOutput;
 import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.io.StringReader;
+import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -345,6 +351,345 @@ public class RouteResource extends BaseResource {
     }
 
     /**
+     * External workflow trigger endpoint (application/json).
+     * Supports self initiation or ADMIN/Workflow Manager on-behalf-of initiation via initiator_username,
+     * and optional pre-uploaded file_ids.
+     */
+    @POST
+    @Path("trigger/{idOrSlug: [a-zA-Z0-9\\-_]+}")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces("application/json; charset=UTF-8")
+    public Response triggerJson(@PathParam("idOrSlug") String idOrSlug, String payloadJson) {
+        return executeExternalTrigger(idOrSlug, payloadJson, java.util.Collections.emptyList());
+    }
+
+    /**
+     * External workflow trigger endpoint (multipart/form-data).
+     * Accepts a "payload" JSON part and 0..N binary "files" parts in a single atomic request
+     * (all validation & quota checks run before creating the document or persisting files).
+     */
+    @POST
+    @Path("trigger/{idOrSlug: [a-zA-Z0-9\\-_]+}")
+    @Consumes(MediaType.MULTIPART_FORM_DATA)
+    @Produces("application/json; charset=UTF-8")
+    public Response triggerMultipart(
+            @PathParam("idOrSlug") String idOrSlug,
+            @FormDataParam("payload") String payloadJson,
+            @FormDataParam("files") List<FormDataBodyPart> fileParts) {
+        return executeExternalTrigger(idOrSlug, payloadJson, fileParts != null ? fileParts : java.util.Collections.emptyList());
+    }
+
+    private static class StagedUpload {
+        final String fileName;
+        final java.nio.file.Path tempPath;
+        final long size;
+
+        StagedUpload(String fileName, java.nio.file.Path tempPath, long size) {
+            this.fileName = fileName;
+            this.tempPath = tempPath;
+            this.size = size;
+        }
+    }
+
+    private Response executeExternalTrigger(String idOrSlug, String payloadJson, List<FormDataBodyPart> fileParts) {
+        if (!authenticate() || principal.isGuest() || "guest".equalsIgnoreCase(principal.getName())) {
+            throw new ForbiddenClientException();
+        }
+
+        if (Strings.isNullOrEmpty(payloadJson)) {
+            throw new ClientException("ValidationError", "JSON payload is required");
+        }
+
+        JsonObject payload;
+        try (JsonReader reader = Json.createReader(new StringReader(payloadJson))) {
+            payload = reader.readObject();
+        } catch (Exception e) {
+            throw new ClientException("ValidationError", "Invalid JSON payload: " + e.getMessage());
+        }
+
+        // 1. Resolve RouteModel by ID or api_slug and enforce api_enabled=true
+        RouteModelDao routeModelDao = new RouteModelDao();
+        RouteModel routeModel = routeModelDao.getActiveByIdOrSlug(idOrSlug);
+        if (routeModel == null) {
+            throw new NotFoundException();
+        }
+        if (!routeModel.isApiEnabled()) {
+            throw new WebApplicationException(
+                    Response.status(Response.Status.FORBIDDEN)
+                            .entity(Json.createObjectBuilder()
+                                    .add("type", "RouteApiDisabled")
+                                    .add("message", "External API trigger is not enabled for this workflow")
+                                    .build())
+                            .build());
+        }
+
+        // 2. Resolve caller vs on-behalf-of initiator
+        UserDao userDao = new UserDao();
+        AclDao aclDao = new AclDao();
+        boolean isManager = canManageWorkflows();
+        String requestedInitiator = payload.containsKey("initiator_username") && !payload.isNull("initiator_username")
+                ? payload.getString("initiator_username", "").trim()
+                : "";
+        boolean onBehalf = !requestedInitiator.isEmpty() && !requestedInitiator.equalsIgnoreCase(principal.getName());
+
+        User initiatorUser;
+        if (onBehalf) {
+            if (!isManager) {
+                throw new ForbiddenClientException();
+            }
+            initiatorUser = userDao.getActiveByUsername(requestedInitiator);
+            if (initiatorUser == null || initiatorUser.getDisableDate() != null
+                    || "guest".equalsIgnoreCase(initiatorUser.getUsername())) {
+                throw new ClientException("UserNotFound", "Initiator user not found or disabled: " + requestedInitiator);
+            }
+        } else {
+            List<String> callerTargets = getTargetIdList(null);
+            if (!isManager && !aclDao.checkPermission(routeModel.getId(), PermType.READ, callerTargets)) {
+                throw new ForbiddenClientException();
+            }
+            initiatorUser = userDao.getById(principal.getId());
+            if (initiatorUser == null || initiatorUser.getDisableDate() != null) {
+                throw new ForbiddenClientException();
+            }
+        }
+
+        // 3. Validate title, description, form_data, department, tags, and pre-uploaded file_ids
+        String title = payload.containsKey("title") && !payload.isNull("title") ? payload.getString("title", "") : null;
+        title = ValidationUtil.validateLength(title, "title", 1, 100, false);
+
+        String description = payload.containsKey("description") && !payload.isNull("description")
+                ? payload.getString("description", "")
+                : null;
+        boolean hasInitFields = WorkflowFormUtil.hasFormFields(routeModel.getFormFields());
+        if (hasInitFields) {
+            description = ValidationUtil.validateLength(description, "description", 0, 4000, true);
+        } else {
+            description = validateRequiredDescription(description);
+        }
+
+        String rawFormData = null;
+        if (payload.containsKey("form_data") && !payload.isNull("form_data")) {
+            JsonValue fv = payload.get("form_data");
+            if (fv.getValueType() == JsonValue.ValueType.OBJECT) {
+                rawFormData = fv.toString();
+            } else if (fv.getValueType() == JsonValue.ValueType.STRING) {
+                rawFormData = ((JsonString) fv).getString();
+            } else {
+                throw new ClientException("ValidationError", "form_data must be a JSON object");
+            }
+        }
+        String normalizedFormData;
+        try {
+            normalizedFormData = WorkflowFormUtil.validateAndNormalizeFormData(routeModel.getFormFields(), rawFormData, true);
+        } catch (IllegalArgumentException e) {
+            throw new ClientException("ValidationError", e.getMessage());
+        }
+
+        String department = payload.containsKey("department") && !payload.isNull("department")
+                ? payload.getString("department", "").trim()
+                : (payload.containsKey("department_group_id") && !payload.isNull("department_group_id")
+                ? payload.getString("department_group_id", "").trim() : null);
+
+        // Pre-validate optional tags
+        Set<String> validTagIds = new HashSet<>();
+        if (payload.containsKey("tags") && !payload.isNull("tags")
+                && payload.get("tags").getValueType() == JsonValue.ValueType.ARRAY) {
+            List<String> callerTargets = getTargetIdList(null);
+            TagDao tagDao = new TagDao();
+            JsonArray tagArr = payload.getJsonArray("tags");
+            for (int i = 0; i < tagArr.size(); i++) {
+                if (tagArr.get(i).getValueType() != JsonValue.ValueType.STRING) continue;
+                String tid = tagArr.getString(i).trim();
+                if (tid.isEmpty()) continue;
+                if (tagDao.getById(tid) == null || (!isManager && !aclDao.checkPermission(tid, PermType.WRITE, callerTargets))) {
+                    throw new ForbiddenClientException();
+                }
+                validTagIds.add(tid);
+            }
+        }
+
+        // Pre-validate optional pre-uploaded file_ids
+        List<String> preUploadedFileIds = new ArrayList<>();
+        if (payload.containsKey("file_ids") && !payload.isNull("file_ids")
+                && payload.get("file_ids").getValueType() == JsonValue.ValueType.ARRAY) {
+            FileDao fileDao = new FileDao();
+            JsonArray fidArr = payload.getJsonArray("file_ids");
+            for (int i = 0; i < fidArr.size(); i++) {
+                if (fidArr.get(i).getValueType() != JsonValue.ValueType.STRING) continue;
+                String fid = fidArr.getString(i).trim();
+                if (fid.isEmpty()) continue;
+                File f = fileDao.getFile(fid, principal.getId());
+                if (f == null && onBehalf) {
+                    f = fileDao.getFile(fid, initiatorUser.getId());
+                }
+                if (f == null) {
+                    throw new NotFoundException();
+                }
+                if (f.getDocumentId() != null) {
+                    throw new ClientException("IllegalFile", "File not orphan: " + fid);
+                }
+                preUploadedFileIds.add(fid);
+            }
+        }
+
+        // Stage multipart files to temporary storage BEFORE creating any DB records
+        List<StagedUpload> stagedUploads = new ArrayList<>();
+        long totalStagedBytes = 0L;
+        boolean persisted = false;
+        try {
+            for (FormDataBodyPart part : fileParts) {
+                if (part == null) continue;
+                String rawName = (part.getContentDisposition() != null && part.getContentDisposition().getFileName() != null)
+                        ? URLDecoder.decode(part.getContentDisposition().getFileName(), StandardCharsets.UTF_8)
+                        : "attachment";
+                if (Strings.isNullOrEmpty(rawName)) {
+                    rawName = "attachment";
+                }
+                java.nio.file.Path tmp = com.sismics.docs.core.model.context.AppContext.getInstance()
+                        .getFileService().createTemporaryFile(rawName);
+                try (InputStream is = part.getValueAs(InputStream.class)) {
+                    Files.copy(is, tmp, StandardCopyOption.REPLACE_EXISTING);
+                }
+                long sz = Files.size(tmp);
+                totalStagedBytes += sz;
+                stagedUploads.add(new StagedUpload(rawName, tmp, sz));
+            }
+
+            boolean hasInitialFiles = !preUploadedFileIds.isEmpty() || !stagedUploads.isEmpty();
+            if (routeModel.isRequireFiles() && !hasInitialFiles) {
+                throw new ClientException("RouteFilesRequired", "At least one file is required to start this workflow");
+            }
+
+            // Pre-check target user's storage quota before creating document or files
+            if (totalStagedBytes > 0 && initiatorUser.getStorageQuota() != null && initiatorUser.getStorageQuota() > 0) {
+                long currentStorage = initiatorUser.getStorageCurrent() != null ? initiatorUser.getStorageCurrent() : 0L;
+                if (currentStorage + totalStagedBytes > initiatorUser.getStorageQuota()) {
+                    throw new ClientException("QuotaReached", "Storage quota exceeded for initiator: " + initiatorUser.getUsername());
+                }
+            }
+
+            // Resolve default language
+            String language = "eng";
+            try {
+                String cfgLang = ConfigUtil.getConfigStringValue(ConfigType.DEFAULT_LANGUAGE);
+                if (!Strings.isNullOrEmpty(cfgLang) && Constants.SUPPORTED_LANGUAGES.contains(cfgLang)) {
+                    language = cfgLang;
+                }
+            } catch (IllegalStateException ignored) {
+            }
+
+            // 4. Create document owned by initiatorUser
+            Document document = new Document();
+            document.setUserId(initiatorUser.getId());
+            document.setTitle(title);
+            document.setDescription(description);
+            document.setLanguage(language);
+            document.setWorkflowOnly(!hasInitialFiles);
+            document.setCreateDate(new Date());
+            document = DocumentUtil.createDocument(document, initiatorUser.getId());
+
+            if (hasInitialFiles && !validTagIds.isEmpty()) {
+                new TagDao().updateTagList(document.getId(), validTagIds);
+            }
+
+            // Attach pre-uploaded orphan files
+            int attachedCount = 0;
+            if (!preUploadedFileIds.isEmpty()) {
+                FileDao fileDao = new FileDao();
+                User callerUser = userDao.getById(principal.getId());
+                int order = 0;
+                for (String fid : preUploadedFileIds) {
+                    File file = fileDao.getFile(fid, principal.getId());
+                    User fileOwner = callerUser;
+                    if (file == null && onBehalf) {
+                        file = fileDao.getFile(fid, initiatorUser.getId());
+                        fileOwner = initiatorUser;
+                    }
+                    if (!ConfigUtil.isFileEncrypt()) {
+                        java.nio.file.Path oldDir = DirectoryUtil.getStorageDirectory(file);
+                        java.nio.file.Path filePath = oldDir.resolve(file.getName());
+                        java.nio.file.Path thumbPath = oldDir.resolve(file.getName() + "_thumb");
+                        java.nio.file.Path webPath = oldDir.resolve(file.getName() + "_web");
+                        file.setDocumentId(document.getId());
+                        java.nio.file.Path newDir = DirectoryUtil.getDocumentStorageDirectory(file);
+                        if (Files.exists(filePath)) filePath.toFile().renameTo(newDir.resolve(file.getName()).toFile());
+                        if (Files.exists(thumbPath)) thumbPath.toFile().renameTo(newDir.resolve(file.getName() + "_thumb").toFile());
+                        if (Files.exists(webPath)) webPath.toFile().renameTo(newDir.resolve(file.getName() + "_web").toFile());
+                        if (!oldDir.equals(newDir)) {
+                            Files.deleteIfExists(oldDir);
+                        }
+                    } else {
+                        file.setDocumentId(document.getId());
+                    }
+                    file.setOrder(order++);
+                    fileDao.update(file);
+
+                    java.nio.file.Path storedFile = DirectoryUtil.getStorageDirectory(file).resolve(file.getName());
+                    java.nio.file.Path unencryptedFile = EncryptionUtil.decryptFile(storedFile, fileOwner.getPrivateKey());
+                    FileUtil.startProcessingFile(fid);
+                    FileUpdatedAsyncEvent fileUpdatedAsyncEvent = new FileUpdatedAsyncEvent();
+                    fileUpdatedAsyncEvent.setUserId(initiatorUser.getId());
+                    fileUpdatedAsyncEvent.setLanguage(document.getLanguage());
+                    fileUpdatedAsyncEvent.setFileId(file.getId());
+                    fileUpdatedAsyncEvent.setUnencryptedFile(unencryptedFile);
+                    ThreadLocalContext.get().addAsyncEvent(fileUpdatedAsyncEvent);
+                    attachedCount++;
+                }
+            }
+
+            // Persist multipart files under initiatorUser
+            for (StagedUpload su : stagedUploads) {
+                FileUtil.createFile(su.fileName, null, su.tempPath, su.size, document.getLanguage(),
+                        initiatorUser.getId(), document.getId());
+                attachedCount++;
+            }
+
+            DocumentCreatedAsyncEvent documentCreatedAsyncEvent = new DocumentCreatedAsyncEvent();
+            documentCreatedAsyncEvent.setUserId(initiatorUser.getId());
+            documentCreatedAsyncEvent.setDocumentId(document.getId());
+            ThreadLocalContext.get().addAsyncEvent(documentCreatedAsyncEvent);
+
+            // 5. Start route resolving dynamic managers/departments from initiatorUser
+            RouteStepDto routeStepDto = startRouteOnDocument(routeModel, document.getId(), description,
+                    normalizedFormData, department, initiatorUser.getId());
+            persisted = true;
+
+            if (onBehalf) {
+                com.sismics.docs.core.util.AuditLogUtil.create(document, AuditLogType.UPDATE,
+                        principal.getId(),
+                        "Triggered via API by " + principal.getName() + " on behalf of " + initiatorUser.getUsername());
+            }
+
+            JsonObjectBuilder step = routeStepDto.toJson();
+            addTransitionFlags(step, routeStepDto, getTargetIdList(null));
+            JsonObjectBuilder resp = Json.createObjectBuilder()
+                    .add("status", "ok")
+                    .add("route_id", routeStepDto.getRouteId())
+                    .add("document_id", document.getId())
+                    .add("route_model_id", routeModel.getId())
+                    .add("api_slug", Strings.nullToEmpty(routeModel.getApiSlug()))
+                    .add("initiator_username", initiatorUser.getUsername())
+                    .add("triggered_by", principal.getName())
+                    .add("file_count", attachedCount)
+                    .add("route_step", step);
+            return Response.ok().entity(resp.build()).build();
+        } catch (WebApplicationException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new ServerException("TriggerError", "Error triggering workflow via API: " + e.getMessage(), e);
+        } finally {
+            if (!persisted) {
+                for (StagedUpload su : stagedUploads) {
+                    try {
+                        Files.deleteIfExists(su.tempPath);
+                    } catch (Exception ignored) {
+                    }
+                }
+            }
+        }
+    }
+
+    /**
      * Validates that a workflow initiation description (plain text or HTML from rich editor) is non-empty and within 4000 chars.
      */
     private static String validateRequiredDescription(String description) {
@@ -363,6 +708,10 @@ public class RouteResource extends BaseResource {
      * Snapshots a RouteModel onto a Document, initializes the first step's ACL, and optionally sends email.
      */
     private RouteStepDto startRouteOnDocument(RouteModel routeModel, String documentId, String description, String formData, String departmentGroupId) {
+        return startRouteOnDocument(routeModel, documentId, description, formData, departmentGroupId, principal.getId());
+    }
+
+    private RouteStepDto startRouteOnDocument(RouteModel routeModel, String documentId, String description, String formData, String departmentGroupId, String initiatorUserId) {
         RouteStepDao routeStepDao = new RouteStepDao();
         JsonObject formDataObj = WorkflowFormUtil.parseObjectOrEmpty(formData);
         UserDao userDao = new UserDao();
@@ -402,14 +751,14 @@ public class RouteResource extends BaseResource {
         String selectedDeptId = null;
         String selectedDeptName = null;
         if (usesApplicantOrgUnit) {
-            List<com.sismics.docs.core.dao.dto.GroupDto> leafOrgUnits = groupDao.findEffectiveLeafOrgUnitsByUserId(principal.getId());
+            List<com.sismics.docs.core.dao.dto.GroupDto> leafOrgUnits = groupDao.findEffectiveLeafOrgUnitsByUserId(initiatorUserId);
             if (leafOrgUnits.size() == 1) {
                 selectedDeptId = leafOrgUnits.get(0).getId();
                 selectedDeptName = leafOrgUnits.get(0).getName();
             } else if (leafOrgUnits.size() >= 2) {
                 String trimmedDeptId = Strings.nullToEmpty(departmentGroupId).trim();
                 for (com.sismics.docs.core.dao.dto.GroupDto d : leafOrgUnits) {
-                    if (d.getId().equals(trimmedDeptId)) {
+                    if (d.getId().equals(trimmedDeptId) || (d.getName() != null && d.getName().equalsIgnoreCase(trimmedDeptId))) {
                         selectedDeptId = d.getId();
                         selectedDeptName = d.getName();
                         break;
@@ -435,7 +784,7 @@ public class RouteResource extends BaseResource {
                 .setDepartmentGroupId(selectedDeptId)
                 .setDepartmentName(selectedDeptName);
         RouteDao routeDao = new RouteDao();
-        routeDao.create(route, principal.getId());
+        routeDao.create(route, initiatorUserId);
 
         // Create the steps (evaluating initiation-time conditions, snapshotting deferred rules, and expanding FORM_TARGETS)
         Set<String> priorStepFieldKeys = new HashSet<>();
@@ -497,13 +846,13 @@ public class RouteResource extends BaseResource {
             if (dependsOnPriorStep) {
                 // Defer rule evaluation & FORM_TARGETS expansion until advancement when prior steps have completed
                 String placeholderTargetId = resolveSingleOrFallbackTargetId(
-                        defaultTarget, formDataObj, principal.getId(), selectedDeptId, groupDao, userDao, true);
+                        defaultTarget, formDataObj, initiatorUserId, selectedDeptId, groupDao, userDao, true);
                 String snapshotJson = buildRoutingRulesSnapshot(
                         stepCondition, targetRules, defaultTarget,
                         step.getString("multi_mode", "PARALLEL"),
                         step.getString("parallel_mode", "ALL"),
                         step.getString("group_expand_mode", "GROUP_MANAGER"),
-                        skipIfUnassigned, principal.getId(), selectedDeptId);
+                        skipIfUnassigned, initiatorUserId, selectedDeptId);
                 RouteStep deferred = new RouteStep()
                         .setRouteId(route.getId())
                         .setName(step.getString("name"))
@@ -527,7 +876,7 @@ public class RouteResource extends BaseResource {
                 boolean conditionMatched = com.sismics.docs.core.util.WorkflowRoutingRuleEvaluator.evaluateConditionGroup(stepCondition, formDataObj);
                 if (!conditionMatched) {
                     String fallbackId = resolveSingleOrFallbackTargetId(
-                            defaultTarget, formDataObj, principal.getId(), selectedDeptId, groupDao, userDao, true);
+                            defaultTarget, formDataObj, initiatorUserId, selectedDeptId, groupDao, userDao, true);
                     RouteStep skippedStep = new RouteStep()
                             .setRouteId(route.getId())
                             .setName(step.getString("name"))
@@ -553,7 +902,7 @@ public class RouteResource extends BaseResource {
                     String groupExpandMode = effectiveSpec.getString("group_expand_mode", step.getString("group_expand_mode", "GROUP_MANAGER")).toUpperCase(java.util.Locale.ROOT);
 
                     List<String> resolvedIds = resolveTargetIdsForSpec(
-                            effectiveTarget, groupExpandMode, formDataObj, principal.getId(), selectedDeptId, groupDao, userDao, false);
+                            effectiveTarget, groupExpandMode, formDataObj, initiatorUserId, selectedDeptId, groupDao, userDao, false);
                     boolean isParallel = "FORM_TARGETS".equals(effectiveTarget.getString("type", ""))
                             && "PARALLEL".equals(multiMode) && resolvedIds.size() > 1;
                     String pgUuid = isParallel ? java.util.UUID.randomUUID().toString() : null;
@@ -632,7 +981,7 @@ public class RouteResource extends BaseResource {
 
         // Initialize ACLs & notifications on all leading active steps (single or parallel batch)
         List<RouteStepDto> leadingSteps = routeStepDao.getCurrentSteps(documentId);
-        RoutingUtil.updateAclBatch(documentId, leadingSteps, java.util.Collections.emptyList(), principal.getId());
+        RoutingUtil.updateAclBatch(documentId, leadingSteps, java.util.Collections.emptyList(), initiatorUserId);
         RoutingUtil.sendRouteStepsEmail(documentId, leadingSteps);
         return leadingSteps.isEmpty() ? null : leadingSteps.get(0);
     }

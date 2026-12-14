@@ -40,6 +40,11 @@ public class UserPrincipal implements IPrincipal {
      * User groups.
      */
     private Set<String> groupIdSet;
+
+    /**
+     * Whether this request was authenticated via a standalone API key (fbv_...).
+     */
+    private boolean apiKeyAuth;
     
     /**
      * Constructor of UserPrincipal.
@@ -113,5 +118,13 @@ public class UserPrincipal implements IPrincipal {
     @Override
     public boolean isGuest() {
         return Constants.GUEST_USER_ID.equals(id);
+    }
+
+    public boolean isApiKeyAuth() {
+        return apiKeyAuth;
+    }
+
+    public void setApiKeyAuth(boolean apiKeyAuth) {
+        this.apiKeyAuth = apiKeyAuth;
     }
 }

@@ -229,4 +229,40 @@
       </div>
     </div>
   </div>
+
+  <!-- Admin view/revoke user's standalone API keys -->
+  <div class="panel panel-default" ng-if="isEdit() && user && user.username != 'guest' && userApiKeys.length > 0" style="margin-top: 16px;">
+    <div class="panel-heading">
+      <strong><span class="fas fa-key"></span> {{ 'settings.security.apikey_title' | translate }} ({{ userApiKeys.length }})</strong>
+    </div>
+    <div class="panel-body" style="padding: 8px 12px;">
+      <table class="table table-condensed table-striped" style="margin-bottom: 0;">
+        <thead>
+          <tr>
+            <th>{{ 'settings.security.apikey_col_name' | translate }}</th>
+            <th>{{ 'settings.security.apikey_col_prefix' | translate }}</th>
+            <th>{{ 'settings.security.apikey_col_expires' | translate }}</th>
+            <th>{{ 'settings.security.apikey_col_last_used' | translate }}</th>
+            <th class="text-right">{{ 'trash.col_actions' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr ng-repeat="k in userApiKeys track by k.id">
+            <td>
+              <strong>{{ k.name }}</strong>
+              <span class="label label-danger" ng-if="k.expired" style="margin-left: 4px;">{{ 'settings.security.apikey_expired' | translate }}</span>
+            </td>
+            <td><code>{{ k.key_prefix }}...</code></td>
+            <td class="small text-muted">{{ k.expires_date ? (k.expires_date | date: dateFormat) : ('settings.security.apikey_expiry_never' | translate) }}</td>
+            <td class="small text-muted">{{ k.last_used_date ? (k.last_used_date | date: dateTimeFormat) : '-' }}</td>
+            <td class="text-right">
+              <button type="button" class="btn btn-danger btn-xs" ng-click="revokeUserApiKey(k)">
+                <span class="fas fa-trash"></span> {{ 'settings.security.apikey_revoke_btn' | translate }}
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
 </div>

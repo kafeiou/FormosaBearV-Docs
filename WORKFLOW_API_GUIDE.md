@@ -348,3 +348,94 @@ ORDER BY rs.RTP_ORDER_N ASC;
   - `GROUP_MANAGER` (`name: "<groupCode>"`): routes to the target group's manager (or walks up its parent hierarchy if unset/disabled/self); protects the referenced group from deletion/renaming (`400 GroupUsedInRouteModel`).
   - **Smart Leaf-Unit Deduplication**: `GET /api/user` (`departments`) and workflow initiation automatically prune ancestor org units when an applicant belongs to both a child unit (e.g. `L1`) and its ancestor (e.g. `L2`), prompting for unit selection only when spanning 2+ unrelated branches.
   - **Auto-Skip When No Manager Found (`skip_if_unassigned`)**: Optional boolean on dynamic manager steps (`DIRECT_MANAGER`, `ORG_MANAGER`, `RANK_MANAGER`, `GROUP_MANAGER`); when enabled and no matching manager exists (e.g., an L2-only branch without an L3 Division), the step is automatically recorded as `SKIPPED` (`AUTO_SKIPPED_NO_TARGET`) and the workflow advances to the next step (guardrail: if all steps would be skipped, the last step remains `UNASSIGNED` for admin assignment).
+
+
+---
+
+## External Workflow Trigger API, API Keys & Standalone Java 21 Client
+
+### 1. Standalone API Keys (`Authorization: Bearer fbv_...`)
+
+External systems should authenticate with a dedicated **API Key** instead of storing user passwords:
+- **Personal management**: Any active non-guest user can create (max 20 active keys, optional expiration in days) and revoke keys in **Settings → Security** (`GET/POST /api/apikey`, `DELETE /api/apikey/{id}`). Plaintext keys (`fbv_<48-hex>`) are displayed **once** on creation and stored only as SHA-256 hashes.
+- **Admin revocation**: `ADMIN` users can inspect and forcibly revoke any user's API keys in **Settings → Users → Edit User** (`GET /api/apikey?username=<user>`).
+- **Security isolation**: API keys cannot be used to change passwords, toggle 2FA, impersonate users, or create/revoke other API keys (`403 ApiKeyActionForbidden`).
+
+### 2. Enable External API & Set an Optional Slug
+
+In **Workflows → Manage Workflows**, edit any workflow model:
+1. Check **Allow external API trigger** (`api_enabled`, default `false` — including the 3 built-in demo workflows).
+2. Optionally set a stable lowercase **API Slug** (e.g. `leave-request`, `iso-doc-review`; 2–64 chars `[a-z0-9][a-z0-9-_]`).
+3. Click **Save** — the API endpoint and dynamic schema update **immediately without restarting**.
+4. Click **API Guide** in the top-right corner of the Workflow Designer to view live fields, toggle **Self / On-Behalf-Of** and **JSON / Multipart**, copy `cURL` / `Java` / `Python` / `JS` snippets, or download **OpenAPI 3.0 JSON**.
+
+### 3. Discover Triggerable Workflows & Dynamic Schema
+
+```bash
+# List all API-enabled workflows accessible to this API key (optional ?initiator=<username> for managers)
+curl -H "Authorization: Bearer fbv_YOUR_API_KEY" \
+  "https://<your-host>/api/routemodel?apiOnly=true"
+
+# Inspect live dynamic form fields & sample payload for a workflow (by api_slug or UUID)
+curl -H "Authorization: Bearer fbv_YOUR_API_KEY" \
+  "https://<your-host>/api/routemodel/leave-request/api-spec"
+
+# Download OpenAPI 3.0.3 JSON specification
+curl -H "Authorization: Bearer fbv_YOUR_API_KEY" \
+  "https://<your-host>/api/routemodel/leave-request/api-spec?format=openapi"
+```
+
+### 4. Trigger a Workflow (`POST /api/route/trigger/{idOrSlug}`)
+
+The same URL supports **both** `application/json` (pure JSON or with pre-uploaded `file_ids`) and `multipart/form-data` (`payload` JSON + 1..N `files` in a single atomic request — all validation and target user quota checks run *before* persisting any document or file).
+
+#### A. Pure JSON (Self or Admin/Workflow Manager On-Behalf-Of)
+```bash
+curl -X POST "https://<your-host>/api/route/trigger/leave-request" \
+  -H "Authorization: Bearer fbv_YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "Annual Leave - ERP Sync",
+    "initiator_username": "alice_chang",
+    "department": "QA_Dept",
+    "form_data": {
+      "leave_type": "Annual Leave",
+      "leave_period": { "start": "2026-12-21T09:00", "end": "2026-12-23T18:00" },
+      "deputy": "bob_tsai"
+    }
+  }'
+```
+
+#### B. Single-Request Multipart with File Attachments
+```bash
+curl -X POST "https://<your-host>/api/route/trigger/iso-doc-review" \
+  -H "Authorization: Bearer fbv_YOUR_API_KEY" \
+  -F 'payload={"title":"SOP-001 Rev 2.0","initiator_username":"alice_chang","form_data":{"doc_type":"ISO13485"}}' \
+  -F "files=@./SOP-001.pdf"
+```
+
+#### Key Error Codes
+| HTTP | `type` | Meaning |
+|---|---|---|
+| `403` | `RouteApiDisabled` | Workflow `api_enabled` is `false` |
+| `403` | `ApiKeyActionForbidden` | Sensitive account/key operation attempted with an API Key |
+| `403` | `ForbiddenError` | Missing workflow `READ` ACL, or non-manager attempted `initiator_username` |
+| `400` | `ValidationError` | Missing/invalid required `form_data` field or invalid `api_slug` |
+| `400` | `RouteFilesRequired` | Workflow requires at least one attachment |
+| `400` | `DepartmentRequired` | Initiator belongs to 2+ departments and `department` was not specified |
+| `400` | `QuotaReached` | Target initiator's storage quota would be exceeded |
+
+### 5. Standalone Java 21 CLI & Embeddable SDK (`tools/workflow-api-client/`)
+
+Run directly with JDK 21+ (zero external dependencies):
+```bash
+java tools/workflow-api-client/FormosaBearWorkflowClient.java \
+  --url http://localhost:8080 --api-key fbv_YOUR_API_KEY --list-workflows
+
+java tools/workflow-api-client/FormosaBearWorkflowClient.java \
+  --url http://localhost:8080 --api-key fbv_YOUR_API_KEY --inspect leave-request
+
+java tools/workflow-api-client/FormosaBearWorkflowClient.java \
+  --url http://localhost:8080 --api-key fbv_YOUR_API_KEY \
+  --verify --workflow leave-request
+```

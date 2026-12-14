@@ -66,6 +66,18 @@ public class RouteModel implements Loggable {
     private boolean requireFiles;
 
     /**
+     * Whether this workflow can be triggered via the external API endpoint.
+     */
+    @Column(name = "RTM_APIENABLED_B", nullable = false)
+    private boolean apiEnabled;
+
+    /**
+     * Optional unique URL-safe API slug (e.g. "leave-request").
+     */
+    @Column(name = "RTM_APISLUG_C", length = 64)
+    private String apiSlug;
+
+    /**
      * Model version number (starts at 1, increments on each update).
      */
     @Column(name = "RTM_VERSION_N", nullable = false)
@@ -152,6 +164,24 @@ public class RouteModel implements Loggable {
 
     public RouteModel setRequireFiles(boolean requireFiles) {
         this.requireFiles = requireFiles;
+        return this;
+    }
+
+    public boolean isApiEnabled() {
+        return apiEnabled;
+    }
+
+    public RouteModel setApiEnabled(boolean apiEnabled) {
+        this.apiEnabled = apiEnabled;
+        return this;
+    }
+
+    public String getApiSlug() {
+        return apiSlug;
+    }
+
+    public RouteModel setApiSlug(String apiSlug) {
+        this.apiSlug = apiSlug;
         return this;
     }
 
