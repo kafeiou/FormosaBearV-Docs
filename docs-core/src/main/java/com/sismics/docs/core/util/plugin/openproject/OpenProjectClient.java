@@ -19,7 +19,9 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Base64;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -47,6 +49,9 @@ public class OpenProjectClient {
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(25);
     private static final Pattern ROUTINE_SUBJECT_PREFIX = Pattern.compile(
             "^(\\d{4}-(W\\d{2}|M\\d{2}|Q\\d{2})|Y\\d{4})\\b", Pattern.CASE_INSENSITIVE);
+    private static final String ALLOWED_HOSTS_PROP = "docs.openproject.allowedHosts";
+    private static final String ALLOWED_HOSTS_ENV = "DOCS_OPENPROJECT_ALLOWED_HOSTS";
+    private static final Set<String> ALLOWED_OPENPROJECT_HOSTS = loadAllowedOpenProjectHosts();
 
     private final HttpClient http;
 
@@ -69,7 +74,58 @@ public class OpenProjectClient {
         if (!lower.startsWith("http://") && !lower.startsWith("https://")) {
             throw new IllegalArgumentException("OpenProject base URL must start with http:// or https://");
         }
+
+        URI parsed;
+        try {
+            parsed = URI.create(u);
+        } catch (Exception e) {
+            throw new IllegalArgumentException("OpenProject base URL is invalid");
+        }
+
+        String scheme = Strings.nullToEmpty(parsed.getScheme()).toLowerCase(Locale.ROOT);
+        if (!"http".equals(scheme) && !"https".equals(scheme)) {
+            throw new IllegalArgumentException("OpenProject base URL must use http or https");
+        }
+        String host = parsed.getHost();
+        if (Strings.isNullOrEmpty(host)) {
+            throw new IllegalArgumentException("OpenProject base URL must include a valid host");
+        }
+        if (!isAllowedHostEntry(host, parsed.getPort(), ALLOWED_OPENPROJECT_HOSTS)) {
+            throw new IllegalArgumentException("OpenProject base URL host is not allowed");
+        }
         return u;
+    }
+
+    private static Set<String> loadAllowedOpenProjectHosts() {
+        String configured = System.getProperty(ALLOWED_HOSTS_PROP);
+        if (Strings.isNullOrEmpty(configured)) {
+            configured = System.getenv(ALLOWED_HOSTS_ENV);
+        }
+        if (Strings.isNullOrEmpty(configured)) {
+            return Collections.emptySet();
+        }
+        Set<String> out = new HashSet<>();
+        for (String token : configured.split(",")) {
+            String t = Strings.nullToEmpty(token).trim().toLowerCase(Locale.ROOT);
+            if (!t.isEmpty()) {
+                out.add(t);
+            }
+        }
+        return out;
+    }
+
+    private static boolean isAllowedHostEntry(String host, int port, Set<String> allowedEntries) {
+        if (allowedEntries == null || allowedEntries.isEmpty()) {
+            return false;
+        }
+        String normalizedHost = host.trim().toLowerCase(Locale.ROOT);
+        if (allowedEntries.contains(normalizedHost)) {
+            return true;
+        }
+        if (port > 0) {
+            return allowedEntries.contains(normalizedHost + ":" + port);
+        }
+        return false;
     }
 
     public static String basicApiKeyHeader(String apiToken) {
