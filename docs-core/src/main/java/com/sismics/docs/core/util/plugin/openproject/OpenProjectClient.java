@@ -10,6 +10,7 @@ import jakarta.json.JsonReader;
 import jakarta.json.JsonValue;
 
 import java.io.StringReader;
+import java.net.InetAddress;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -69,6 +70,46 @@ public class OpenProjectClient {
         if (!lower.startsWith("http://") && !lower.startsWith("https://")) {
             throw new IllegalArgumentException("OpenProject base URL must start with http:// or https://");
         }
+
+        URI uri;
+        try {
+            uri = URI.create(u);
+        } catch (Exception e) {
+            throw new IllegalArgumentException("OpenProject base URL is invalid");
+        }
+
+        String host = uri.getHost();
+        if (Strings.isNullOrEmpty(host)) {
+            throw new IllegalArgumentException("OpenProject base URL must include a valid host");
+        }
+
+        String hostLower = host.toLowerCase(Locale.ROOT);
+        if ("localhost".equals(hostLower)
+                || hostLower.endsWith(".localhost")
+                || "127.0.0.1".equals(hostLower)
+                || "::1".equals(hostLower)
+                || "[::1]".equals(hostLower)
+                || "0.0.0.0".equals(hostLower)) {
+            throw new IllegalArgumentException("OpenProject base URL host is not allowed");
+        }
+
+        try {
+            InetAddress[] addresses = InetAddress.getAllByName(host);
+            for (InetAddress addr : addresses) {
+                if (addr.isAnyLocalAddress()
+                        || addr.isLoopbackAddress()
+                        || addr.isLinkLocalAddress()
+                        || addr.isSiteLocalAddress()
+                        || addr.isMulticastAddress()) {
+                    throw new IllegalArgumentException("OpenProject base URL host is not allowed");
+                }
+            }
+        } catch (IllegalArgumentException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new IllegalArgumentException("OpenProject base URL host cannot be resolved");
+        }
+
         return u;
     }
 
