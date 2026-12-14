@@ -43,13 +43,151 @@
         {{ 'workflow_center.tab_manage' | translate }}
       </a>
     </li>
+    <li ng-if="isAdmin()" ng-class="{ active: !isManageTab() && scope == 'webhooks' }">
+      <a href="" ng-click="selectScope('webhooks')">
+        <span class="fas fa-satellite-dish"></span>
+        {{ 'workflow_center.tab_webhooks' | translate }}
+      </a>
+    </li>
   </ul>
 
   <div ng-show="isManageTab()">
     <div ui-view="manage"></div>
   </div>
 
-  <div ng-show="!isManageTab()">
+  <div ng-show="!isManageTab() && scope == 'webhooks'">
+    <form class="form-inline well well-sm" ng-submit="searchWebhooks()" style="margin-bottom: 16px;">
+      <div class="form-group" style="margin-right: 8px; margin-bottom: 6px;">
+        <select class="form-control input-sm" ng-model="webhookFilters.status" ng-change="searchWebhooks()">
+          <option value="">{{ 'webhook.filter_all_status' | translate }}</option>
+          <option value="FAILED">{{ 'webhook.status.FAILED' | translate }}</option>
+          <option value="PENDING">{{ 'webhook.status.PENDING' | translate }}</option>
+          <option value="SUCCESS">{{ 'webhook.status.SUCCESS' | translate }}</option>
+        </select>
+      </div>
+      <div class="form-group" style="margin-right: 8px; margin-bottom: 6px;">
+        <select class="form-control input-sm" ng-model="webhookFilters.event" ng-change="searchWebhooks()">
+          <option value="">{{ 'webhook.filter_all_events' | translate }}</option>
+          <option value="ROUTE_COMPLETED">{{ 'webhook.event.ROUTE_COMPLETED' | translate }}</option>
+          <option value="ROUTE_REJECTED">{{ 'webhook.event.ROUTE_REJECTED' | translate }}</option>
+          <option value="ROUTE_CANCELLED">{{ 'webhook.event.ROUTE_CANCELLED' | translate }}</option>
+          <option value="STEP_PROGRESS">{{ 'webhook.event.STEP_PROGRESS' | translate }}</option>
+          <option value="WEBHOOK_TEST">{{ 'webhook.event.WEBHOOK_TEST' | translate }}</option>
+        </select>
+      </div>
+      <div class="form-group" style="margin-right: 8px; margin-bottom: 6px;" ng-if="availableCategories.length > 0">
+        <select class="form-control input-sm" ng-model="webhookFilters.category" ng-change="searchWebhooks()">
+          <option value="">{{ 'workflow_picker.all_categories' | translate }}</option>
+          <option ng-repeat="cat in availableCategories" value="{{ cat.name }}">{{ cat.name }}</option>
+        </select>
+      </div>
+      <div class="form-group" style="margin-right: 8px; margin-bottom: 6px;" ng-if="allWorkflowModels.length > 0">
+        <select class="form-control input-sm" ng-model="webhookFilters.routeModelId" ng-change="searchWebhooks()">
+          <option value="">{{ 'webhook.filter_all_workflows' | translate }}</option>
+          <option ng-repeat="m in allWorkflowModels" value="{{ m.id }}">{{ m.name }}</option>
+        </select>
+      </div>
+      <div class="form-group" style="margin-right: 8px; margin-bottom: 6px;">
+        <input type="text" class="form-control input-sm" style="min-width: 220px;"
+               ng-model="webhookFilters.q"
+               ng-attr-placeholder="{{ 'webhook.filter_keyword_placeholder' | translate }}" />
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm" style="margin-right: 6px; margin-bottom: 6px;">
+        <span class="fas fa-search"></span> {{ 'workflow_center.search' | translate }}
+      </button>
+      <button type="button" class="btn btn-default btn-sm" ng-click="clearWebhookFilters()" style="margin-bottom: 6px;">
+        {{ 'workflow_center.clear' | translate }}
+      </button>
+    </form>
+
+    <div class="text-center" ng-show="webhookLoading" style="padding: 24px 0;">
+      <span class="fas fa-circle-notch fa-spin fa-2x text-muted"></span>
+    </div>
+
+    <div class="alert alert-info" ng-show="!webhookLoading && webhookDeliveries.length === 0">
+      <span class="fas fa-info-circle"></span> {{ 'webhook.empty' | translate }}
+    </div>
+
+    <div class="table-responsive" ng-show="!webhookLoading && webhookDeliveries.length > 0">
+      <table class="table table-hover table-condensed">
+        <thead>
+          <tr>
+            <th style="width: 145px;">{{ 'webhook.col_time' | translate }}</th>
+            <th>{{ 'webhook.col_workflow' | translate }}</th>
+            <th>{{ 'webhook.col_document' | translate }}</th>
+            <th style="width: 135px;">{{ 'webhook.col_event' | translate }}</th>
+            <th style="width: 120px;">{{ 'webhook.col_status' | translate }}</th>
+            <th style="width: 65px;" class="text-center">{{ 'webhook.col_attempts' | translate }}</th>
+            <th>{{ 'webhook.col_target' | translate }}</th>
+            <th style="width: 145px;" class="text-right">{{ 'webhook.col_actions' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr ng-repeat-start="d in webhookDeliveries track by d.id">
+            <td class="small text-muted">{{ d.create_date | date:'yyyy-MM-dd HH:mm:ss' }}</td>
+            <td>
+              <strong>{{ d.route_model_name || d.route_model_id }}</strong>
+              <div class="small text-muted" ng-if="d.route_category">{{ d.route_category }}</div>
+            </td>
+            <td>
+              <a ng-if="d.document_id" href="#/document/view/{{ d.document_id }}" target="_blank">{{ d.document_title || d.document_id }}</a>
+              <span ng-if="!d.document_id" class="text-muted">—</span>
+              <div class="small" ng-if="d.external_ref">
+                <span class="label label-default">Ref: {{ d.external_ref }}</span>
+              </div>
+            </td>
+            <td><span class="label label-info">{{ 'webhook.event.' + d.event | translate }}</span></td>
+            <td>
+              <span class="label" ng-class="d.status === 'SUCCESS' ? 'label-success' : (d.status === 'FAILED' ? 'label-danger' : 'label-warning')">
+                {{ 'webhook.status.' + d.status | translate }}
+              </span>
+              <span class="small text-muted" ng-if="d.http_status"> ({{ d.http_status }})</span>
+            </td>
+            <td class="text-center small">{{ d.attempt_count }}</td>
+            <td class="small" style="max-width: 260px; word-break: break-all;">
+              <div><code>{{ d.target_url }}</code></div>
+              <div class="text-danger" ng-if="d.last_error" style="margin-top: 2px;">{{ d.last_error }}</div>
+            </td>
+            <td class="text-right text-nowrap">
+              <button type="button" class="btn btn-default btn-xs" ng-click="d._expanded = !d._expanded">
+                <span class="fas fa-code"></span> {{ 'webhook.btn_payload' | translate }}
+              </button>
+              <button type="button" class="btn btn-warning btn-xs" ng-click="retryWebhookDelivery(d)" ng-disabled="d._retrying">
+                <span class="fas" ng-class="d._retrying ? 'fa-circle-notch fa-spin' : 'fa-redo'"></span>
+                {{ 'webhook.btn_retry' | translate }}
+              </button>
+            </td>
+          </tr>
+          <tr ng-repeat-end ng-if="d._expanded" class="active">
+            <td colspan="8" style="padding: 8px 12px;">
+              <pre style="margin: 0; max-height: 260px; overflow: auto; font-size: 11px;">{{ formatWebhookPayload(d.payload) }}</pre>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="clearfix" style="margin-top: 8px;">
+        <div class="pull-left form-inline">
+          <span class="small text-muted" style="margin-right: 10px;">
+            {{ webhookOffset + 1 }} - {{ webhookOffset + webhookDeliveries.length }} / {{ webhookTotal }}
+          </span>
+          <select class="form-control input-sm" style="display: inline-block; width: auto; height: 28px; padding: 2px 8px;"
+                  ng-model="webhookLimit" ng-options="sz as (sz + ' / ' + ('workflow_center.per_page' | translate)) for sz in [20, 50, 100]"
+                  ng-change="searchWebhooks()">
+          </select>
+        </div>
+        <div class="pull-right" ng-if="webhookTotal > webhookLimit">
+          <div class="btn-group btn-group-sm">
+            <button type="button" class="btn btn-default" ng-disabled="webhookOffset <= 0" ng-click="webhookPrevPage()">&lsaquo;</button>
+            <button type="button" class="btn btn-default disabled">{{ webhookCurrentPage() }} / {{ webhookTotalPages() }}</button>
+            <button type="button" class="btn btn-default" ng-disabled="webhookOffset + webhookLimit >= webhookTotal" ng-click="webhookNextPage()">&rsaquo;</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div ng-show="!isManageTab() && scope != 'webhooks'">
   <form class="form-inline well well-sm" ng-submit="search()" style="margin-bottom: 16px;">
     <div class="form-group" style="margin-right: 10px; margin-bottom: 6px;">
       <label for="wfDateFrom" style="margin-right: 6px;">{{ 'workflow_center.date_from' | translate }}</label>

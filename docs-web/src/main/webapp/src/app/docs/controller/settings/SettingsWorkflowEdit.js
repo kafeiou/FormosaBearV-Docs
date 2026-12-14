@@ -428,6 +428,16 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $root
       });
     });
     workflow.steps = JSON.stringify(workflow.steps);
+    var selectedEvents = [];
+    _.each(['ROUTE_COMPLETED', 'ROUTE_REJECTED', 'ROUTE_CANCELLED', 'STEP_PROGRESS'], function (ev) {
+      if ($scope.webhookEvents && $scope.webhookEvents[ev]) {
+        selectedEvents.push(ev);
+      }
+    });
+    workflow.webhook_url = workflow.webhook_url || '';
+    workflow.webhook_secret = workflow.webhook_secret || '';
+    workflow.webhook_events = selectedEvents.join(',');
+    workflow.webhook_api_only = !!workflow.webhook_api_only;
 
 
     if ($scope.isEdit()) {
@@ -916,6 +926,63 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $root
     return true;
   };
 
+  $scope.webhookUi = {
+    showSecret: false,
+    testing: false,
+    testResult: null
+  };
+  $scope.webhookEvents = {
+    ROUTE_COMPLETED: true,
+    ROUTE_REJECTED: true,
+    ROUTE_CANCELLED: true,
+    STEP_PROGRESS: false
+  };
+
+  var syncWebhookEventsFromString = function (eventsStr) {
+    var list = (eventsStr && eventsStr.trim())
+      ? eventsStr.split(',')
+      : ['ROUTE_COMPLETED', 'ROUTE_REJECTED', 'ROUTE_CANCELLED'];
+    var map = {};
+    _.each(list, function (e) { map[e.trim().toUpperCase()] = true; });
+    $scope.webhookEvents = {
+      ROUTE_COMPLETED: !!map.ROUTE_COMPLETED,
+      ROUTE_REJECTED: !!map.ROUTE_REJECTED,
+      ROUTE_CANCELLED: !!map.ROUTE_CANCELLED,
+      STEP_PROGRESS: !!map.STEP_PROGRESS
+    };
+  };
+
+  $scope.generateWebhookSecret = function () {
+    var chars = 'abcdef0123456789';
+    var out = 'whsec_';
+    for (var i = 0; i < 40; i++) {
+      out += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    $scope.workflow.webhook_secret = out;
+    $scope.webhookUi.showSecret = true;
+  };
+
+  $scope.testWebhook = function () {
+    if (!$scope.isEdit() || !$scope.workflow.webhook_url) {
+      return;
+    }
+    $scope.webhookUi.testing = true;
+    $scope.webhookUi.testResult = null;
+    Restangular.one('routemodel', $stateParams.id).one('webhook').post('test', {
+      webhook_url: $scope.workflow.webhook_url,
+      webhook_secret: $scope.workflow.webhook_secret || ''
+    }).then(function (resp) {
+      $scope.webhookUi.testing = false;
+      $scope.webhookUi.testResult = resp;
+    }, function (err) {
+      $scope.webhookUi.testing = false;
+      $scope.webhookUi.testResult = {
+        status: 'FAILED',
+        last_error: (err && err.data && err.data.message) || 'Test failed'
+      };
+    });
+  };
+
   /**
    * In edit mode, load the current workflow.
    */
@@ -925,6 +992,10 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $root
       $scope.workflow.require_files = !!data.require_files;
       $scope.workflow.api_enabled = !!data.api_enabled;
       $scope.workflow.api_slug = data.api_slug || '';
+      $scope.workflow.webhook_url = data.webhook_url || '';
+      $scope.workflow.webhook_secret = data.webhook_secret || '';
+      $scope.workflow.webhook_api_only = !!data.webhook_api_only;
+      syncWebhookEventsFromString(data.webhook_events);
       $scope.workflow.form_fields = data.form_fields || [];
       $scope.workflow.steps = hydrateSteps(data.steps);
       $scope.rebuildStepFieldCaches();
@@ -938,9 +1009,13 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $root
         require_files: false,
         api_enabled: false,
         api_slug: '',
+        webhook_url: '',
+        webhook_secret: '',
+        webhook_api_only: false,
         form_fields: [],
         steps: []
       };
+      syncWebhookEventsFromString('');
       $scope.addStep();
     }
     var unbindImport = $rootScope.$on('workflow:importLoaded', function () {

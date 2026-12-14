@@ -439,3 +439,23 @@ java tools/workflow-api-client/FormosaBearWorkflowClient.java \
   --url http://localhost:8080 --api-key fbv_YOUR_API_KEY \
   --verify --workflow leave-request
 ```
+
+
+---
+
+## 9. Workflow Webhook Callbacks (Push Notifications)
+
+Configure a **Webhook Callback URL**, optional **HMAC-SHA256 Secret**, subscribed events (`ROUTE_COMPLETED`, `ROUTE_REJECTED`, `ROUTE_CANCELLED`, optional `STEP_PROGRESS`), and `webhook_api_only` on any workflow model in **Workflow Management → Edit Workflow**.
+
+### Signature Verification
+When `webhook_secret` is configured, every POST includes:
+- `X-FormosaBearV-Event`: Event name
+- `X-FormosaBearV-Delivery`: Delivery UUID
+- `X-FormosaBearV-Timestamp`: Epoch seconds
+- `X-FormosaBearV-Signature`: `sha256=<hex(HMAC_SHA256(secret, timestamp + "." + rawBody))>`
+
+### Delivery Monitoring, Test & Retry Endpoints (Admin / Workflow Manager)
+- `POST /api/routemodel/{id}/webhook/test` — Immediately sends a `WEBHOOK_TEST` callback and returns HTTP status & error details.
+- `GET /api/webhook/deliveries?status=&event=&category=&routeModelId=&q=&offset=0&limit=20` — Server-side paginated delivery log.
+- `POST /api/webhook/deliveries/{id}/retry` — Immediately retries a delivery record.
+- `POST /api/app/config_webhook` (`allow_loopback=true|false`, Admin only) — Toggles loopback (`localhost` / `127.0.0.1` / `::1`) permission; cloud metadata (`169.254.169.254` / link-local) and redirects are always blocked.

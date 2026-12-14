@@ -630,7 +630,9 @@
       "org_labels_tab_rank": "等級 (1–10)",
       "org_labels_reset": "この言語をリセット",
       "org_labels_col_rank_name": "等級表示名",
-      "org_labels_col_default_title": "デフォルト役職"
+      "org_labels_col_default_title": "デフォルト役職",
+      "webhook_allow_loopback": "ループバック Webhook を許可 (localhost / 127.0.0.1 / ::1)",
+      "webhook_allow_loopback_help": "SSRF対策のため既定で無効です。開発テストや同一ホスト連携時のみ有効化してください。クラウドメタデータ (169.254.169.254) は常にブロックされます。"
     },
     "menu_personal_settings": "個人設定",
     "menu_user_account": "アカウント",
@@ -846,7 +848,14 @@
         "api_section_label": "外部 API",
         "api_enabled": "外部 API からのワークフロー起動を許可する",
         "api_slug_placeholder": "任意スラッグ（例：leave-request）",
-        "api_slug_help": "小文字英数字と - / _（2〜64文字）。空欄時はワークフロー ID を使用します。"
+        "api_slug_help": "小文字英数字と - / _（2〜64文字）。空欄時はワークフロー ID を使用します。",
+        "webhook_section_label": "Webhook コールバック",
+        "webhook_test_btn": "テスト送信",
+        "webhook_secret_placeholder": "任意の HMAC-SHA256 署名シークレット（JSONエクスポート除外）",
+        "webhook_toggle_secret": "シークレットを表示/非表示",
+        "webhook_generate_secret": "ランダム生成",
+        "webhook_api_only": "外部 API から起票された申請のみ Webhook を送信する",
+        "webhook_help": "承認イベント後に署名付きJSONスナップショットを非同期送信します（失敗時は10秒/60秒/300秒で最大3回自動再送）。"
       },
       "export_json": "JSON エクスポート",
       "import_json": "JSON インポート",
@@ -1510,7 +1519,8 @@
     "btn_proxy_review_tooltip": "ドキュメントを開いて現在のステップを代理承認する",
     "proxy_label": "代理承認",
     "auto_skipped_condition": "自動スキップ（ステップ条件不一致）",
-    "auto_skipped_parallel_any": "自動スキップ（並列承認で他者が完了済）"
+    "auto_skipped_parallel_any": "自動スキップ（並列承認で他者が完了済）",
+    "tab_webhooks": "Webhook 配信履歴"
   },
   "workflow_form": {
     "init_fields_title": "開始フォーム項目（任意）",
@@ -1642,5 +1652,34 @@
     "revert_error_title": "元のアカウントに戻せません",
     "revert_error_message": "元の管理者セッションを復元できませんでした。再度ログインしてください。",
     "sensitive_action_disabled": "代理ログイン中はパスワード変更、2FA設定、アカウント削除は無効です。"
+  },
+  "webhook": {
+    "filter_all_status": "すべてのステータス",
+    "filter_all_events": "すべてのイベント",
+    "filter_all_workflows": "すべてのワークフロー",
+    "filter_keyword_placeholder": "外部番号・件名・URL・エラー検索...",
+    "empty": "該当する Webhook 配信履歴がありません。",
+    "col_time": "日時",
+    "col_workflow": "ワークフロー",
+    "col_document": "文書 / 外部番号",
+    "col_event": "イベント",
+    "col_status": "状態",
+    "col_attempts": "回数",
+    "col_target": "送信先 URL / エラー",
+    "col_actions": "操作",
+    "btn_payload": "Payload",
+    "btn_retry": "再送",
+    "status": {
+      "PENDING": "待機中",
+      "SUCCESS": "成功",
+      "FAILED": "失敗"
+    },
+    "event": {
+      "ROUTE_COMPLETED": "完了",
+      "ROUTE_REJECTED": "却下",
+      "ROUTE_CANCELLED": "取消",
+      "STEP_PROGRESS": "ステップ進捗",
+      "WEBHOOK_TEST": "テスト"
+    }
   }
 }

@@ -78,6 +78,30 @@ public class RouteModel implements Loggable {
     private String apiSlug;
 
     /**
+     * Optional Webhook callback URL (http/https).
+     */
+    @Column(name = "RTM_WEBHOOKURL_C", length = 500)
+    private String webhookUrl;
+
+    /**
+     * Optional Webhook HMAC-SHA256 signing secret (never exported in JSON).
+     */
+    @Column(name = "RTM_WEBHOOKSECRET_C", length = 200)
+    private String webhookSecret;
+
+    /**
+     * Comma-separated subscribed Webhook events (e.g. ROUTE_COMPLETED,ROUTE_REJECTED,ROUTE_CANCELLED,STEP_PROGRESS).
+     */
+    @Column(name = "RTM_WEBHOOKEVENTS_C", length = 200)
+    private String webhookEvents;
+
+    /**
+     * If true, only workflows triggered via external API fire webhooks; if false, all instances fire webhooks.
+     */
+    @Column(name = "RTM_WEBHOOKAPIONLY_B", nullable = false)
+    private boolean webhookApiOnly;
+
+    /**
      * Model version number (starts at 1, increments on each update).
      */
     @Column(name = "RTM_VERSION_N", nullable = false)
@@ -182,6 +206,42 @@ public class RouteModel implements Loggable {
 
     public RouteModel setApiSlug(String apiSlug) {
         this.apiSlug = apiSlug;
+        return this;
+    }
+
+    public String getWebhookUrl() {
+        return webhookUrl;
+    }
+
+    public RouteModel setWebhookUrl(String webhookUrl) {
+        this.webhookUrl = webhookUrl;
+        return this;
+    }
+
+    public String getWebhookSecret() {
+        return webhookSecret;
+    }
+
+    public RouteModel setWebhookSecret(String webhookSecret) {
+        this.webhookSecret = webhookSecret;
+        return this;
+    }
+
+    public String getWebhookEvents() {
+        return webhookEvents;
+    }
+
+    public RouteModel setWebhookEvents(String webhookEvents) {
+        this.webhookEvents = webhookEvents;
+        return this;
+    }
+
+    public boolean isWebhookApiOnly() {
+        return webhookApiOnly;
+    }
+
+    public RouteModel setWebhookApiOnly(boolean webhookApiOnly) {
+        this.webhookApiOnly = webhookApiOnly;
         return this;
     }
 

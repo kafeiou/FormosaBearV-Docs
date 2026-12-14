@@ -1,0 +1,11 @@
+alter table T_ROUTE_MODEL add column RTM_WEBHOOKURL_C varchar(500);
+alter table T_ROUTE_MODEL add column RTM_WEBHOOKSECRET_C varchar(200);
+alter table T_ROUTE_MODEL add column RTM_WEBHOOKEVENTS_C varchar(200);
+alter table T_ROUTE_MODEL add column RTM_WEBHOOKAPIONLY_B bit default 0 not null;
+alter table T_ROUTE add column RTE_EXTERNALREF_C varchar(120);
+alter table T_ROUTE add column RTE_TRIGGERSOURCE_C varchar(20);
+create table T_WEBHOOK_DELIVERY (WHD_ID_C varchar(36) not null, WHD_IDROUTEMODEL_C varchar(36) not null, WHD_IDROUTE_C varchar(36), WHD_EVENT_C varchar(40) not null, WHD_TARGETURL_C varchar(500) not null, WHD_PAYLOAD_C longvarchar not null, WHD_STATUS_C varchar(20) not null, WHD_HTTPSTATUS_N int, WHD_ATTEMPTCOUNT_N int not null, WHD_LASTERROR_C varchar(1000), WHD_CREATEDATE_D datetime not null, WHD_LASTATTEMPTDATE_D datetime, WHD_NEXTRETRYDATE_D datetime, primary key (WHD_ID_C));
+create index IDX_WHD_STATUS_RETRY on T_WEBHOOK_DELIVERY (WHD_STATUS_C, WHD_NEXTRETRYDATE_D);
+create index IDX_WHD_ROUTEMODEL on T_WEBHOOK_DELIVERY (WHD_IDROUTEMODEL_C);
+create index IDX_WHD_CREATEDATE on T_WEBHOOK_DELIVERY (WHD_CREATEDATE_D);
+update T_CONFIG set CFG_VALUE_C = '64' where CFG_ID_C = 'DB_VERSION';

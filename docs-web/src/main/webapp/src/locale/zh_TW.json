@@ -630,7 +630,9 @@
       "org_labels_tab_rank": "個人職等（1～10）",
       "org_labels_reset": "恢復此語系預設值",
       "org_labels_col_rank_name": "職等顯示名稱",
-      "org_labels_col_default_title": "預設職稱"
+      "org_labels_col_default_title": "預設職稱",
+      "webhook_allow_loopback": "允許本機（Loopback）工作流程 Webhook（localhost / 127.0.0.1 / ::1）",
+      "webhook_allow_loopback_help": "為防範 SSRF 預設關閉；僅於開發測試或需回呼本機同主機服務時啟用。雲端 Metadata（169.254.169.254）永遠封鎖。"
     },
     "menu_personal_settings": "個人設定",
     "menu_user_account": "帳號",
@@ -846,7 +848,14 @@
         "api_section_label": "外部 API 觸發",
         "api_enabled": "允許外部程式透過 API 發起此工作流程",
         "api_slug_placeholder": "選填代碼（例如：leave-request）",
-        "api_slug_help": "選填穩定小寫識別代碼（2–64 字元：a-z、0-9、-、_）；留空則直接使用流程 ID。"
+        "api_slug_help": "選填穩定小寫識別代碼（2–64 字元：a-z、0-9、-、_）；留空則直接使用流程 ID。",
+        "webhook_section_label": "Webhook 主動回呼",
+        "webhook_test_btn": "測試發送",
+        "webhook_secret_placeholder": "選填 HMAC-SHA256 簽章密鑰（不會隨流程 JSON 匯出）",
+        "webhook_toggle_secret": "顯示／隱藏密鑰",
+        "webhook_generate_secret": "隨機產生密鑰",
+        "webhook_api_only": "僅限透過外部 API 發起的單據才觸發 Webhook 回呼",
+        "webhook_help": "於簽核異動後非同步推送完整快照 JSON，失敗自動重試 3 次（10秒／60秒／300秒）。匯入流程 JSON 時會自動清空 Webhook URL 與密鑰。"
       },
       "export_json": "匯出 JSON",
       "import_json": "匯入 JSON",
@@ -1510,7 +1519,8 @@
     "btn_proxy_review_tooltip": "開啟文件並以管理者身分代簽目前關卡",
     "proxy_label": "代簽",
     "auto_skipped_condition": "系統自動略過（不符合關卡條件）",
-    "auto_skipped_parallel_any": "系統自動略過（平行會簽已由他人完成）"
+    "auto_skipped_parallel_any": "系統自動略過（平行會簽已由他人完成）",
+    "tab_webhooks": "Webhook 投遞紀錄"
   },
   "workflow_form": {
     "init_fields_title": "發起表單元件（選填）",
@@ -1642,5 +1652,34 @@
     "revert_error_title": "無法變回原帳號",
     "revert_error_message": "無法恢復原管理者身分，請重新登入。",
     "sensitive_action_disabled": "變身檢視期間已停用修改密碼、雙重驗證（2FA）與刪除帳號功能。"
+  },
+  "webhook": {
+    "filter_all_status": "全部狀態",
+    "filter_all_events": "全部事件",
+    "filter_all_workflows": "全部工作流程",
+    "filter_keyword_placeholder": "搜尋外部單號、標題、URL、錯誤...",
+    "empty": "目前沒有符合條件的 Webhook 投遞紀錄。",
+    "col_time": "時間",
+    "col_workflow": "工作流程",
+    "col_document": "文件／外部單號",
+    "col_event": "事件",
+    "col_status": "狀態",
+    "col_attempts": "次數",
+    "col_target": "目標 URL／錯誤訊息",
+    "col_actions": "操作",
+    "btn_payload": "內容",
+    "btn_retry": "重送",
+    "status": {
+      "PENDING": "排隊中",
+      "SUCCESS": "成功",
+      "FAILED": "失敗"
+    },
+    "event": {
+      "ROUTE_COMPLETED": "已結案",
+      "ROUTE_REJECTED": "已駁回",
+      "ROUTE_CANCELLED": "已取消",
+      "STEP_PROGRESS": "關卡進度",
+      "WEBHOOK_TEST": "測試發送"
+    }
   }
 }

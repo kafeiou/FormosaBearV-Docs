@@ -12,6 +12,7 @@ import com.sismics.docs.core.service.FileService;
 import com.sismics.docs.core.service.FileSizeService;
 import com.sismics.docs.core.service.InboxService;
 import com.sismics.docs.core.service.OpenProjectSchedulerService;
+import com.sismics.docs.core.service.WebhookDeliveryService;
 import com.sismics.docs.core.util.PdfUtil;
 import com.sismics.docs.core.util.indexing.IndexingHandler;
 import com.sismics.util.ClasspathScanner;
@@ -78,6 +79,11 @@ public class AppContext {
     private OpenProjectSchedulerService openProjectSchedulerService;
 
     /**
+     * Workflow webhook delivery and retry service.
+     */
+    private WebhookDeliveryService webhookDeliveryService;
+
+    /**
      * Asynchronous executors.
      */
     private List<ThreadPoolExecutor> asyncExecutorList;
@@ -123,6 +129,11 @@ public class AppContext {
         openProjectSchedulerService = new OpenProjectSchedulerService();
         openProjectSchedulerService.startAsync();
         openProjectSchedulerService.awaitRunning();
+
+        // Start workflow webhook delivery service
+        webhookDeliveryService = new WebhookDeliveryService();
+        webhookDeliveryService.startAsync();
+        webhookDeliveryService.awaitRunning();
 
         // Register fonts
         PdfUtil.registerFonts();
@@ -248,6 +259,10 @@ public class AppContext {
         return fileService;
     }
 
+    public WebhookDeliveryService getWebhookDeliveryService() {
+        return webhookDeliveryService;
+    }
+
     public void shutDown() {
         for (ExecutorService executor : asyncExecutorList) {
             // Shutdown executor, don't accept any more tasks (can cause error with nested events)
@@ -278,6 +293,10 @@ public class AppContext {
 
         if (openProjectSchedulerService != null) {
             openProjectSchedulerService.stopAsync();
+        }
+
+        if (webhookDeliveryService != null) {
+            webhookDeliveryService.stopAsync();
         }
 
         instance = null;

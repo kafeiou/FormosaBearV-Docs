@@ -630,7 +630,9 @@
       "org_labels_tab_rank": "Cấp bậc (1–10)",
       "org_labels_reset": "Đặt lại ngôn ngữ này",
       "org_labels_col_rank_name": "Tên cấp bậc",
-      "org_labels_col_default_title": "Chức danh mặc định"
+      "org_labels_col_default_title": "Chức danh mặc định",
+      "webhook_allow_loopback": "Cho phép Webhook Loopback (localhost / 127.0.0.1 / ::1)",
+      "webhook_allow_loopback_help": "Mặc định tắt để chống SSRF. Chỉ bật khi kiểm thử cục bộ. Metadata đám mây (169.254.169.254) luôn bị chặn."
     },
     "menu_personal_settings": "Cài đặt cá nhân",
     "menu_user_account": "Tài khoản người dùng",
@@ -846,7 +848,14 @@
         "api_section_label": "API ngoài",
         "api_enabled": "Cho phép khởi tạo quy trình qua API ngoài",
         "api_slug_placeholder": "Mã định danh tùy chọn (VD: leave-request)",
-        "api_slug_help": "Mã chữ thường ổn định (2–64 ký tự: a-z, 0-9, -, _). Để trống để dùng ID quy trình."
+        "api_slug_help": "Mã chữ thường ổn định (2–64 ký tự: a-z, 0-9, -, _). Để trống để dùng ID quy trình.",
+        "webhook_section_label": "Webhook Gọi lại",
+        "webhook_test_btn": "Gửi thử",
+        "webhook_secret_placeholder": "Khóa ký HMAC-SHA256 tùy chọn (không xuất trong JSON)",
+        "webhook_toggle_secret": "Hiện / Ẩn khóa",
+        "webhook_generate_secret": "Tạo khóa ngẫu nhiên",
+        "webhook_api_only": "Chỉ gửi Webhook cho quy trình khởi tạo qua API ngoài",
+        "webhook_help": "Gửi bất đồng bộ JSON có chữ ký và tự động thử lại 3 lần (10s / 60s / 300s)."
       },
       "export_json": "Xuất JSON",
       "import_json": "Nhập JSON",
@@ -1510,7 +1519,8 @@
     "btn_proxy_review_tooltip": "Mở tài liệu để xem hoặc ký thay bước hiện tại với quyền quản trị",
     "proxy_label": "Ký thay",
     "auto_skipped_condition": "Tự động bỏ qua (không khớp điều kiện bước)",
-    "auto_skipped_parallel_any": "Tự động bỏ qua (đã được người duyệt song song khác hoàn tất)"
+    "auto_skipped_parallel_any": "Tự động bỏ qua (đã được người duyệt song song khác hoàn tất)",
+    "tab_webhooks": "Nhật ký Webhook"
   },
   "workflow_form": {
     "init_fields_title": "Trường biểu mẫu khởi tạo (tùy chọn)",
@@ -1642,5 +1652,34 @@
     "revert_error_title": "Không thể quay lại",
     "revert_error_message": "Không thể khôi phục phiên quản trị viên gốc. Vui lòng đăng nhập lại.",
     "sensitive_action_disabled": "Đổi mật khẩu, 2FA và xóa tài khoản bị vô hiệu hóa khi đang đóng vai người dùng khác."
+  },
+  "webhook": {
+    "filter_all_status": "Mọi trạng thái",
+    "filter_all_events": "Mọi sự kiện",
+    "filter_all_workflows": "Mọi quy trình",
+    "filter_keyword_placeholder": "Tìm mã ngoài, tiêu đề, URL, lỗi...",
+    "empty": "Không có bản ghi gửi Webhook nào.",
+    "col_time": "Thời gian",
+    "col_workflow": "Quy trình",
+    "col_document": "Tài liệu / Mã ngoài",
+    "col_event": "Sự kiện",
+    "col_status": "Trạng thái",
+    "col_attempts": "Lần thử",
+    "col_target": "URL đích / Lỗi",
+    "col_actions": "Thao tác",
+    "btn_payload": "Payload",
+    "btn_retry": "Thử lại",
+    "status": {
+      "PENDING": "Đang chờ",
+      "SUCCESS": "Thành công",
+      "FAILED": "Thất bại"
+    },
+    "event": {
+      "ROUTE_COMPLETED": "Hoàn tất",
+      "ROUTE_REJECTED": "Từ chối",
+      "ROUTE_CANCELLED": "Đã hủy",
+      "STEP_PROGRESS": "Tiến độ bước",
+      "WEBHOOK_TEST": "Kiểm thử"
+    }
   }
 }

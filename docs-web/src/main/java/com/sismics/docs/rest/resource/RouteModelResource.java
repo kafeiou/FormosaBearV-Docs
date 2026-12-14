@@ -124,6 +124,8 @@ public class RouteModelResource extends BaseResource {
                     .add("require_files", routeModelDto.isRequireFiles())
                     .add("api_enabled", routeModelDto.isApiEnabled())
                     .add("api_slug", Strings.nullToEmpty(routeModelDto.getApiSlug()))
+                    .add("webhook_configured", !Strings.isNullOrEmpty(routeModelDto.getWebhookUrl()))
+                    .add("webhook_api_only", routeModelDto.isWebhookApiOnly())
                     .add("form_fields", WorkflowFormUtil.parseArrayOrEmpty(routeModelDto.getFormFields()));
             if (isManager) {
                 JsonArrayBuilder aclsArr = Json.createArrayBuilder();
@@ -165,7 +167,11 @@ public class RouteModelResource extends BaseResource {
                         @FormParam("form_fields") String formFields,
                         @FormParam("require_files") Boolean requireFiles,
                         @FormParam("api_enabled") Boolean apiEnabled,
-                        @FormParam("api_slug") String apiSlug) {
+                        @FormParam("api_slug") String apiSlug,
+                        @FormParam("webhook_url") String webhookUrl,
+                        @FormParam("webhook_secret") String webhookSecret,
+                        @FormParam("webhook_events") String webhookEvents,
+                        @FormParam("webhook_api_only") Boolean webhookApiOnly) {
         if (!authenticate()) {
             throw new ForbiddenClientException();
         }
@@ -188,6 +194,9 @@ public class RouteModelResource extends BaseResource {
         // Create the route model
         RouteModelDao routeModelDao = new RouteModelDao();
         String normalizedSlug = normalizeAndValidateApiSlug(apiSlug, null, routeModelDao);
+        String normalizedWebhookUrl = normalizeAndValidateWebhookUrl(webhookUrl);
+        String normalizedWebhookSecret = normalizeWebhookSecret(webhookSecret);
+        String normalizedWebhookEvents = com.sismics.docs.core.service.WebhookDeliveryService.normalizeEvents(webhookEvents);
         String id = routeModelDao.create(new RouteModel()
                 .setName(name)
                 .setCategory(category)
@@ -197,7 +206,11 @@ public class RouteModelResource extends BaseResource {
                 .setFormFields(normalizedFormFields)
                 .setRequireFiles(Boolean.TRUE.equals(requireFiles))
                 .setApiEnabled(Boolean.TRUE.equals(apiEnabled))
-                .setApiSlug(normalizedSlug), principal.getId());
+                .setApiSlug(normalizedSlug)
+                .setWebhookUrl(normalizedWebhookUrl)
+                .setWebhookSecret(normalizedWebhookSecret)
+                .setWebhookEvents(normalizedWebhookEvents)
+                .setWebhookApiOnly(Boolean.TRUE.equals(webhookApiOnly)), principal.getId());
 
         // Create read ACL
         AclDao aclDao = new AclDao();
@@ -545,7 +558,11 @@ public class RouteModelResource extends BaseResource {
                            @FormParam("form_fields") String formFields,
                            @FormParam("require_files") Boolean requireFiles,
                            @FormParam("api_enabled") Boolean apiEnabled,
-                           @FormParam("api_slug") String apiSlug) {
+                           @FormParam("api_slug") String apiSlug,
+                           @FormParam("webhook_url") String webhookUrl,
+                           @FormParam("webhook_secret") String webhookSecret,
+                           @FormParam("webhook_events") String webhookEvents,
+                           @FormParam("webhook_api_only") Boolean webhookApiOnly) {
         if (!authenticate()) {
             throw new ForbiddenClientException();
         }
@@ -576,6 +593,16 @@ public class RouteModelResource extends BaseResource {
                 ? normalizeAndValidateApiSlug(apiSlug, id, routeModelDao)
                 : routeModel.getApiSlug();
         boolean effectiveApiEnabled = apiEnabled != null ? apiEnabled : routeModel.isApiEnabled();
+        String effectiveWebhookUrl = webhookUrl != null
+                ? normalizeAndValidateWebhookUrl(webhookUrl)
+                : routeModel.getWebhookUrl();
+        String effectiveWebhookSecret = webhookSecret != null
+                ? normalizeWebhookSecret(webhookSecret)
+                : routeModel.getWebhookSecret();
+        String effectiveWebhookEvents = webhookEvents != null
+                ? com.sismics.docs.core.service.WebhookDeliveryService.normalizeEvents(webhookEvents)
+                : routeModel.getWebhookEvents();
+        boolean effectiveWebhookApiOnly = webhookApiOnly != null ? webhookApiOnly : routeModel.isWebhookApiOnly();
 
         // Update the route model
         RouteModel updated = routeModelDao.update(routeModel.setName(name)
@@ -586,7 +613,11 @@ public class RouteModelResource extends BaseResource {
                 .setFormFields(normalizedFormFields)
                 .setRequireFiles(Boolean.TRUE.equals(requireFiles))
                 .setApiEnabled(effectiveApiEnabled)
-                .setApiSlug(normalizedSlug), principal.getId());
+                .setApiSlug(normalizedSlug)
+                .setWebhookUrl(effectiveWebhookUrl)
+                .setWebhookSecret(effectiveWebhookSecret)
+                .setWebhookEvents(effectiveWebhookEvents)
+                .setWebhookApiOnly(effectiveWebhookApiOnly), principal.getId());
 
         // Always return OK
         JsonObjectBuilder response = Json.createObjectBuilder()
@@ -681,6 +712,12 @@ public class RouteModelResource extends BaseResource {
                 .add("require_files", routeModel.isRequireFiles())
                 .add("api_enabled", routeModel.isApiEnabled())
                 .add("api_slug", Strings.nullToEmpty(routeModel.getApiSlug()))
+                .add("webhook_url", Strings.nullToEmpty(routeModel.getWebhookUrl()))
+                .add("webhook_secret", Strings.nullToEmpty(routeModel.getWebhookSecret()))
+                .add("webhook_events", Strings.isNullOrEmpty(routeModel.getWebhookEvents())
+                        ? com.sismics.docs.core.service.WebhookDeliveryService.DEFAULT_EVENTS
+                        : routeModel.getWebhookEvents())
+                .add("webhook_api_only", routeModel.isWebhookApiOnly())
                 .add("form_fields", WorkflowFormUtil.parseArrayOrEmpty(routeModel.getFormFields()));
 
         // Add ACL
@@ -906,6 +943,10 @@ public class RouteModelResource extends BaseResource {
                 .add("require_files", requireFiles)
                 .add("api_enabled", false)
                 .add("api_slug", resolvedImportSlug)
+                .add("webhook_url", "")
+                .add("webhook_secret", "")
+                .add("webhook_events", com.sismics.docs.core.service.WebhookDeliveryService.DEFAULT_EVENTS)
+                .add("webhook_api_only", false)
                 .add("form_fields", formFields)
                 .add("steps", stepsArray)
                 .build();
@@ -1037,6 +1078,7 @@ public class RouteModelResource extends BaseResource {
         JsonObjectBuilder samplePayload = Json.createObjectBuilder()
                 .add("title", routeModel.getName() + " - API Request")
                 .add("description", hasInitFields ? "" : "Submitted via external API")
+                .add("external_ref", "EXT-2026-0001")
                 .add("form_data", sampleFormDataObj);
         if (usesDeptMgr) {
             samplePayload.add("department", "");
@@ -1050,6 +1092,7 @@ public class RouteModelResource extends BaseResource {
                     .add("title", Json.createObjectBuilder().add("type", "string").add("maxLength", 100).add("example", routeModel.getName() + " - API Request"))
                     .add("description", Json.createObjectBuilder().add("type", "string").add("maxLength", 4000))
                     .add("initiator_username", Json.createObjectBuilder().add("type", "string").add("description", "Optional. ADMIN / Workflow Manager only: initiate workflow on behalf of this active username."))
+                    .add("external_ref", Json.createObjectBuilder().add("type", "string").add("maxLength", 120).add("description", "Optional external system reference ID (e.g. ERP order number), echoed back in detail and webhook callbacks."))
                     .add("department", Json.createObjectBuilder().add("type", "string").add("description", "Optional department group ID or code name when initiator belongs to multiple departments."))
                     .add("file_ids", Json.createObjectBuilder().add("type", "array").add("items", Json.createObjectBuilder().add("type", "string")).add("description", "Optional pre-uploaded file IDs from PUT /api/file."))
                     .add("tags", Json.createObjectBuilder().add("type", "array").add("items", Json.createObjectBuilder().add("type", "string")))
@@ -1287,5 +1330,71 @@ public class RouteModelResource extends BaseResource {
                 throw new ClientException("ValidationError", "group_expand_mode must be GROUP_MANAGER or GROUP");
             }
         }
+    }
+
+    /**
+     * Immediately sends a WEBHOOK_TEST callback for this workflow model and records it in T_WEBHOOK_DELIVERY.
+     */
+    @POST
+    @Path("{id: [a-z0-9\\-]+}/webhook/test")
+    public Response testWebhook(@PathParam("id") String id,
+                                @FormParam("webhook_url") String overrideUrl,
+                                @FormParam("webhook_secret") String overrideSecret) {
+        if (!authenticate()) {
+            throw new ForbiddenClientException();
+        }
+        checkWorkflowManager();
+
+        RouteModel routeModel = new RouteModelDao().getActiveById(id);
+        if (routeModel == null) {
+            throw new NotFoundException();
+        }
+
+        com.sismics.docs.core.model.jpa.WebhookDelivery delivery;
+        try {
+            delivery = com.sismics.docs.core.model.context.AppContext.getInstance()
+                    .getWebhookDeliveryService()
+                    .sendTestNow(routeModel, overrideUrl, overrideSecret);
+        } catch (IllegalArgumentException e) {
+            throw new ClientException("ValidationError", e.getMessage());
+        }
+
+        JsonObjectBuilder resp = Json.createObjectBuilder()
+                .add("id", delivery.getId())
+                .add("status", delivery.getStatus())
+                .add("attempt_count", delivery.getAttemptCount())
+                .add("last_error", Strings.nullToEmpty(delivery.getLastError()));
+        if (delivery.getHttpStatus() != null) {
+            resp.add("http_status", delivery.getHttpStatus());
+        } else {
+            resp.addNull("http_status");
+        }
+        return Response.ok().entity(resp.build()).build();
+    }
+
+    private String normalizeAndValidateWebhookUrl(String rawUrl) {
+        if (rawUrl == null || rawUrl.trim().isEmpty()) {
+            return null;
+        }
+        String trimmed = rawUrl.trim();
+        boolean allowLoopback = com.sismics.docs.core.util.ConfigUtil.getConfigBooleanValue(
+                com.sismics.docs.core.constant.ConfigType.WEBHOOK_ALLOW_LOOPBACK, false);
+        try {
+            com.sismics.docs.core.util.WebhookUrlValidator.validate(trimmed, allowLoopback);
+        } catch (IllegalArgumentException e) {
+            throw new ClientException("ValidationError", e.getMessage());
+        }
+        return trimmed;
+    }
+
+    private String normalizeWebhookSecret(String rawSecret) {
+        if (rawSecret == null || rawSecret.trim().isEmpty()) {
+            return null;
+        }
+        String trimmed = rawSecret.trim();
+        if (trimmed.length() > 200) {
+            throw new ClientException("ValidationError", "Webhook secret must be at most 200 characters");
+        }
+        return trimmed;
     }
 }

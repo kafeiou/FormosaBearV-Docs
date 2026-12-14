@@ -450,3 +450,23 @@ java tools/workflow-api-client/FormosaBearWorkflowClient.java \
   --url http://localhost:8080 --api-key fbv_ADMIN_API_KEY \
   --verify --workflow leave-request
 ```
+
+
+---
+
+## 9. 工作流程 Webhook 主動回呼（結案／簽核進度推播）
+
+管理員或工作流程管理員可於 **工作流程管理 → 編輯流程** 設定獨立的 **Webhook URL**、選填 **HMAC-SHA256 簽章密鑰**、訂閱事件（預設 `ROUTE_COMPLETED`、`ROUTE_REJECTED`、`ROUTE_CANCELLED`，可加選 `STEP_PROGRESS`）與 **僅限外部 API 發起才回呼** 開關。
+
+### 簽章驗證（HMAC-SHA256）
+設定密鑰後，每次推播皆附帶以下標頭：
+- `X-FormosaBearV-Event`：事件類型
+- `X-FormosaBearV-Delivery`：投遞紀錄 UUID
+- `X-FormosaBearV-Timestamp`：Unix 秒級時間戳
+- `X-FormosaBearV-Signature`：`sha256=<hex(HMAC_SHA256(secret, timestamp + "." + rawBody))>`
+
+### 投遞紀錄監控、測試與手動重送端點（管理員／流程管理員）
+- `POST /api/routemodel/{id}/webhook/test`：立即發送一筆 `WEBHOOK_TEST` 並回傳實測 HTTP 狀態與錯誤。
+- `GET /api/webhook/deliveries?status=&event=&category=&routeModelId=&q=&offset=0&limit=20`：後端真分頁查詢全部投遞紀錄。
+- `POST /api/webhook/deliveries/{id}/retry`：對指定紀錄立即手動重送。
+- `POST /api/app/config_webhook`（`allow_loopback=true|false`，僅管理員）：控制是否允許本機 Loopback Webhook；雲端 Metadata（`169.254.169.254`）與 HTTP 重導向永遠封鎖。

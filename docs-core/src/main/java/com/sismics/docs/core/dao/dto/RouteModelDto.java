@@ -54,6 +54,10 @@ public class RouteModelDto {
 
     private String apiSlug;
 
+    private String webhookUrl;
+
+    private boolean webhookApiOnly;
+
     public String getId() {
         return id;
     }
@@ -159,6 +163,24 @@ public class RouteModelDto {
 
     public RouteModelDto setApiSlug(String apiSlug) {
         this.apiSlug = apiSlug;
+        return this;
+    }
+
+    public String getWebhookUrl() {
+        return webhookUrl;
+    }
+
+    public RouteModelDto setWebhookUrl(String webhookUrl) {
+        this.webhookUrl = webhookUrl;
+        return this;
+    }
+
+    public boolean isWebhookApiOnly() {
+        return webhookApiOnly;
+    }
+
+    public RouteModelDto setWebhookApiOnly(boolean webhookApiOnly) {
+        this.webhookApiOnly = webhookApiOnly;
         return this;
     }
 }

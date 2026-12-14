@@ -160,7 +160,8 @@ public class AppResource extends BaseResource {
                 .add("global_storage_current", userDao.getGlobalStorageCurrent())
                 .add("org_levels", parseConfigJsonObject(getOptionalConfigString(ConfigType.ORG_LEVELS)))
                 .add("job_ranks", parseConfigJsonObject(getOptionalConfigString(ConfigType.JOB_RANKS)))
-                .add("job_rank_titles", parseConfigJsonObject(getOptionalConfigString(ConfigType.JOB_RANK_TITLES)));
+                .add("job_rank_titles", parseConfigJsonObject(getOptionalConfigString(ConfigType.JOB_RANK_TITLES)))
+                .add("webhook_allow_loopback", ConfigUtil.getConfigBooleanValue(ConfigType.WEBHOOK_ALLOW_LOOPBACK, false));
         if (globalQuota > 0) {
             response.add("global_storage_quota", globalQuota);
         }
@@ -951,6 +952,25 @@ public class AppResource extends BaseResource {
         }
 
         return Response.ok().build();
+    }
+
+    /**
+     * Configure global workflow webhook security policy (Admin only).
+     */
+    @POST
+    @Path("config_webhook")
+    public Response configWebhook(@FormParam("allow_loopback") Boolean allowLoopback) {
+        if (!authenticate()) {
+            throw new ForbiddenClientException();
+        }
+        checkBaseFunction(BaseFunction.ADMIN);
+        if (allowLoopback != null) {
+            new ConfigDao().update(ConfigType.WEBHOOK_ALLOW_LOOPBACK, String.valueOf(allowLoopback));
+        }
+        return Response.ok().entity(Json.createObjectBuilder()
+                .add("status", "ok")
+                .add("webhook_allow_loopback", ConfigUtil.getConfigBooleanValue(ConfigType.WEBHOOK_ALLOW_LOOPBACK, false))
+                .build()).build();
     }
 
     /**

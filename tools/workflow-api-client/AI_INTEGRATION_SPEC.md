@@ -270,6 +270,7 @@ Use when submitting without files (or when referencing pre-uploaded `file_ids` f
 {
   "title": "Annual Leave - Alice Chang",
   "description": "Optional note (required only if description_required=true)",
+  "external_ref": "HR-2026-0088",
   "initiator_username": "alice_chang",
   "department": "QA_Dept",
   "file_ids": [],
@@ -362,6 +363,29 @@ FormosaBearWorkflowClient.ApiResult r2 = client.triggerMultipart("iso-doc-review
 FormosaBearWorkflowClient.ApiResult recs = client.queryRecords("default-leave-request", "PENDING", 20);
 FormosaBearWorkflowClient.ApiResult detail = client.get("/api/route/" + routeId + "/detail");
 ```
+
+---
+
+---
+
+## 7.5 Webhook Callbacks (Push Notifications on Completion & Progress)
+
+Instead of polling `/api/route/{routeId}/detail`, configure a **Webhook URL** and optional **HMAC-SHA256 Secret** on any workflow in **Workflow Management → Edit Workflow**.
+
+- **Subscribed Events**:
+  - `ROUTE_COMPLETED` (default on) — all approval steps passed
+  - `ROUTE_REJECTED` (default on) — terminated by rejection
+  - `ROUTE_CANCELLED` (default on) — cancelled by initiator/admin
+  - `STEP_PROGRESS` (optional) — emitted on intermediate step approval, return, or reassignment
+  - `WEBHOOK_TEST` — emitted by clicking **Test Webhook** (`POST /api/routemodel/{id}/webhook/test`)
+- **HTTP Headers**:
+  - `X-FormosaBearV-Event`: Event name (e.g. `ROUTE_COMPLETED`)
+  - `X-FormosaBearV-Delivery`: Unique delivery UUID
+  - `X-FormosaBearV-Timestamp`: Unix epoch seconds
+  - `X-FormosaBearV-Signature`: `sha256=<hex(HMAC_SHA256(secret, timestamp + "." + rawBody))>` (present when `webhook_secret` is set)
+- **Payload Snapshot**: Includes `event`, `delivery_id`, `timestamp`, `route_id`, `route_model_id`, `route_name`, `api_slug`, `document_id`, `title`, `external_ref`, `trigger_source` (`API` or `WEB`), `status`, `description`, `department_name`, `creator_username`, `creator_name`, `form_data`, full `steps[]` history, `pdf_export_path`, and `web_url`.
+- **Reliability & Retries**: Dispatched asynchronously without blocking approvers; non-2xx or timeout retries 3 times (`10s → 60s → 300s`). Admins can inspect all deliveries and trigger manual retries via **Workflow Center → Webhook Deliveries** (`GET /api/webhook/deliveries`, `POST /api/webhook/deliveries/{id}/retry`).
+- **Local Testing**: Run `java tools/workflow-api-client/FormosaBearWorkflowClient.java --webhook-receiver --port 9090 --secret <whsec_...>` (and enable **Allow Loopback Workflow Webhooks** in **Settings → Configuration**).
 
 ---
 
