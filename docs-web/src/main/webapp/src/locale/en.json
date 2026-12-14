@@ -414,7 +414,8 @@
       "btn_add_tag": "Also add this tag",
       "confirm_doc_move_or_add": "Document \"{{ doc }}\" was dragged from \"{{ from }}\" to \"{{ to }}\". Would you like to move it to this tag (removing the old tag) or add this tag as well?",
       "btn_move_tag": "Move to this tag"
-    }
+    },
+    "no_matching_tags": "No matching tags found."
   },
   "group": {
     "profile": {
@@ -1033,7 +1034,10 @@
       "reindex_finished_at": "Finished",
       "reindex_failed_files": "OCR failed files ({{ count }})",
       "reindex_failed_file": "File",
-      "reindex_failed_reason": "Reason"
+      "reindex_failed_reason": "Reason",
+      "log_level_all": "All levels",
+      "log_search_placeholder": "Search log messages...",
+      "log_empty": "No matching server logs."
     },
     "session": {
       "title": "Opened sessions",
@@ -1240,7 +1244,9 @@
       "Tag": "Tag",
       "User": "User",
       "Webhook": "Webhook",
-      "log_restored": "restored"
+      "log_restored": "restored",
+      "filter_all": "All actions",
+      "empty": "No matching activity records."
     },
     "selectrelation": {
       "typeahead": "Type a document title"
@@ -1305,7 +1311,8 @@
     "previous": "Previous",
     "next": "Next",
     "first": "First",
-    "last": "Last"
+    "last": "Last",
+    "per_page": "page"
   },
   "onboarding": {
     "step1": {

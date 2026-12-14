@@ -1,6 +1,7 @@
 package com.sismics.docs.rest.resource;
 
 import com.google.common.base.Strings;
+import com.sismics.docs.core.constant.AuditLogType;
 import com.sismics.docs.core.constant.PermType;
 import com.sismics.docs.core.dao.AclDao;
 import com.sismics.docs.core.dao.AuditLogDao;
@@ -10,6 +11,7 @@ import com.sismics.docs.core.util.SecurityUtil;
 import com.sismics.docs.core.util.jpa.PaginatedList;
 import com.sismics.docs.core.util.jpa.PaginatedLists;
 import com.sismics.docs.core.util.jpa.SortCriteria;
+import com.sismics.rest.exception.ClientException;
 import com.sismics.rest.exception.ForbiddenClientException;
 import com.sismics.util.JsonUtil;
 
@@ -54,15 +56,29 @@ public class AuditLogResource extends BaseResource {
      * @return Response
      */
     @GET
-    public Response list(@QueryParam("document") String documentId) {
+    public Response list(
+            @QueryParam("document") String documentId,
+            @QueryParam("limit") Integer limit,
+            @QueryParam("offset") Integer offset,
+            @QueryParam("type") String type) {
         if (!authenticate()) {
             throw new ForbiddenClientException();
         }
-        
+
+        int effectiveLimit = (limit != null && limit > 0) ? Math.min(limit, 100) : 20;
+        int effectiveOffset = (offset != null && offset >= 0) ? offset : 0;
+
         // On a document or a user?
-        PaginatedList<AuditLogDto> paginatedList = PaginatedLists.create(20, 0);
+        PaginatedList<AuditLogDto> paginatedList = PaginatedLists.create(effectiveLimit, effectiveOffset);
         SortCriteria sortCriteria = new SortCriteria(1, false);
         AuditLogCriteria criteria = new AuditLogCriteria();
+        if (!Strings.isNullOrEmpty(type)) {
+            try {
+                criteria.setType(AuditLogType.valueOf(type.trim().toUpperCase()));
+            } catch (IllegalArgumentException e) {
+                throw new ClientException("ValidationError", "Invalid audit log type: " + type);
+            }
+        }
         if (Strings.isNullOrEmpty(documentId)) {
             // Search logs for a user
             criteria.setUserId(principal.getId());

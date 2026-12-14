@@ -3,15 +3,126 @@
 /**
  * Trash / Recycle Bin controller.
  */
-angular.module('docs').controller('Trash', function($scope, Restangular, $dialog, $translate) {
+angular.module('docs').controller('Trash', function($scope, $rootScope, Restangular, $dialog, $translate) {
   $scope.activeTab = 'documents';
   $scope.showAll = false;
-  $scope.searchText = '';
+  $scope.filters = {
+    searchText: ''
+  };
+  $scope.pagination = {
+    docPage: 1,
+    docPageSize: 20,
+    filePage: 1,
+    filePageSize: 20
+  };
+  $scope.pageSizeOptions = [20, 50, 100];
   $scope.loading = true;
   $scope.documents = [];
   $scope.files = [];
+  $scope.filteredDocuments = [];
+  $scope.pagedDocuments = [];
+  $scope.docTotalPages = 1;
+  $scope.docPageStart = 0;
+  $scope.docPageEnd = 0;
+  $scope.filteredFiles = [];
+  $scope.pagedFiles = [];
+  $scope.fileTotalPages = 1;
+  $scope.filePageStart = 0;
+  $scope.filePageEnd = 0;
   $scope.isAdmin = false;
   $scope.fileDeleteMode = false;
+
+  $scope.setActiveTab = function(tab) {
+    $scope.activeTab = tab;
+  };
+
+  $scope.applyFilters = function(resetPage) {
+    var q = ($scope.filters.searchText || '').trim().toLowerCase();
+
+    var matchedDocs = [];
+    for (var i = 0; i < $scope.documents.length; i++) {
+      var d = $scope.documents[i];
+      if (q) {
+        var dText = (
+          (d.title || '') + ' ' +
+          (d.language || '') + ' ' +
+          (d.creator || '') + ' ' +
+          ($rootScope.formatUserDisplay ? $rootScope.formatUserDisplay(d.creator) : '')
+        ).toLowerCase();
+        if (dText.indexOf(q) === -1) continue;
+      }
+      matchedDocs.push(d);
+    }
+    $scope.filteredDocuments = matchedDocs;
+    var docSize = parseInt($scope.pagination.docPageSize, 10) || 20;
+    $scope.docTotalPages = Math.max(1, Math.ceil(matchedDocs.length / docSize));
+    if (resetPage || $scope.pagination.docPage > $scope.docTotalPages) {
+      $scope.pagination.docPage = 1;
+    }
+    var docStart = ($scope.pagination.docPage - 1) * docSize;
+    $scope.pagedDocuments = matchedDocs.slice(docStart, docStart + docSize);
+    $scope.docPageStart = matchedDocs.length > 0 ? (docStart + 1) : 0;
+    $scope.docPageEnd = Math.min(docStart + docSize, matchedDocs.length);
+
+    var matchedFiles = [];
+    for (var j = 0; j < $scope.files.length; j++) {
+      var f = $scope.files[j];
+      if (q) {
+        var fText = (
+          (f.name || '') + ' ' +
+          (f.id || '') + ' ' +
+          (f.document_title || '') + ' ' +
+          (f.creator || '') + ' ' +
+          ($rootScope.formatUserDisplay ? $rootScope.formatUserDisplay(f.creator) : '')
+        ).toLowerCase();
+        if (fText.indexOf(q) === -1) continue;
+      }
+      matchedFiles.push(f);
+    }
+    $scope.filteredFiles = matchedFiles;
+    var fileSize = parseInt($scope.pagination.filePageSize, 10) || 20;
+    $scope.fileTotalPages = Math.max(1, Math.ceil(matchedFiles.length / fileSize));
+    if (resetPage || $scope.pagination.filePage > $scope.fileTotalPages) {
+      $scope.pagination.filePage = 1;
+    }
+    var fileStart = ($scope.pagination.filePage - 1) * fileSize;
+    $scope.pagedFiles = matchedFiles.slice(fileStart, fileStart + fileSize);
+    $scope.filePageStart = matchedFiles.length > 0 ? (fileStart + 1) : 0;
+    $scope.filePageEnd = Math.min(fileStart + fileSize, matchedFiles.length);
+  };
+
+  $scope.clearSearch = function() {
+    $scope.filters.searchText = '';
+    $scope.applyFilters(true);
+  };
+
+  $scope.prevDocPage = function() {
+    if ($scope.pagination.docPage > 1) {
+      $scope.pagination.docPage--;
+      $scope.applyFilters(false);
+    }
+  };
+
+  $scope.nextDocPage = function() {
+    if ($scope.pagination.docPage < $scope.docTotalPages) {
+      $scope.pagination.docPage++;
+      $scope.applyFilters(false);
+    }
+  };
+
+  $scope.prevFilePage = function() {
+    if ($scope.pagination.filePage > 1) {
+      $scope.pagination.filePage--;
+      $scope.applyFilters(false);
+    }
+  };
+
+  $scope.nextFilePage = function() {
+    if ($scope.pagination.filePage < $scope.fileTotalPages) {
+      $scope.pagination.filePage++;
+      $scope.applyFilters(false);
+    }
+  };
 
   /**
    * Load trash items from the server.
@@ -23,6 +134,7 @@ angular.module('docs').controller('Trash', function($scope, Restangular, $dialog
       $scope.files = data.files || [];
       $scope.isAdmin = !!data.is_admin;
       $scope.fileDeleteMode = !!data.file_delete;
+      $scope.applyFilters(false);
       $scope.loading = false;
     }, function() {
       $scope.loading = false;

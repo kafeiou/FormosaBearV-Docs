@@ -414,7 +414,8 @@
       "btn_add_tag": "Agregar también esta etiqueta",
       "confirm_doc_move_or_add": "Se arrastró el documento \"{{ doc }}\" de \"{{ from }}\" a \"{{ to }}\". ¿Desea moverlo (quitar la etiqueta anterior) o agregar también esta etiqueta?",
       "btn_move_tag": "Mover a esta etiqueta"
-    }
+    },
+    "no_matching_tags": "No se encontraron etiquetas coincidentes."
   },
   "group": {
     "profile": {
@@ -1033,7 +1034,10 @@
       "reindex_finished_at": "Finalizado",
       "reindex_failed_files": "Archivos con error de OCR ({{ count }})",
       "reindex_failed_file": "Archivo",
-      "reindex_failed_reason": "Motivo"
+      "reindex_failed_reason": "Motivo",
+      "log_level_all": "Todos los niveles",
+      "log_search_placeholder": "Buscar en los mensajes de registro...",
+      "log_empty": "No hay registros del servidor coincidentes."
     },
     "session": {
       "title": "Sesiones abiertas",
@@ -1240,7 +1244,9 @@
       "Tag": "Etiqueta",
       "User": "Usuario",
       "Webhook": "Webhook",
-      "log_restored": "restaurado"
+      "log_restored": "restaurado",
+      "filter_all": "Todas las acciones",
+      "empty": "No hay registros de actividad coincidentes."
     },
     "selectrelation": {
       "typeahead": "Introduzca el título de un documento"
@@ -1305,7 +1311,8 @@
     "previous": "Anterior",
     "next": "Siguiente",
     "first": "Primero",
-    "last": "Último"
+    "last": "Último",
+    "per_page": "página"
   },
   "onboarding": {
     "step1": {

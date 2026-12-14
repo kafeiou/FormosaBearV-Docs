@@ -414,7 +414,8 @@
       "btn_add_tag": "Gắn thêm thẻ này",
       "confirm_doc_move_or_add": "Tài liệu \"{{ doc }}\" đã được kéo từ \"{{ from }}\" sang \"{{ to }}\". Bạn muốn chuyển sang thẻ này (gỡ thẻ cũ) hay gắn thêm thẻ này?",
       "btn_move_tag": "Chuyển sang thẻ này"
-    }
+    },
+    "no_matching_tags": "Không tìm thấy thẻ phù hợp."
   },
   "group": {
     "profile": {
@@ -1033,7 +1034,10 @@
       "reindex_finished_at": "Kết thúc",
       "reindex_failed_files": "Tệp lỗi OCR ({{ count }})",
       "reindex_failed_file": "Tệp",
-      "reindex_failed_reason": "Lý do"
+      "reindex_failed_reason": "Lý do",
+      "log_level_all": "Tất cả mức độ",
+      "log_search_placeholder": "Tìm kiếm nội dung nhật ký...",
+      "log_empty": "Không có nhật ký máy chủ phù hợp."
     },
     "session": {
       "title": "Phiên đang mở",
@@ -1240,7 +1244,9 @@
       "Tag": "Thẻ",
       "User": "Người dùng",
       "Webhook": "Webhook",
-      "log_restored": "đã khôi phục"
+      "log_restored": "đã khôi phục",
+      "filter_all": "Tất cả hành động",
+      "empty": "Không có nhật ký hoạt động phù hợp."
     },
     "selectrelation": {
       "typeahead": "Nhập tiêu đề tài liệu liên quan"
@@ -1305,7 +1311,8 @@
     "previous": "Trước",
     "next": "Sau",
     "first": "Đầu tiên",
-    "last": "Cuối cùng"
+    "last": "Cuối cùng",
+    "per_page": "trang"
   },
   "onboarding": {
     "step1": {

@@ -414,7 +414,8 @@
       "btn_add_tag": "Adicionar também esta tag",
       "confirm_doc_move_or_add": "O documento \"{{ doc }}\" foi arrastado de \"{{ from }}\" para \"{{ to }}\". Deseja movê-lo (remover a tag anterior) ou adicionar também esta tag?",
       "btn_move_tag": "Mover para esta tag"
-    }
+    },
+    "no_matching_tags": "Nenhuma etiqueta correspondente encontrada."
   },
   "group": {
     "profile": {
@@ -1033,7 +1034,10 @@
       "reindex_finished_at": "Concluído",
       "reindex_failed_files": "Arquivos com falha de OCR ({{ count }})",
       "reindex_failed_file": "Arquivo",
-      "reindex_failed_reason": "Motivo"
+      "reindex_failed_reason": "Motivo",
+      "log_level_all": "Todos os níveis",
+      "log_search_placeholder": "Pesquisar mensagens de log...",
+      "log_empty": "Nenhum log do servidor correspondente."
     },
     "session": {
       "title": "Sessões abertas",
@@ -1240,7 +1244,9 @@
       "Tag": "Etiqueta",
       "User": "Usuário",
       "Webhook": "Webhook",
-      "log_restored": "restaurado"
+      "log_restored": "restaurado",
+      "filter_all": "Todas as ações",
+      "empty": "Nenhum registro de atividade correspondente."
     },
     "selectrelation": {
       "typeahead": "Escreva o título do documento"
@@ -1305,7 +1311,8 @@
     "previous": "Anterior",
     "next": "Seguinte",
     "first": "Primeiro",
-    "last": "Último"
+    "last": "Último",
+    "per_page": "página"
   },
   "onboarding": {
     "step1": {

@@ -414,7 +414,8 @@
       "btn_add_tag": "Также добавить этот тег",
       "confirm_doc_move_or_add": "Документ «{{ doc }}» перетащен из «{{ from }}» в «{{ to }}». Переместить его (удалить старый тег) или также добавить этот тег?",
       "btn_move_tag": "Переместить в этот тег"
-    }
+    },
+    "no_matching_tags": "Подходящие теги не найдены."
   },
   "group": {
     "profile": {
@@ -1033,7 +1034,10 @@
       "reindex_finished_at": "Завершено",
       "reindex_failed_files": "Файлы с ошибкой OCR ({{ count }})",
       "reindex_failed_file": "Файл",
-      "reindex_failed_reason": "Причина"
+      "reindex_failed_reason": "Причина",
+      "log_level_all": "Все уровни",
+      "log_search_placeholder": "Поиск по сообщениям журнала...",
+      "log_empty": "Нет подходящих журналов сервера."
     },
     "session": {
       "title": "Открытые <small>сеансы</small>",
@@ -1240,7 +1244,9 @@
       "Tag": "Тег",
       "User": "Пользователь",
       "Webhook": "Webhook",
-      "log_restored": "восстановлен"
+      "log_restored": "восстановлен",
+      "filter_all": "Все действия",
+      "empty": "Нет подходящих записей активности."
     },
     "selectrelation": {
       "typeahead": "Введите название документа"
@@ -1305,7 +1311,8 @@
     "previous": "Предыдущий",
     "next": "Следующий",
     "first": "Первый",
-    "last": "Последний"
+    "last": "Последний",
+    "per_page": "стр."
   },
   "onboarding": {
     "step1": {

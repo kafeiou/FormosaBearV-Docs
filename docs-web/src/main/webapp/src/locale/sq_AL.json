@@ -414,7 +414,8 @@
       "btn_add_tag": "Shto edhe këtë etiketë",
       "confirm_doc_move_or_add": "Dokumenti \"{{ doc }}\" u tërhoq nga \"{{ from }}\" te \"{{ to }}\". Dëshironi ta zhvendosni (duke hequr etiketën e vjetër) apo ta shtoni edhe këtë etiketë?",
       "btn_move_tag": "Zhvendos te kjo etiketë"
-    }
+    },
+    "no_matching_tags": "Nuk u gjetën etiketa që përputhen."
   },
   "group": {
     "profile": {
@@ -1033,7 +1034,10 @@
       "reindex_finished_at": "Përfunduar",
       "reindex_failed_files": "Skedarët me OCR të dështuar ({{ count }})",
       "reindex_failed_file": "Skedari",
-      "reindex_failed_reason": "Arsyeja"
+      "reindex_failed_reason": "Arsyeja",
+      "log_level_all": "Të gjitha nivelet",
+      "log_search_placeholder": "Kërko mesazhet e ditarit...",
+      "log_empty": "Nuk u gjetën regjistrime të serverit."
     },
     "session": {
       "title": "Seancat e hapura",
@@ -1240,7 +1244,9 @@
       "Tag": "Etiketë",
       "User": "Përdoruesi",
       "Webhook": "Uebhook",
-      "log_restored": "rikthyer"
+      "log_restored": "rikthyer",
+      "filter_all": "Të gjitha veprimet",
+      "empty": "Nuk u gjetën regjistrime aktiviteti."
     },
     "selectrelation": {
       "typeahead": "Shkruani një titull dokumenti"
@@ -1305,7 +1311,8 @@
     "previous": "E mëparshme",
     "next": "Tjetra",
     "first": "Së pari",
-    "last": "E fundit"
+    "last": "E fundit",
+    "per_page": "faqe"
   },
   "onboarding": {
     "step1": {

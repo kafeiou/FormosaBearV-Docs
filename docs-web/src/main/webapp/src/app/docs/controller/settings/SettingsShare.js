@@ -7,10 +7,26 @@ angular.module('docs').controller('SettingsShare', function($scope, $rootScope, 
   $scope.activeTab = 'document';
   $scope.shares = [];
   $scope.workflowShares = [];
+  $scope.filteredShares = [];
+  $scope.pagedShares = [];
+  $scope.sharePage = 1;
+  $scope.sharePageSize = 20;
+  $scope.shareTotalPages = 1;
+  $scope.sharePageStart = 0;
+  $scope.sharePageEnd = 0;
+  $scope.filteredWorkflowShares = [];
+  $scope.pagedWorkflowShares = [];
+  $scope.wfPage = 1;
+  $scope.wfPageSize = 20;
+  $scope.wfTotalPages = 1;
+  $scope.wfPageStart = 0;
+  $scope.wfPageEnd = 0;
   $scope.loading = true;
   $scope.loadingWorkflowShares = true;
   $scope.scopeMode = 'mine';
-  $scope.searchQuery = '';
+  $scope.filters = {
+    searchQuery: ''
+  };
   $scope.copiedShareId = null;
   $scope.copiedWfShareId = null;
   $scope.isAdmin = false;
@@ -41,9 +57,11 @@ angular.module('docs').controller('SettingsShare', function($scope, $rootScope, 
     var docScope = $scope.isAdmin ? $scope.scopeMode : 'mine';
     Restangular.one('share/list').get({ scope: docScope }).then(function(data) {
       $scope.shares = data.shares || [];
+      $scope.applyShareFilters(false);
       $scope.loading = false;
     }, function() {
       $scope.shares = [];
+      $scope.applyShareFilters(true);
       $scope.loading = false;
     });
   };
@@ -53,9 +71,11 @@ angular.module('docs').controller('SettingsShare', function($scope, $rootScope, 
     var wfScope = $scope.canManageWorkflows ? $scope.scopeMode : 'mine';
     Restangular.one('route/share/list').get({ scope: wfScope }).then(function(data) {
       $scope.workflowShares = data.shares || [];
+      $scope.applyWorkflowShareFilters(false);
       $scope.loadingWorkflowShares = false;
     }, function() {
       $scope.workflowShares = [];
+      $scope.applyWorkflowShareFilters(true);
       $scope.loadingWorkflowShares = false;
     });
   };
@@ -152,6 +172,7 @@ angular.module('docs').controller('SettingsShare', function($scope, $rootScope, 
           $scope.workflowShares = _.reject($scope.workflowShares, function(item) {
             return item.route_id === ws.route_id;
           });
+          $scope.applyWorkflowShareFilters(false);
         });
       }
     });
@@ -182,16 +203,17 @@ angular.module('docs').controller('SettingsShare', function($scope, $rootScope, 
           $scope.shares = _.reject($scope.shares, function(s) {
             return s.id === share.id;
           });
+          $scope.applyShareFilters(false);
         });
       }
     });
   };
 
   $scope.matchesQuery = function(share) {
-    if (!$scope.searchQuery || !$scope.searchQuery.trim()) {
+    if (!$scope.filters.searchQuery || !$scope.filters.searchQuery.trim()) {
       return true;
     }
-    var q = $scope.searchQuery.trim().toLowerCase();
+    var q = $scope.filters.searchQuery.trim().toLowerCase();
     var text = (
       (share.document_title || '') + ' ' +
       (share.name || '') + ' ' +
@@ -202,10 +224,10 @@ angular.module('docs').controller('SettingsShare', function($scope, $rootScope, 
   };
 
   $scope.matchesWorkflowQuery = function(ws) {
-    if (!$scope.searchQuery || !$scope.searchQuery.trim()) {
+    if (!$scope.filters.searchQuery || !$scope.filters.searchQuery.trim()) {
       return true;
     }
-    var q = $scope.searchQuery.trim().toLowerCase();
+    var q = $scope.filters.searchQuery.trim().toLowerCase();
     var text = (
       (ws.route_name || '') + ' ' +
       (ws.document_title || '') + ' ' +
@@ -214,6 +236,80 @@ angular.module('docs').controller('SettingsShare', function($scope, $rootScope, 
       (ws.department_name || '')
     ).toLowerCase();
     return text.indexOf(q) !== -1;
+  };
+
+  $scope.applyShareFilters = function(resetPage) {
+    var matched = [];
+    for (var i = 0; i < $scope.shares.length; i++) {
+      if ($scope.matchesQuery($scope.shares[i])) {
+        matched.push($scope.shares[i]);
+      }
+    }
+    $scope.filteredShares = matched;
+    $scope.shareTotalPages = Math.max(1, Math.ceil(matched.length / $scope.sharePageSize));
+    if (resetPage || $scope.sharePage > $scope.shareTotalPages) {
+      $scope.sharePage = 1;
+    }
+    var start = ($scope.sharePage - 1) * $scope.sharePageSize;
+    $scope.pagedShares = matched.slice(start, start + $scope.sharePageSize);
+    $scope.sharePageStart = matched.length > 0 ? (start + 1) : 0;
+    $scope.sharePageEnd = Math.min(start + $scope.sharePageSize, matched.length);
+  };
+
+  $scope.applyWorkflowShareFilters = function(resetPage) {
+    var matched = [];
+    for (var i = 0; i < $scope.workflowShares.length; i++) {
+      if ($scope.matchesWorkflowQuery($scope.workflowShares[i])) {
+        matched.push($scope.workflowShares[i]);
+      }
+    }
+    $scope.filteredWorkflowShares = matched;
+    $scope.wfTotalPages = Math.max(1, Math.ceil(matched.length / $scope.wfPageSize));
+    if (resetPage || $scope.wfPage > $scope.wfTotalPages) {
+      $scope.wfPage = 1;
+    }
+    var start = ($scope.wfPage - 1) * $scope.wfPageSize;
+    $scope.pagedWorkflowShares = matched.slice(start, start + $scope.wfPageSize);
+    $scope.wfPageStart = matched.length > 0 ? (start + 1) : 0;
+    $scope.wfPageEnd = Math.min(start + $scope.wfPageSize, matched.length);
+  };
+
+  $scope.onSearchChange = function() {
+    $scope.applyShareFilters(true);
+    $scope.applyWorkflowShareFilters(true);
+  };
+
+  $scope.clearSearch = function() {
+    $scope.filters.searchQuery = '';
+    $scope.onSearchChange();
+  };
+
+  $scope.prevSharePage = function() {
+    if ($scope.sharePage > 1) {
+      $scope.sharePage--;
+      $scope.applyShareFilters(false);
+    }
+  };
+
+  $scope.nextSharePage = function() {
+    if ($scope.sharePage < $scope.shareTotalPages) {
+      $scope.sharePage++;
+      $scope.applyShareFilters(false);
+    }
+  };
+
+  $scope.prevWfPage = function() {
+    if ($scope.wfPage > 1) {
+      $scope.wfPage--;
+      $scope.applyWorkflowShareFilters(false);
+    }
+  };
+
+  $scope.nextWfPage = function() {
+    if ($scope.wfPage < $scope.wfTotalPages) {
+      $scope.wfPage++;
+      $scope.applyWorkflowShareFilters(false);
+    }
   };
 
   $scope.loadShares();

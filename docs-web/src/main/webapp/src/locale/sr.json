@@ -414,7 +414,8 @@
       "btn_add_tag": "Додај и ову ознаку",
       "confirm_doc_move_or_add": "Документ „{{ doc }}“ је превучен из „{{ from }}“ у „{{ to }}“. Желите ли да га преместите (уклоните стару ознаку) или да додате и ову ознаку?",
       "btn_move_tag": "Премести у ову ознаку"
-    }
+    },
+    "no_matching_tags": "Нису пронађене одговарајуће ознаке."
   },
   "group": {
     "profile": {
@@ -1033,7 +1034,10 @@
       "reindex_finished_at": "Завршетак",
       "reindex_failed_files": "Фајлови са неуспешним OCR ({{ count }})",
       "reindex_failed_file": "Фајл",
-      "reindex_failed_reason": "Разлог"
+      "reindex_failed_reason": "Разлог",
+      "log_level_all": "Сви нивои",
+      "log_search_placeholder": "Претрага порука дневника...",
+      "log_empty": "Нема одговарајућих дневника сервера."
     },
     "session": {
       "title": "Отворене сесије",
@@ -1240,7 +1244,9 @@
       "Tag": "Ознака",
       "User": "Корисник",
       "Webhook": "Веб-кука",
-      "log_restored": "враћено"
+      "log_restored": "враћено",
+      "filter_all": "Све радње",
+      "empty": "Нема одговарајућих записа активности."
     },
     "selectrelation": {
       "typeahead": "Унесите наслов документа"
@@ -1305,7 +1311,8 @@
     "previous": "Претходна",
     "next": "Следећа",
     "first": "Прва",
-    "last": "Последња"
+    "last": "Последња",
+    "per_page": "страни"
   },
   "onboarding": {
     "step1": {

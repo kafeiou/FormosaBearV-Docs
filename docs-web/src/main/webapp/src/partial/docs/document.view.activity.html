@@ -1,3 +1,5 @@
 <p class="well-sm">{{ 'document.view.activity.message' | translate }}</p>
 
-<audit-log logs="logs" />
+<audit-log logs="logs" total="logsTotal" page="logsPage" page-size="logsPageSize"
+           type-filter="logsType" loading="logsLoading"
+           on-query="loadAuditLogs(page, type)" />
