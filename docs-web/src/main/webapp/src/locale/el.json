@@ -178,7 +178,8 @@
       "workflow_upload_error": "Αποτυχία μεταφόρτωσης αρχείου.",
       "workflow_proxy_mode": "Λειτουργία υπογραφής αναπλήρωσης (Admin)",
       "workflow_proxy_hint": "Δεν είστε ο ορισμένος ελεγκτής αυτού του βήματος. Η υποβολή θα καταγραφεί ως υπογραφή αναπλήρωσης διαχειριστή.",
-      "workflow_proxy_comment_placeholder": "Εισαγάγετε λόγο αναπλήρωσης (υποχρεωτικό)..."
+      "workflow_proxy_comment_placeholder": "Εισαγάγετε λόγο αναπλήρωσης (υποχρεωτικό)...",
+      "workflow_parallel_batch": "Parallel Countersign ({{ mode }}) — {{ count }} pending"
     },
     "edit": {
       "document_edited_with_errors": "Το έγγραφο επεξεργάστηκε επιτυχώς αλλά μερικά αρχεία δεν μπόρεσαν να ανέβουν",
@@ -646,8 +647,8 @@
       "admin_dn": "Διαχειριστής DN",
       "admin_password": "Κωδικός Διαχειριστή",
       "base_dn": "Βάση αναζήτησης DN",
-      "filter": "Φίλτρο αναζήτησης (πρέπει να περιέχει ΟΝΟΜΑ ΧΡΗΣΤΗ, πχ. \"(uid=USERNAME)\")",
-      "default_email": "Προεπιλεγμένο email για χρήστη LDAP",
+      "filter": "Φίλτρο αναζήτησης (USERNAME)",
+      "default_email": "Εφεδρικό email (προαιρετικό)",
       "default_storage": "Προεπιλεγμένη αποθήκευση για χρήστη LDAP",
       "saved": "Η διαμόρφωση LDAP αποθηκεύτηκε με επιτυχία",
       "default_group": "Προεπιλεγμένη ομάδα",
@@ -669,7 +670,20 @@
       "test_success": "Επιτυχής σύνδεση και έλεγχος ταυτότητας στον διακομιστή LDAP",
       "test_error": "Αποτυχία σύνδεσης στον διακομιστή LDAP",
       "default_name_attribute": "Προεπιλεγμένο γνώρισμα ονόματος",
-      "default_name_attribute_help": "Γνώρισμα LDAP για το εμφανιζόμενο όνομα (προεπιλογή cn, εναλλακτικά displayName -> cn)"
+      "default_name_attribute_help": "Γνώρισμα LDAP για το εμφανιζόμενο όνομα (προεπιλογή cn, εναλλακτικά displayName -> cn)",
+      "trust_self_signed": "Παράλειψη επαλήθευσης SSL/TLS (αυτοϋπογεγραμμένα πιστοποιητικά)",
+      "trust_self_signed_help": "Ενεργοποιήστε το αν ο εσωτερικός διακομιστής LDAP/AD χρησιμοποιεί αυτοϋπογεγραμμένο πιστοποιητικό.",
+      "default_email_help": "Το χαρακτηριστικό LDAP «mail» διαβάζεται αυτόματα. Εισαγάγετε ένα εφεδρικό email (π.χ. noreply@example.com) για λογαριασμούς χωρίς «mail».",
+      "presets_label": "Γρήγορα πρότυπα",
+      "preset_lldap": "Παράδειγμα LLDAP (kafeiou.pw)",
+      "preset_ad2025": "Windows AD 2025 (LDAPS 636)",
+      "presets_help": "Κάντε κλικ για αυτόματη συμπλήρωση προτεινόμενων ρυθμίσεων (LDAPS 636, DN, φίλτρο & όνομα).",
+      "default_groupmembership_help": "Υποστηρίζει πολλαπλές τιμές (π.χ. memberOf) και εξάγει αυτόματα το CN από DN. Αντιστοιχίζει μόνο υπάρχουσες ομάδες.",
+      "group_sync_mode": "Λειτουργία συγχρονισμού ομάδων",
+      "group_sync_first_login": "Μόνο στην πρώτη σύνδεση (προεπιλογή)",
+      "group_sync_add_only": "Προσθήκη ομάδων σε κάθε σύνδεση (χωρίς αφαίρεση)",
+      "group_sync_full_sync": "Πλήρης συγχρονισμός ομάδων ORG (προστασία ρόλων)",
+      "group_sync_mode_help": "Καθορίζει τον συγχρονισμό ομάδων LDAP. Οι λειτουργικοί ρόλοι και το administrators δεν αφαιρούνται αυτόματα."
     },
     "user": {
       "title": "Διοίκηση χρηστών",
@@ -729,8 +743,20 @@
         "direct_manager_none": "(Μη ορισμένο)",
         "job_title_rank": "Τίτλος / Βαθμός",
         "job_title_placeholder": "Τίτλος θέσης (προαιρετικό)",
-        "job_rank_none": "-- Βαθμός (προαιρετικό) --"
-      }
+        "job_rank_none": "-- Βαθμός (προαιρετικό) --",
+        "impersonate_btn": "Εναλλαγή σε αυτόν τον χρήστη",
+        "impersonate_confirm_title": "Επιβεβαίωση εναλλαγής",
+        "impersonate_confirm_message": "Εναλλαγή στη συνεδρία του {{ target }}; Ο κωδικός, το 2FA και η διαγραφή λογαριασμού παραμένουν απενεργοποιημένα.",
+        "impersonate_error_title": "Αποτυχία εναλλαγής"
+      },
+      "search_placeholder": "Αναζήτηση ονόματος, χρήστη ή email...",
+      "filter_active": "Ενεργοί",
+      "filter_disabled": "Απενεργοποιημένοι",
+      "filter_all": "Όλοι",
+      "disabled_badge": "Ανενεργός",
+      "no_matching_users": "Δεν βρέθηκαν χρήστες.",
+      "filter_org_all": "Όλες οι εταιρείες / οργανισμοί",
+      "filter_org_unassigned": "Χωρίς οργανισμό"
     },
     "workflow": {
       "title": "Διαμόρφωση ροής εργασίας",
@@ -782,7 +808,33 @@
         "target_rank_manager_hint": "Αναζητά προς τα πάνω τον πρώτο ενεργό υπεύθυνο με τουλάχιστον αυτόν τον βαθμό.",
         "target_group_manager_placeholder": "Επιλέξτε ομάδα...",
         "target_group_manager_hint": "Δρομολογεί στον υπεύθυνο της ομάδας (ή προς τα πάνω αν δεν ορίστηκε).",
-        "skip_if_unassigned": "Αυτόματη παράλειψη αν δεν βρεθεί κατάλληλος υπεύθυνος"
+        "skip_if_unassigned": "Αυτόματη παράλειψη αν δεν βρεθεί κατάλληλος υπεύθυνος",
+        "target_mode_form_targets": "Form Multi-Targets (TARGET_PICKER)",
+        "target_form_targets_placeholder": "Select a multi-target form field...",
+        "target_form_targets_empty": "Add a Users / Groups (Multi-select) field to the form first.",
+        "multi_mode_parallel": "Parallel Countersign",
+        "multi_mode_sequential": "Sequential Steps",
+        "parallel_mode_all": "All Must Approve",
+        "parallel_mode_any": "Any One Approves",
+        "group_expand_manager": "Send to Group Manager",
+        "group_expand_group": "Send to Group (Any Member)",
+        "conditional_rules_title": "Conditional Routing Rules (Advanced)",
+        "conditional_rules_no_fields": "Add initiation or prior-step form fields first to configure conditional rules.",
+        "step_condition_label": "Run This Step Only When (otherwise auto-skip)",
+        "add_condition_clause": "Add Condition",
+        "target_rules_label": "Override Reviewer By Condition (first match wins)",
+        "add_target_rule": "Add Override Rule",
+        "cond_value_placeholder": "Value (or days for date range)",
+        "cond_op_EQ": "= Equals",
+        "cond_op_NEQ": "!= Not Equals",
+        "cond_op_GT": "> Greater Than",
+        "cond_op_GTE": ">= Greater or Equal",
+        "cond_op_LT": "< Less Than",
+        "cond_op_LTE": "<= Less or Equal",
+        "cond_op_CONTAINS": "Contains",
+        "cond_op_NOT_CONTAINS": "Does Not Contain",
+        "cond_op_IS_EMPTY": "Is Empty",
+        "cond_op_IS_NOT_EMPTY": "Is Not Empty"
       }
     },
     "security": {
@@ -1394,7 +1446,9 @@
     "tab_manage": "Διαχείριση ροών",
     "btn_proxy_review": "Έλεγχος / Αναπλήρωση",
     "btn_proxy_review_tooltip": "Άνοιγμα εγγράφου για υπογραφή του τρέχοντος βήματος από διαχειριστή",
-    "proxy_label": "Αναπλήρωση"
+    "proxy_label": "Αναπλήρωση",
+    "auto_skipped_condition": "Auto-skipped (step condition not matched)",
+    "auto_skipped_parallel_any": "Auto-skipped (completed by another parallel reviewer)"
   },
   "workflow_form": {
     "init_fields_title": "Πεδία φόρμας έναρξης (προαιρετικό)",
@@ -1428,7 +1482,9 @@
     "err_number": "Το {{ label }} πρέπει να είναι έγκυρος αριθμός.",
     "err_min": "Το {{ label }} πρέπει να είναι τουλάχιστον {{ min }}.",
     "err_max": "Το {{ label }} πρέπει να είναι το πολύ {{ max }}.",
-    "show_in_summary": "Εμφάνιση στη σύνοψη λίστας ροών"
+    "show_in_summary": "Εμφάνιση στη σύνοψη λίστας ροών",
+    "select_targets_placeholder": "Add user or group / department...",
+    "type_target_picker": "Users / Groups (Multi-select)"
   },
   "workflow_picker": {
     "search_placeholder": "Αναζήτηση ροής ή κατηγορίας...",
@@ -1473,7 +1529,8 @@
     "cancel_reason_required": "Η αιτία ακύρωσης είναι υποχρεωτική.",
     "return_to_self_not_allowed": "Δεν μπορείτε να επιστρέψετε ένα βήμα στον εαυτό σας.",
     "reject_reason_required": "Η αιτία απόρριψης είναι υποχρεωτική.",
-    "proxy_comment_required": "Απαιτείται λόγος κατά την υπογραφή αναπλήρωσης από διαχειριστή."
+    "proxy_comment_required": "Απαιτείται λόγος κατά την υπογραφή αναπλήρωσης από διαχειριστή.",
+    "no_executable_steps": "No workflow steps match the submitted form conditions."
   },
   "workflow_share": {
     "toggle_label": "Ενεργοποίηση δημόσιου συνδέσμου PDF (χωρίς σύνδεση)",
@@ -1516,5 +1573,12 @@
     "r8": "Ανώτερος Προϊστάμενος",
     "r9": "Διευθυντής",
     "r10": "Αντιπρόεδρος / ΔΣ"
+  },
+  "impersonation": {
+    "banner_text": "Προβολή ως {{ target }} (Διαχειριστής: {{ admin }})",
+    "revert_btn": "Επιστροφή στον Διαχειριστή",
+    "revert_error_title": "Αδυναμία επιστροφής",
+    "revert_error_message": "Δεν ήταν δυνατή η επαναφορά της συνεδρίας διαχειριστή. Συνδεθείτε ξανά.",
+    "sensitive_action_disabled": "Η αλλαγή κωδικού, το 2FA και η διαγραφή λογαριασμού είναι απενεργοποιημένα."
   }
 }

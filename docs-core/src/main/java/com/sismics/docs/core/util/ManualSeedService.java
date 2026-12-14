@@ -113,8 +113,11 @@ public final class ManualSeedService {
                     ensureUserInGroupInTx(em, commonGroup.getId(), u.getId());
                 }
             }
+            // Ensure built-in Internal Memo workflow model exists (idempotent)
+            ensureInternalMemoWorkflowInTx(em, actorId);
+
             // Ensure built-in workflow models are startable by the common group
-            for (String modelId : new String[] { "default-leave-request", "default-document-review" }) {
+            for (String modelId : new String[] { "default-leave-request", "default-document-review", "default-internal-memo" }) {
                 Number exists = (Number) em.createNativeQuery(
                         "select count(1) from T_ROUTE_MODEL where RTM_ID_C = :id and RTM_DELETEDATE_D is null")
                         .setParameter("id", modelId)
@@ -124,6 +127,37 @@ public final class ManualSeedService {
                 }
             }
         });
+    }
+
+    private static void ensureInternalMemoWorkflowInTx(EntityManager em, String actorId) {
+        Number count = (Number) em.createNativeQuery(
+                "select count(1) from T_ROUTE_MODEL where RTM_ID_C = 'default-internal-memo'")
+                .getSingleResult();
+        if (count != null && count.longValue() > 0) {
+            return;
+        }
+        String formFieldsJson = "["
+                + "{\"key\":\"priority\",\"type\":\"SELECT\",\"label\":\"Priority\",\"required\":true,\"show_in_summary\":true,\"options\":[\"Normal\",\"Urgent\"]},"
+                + "{\"key\":\"recipients\",\"type\":\"TARGET_PICKER\",\"label\":\"Countersign Units / Recipients\",\"required\":true,\"show_in_summary\":true}"
+                + "]";
+        String stepsJson = "["
+                + "{\"type\":\"APPROVE\",\"name\":\"Countersign Review\",\"allow_upload\":true,\"require_upload\":false,\"allow_reject\":true,\"allow_reassign\":true,"
+                + "\"multi_mode\":\"PARALLEL\",\"parallel_mode\":\"ALL\",\"group_expand_mode\":\"GROUP_MANAGER\","
+                + "\"transitions\":[{\"name\":\"APPROVED\",\"actions\":[]},{\"name\":\"REJECTED\",\"actions\":[]}],"
+                + "\"target\":{\"type\":\"FORM_TARGETS\",\"name\":\"recipients\"}}"
+                + "]";
+        com.sismics.docs.core.model.jpa.RouteModel rm = new com.sismics.docs.core.model.jpa.RouteModel()
+                .setId("default-internal-memo")
+                .setName("Internal Memo")
+                .setCategory("General")
+                .setVersion(1)
+                .setRequireFiles(false)
+                .setFormFields(formFieldsJson)
+                .setSteps(stepsJson)
+                .setCreateDate(new Date());
+        em.persist(rm);
+        ensureAclInTx(em, rm.getId(), actorId, PermType.READ, actorId);
+        ensureAclInTx(em, rm.getId(), actorId, PermType.WRITE, actorId);
     }
 
     /**

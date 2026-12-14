@@ -102,6 +102,22 @@
         </p>
 
         <div class="text-center card">
+          <div ng-if="document.route_steps && document.route_steps.length > 1" style="margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid rgba(128,128,128,0.2);">
+            <div class="small text-muted" style="margin-bottom: 4px;">
+              <span class="fas fa-code-branch"></span>
+              {{ 'document.view.workflow_parallel_batch' | translate: { count: document.route_steps.length, mode: (document.route_step.parallel_mode || 'ALL') } }}
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 4px; justify-content: center;">
+              <button type="button" class="btn btn-xs"
+                      ng-repeat="ps in document.route_steps"
+                      ng-class="ps.id === document.route_step.id ? 'btn-primary' : 'btn-default'"
+                      uib-tooltip="{{ ps.target && ps.target.type === 'USER' ? $root.getUserTooltip(ps.target.name) : (ps.target && ps.target.type === 'GROUP' ? $root.getGroupTooltip(ps.target.name) : '') }}"
+                      tooltip-append-to-body="true"
+                      ng-click="selectActiveRouteStep(ps)">
+                {{ ps.target && ps.target.type === 'UNASSIGNED' ? ('workflow_center.unassigned_badge' | translate) : (ps.target.type === 'GROUP' ? $root.formatGroupDisplay(ps.target.name) : $root.formatUserDisplay(ps.target.name)) }}
+              </button>
+            </div>
+          </div>
           <p>{{ document.route_step.name }}</p>
           <p>
             <span class="fas fa-exchange-alt" ng-if="document.route_step.type == 'APPROVE'"></span>

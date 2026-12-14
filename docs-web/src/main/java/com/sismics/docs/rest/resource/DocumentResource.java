@@ -282,16 +282,34 @@ public class DocumentResource extends BaseResource {
         }
         document.add("relations", relationList);
 
-        // Add current route step
-        RouteStepDto routeStepDto = new RouteStepDao().getCurrentStep(documentId);
-        if (routeStepDto != null && !principal.isAnonymous()) {
-            boolean isDirectTarget = !com.sismics.docs.core.util.RoutingUtil.UNASSIGNED_TARGET_ID.equals(routeStepDto.getTargetId())
-                    && getTargetIdList(null).contains(routeStepDto.getTargetId());
-            boolean isProxy = !isDirectTarget && canManageWorkflows();
-            JsonObjectBuilder step = routeStepDto.toJson();
-            step.add("transitionable", isDirectTarget || isProxy);
-            step.add("is_proxy", isProxy);
+        // Add current route step(s) (supports both single and parallel active batches)
+        List<RouteStepDto> activeSteps = new RouteStepDao().getCurrentSteps(documentId);
+        if (!activeSteps.isEmpty() && !principal.isAnonymous()) {
+            List<String> targetIdList = getTargetIdList(null);
+            boolean isWfMgr = canManageWorkflows();
+            RouteStepDto primaryStep = activeSteps.get(0);
+            JsonArrayBuilder activeStepsArr = Json.createArrayBuilder();
+            for (RouteStepDto s : activeSteps) {
+                boolean isDirect = !com.sismics.docs.core.util.RoutingUtil.UNASSIGNED_TARGET_ID.equals(s.getTargetId())
+                        && targetIdList.contains(s.getTargetId());
+                boolean isProxy = !isDirect && isWfMgr;
+                if (isDirect && !(!com.sismics.docs.core.util.RoutingUtil.UNASSIGNED_TARGET_ID.equals(primaryStep.getTargetId())
+                        && targetIdList.contains(primaryStep.getTargetId()))) {
+                    primaryStep = s;
+                }
+                JsonObjectBuilder sb = s.toJson();
+                sb.add("transitionable", isDirect || isProxy);
+                sb.add("is_proxy", isProxy);
+                activeStepsArr.add(sb);
+            }
+            boolean primaryDirect = !com.sismics.docs.core.util.RoutingUtil.UNASSIGNED_TARGET_ID.equals(primaryStep.getTargetId())
+                    && targetIdList.contains(primaryStep.getTargetId());
+            boolean primaryProxy = !primaryDirect && isWfMgr;
+            JsonObjectBuilder step = primaryStep.toJson();
+            step.add("transitionable", primaryDirect || primaryProxy);
+            step.add("is_proxy", primaryProxy);
             document.add("route_step", step);
+            document.add("route_steps", activeStepsArr);
         }
 
         // Add custom metadata

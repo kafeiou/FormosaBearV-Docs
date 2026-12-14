@@ -115,13 +115,14 @@
                 </div>
                 <div class="col-xs-6" ng-class="{ 'has-error': !editWorkflowForm['target-' + $index].$valid && editWorkflowForm.$dirty }">
                   <div style="margin-bottom: 6px;">
-                    <select class="form-control input-sm" ng-model="step._targetMode" ng-change="onTargetModeChange(step)">
+                    <select class="form-control input-sm" ng-model="step._targetMode" ng-change="onTargetModeChange(step, $index)">
                       <option value="STATIC">{{ 'settings.workflow.edit.target_mode_static' | translate }}</option>
                       <option value="DIRECT_MANAGER">{{ 'settings.workflow.edit.target_mode_direct_manager' | translate }}</option>
                       <option value="ORG_MANAGER">{{ 'settings.workflow.edit.target_mode_org_manager' | translate }}</option>
                       <option value="RANK_MANAGER">{{ 'settings.workflow.edit.target_mode_rank_manager' | translate }}</option>
                       <option value="GROUP_MANAGER">{{ 'settings.workflow.edit.target_mode_group_manager' | translate }}</option>
                       <option value="FORM_USER">{{ 'settings.workflow.edit.target_mode_form_user' | translate }}</option>
+                      <option value="FORM_TARGETS">{{ 'settings.workflow.edit.target_mode_form_targets' | translate }}</option>
                     </select>
                   </div>
                   <div class="input-group" uib-dropdown ng-if="step._targetMode === 'STATIC'">
@@ -181,10 +182,39 @@
                   <div ng-if="step._targetMode === 'FORM_USER'">
                     <select class="form-control" name="target-{{ $index }}" required ng-model="step._formUserKey" ng-change="onFormUserKeyChange(step)">
                       <option value="" disabled hidden>{{ 'settings.workflow.edit.target_form_user_placeholder' | translate }}</option>
-                      <option ng-repeat="uf in getUserPickerFields()" value="{{ uf.key }}">{{ uf.label }} ({{ uf.key }})</option>
+                      <option ng-repeat="uf in step._userPickerFields" value="{{ uf.key }}">{{ uf.label }} ({{ uf.key }})</option>
                     </select>
-                    <span class="help-block text-warning small" ng-if="getUserPickerFields().length === 0" style="margin-bottom: 0;">
+                    <span class="help-block text-warning small" ng-if="!step._userPickerFields || step._userPickerFields.length === 0" style="margin-bottom: 0;">
                       {{ 'settings.workflow.edit.target_form_user_empty' | translate }}
+                    </span>
+                  </div>
+                  <div ng-if="step._targetMode === 'FORM_TARGETS'">
+                    <select class="form-control" name="target-{{ $index }}" required ng-model="step._formTargetsKey" ng-change="onFormTargetsKeyChange(step)" style="margin-bottom: 6px;">
+                      <option value="" disabled hidden>{{ 'settings.workflow.edit.target_form_targets_placeholder' | translate }}</option>
+                      <option ng-repeat="tf in step._targetPickerFields" value="{{ tf.key }}">{{ tf.label }} ({{ tf.key }})</option>
+                    </select>
+                    <div class="row" style="margin: 0 -4px;">
+                      <div class="col-xs-4" style="padding: 0 4px;">
+                        <select class="form-control input-sm" ng-model="step.multi_mode">
+                          <option value="PARALLEL">{{ 'settings.workflow.edit.multi_mode_parallel' | translate }}</option>
+                          <option value="SEQUENTIAL">{{ 'settings.workflow.edit.multi_mode_sequential' | translate }}</option>
+                        </select>
+                      </div>
+                      <div class="col-xs-4" style="padding: 0 4px;" ng-if="step.multi_mode === 'PARALLEL'">
+                        <select class="form-control input-sm" ng-model="step.parallel_mode">
+                          <option value="ALL">{{ 'settings.workflow.edit.parallel_mode_all' | translate }}</option>
+                          <option value="ANY">{{ 'settings.workflow.edit.parallel_mode_any' | translate }}</option>
+                        </select>
+                      </div>
+                      <div ng-class="step.multi_mode === 'PARALLEL' ? 'col-xs-4' : 'col-xs-8'" style="padding: 0 4px;">
+                        <select class="form-control input-sm" ng-model="step.group_expand_mode">
+                          <option value="GROUP_MANAGER">{{ 'settings.workflow.edit.group_expand_manager' | translate }}</option>
+                          <option value="GROUP">{{ 'settings.workflow.edit.group_expand_group' | translate }}</option>
+                        </select>
+                      </div>
+                    </div>
+                    <span class="help-block text-warning small" ng-if="!step._targetPickerFields || step._targetPickerFields.length === 0" style="margin-bottom: 0;">
+                      {{ 'settings.workflow.edit.target_form_targets_empty' | translate }}
                     </span>
                   </div>
                 </div>
@@ -222,7 +252,7 @@
                     <span class="fas fa-forward"></span>
                     {{ 'settings.workflow.edit.skip_if_same_as_previous' | translate }}
                   </label>
-                  <label class="checkbox-inline" style="margin-left: 16px;" ng-if="step._targetMode === 'DIRECT_MANAGER' || step._targetMode === 'ORG_MANAGER' || step._targetMode === 'RANK_MANAGER' || step._targetMode === 'GROUP_MANAGER'">
+                  <label class="checkbox-inline" style="margin-left: 16px;" ng-if="step._targetMode === 'DIRECT_MANAGER' || step._targetMode === 'ORG_MANAGER' || step._targetMode === 'RANK_MANAGER' || step._targetMode === 'GROUP_MANAGER' || step._targetMode === 'FORM_TARGETS'">
                     <input type="checkbox" ng-model="step.skip_if_unassigned" />
                     <span class="fas fa-step-forward"></span>
                     {{ 'settings.workflow.edit.skip_if_unassigned' | translate }}
@@ -237,6 +267,145 @@
                     <span class="fas fa-user-friends"></span>
                     {{ 'settings.workflow.edit.allow_reassign' | translate }}
                   </label>
+                </div>
+              </div>
+              <div class="row mt-10">
+                <div class="col-xs-12">
+                  <button type="button" class="btn btn-xs btn-default" ng-click="step._showRules = !step._showRules">
+                    <span class="fas" ng-class="step._showRules ? 'fa-chevron-down' : 'fa-chevron-right'"></span>
+                    <span class="fas fa-code-branch"></span>
+                    {{ 'settings.workflow.edit.conditional_rules_title' | translate }}
+                    <span class="badge" ng-if="getStepRulesCount(step) > 0">{{ getStepRulesCount(step) }}</span>
+                  </button>
+                  <div ng-if="step._showRules" class="well well-sm" style="margin-top: 8px; margin-bottom: 0;">
+                    <div ng-if="!step._availFields || step._availFields.length === 0" class="text-muted small">
+                      {{ 'settings.workflow.edit.conditional_rules_no_fields' | translate }}
+                    </div>
+                    <div ng-if="step._availFields && step._availFields.length > 0">
+                      <!-- 1. Step Condition (Skip if not matched) -->
+                      <div style="margin-bottom: 10px;">
+                        <div class="clearfix" style="margin-bottom: 6px;">
+                          <strong class="small">{{ 'settings.workflow.edit.step_condition_label' | translate }}</strong>
+                          <select class="form-control input-sm" style="display: inline-block; width: auto; height: 24px; padding: 1px 6px; margin-left: 6px;"
+                                  ng-model="step._stepCondLogic" ng-if="step._stepCondClauses.length > 1">
+                            <option value="AND">AND</option>
+                            <option value="OR">OR</option>
+                          </select>
+                          <button type="button" class="btn btn-xs btn-default pull-right" ng-click="addStepCondClause(step, $index)">
+                            <span class="fas fa-plus"></span> {{ 'settings.workflow.edit.add_condition_clause' | translate }}
+                          </button>
+                        </div>
+                        <div ng-repeat="cl in step._stepCondClauses" class="row" style="margin: 0 -3px 5px;">
+                          <div class="col-xs-4" style="padding: 0 3px;">
+                            <select class="form-control input-sm" ng-model="cl.field">
+                              <option ng-repeat="af in step._availFields" value="{{ af.key }}">{{ af.label }}</option>
+                            </select>
+                          </div>
+                          <div class="col-xs-3" style="padding: 0 3px;">
+                            <select class="form-control input-sm" ng-model="cl.operator">
+                              <option ng-repeat="op in CONDITION_OPERATORS" value="{{ op }}">{{ 'settings.workflow.edit.cond_op_' + op | translate }}</option>
+                            </select>
+                          </div>
+                          <div class="col-xs-4" style="padding: 0 3px;">
+                            <input type="text" class="form-control input-sm" ng-model="cl.value"
+                                   ng-disabled="cl.operator === 'IS_EMPTY' || cl.operator === 'IS_NOT_EMPTY'"
+                                   ng-attr-placeholder="{{ 'settings.workflow.edit.cond_value_placeholder' | translate }}" />
+                          </div>
+                          <div class="col-xs-1" style="padding: 0 3px;">
+                            <button type="button" class="btn btn-xs btn-danger" ng-click="removeStepCondClause(step, $index)">&times;</button>
+                          </div>
+                        </div>
+                      </div>
+                      <!-- 2. Conditional Target Rules -->
+                      <div style="border-top: 1px solid rgba(128,128,128,0.25); padding-top: 8px;">
+                        <div class="clearfix" style="margin-bottom: 6px;">
+                          <strong class="small">{{ 'settings.workflow.edit.target_rules_label' | translate }}</strong>
+                          <button type="button" class="btn btn-xs btn-default pull-right" ng-click="addTargetRule(step, $index)">
+                            <span class="fas fa-plus"></span> {{ 'settings.workflow.edit.add_target_rule' | translate }}
+                          </button>
+                        </div>
+                        <div ng-repeat="rule in step._targetRules" class="panel panel-default" style="margin-bottom: 6px; padding: 6px 8px;">
+                          <div class="clearfix" style="margin-bottom: 4px;">
+                            <span class="label label-default">#{{ $index + 1 }}</span>
+                            <select class="form-control input-sm" style="display: inline-block; width: auto; height: 24px; padding: 1px 6px; margin-left: 6px;"
+                                    ng-model="rule.logic" ng-if="rule.clauses.length > 1">
+                              <option value="AND">AND</option>
+                              <option value="OR">OR</option>
+                            </select>
+                            <button type="button" class="btn btn-xs btn-default" style="margin-left: 6px;" ng-click="addRuleClause(rule, $parent.$index)">
+                              <span class="fas fa-plus"></span>
+                            </button>
+                            <button type="button" class="btn btn-xs btn-danger pull-right" ng-click="removeTargetRule(step, $index)">
+                              <span class="fas fa-trash"></span>
+                            </button>
+                          </div>
+                          <div ng-repeat="cl in rule.clauses" class="row" style="margin: 0 -3px 4px;">
+                            <div class="col-xs-4" style="padding: 0 3px;">
+                              <select class="form-control input-sm" ng-model="cl.field">
+                                <option ng-repeat="af in step._availFields" value="{{ af.key }}">{{ af.label }}</option>
+                              </select>
+                            </div>
+                            <div class="col-xs-3" style="padding: 0 3px;">
+                              <select class="form-control input-sm" ng-model="cl.operator">
+                                <option ng-repeat="op in CONDITION_OPERATORS" value="{{ op }}">{{ 'settings.workflow.edit.cond_op_' + op | translate }}</option>
+                              </select>
+                            </div>
+                            <div class="col-xs-4" style="padding: 0 3px;">
+                              <input type="text" class="form-control input-sm" ng-model="cl.value"
+                                     ng-disabled="cl.operator === 'IS_EMPTY' || cl.operator === 'IS_NOT_EMPTY'"
+                                     ng-attr-placeholder="{{ 'settings.workflow.edit.cond_value_placeholder' | translate }}" />
+                            </div>
+                            <div class="col-xs-1" style="padding: 0 3px;">
+                              <button type="button" class="btn btn-xs btn-default" ng-if="rule.clauses.length > 1" ng-click="removeRuleClause(rule, $index)">&times;</button>
+                            </div>
+                          </div>
+                          <div class="row" style="margin: 4px -3px 0;">
+                            <div class="col-xs-5" style="padding: 0 3px;">
+                              <select class="form-control input-sm" ng-model="rule._targetMode" ng-change="onRuleTargetModeChange(rule, $parent.$index)">
+                                <option value="STATIC">{{ 'settings.workflow.edit.target_mode_static' | translate }}</option>
+                                <option value="DIRECT_MANAGER">{{ 'settings.workflow.edit.target_mode_direct_manager' | translate }}</option>
+                                <option value="ORG_MANAGER">{{ 'settings.workflow.edit.target_mode_org_manager' | translate }}</option>
+                                <option value="RANK_MANAGER">{{ 'settings.workflow.edit.target_mode_rank_manager' | translate }}</option>
+                                <option value="GROUP_MANAGER">{{ 'settings.workflow.edit.target_mode_group_manager' | translate }}</option>
+                                <option value="FORM_USER">{{ 'settings.workflow.edit.target_mode_form_user' | translate }}</option>
+                                <option value="FORM_TARGETS">{{ 'settings.workflow.edit.target_mode_form_targets' | translate }}</option>
+                              </select>
+                            </div>
+                            <div class="col-xs-7" style="padding: 0 3px;">
+                              <div class="input-group input-group-sm" uib-dropdown ng-if="rule._targetMode === 'STATIC'">
+                                <input class="form-control input-sm" type="text" ng-model="rule.target" autocomplete="off"
+                                       ng-attr-placeholder="{{ 'directive.acledit.search_user_group' | translate }}"
+                                       uib-typeahead="t as t.name for t in getTargetAclTypeahead($viewValue)"
+                                       typeahead-template-url="partial/docs/directive.typeahead.acl.html"
+                                       typeahead-editable="false" typeahead-min-length="0" typeahead-wait-ms="150" />
+                                <span class="input-group-btn">
+                                  <button type="button" class="btn btn-default btn-sm" uib-dropdown-toggle ng-click="loadAllTargets()"><span class="caret"></span></button>
+                                </span>
+                                <ul class="dropdown-menu dropdown-menu-right" uib-dropdown-menu style="width: 100%; max-height: 200px; overflow-y: auto;">
+                                  <li ng-repeat="item in allTargets"><a href ng-click="rule.target = item; $event.preventDefault()"><acl data="item"></acl></a></li>
+                                </ul>
+                              </div>
+                              <select class="form-control input-sm" ng-if="rule._targetMode === 'ORG_MANAGER'" ng-model="rule._orgLevel"
+                                      ng-options="lvl as $root.getOrgLevelLabel(lvl) for lvl in ['1', '2', '3', '4']"></select>
+                              <select class="form-control input-sm" ng-if="rule._targetMode === 'RANK_MANAGER'" ng-model="rule._jobRank"
+                                      ng-options="r as $root.getJobRankLabel(r) for r in ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']"></select>
+                              <select class="form-control input-sm" ng-if="rule._targetMode === 'GROUP_MANAGER'" ng-model="rule._groupManagerName">
+                                <option value="" disabled hidden>{{ 'settings.workflow.edit.target_group_manager_placeholder' | translate }}</option>
+                                <option ng-repeat="g in allGroups | orderBy: 'name'" value="{{ g.name }}">{{ $root.formatGroupDisplay(g.name, g.display_names) }}</option>
+                              </select>
+                              <select class="form-control input-sm" ng-if="rule._targetMode === 'FORM_USER'" ng-model="rule._formUserKey">
+                                <option ng-repeat="uf in step._userPickerFields" value="{{ uf.key }}">{{ uf.label }}</option>
+                              </select>
+                              <select class="form-control input-sm" ng-if="rule._targetMode === 'FORM_TARGETS'" ng-model="rule._formTargetsKey">
+                                <option ng-repeat="tf in step._targetPickerFields" value="{{ tf.key }}">{{ tf.label }}</option>
+                              </select>
+                              <span class="text-muted small" ng-if="rule._targetMode === 'DIRECT_MANAGER'">{{ 'settings.workflow.edit.target_mode_direct_manager' | translate }}</span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
               <div class="row mt-10">

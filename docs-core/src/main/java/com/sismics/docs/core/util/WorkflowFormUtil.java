@@ -1,7 +1,9 @@
 package com.sismics.docs.core.util;
 
 import com.google.common.base.Strings;
+import com.sismics.docs.core.dao.GroupDao;
 import com.sismics.docs.core.dao.UserDao;
+import com.sismics.docs.core.model.jpa.Group;
 import com.sismics.docs.core.model.jpa.User;
 
 import jakarta.json.*;
@@ -19,7 +21,7 @@ import java.util.*;
 public final class WorkflowFormUtil {
     public static final Set<String> VALID_TYPES = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
             "TEXT", "TEXTAREA", "NUMBER", "DATE", "DATE_RANGE", "DATETIME_RANGE",
-            "SELECT", "CHECKBOX_GROUP", "CHECKBOX", "USER_PICKER"
+            "SELECT", "CHECKBOX_GROUP", "CHECKBOX", "USER_PICKER", "TARGET_PICKER"
     )));
 
     private WorkflowFormUtil() {
@@ -367,11 +369,69 @@ public final class WorkflowFormUtil {
                     if (username.isEmpty()) {
                         if (required) throw new IllegalArgumentException("Field '" + label + "' is required");
                     } else {
+                        if ("guest".equalsIgnoreCase(username)) {
+                            throw new IllegalArgumentException("Invalid user for field '" + label + "': " + username);
+                        }
                         User u = userDao.getActiveByUsername(username);
                         if (u == null) {
                             throw new IllegalArgumentException("Invalid user for field '" + label + "': " + username);
                         }
                         clean.add(key, u.getUsername());
+                    }
+                    break;
+                }
+                case "TARGET_PICKER": {
+                    GroupDao groupDao = new GroupDao();
+                    List<JsonObject> normalizedTargets = new ArrayList<>();
+                    Set<String> dedup = new HashSet<>();
+                    if (!isNullOrMissing && rawVal.getValueType() == JsonValue.ValueType.ARRAY) {
+                        JsonArray arr = (JsonArray) rawVal;
+                        if (arr.size() > 30) {
+                            throw new IllegalArgumentException("Field '" + label + "' cannot exceed 30 targets");
+                        }
+                        for (int j = 0; j < arr.size(); j++) {
+                            if (arr.get(j).getValueType() != JsonValue.ValueType.OBJECT) {
+                                throw new IllegalArgumentException("Invalid target item in field '" + label + "'");
+                            }
+                            JsonObject item = arr.getJsonObject(j);
+                            String tType = item.getString("type", "").trim().toUpperCase(Locale.ROOT);
+                            String tName = item.getString("name", "").trim();
+                            if ((!"USER".equals(tType) && !"GROUP".equals(tType)) || tName.isEmpty()) {
+                                throw new IllegalArgumentException("Invalid target in field '" + label + "'");
+                            }
+                            if ("USER".equals(tType)) {
+                                if ("guest".equalsIgnoreCase(tName)) {
+                                    throw new IllegalArgumentException("Invalid user for field '" + label + "': " + tName);
+                                }
+                                User u = userDao.getActiveByUsername(tName);
+                                if (u == null || u.getDisableDate() != null) {
+                                    throw new IllegalArgumentException("Invalid user for field '" + label + "': " + tName);
+                                }
+                                tName = u.getUsername();
+                            } else {
+                                Group g = groupDao.getActiveByName(tName);
+                                if (g == null) {
+                                    throw new IllegalArgumentException("Invalid group for field '" + label + "': " + tName);
+                                }
+                                tName = g.getName();
+                            }
+                            String dedupKey = tType + ":" + tName;
+                            if (dedup.add(dedupKey)) {
+                                normalizedTargets.add(Json.createObjectBuilder()
+                                        .add("type", tType)
+                                        .add("name", tName)
+                                        .build());
+                            }
+                        }
+                    }
+                    if (normalizedTargets.isEmpty()) {
+                        if (required) throw new IllegalArgumentException("Field '" + label + "' requires at least 1 selection");
+                    } else {
+                        JsonArrayBuilder ab = Json.createArrayBuilder();
+                        for (JsonObject t : normalizedTargets) {
+                            ab.add(t);
+                        }
+                        clean.add(key, ab);
                     }
                     break;
                 }
@@ -419,6 +479,23 @@ public final class WorkflowFormUtil {
                     List<String> items = new ArrayList<>();
                     for (int i = 0; i < arr.size(); i++) {
                         items.add(readStringValue(arr.get(i)));
+                    }
+                    return items.isEmpty() ? "-" : String.join(", ", items);
+                }
+                return "-";
+            }
+            case "TARGET_PICKER": {
+                if (val.getValueType() == JsonValue.ValueType.ARRAY) {
+                    JsonArray arr = (JsonArray) val;
+                    List<String> items = new ArrayList<>();
+                    for (int i = 0; i < arr.size(); i++) {
+                        if (arr.get(i).getValueType() == JsonValue.ValueType.OBJECT) {
+                            JsonObject obj = arr.getJsonObject(i);
+                            String tName = obj.getString("name", "").trim();
+                            if (!tName.isEmpty()) {
+                                items.add(tName);
+                            }
+                        }
                     }
                     return items.isEmpty() ? "-" : String.join(", ", items);
                 }

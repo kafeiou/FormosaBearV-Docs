@@ -170,8 +170,17 @@ public class RouteDao {
         }
     }
 
+    private static final String ACTIVE_STEP_BATCH_PREDICATE =
+            "(rs.RTP_ORDER_N = (select min(rs2.RTP_ORDER_N) from T_ROUTE_STEP rs2 "
+                    + "where rs2.RTP_IDROUTE_C = r.RTE_ID_C and rs2.RTP_ENDDATE_D is null and rs2.RTP_DELETEDATE_D is null) "
+                    + "or (rs.RTP_PARALLELGROUP_C is not null and rs.RTP_PARALLELGROUP_C = ("
+                    + "select rs3.RTP_PARALLELGROUP_C from T_ROUTE_STEP rs3 "
+                    + "where rs3.RTP_IDROUTE_C = r.RTE_ID_C and rs3.RTP_ENDDATE_D is null and rs3.RTP_DELETEDATE_D is null "
+                    + "and rs3.RTP_ORDER_N = (select min(rs2.RTP_ORDER_N) from T_ROUTE_STEP rs2 "
+                    + "where rs2.RTP_IDROUTE_C = r.RTE_ID_C and rs2.RTP_ENDDATE_D is null and rs2.RTP_DELETEDATE_D is null))))";
+
     /**
-     * Counts the number of active routes whose current step targets any ID in {@code targetIdList}.
+     * Counts the number of active routes whose current step (or parallel batch) targets any ID in {@code targetIdList}.
      *
      * @param targetIdList User and group target IDs
      * @return Pending review count
@@ -187,8 +196,7 @@ public class RouteDao {
                         + "join T_DOCUMENT d on d.DOC_ID_C = r.RTE_IDDOCUMENT_C and d.DOC_DELETEDATE_D is null "
                         + "join T_ROUTE_STEP rs on rs.RTP_IDROUTE_C = r.RTE_ID_C and rs.RTP_ENDDATE_D is null and rs.RTP_DELETEDATE_D is null "
                         + "where r.RTE_DELETEDATE_D is null "
-                        + "and rs.RTP_ORDER_N = (select min(rs2.RTP_ORDER_N) from T_ROUTE_STEP rs2 "
-                        + "    where rs2.RTP_IDROUTE_C = r.RTE_ID_C and rs2.RTP_ENDDATE_D is null and rs2.RTP_DELETEDATE_D is null) "
+                        + "and " + ACTIVE_STEP_BATCH_PREDICATE + " "
                         + "and rs.RTP_IDTARGET_C in (:targetIdList)");
         q.setParameter("targetIdList", targetIdList);
         Number count = (Number) q.getSingleResult();
@@ -317,8 +325,7 @@ public class RouteDao {
                     + "left join T_AUDIT_LOG al on al.LOG_IDENTITY_C = r.RTE_ID_C and al.LOG_CLASSENTITY_C = 'Route' and al.LOG_TYPE_C = 'CREATE' "
                     + "left join T_USER uc on uc.USE_ID_C = al.LOG_IDUSER_C ";
             where.add("r.RTE_DELETEDATE_D is null");
-            where.add("rs.RTP_ORDER_N = (select min(rs2.RTP_ORDER_N) from T_ROUTE_STEP rs2 "
-                    + "where rs2.RTP_IDROUTE_C = r.RTE_ID_C and rs2.RTP_ENDDATE_D is null and rs2.RTP_DELETEDATE_D is null)");
+            where.add(ACTIVE_STEP_BATCH_PREDICATE);
             where.add("rs.RTP_IDTARGET_C in (:targetIdList)");
             params.put("targetIdList", targetIdList);
             if (dateFrom != null) {

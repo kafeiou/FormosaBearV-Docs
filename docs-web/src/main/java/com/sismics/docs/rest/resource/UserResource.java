@@ -96,7 +96,7 @@ public class UserResource extends BaseResource {
         // Validate the input data
         username = ValidationUtil.validateLength(username, "username", 3, 50);
         ValidationUtil.validateUsername(username, "username");
-        name = ValidationUtil.validateLength(name, "name", 0, 100, true);
+        name = ValidationUtil.validateLength(name, "name", 1, 100, false);
         jobTitle = ValidationUtil.validateLength(jobTitle, "job_title", 0, 100, true);
         Integer jobRank = parseAndValidateJobRank(jobRankStr);
         password = ValidationUtil.validateLength(password, "password", 8, 50);
@@ -178,7 +178,9 @@ public class UserResource extends BaseResource {
         // Validate the input data
         password = ValidationUtil.validateLength(password, "password", 8, 50, true);
         email = ValidationUtil.validateLength(email, "email", 1, 100, true);
-        name = ValidationUtil.validateLength(name, "name", 0, 100, true);
+        if (name != null) {
+            name = ValidationUtil.validateLength(name, "name", 1, 100, false);
+        }
 
         // Update the user
         UserDao userDao = new UserDao();
@@ -200,6 +202,7 @@ public class UserResource extends BaseResource {
 
         // Change the password
         if (StringUtils.isNotBlank(password)) {
+            checkNotImpersonatingForSensitiveAction();
             if ("LDAP".equals(user.getAuthSource())) {
                 throw new ClientException("LdapUserPasswordChangeForbidden", "Password cannot be changed for LDAP accounts");
             }
@@ -255,7 +258,9 @@ public class UserResource extends BaseResource {
         checkBaseFunction(BaseFunction.ADMIN);
 
         // Validate the input data
-        name = ValidationUtil.validateLength(name, "name", 0, 100, true);
+        if (name != null) {
+            name = ValidationUtil.validateLength(name, "name", 1, 100, false);
+        }
         jobTitle = ValidationUtil.validateLength(jobTitle, "job_title", 0, 100, true);
         Integer parsedJobRank = jobRankStr != null ? parseAndValidateJobRank(jobRankStr) : null;
         password = ValidationUtil.validateLength(password, "password", 8, 50, true);
@@ -348,6 +353,7 @@ public class UserResource extends BaseResource {
 
         // Change the password
         if (StringUtils.isNotBlank(password)) {
+            checkNotImpersonatingForSensitiveAction();
             if ("LDAP".equals(user.getAuthSource())) {
                 throw new ClientException("LdapUserPasswordChangeForbidden", "Password cannot be changed for LDAP accounts");
             }
@@ -563,6 +569,7 @@ public class UserResource extends BaseResource {
         if (hasBaseFunction(BaseFunction.ADMIN) || principal.isGuest()) {
             throw new ClientException("ForbiddenError", "This user cannot be deleted");
         }
+        checkNotImpersonatingForSensitiveAction();
 
         // Check that this user is not used in any workflow
         String routeModelName = RoutingUtil.findRouteModelNameByTargetName(AclTargetType.USER, principal.getName());
@@ -864,9 +871,11 @@ public class UserResource extends BaseResource {
         } else {
             // Update the last connection date
             String authToken = getAuthToken();
+            AuthenticationToken currentAuthToken = null;
             if (authToken != null) {
                 AuthenticationTokenDao authenticationTokenDao = new AuthenticationTokenDao();
                 authenticationTokenDao.updateLastConnectionDate(authToken);
+                currentAuthToken = authenticationTokenDao.get(authToken);
             }
 
             // Build the response
@@ -928,6 +937,20 @@ public class UserResource extends BaseResource {
             response.add("base_functions", baseFunctions)
                     .add("groups", groups)
                     .add("is_default_password", hasBaseFunction(BaseFunction.ADMIN) && Constants.DEFAULT_ADMIN_PASSWORD.equals(user.getPassword()));
+
+            if (currentAuthToken != null && !Strings.isNullOrEmpty(currentAuthToken.getImpersonatorUserId())) {
+                User impersonator = userDao.getById(currentAuthToken.getImpersonatorUserId());
+                if (impersonator != null && impersonator.getDeleteDate() == null && impersonator.getDisableDate() == null) {
+                    response.add("impersonating", true)
+                            .add("impersonator", Json.createObjectBuilder()
+                                    .add("username", impersonator.getUsername())
+                                    .add("name", JsonUtil.nullable(impersonator.getName())));
+                } else {
+                    response.add("impersonating", false);
+                }
+            } else {
+                response.add("impersonating", false);
+            }
         }
 
         return Response.ok().entity(response.build()).build();
@@ -969,6 +992,19 @@ public class UserResource extends BaseResource {
             throw new ClientException("UserNotFound", "The user does not exist");
         }
 
+        boolean isAdmin = hasBaseFunction(BaseFunction.ADMIN);
+        boolean isSelf = principal.getId() != null && principal.getId().equals(user.getId());
+        if (!isAdmin && !isSelf) {
+            if (user.getDisableDate() != null) {
+                throw new ForbiddenClientException();
+            }
+            com.sismics.docs.core.util.OrgScopeUtil.OrgScope orgScope =
+                    com.sismics.docs.core.util.OrgScopeUtil.computeForNonAdmin(principal.getId());
+            if (!orgScope.isUserVisible(user.getId())) {
+                throw new ForbiddenClientException();
+            }
+        }
+
         // Groups
         GroupDao groupDao = new GroupDao();
         List<GroupDto> groupDtoList = groupDao.findByCriteria(
@@ -990,6 +1026,11 @@ public class UserResource extends BaseResource {
         if (manager != null && manager.getDeleteDate() != null) {
             manager = null;
         }
+        RoleBaseFunctionDao roleBaseFunctionDao = new RoleBaseFunctionDao();
+        Set<String> targetBaseFunctions = roleBaseFunctionDao.findByRoleId(Sets.newHashSet(user.getRoleId()));
+        boolean isTargetAdmin = targetBaseFunctions != null && targetBaseFunctions.contains(BaseFunction.ADMIN.name());
+
+        boolean canViewStorage = isAdmin || isSelf;
         JsonObjectBuilder response = Json.createObjectBuilder()
                 .add("username", user.getUsername())
                 .add("name", JsonUtil.nullable(user.getName()))
@@ -997,16 +1038,23 @@ public class UserResource extends BaseResource {
                 .add("groups", groups)
                 .add("email", user.getEmail())
                 .add("totp_enabled", user.getTotpKey() != null)
-                .add("storage_quota", user.getStorageQuota())
-                .add("storage_current", user.getStorageCurrent())
+                .add("can_view_storage", canViewStorage)
                 .add("disabled", user.getDisableDate() != null)
+                .add("is_admin", isTargetAdmin)
                 .add("auth_source", user.getAuthSource() != null ? user.getAuthSource() : "INTERNAL")
                 .add("is_ldap", "LDAP".equals(user.getAuthSource()))
                 .add("manager_username", JsonUtil.nullable(manager != null ? manager.getUsername() : null))
-                .add("manager_name", JsonUtil.nullable(manager != null ? manager.getName() : null))
-                .add("document_count", documentCount)
-                .add("tag_count", tagCount)
-                .add("file_count", fileCount);
+                .add("manager_name", JsonUtil.nullable(manager != null ? manager.getName() : null));
+        if (canViewStorage) {
+            response.add("storage_quota", user.getStorageQuota())
+                    .add("storage_current", user.getStorageCurrent())
+                    .add("document_count", documentCount)
+                    .add("tag_count", tagCount)
+                    .add("file_count", fileCount);
+        } else {
+            response.addNull("storage_quota")
+                    .addNull("storage_current");
+        }
         if (user.getJobRank() != null) {
             response.add("job_rank", user.getJobRank());
         } else {
@@ -1067,12 +1115,38 @@ public class UserResource extends BaseResource {
 
         UserDao userDao = new UserDao();
         boolean isAdmin = hasBaseFunction(BaseFunction.ADMIN);
+        com.sismics.docs.core.util.OrgScopeUtil.OrgScope orgScope = isAdmin
+                ? com.sismics.docs.core.util.OrgScopeUtil.OrgScope.UNRESTRICTED
+                : com.sismics.docs.core.util.OrgScopeUtil.computeForNonAdmin(principal.getId());
         List<UserDto> userDtoList = userDao.findByCriteria(
                 new UserCriteria().setGroupId(groupId).setExcludeDisabled(!isAdmin),
                 sortCriteria);
+
+        // Batch load active ORG group memberships in a single query for org-level filtering
+        java.util.Map<String, java.util.List<String>> userOrgGroupIdsMap = new java.util.HashMap<>();
+        @SuppressWarnings("unchecked")
+        List<Object[]> orgMembershipRows = com.sismics.util.context.ThreadLocalContext.get().getEntityManager()
+                .createNativeQuery("select ug.UGP_IDUSER_C, ug.UGP_IDGROUP_C from T_USER_GROUP ug "
+                        + "join T_GROUP g on g.GRP_ID_C = ug.UGP_IDGROUP_C "
+                        + "where ug.UGP_DELETEDATE_D is null and g.GRP_DELETEDATE_D is null and g.GRP_ORGLEVEL_N > 0")
+                .getResultList();
+        for (Object[] row : orgMembershipRows) {
+            String uid = (String) row[0];
+            String gid = (String) row[1];
+            userOrgGroupIdsMap.computeIfAbsent(uid, k -> new java.util.ArrayList<>()).add(gid);
+        }
+
         for (UserDto userDto : userDtoList) {
             if (Constants.GUEST_USER_ID.equals(userDto.getId()) || "guest".equalsIgnoreCase(userDto.getUsername())) {
                 continue;
+            }
+            if (!isAdmin && !orgScope.isUserVisible(userDto.getId())) {
+                continue;
+            }
+            boolean isSelf = principal.getId() != null && principal.getId().equals(userDto.getId());
+            JsonArrayBuilder orgGroupIds = Json.createArrayBuilder();
+            for (String ogid : userOrgGroupIdsMap.getOrDefault(userDto.getId(), java.util.Collections.emptyList())) {
+                orgGroupIds.add(ogid);
             }
             JsonObjectBuilder userBuilder = Json.createObjectBuilder()
                     .add("id", userDto.getId())
@@ -1081,12 +1155,18 @@ public class UserResource extends BaseResource {
                     .add("job_title", JsonUtil.nullable(userDto.getJobTitle()))
                     .add("email", userDto.getEmail())
                     .add("totp_enabled", userDto.getTotpKey() != null)
-                    .add("storage_quota", userDto.getStorageQuota())
-                    .add("storage_current", userDto.getStorageCurrent())
                     .add("create_date", userDto.getCreateTimestamp())
                     .add("disabled", userDto.getDisableTimestamp() != null)
                     .add("auth_source", userDto.getAuthSource() != null ? userDto.getAuthSource() : "INTERNAL")
-                    .add("is_ldap", "LDAP".equals(userDto.getAuthSource()));
+                    .add("is_ldap", "LDAP".equals(userDto.getAuthSource()))
+                    .add("org_group_ids", orgGroupIds);
+            if (isAdmin || isSelf) {
+                userBuilder.add("storage_quota", userDto.getStorageQuota())
+                        .add("storage_current", userDto.getStorageCurrent());
+            } else {
+                userBuilder.addNull("storage_quota")
+                        .addNull("storage_current");
+            }
             if (userDto.getJobRank() != null) {
                 userBuilder.add("job_rank", userDto.getJobRank());
             } else {
@@ -1270,6 +1350,7 @@ public class UserResource extends BaseResource {
         if (!authenticate() || principal.isGuest()) {
             throw new ForbiddenClientException();
         }
+        checkNotImpersonatingForSensitiveAction();
 
         // Create a new TOTP key
         GoogleAuthenticator gAuth = new GoogleAuthenticator();
@@ -1349,6 +1430,7 @@ public class UserResource extends BaseResource {
         if (!authenticate() || principal.isGuest()) {
             throw new ForbiddenClientException();
         }
+        checkNotImpersonatingForSensitiveAction();
 
         // Validate the input data
         password = ValidationUtil.validateLength(password, "password", 1, 100, false);
@@ -1483,6 +1565,177 @@ public class UserResource extends BaseResource {
     }
 
     /**
+     * Impersonate another non-admin active user (ADMIN only).
+     *
+     * @param username Target username
+     * @return Response
+     */
+    @POST
+    @Path("{username: [a-zA-Z0-9_@.-]+}/impersonate")
+    public Response impersonate(@PathParam("username") String username) {
+        if (!authenticate()) {
+            throw new ForbiddenClientException();
+        }
+        checkBaseFunction(BaseFunction.ADMIN);
+
+        if (isImpersonating()) {
+            throw new ClientException("AlreadyImpersonating", "Cannot impersonate another user while already impersonating");
+        }
+
+        UserDao userDao = new UserDao();
+        User targetUser = userDao.getActiveByUsername(username);
+        if (targetUser == null) {
+            throw new ClientException("UserNotFound", "The user does not exist");
+        }
+        if (targetUser.getDisableDate() != null) {
+            throw new ClientException("UserDisabled", "Cannot impersonate a disabled user");
+        }
+        if (Constants.GUEST_USER_ID.equals(targetUser.getId()) || Constants.GUEST_USER_ID.equals(targetUser.getUsername())) {
+            throw new ClientException("ImpersonationNotAllowed", "Cannot impersonate the guest user");
+        }
+        if (targetUser.getId().equals(principal.getId())) {
+            throw new ClientException("ImpersonationNotAllowed", "Cannot impersonate yourself");
+        }
+
+        RoleBaseFunctionDao roleBaseFunctionDao = new RoleBaseFunctionDao();
+        Set<String> targetFunctions = roleBaseFunctionDao.findByRoleId(Sets.newHashSet(targetUser.getRoleId()));
+        if (targetFunctions != null && targetFunctions.contains(BaseFunction.ADMIN.name())) {
+            throw new ClientException("ImpersonationNotAllowed", "Cannot impersonate an administrator account");
+        }
+
+        String ip = request.getHeader("x-forwarded-for");
+        if (Strings.isNullOrEmpty(ip)) {
+            ip = request.getRemoteAddr();
+        }
+
+        AuthenticationTokenDao authenticationTokenDao = new AuthenticationTokenDao();
+        AuthenticationToken impersonationToken = new AuthenticationToken()
+                .setUserId(targetUser.getId())
+                .setImpersonatorUserId(principal.getId())
+                .setLongLasted(false)
+                .setIp(StringUtils.abbreviate(ip, 45))
+                .setUserAgent(StringUtils.abbreviate(request.getHeader("user-agent"), 1000));
+        String token = authenticationTokenDao.create(impersonationToken);
+
+        AuditLogUtil.create(targetUser, AuditLogType.UPDATE, principal.getId(),
+                "Impersonate start: " + principal.getName() + " -> " + targetUser.getUsername());
+
+        JsonObjectBuilder response = Json.createObjectBuilder()
+                .add("status", "ok")
+                .add("username", targetUser.getUsername())
+                .add("name", JsonUtil.nullable(targetUser.getName()));
+        NewCookie cookie = new NewCookie(TokenBasedSecurityFilter.COOKIE_NAME, token, "/", null, null, -1, false);
+        return Response.ok().entity(response.build()).cookie(cookie).build();
+    }
+
+    /**
+     * Revert an active impersonation session back to the original administrator.
+     *
+     * @return Response
+     */
+    @POST
+    @Path("impersonate/revert")
+    public Response revertImpersonation() {
+        if (!authenticate()) {
+            throw new ForbiddenClientException();
+        }
+
+        AuthenticationToken currentToken = getCurrentAuthToken();
+        if (currentToken == null || Strings.isNullOrEmpty(currentToken.getImpersonatorUserId())) {
+            throw new ClientException("NotImpersonating", "Current session is not an impersonation session");
+        }
+
+        UserDao userDao = new UserDao();
+        User impersonator = userDao.getById(currentToken.getImpersonatorUserId());
+        AuthenticationTokenDao authenticationTokenDao = new AuthenticationTokenDao();
+
+        if (impersonator == null || impersonator.getDeleteDate() != null || impersonator.getDisableDate() != null) {
+            try {
+                authenticationTokenDao.delete(currentToken.getId());
+            } catch (Exception ignored) {
+            }
+            throw new ForbiddenClientException();
+        }
+
+        RoleBaseFunctionDao roleBaseFunctionDao = new RoleBaseFunctionDao();
+        Set<String> impersonatorFunctions = roleBaseFunctionDao.findByRoleId(Sets.newHashSet(impersonator.getRoleId()));
+        if (impersonatorFunctions == null || !impersonatorFunctions.contains(BaseFunction.ADMIN.name())) {
+            try {
+                authenticationTokenDao.delete(currentToken.getId());
+            } catch (Exception ignored) {
+            }
+            throw new ForbiddenClientException();
+        }
+
+        User impersonatedUser = userDao.getById(principal.getId());
+
+        // Delete the impersonation token
+        try {
+            authenticationTokenDao.delete(currentToken.getId());
+        } catch (Exception e) {
+            throw new ServerException("AuthenticationTokenError", "Error deleting impersonation token: " + currentToken.getId(), e);
+        }
+
+        // Create a fresh session token for the original administrator
+        String ip = request.getHeader("x-forwarded-for");
+        if (Strings.isNullOrEmpty(ip)) {
+            ip = request.getRemoteAddr();
+        }
+        AuthenticationToken restoredToken = new AuthenticationToken()
+                .setUserId(impersonator.getId())
+                .setLongLasted(false)
+                .setIp(StringUtils.abbreviate(ip, 45))
+                .setUserAgent(StringUtils.abbreviate(request.getHeader("user-agent"), 1000));
+        String newToken = authenticationTokenDao.create(restoredToken);
+
+        if (impersonatedUser != null) {
+            AuditLogUtil.create(impersonatedUser, AuditLogType.UPDATE, impersonator.getId(),
+                    "Impersonate end: " + impersonator.getUsername() + " <- " + impersonatedUser.getUsername());
+        }
+
+        JsonObjectBuilder response = Json.createObjectBuilder()
+                .add("status", "ok")
+                .add("username", impersonator.getUsername())
+                .add("name", JsonUtil.nullable(impersonator.getName()));
+        NewCookie cookie = new NewCookie(TokenBasedSecurityFilter.COOKIE_NAME, newToken, "/", null, null, -1, false);
+        return Response.ok().entity(response.build()).cookie(cookie).build();
+    }
+
+    /**
+     * Returns the current authentication token entity if present.
+     */
+    private AuthenticationToken getCurrentAuthToken() {
+        String authToken = getAuthToken();
+        if (authToken == null) {
+            return null;
+        }
+        return new AuthenticationTokenDao().get(authToken);
+    }
+
+    /**
+     * Returns true if the current session is impersonating another user.
+     */
+    private boolean isImpersonating() {
+        AuthenticationToken token = getCurrentAuthToken();
+        return token != null && !Strings.isNullOrEmpty(token.getImpersonatorUserId());
+    }
+
+    /**
+     * Blocks security-sensitive account modifications during an impersonation session.
+     */
+    private void checkNotImpersonatingForSensitiveAction() {
+        if (isImpersonating()) {
+            throw new jakarta.ws.rs.WebApplicationException(
+                    Response.status(Response.Status.FORBIDDEN)
+                            .entity(Json.createObjectBuilder()
+                                    .add("type", "ImpersonationActionForbidden")
+                                    .add("message", "This action is not allowed while impersonating another user")
+                                    .build())
+                            .build());
+        }
+    }
+
+    /**
      * Returns the authentication token value.
      *
      * @return Token value
@@ -1494,6 +1747,13 @@ public class UserResource extends BaseResource {
                         && !Strings.isNullOrEmpty(cookie.getValue())) {
                     return cookie.getValue();
                 }
+            }
+        }
+        String authHeader = request.getHeader("Authorization");
+        if (authHeader != null && authHeader.regionMatches(true, 0, "Bearer ", 0, 7)) {
+            String bearer = authHeader.substring(7).trim();
+            if (!bearer.isEmpty()) {
+                return bearer;
             }
         }
         return null;

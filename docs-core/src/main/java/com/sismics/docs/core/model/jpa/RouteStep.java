@@ -127,6 +127,24 @@ public class RouteStep {
     private String reassignLog;
 
     /**
+     * Shared UUID for steps executing concurrently in a parallel countersign batch.
+     */
+    @Column(name = "RTP_PARALLELGROUP_C", length = 36)
+    private String parallelGroup;
+
+    /**
+     * Parallel completion mode (ALL or ANY); null for sequential steps.
+     */
+    @Column(name = "RTP_PARALLELMODE_C", length = 16)
+    private String parallelMode;
+
+    /**
+     * Snapshotted conditional routing rules and dynamic expansion config JSON.
+     */
+    @Column(name = "RTP_ROUTINGRULES_C", length = 8000)
+    private String routingRules;
+
+    /**
      * Creation date.
      */
     @Column(name = "RTP_CREATEDATE_D", nullable = false)
@@ -330,6 +348,33 @@ public class RouteStep {
 
     public RouteStep setReassignLog(String reassignLog) {
         this.reassignLog = reassignLog;
+        return this;
+    }
+
+    public String getParallelGroup() {
+        return parallelGroup;
+    }
+
+    public RouteStep setParallelGroup(String parallelGroup) {
+        this.parallelGroup = parallelGroup;
+        return this;
+    }
+
+    public String getParallelMode() {
+        return parallelMode;
+    }
+
+    public RouteStep setParallelMode(String parallelMode) {
+        this.parallelMode = parallelMode;
+        return this;
+    }
+
+    public String getRoutingRules() {
+        return routingRules;
+    }
+
+    public RouteStep setRoutingRules(String routingRules) {
+        this.routingRules = routingRules;
         return this;
     }
 

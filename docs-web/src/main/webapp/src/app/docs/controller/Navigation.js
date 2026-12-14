@@ -3,7 +3,7 @@
 /**
  * Navigation controller.
  */
-angular.module('docs').controller('Navigation', function($scope, $state, $stateParams, $rootScope, User, Restangular, $dialog, $translate, $uibModal, $interval) {
+angular.module('docs').controller('Navigation', function($scope, $state, $stateParams, $rootScope, User, Restangular, $dialog, $translate, $uibModal, $interval, $window) {
   var encryptPromptShown = false;
   var workflowPollTimer = null;
   $rootScope.pendingWorkflowCount = 0;
@@ -147,6 +147,26 @@ angular.module('docs').controller('Navigation', function($scope, $state, $stateP
       }
     }
   });
+
+  /**
+   * Revert an active admin impersonation session back to the original administrator.
+   */
+  $rootScope.revertImpersonation = function() {
+    if ($rootScope.isRevertingImpersonation) {
+      return;
+    }
+    $rootScope.isRevertingImpersonation = true;
+    Restangular.one('user/impersonate/revert').post('').then(function() {
+      $window.location.href = '#/settings/user';
+      $window.location.reload();
+    }, function() {
+      $rootScope.isRevertingImpersonation = false;
+      var title = $translate.instant('impersonation.revert_error_title');
+      var msg = $translate.instant('impersonation.revert_error_message');
+      var btns = [{ result: 'ok', label: $translate.instant('ok'), cssClass: 'btn-primary' }];
+      $dialog.messageBox(title, msg, btns);
+    });
+  };
 
   /**
    * User logout.

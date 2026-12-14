@@ -84,11 +84,24 @@ public class TestUserResource extends BaseJerseyTest {
         Assert.assertEquals("ValidationError", json.getString("type"));
         Assert.assertTrue(json.getString("message"), json.getString("message").contains("alphanumeric"));
         
+        // Create a user KO (missing display name)
+        response = target().path("/user").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form()
+                        .param("username", "bob")
+                        .param("email", "bob@docs.com")
+                        .param("password", "12345678")
+                        .param("storage_quota", "10")));
+        Assert.assertEquals(Status.BAD_REQUEST, Status.fromStatusCode(response.getStatus()));
+        json = response.readEntity(JsonObject.class);
+        Assert.assertEquals("ValidationError", json.getString("type"));
+
         // Create a user KO (invalid quota)
         response = target().path("/user").request()
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
                 .put(Entity.form(new Form()
                         .param("username", "bob")
+                        .param("name", "Bob")
                         .param("email", "bob@docs.com")
                         .param("password", "12345678")
                         .param("storage_quota", "nope")));
@@ -102,6 +115,7 @@ public class TestUserResource extends BaseJerseyTest {
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
                 .put(Entity.form(new Form()
                         .param("username", "bob")
+                        .param("name", "Bob")
                         .param("email", "bobdocs.com")
                         .param("password", "12345678")
                         .param("storage_quota", "10")));
@@ -113,6 +127,7 @@ public class TestUserResource extends BaseJerseyTest {
         // Create a user bob OK
         Form form = new Form()
                 .param("username", " bob ")
+                .param("name", "Bob")
                 .param("email", " bob@docs.com ")
                 .param("password", " 12345678 ")
                 .param("storage_quota", "10");
@@ -627,6 +642,7 @@ public class TestUserResource extends BaseJerseyTest {
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
                 .put(Entity.form(new Form()
                         .param("username", "successor_user")
+                        .param("name", "Successor User")
                         .param("email", "successor@docs.com")
                         .param("password", "12345678")
                         .param("storage_quota", "10")), JsonObject.class);
@@ -906,6 +922,7 @@ public class TestUserResource extends BaseJerseyTest {
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
                 .put(Entity.form(new Form()
                         .param("username", "EMP001")
+                        .param("name", "Employee 001")
                         .param("password", "PassWord123")
                         .param("email", "emp001@docs.com")
                         .param("storage_quota", "100000")));
@@ -921,6 +938,7 @@ public class TestUserResource extends BaseJerseyTest {
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
                 .put(Entity.form(new Form()
                         .param("username", "Emp001")
+                        .param("name", "Employee 001 Dup")
                         .param("password", "PassWord123")
                         .param("email", "emp001b@docs.com")
                         .param("storage_quota", "100000")));
@@ -951,5 +969,213 @@ public class TestUserResource extends BaseJerseyTest {
         target().path("/user/emp001").request()
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
                 .delete();
+    }
+
+    /**
+     * Test admin user impersonation, sensitive-action restrictions, and revert back to admin.
+     */
+    @Test
+    public void testAdminImpersonation() {
+        String adminToken = adminToken();
+
+        // 1. Create active target user and disabled user
+        clientUtil.createUser("imp_target");
+        clientUtil.createUser("imp_disabled");
+        Response disableResp = target().path("/user/imp_disabled").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .post(Entity.form(new Form().param("disabled", "true")));
+        Assert.assertEquals(Status.OK, Status.fromStatusCode(disableResp.getStatus()));
+
+        // Verify GET /user/admin reports is_admin = true, GET /user/imp_target reports is_admin = false
+        JsonObject adminView = target().path("/user/admin").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .get(JsonObject.class);
+        Assert.assertTrue(adminView.getBoolean("is_admin"));
+        JsonObject targetView = target().path("/user/imp_target").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .get(JsonObject.class);
+        Assert.assertFalse(targetView.getBoolean("is_admin"));
+
+        // 2. Non-admin cannot impersonate
+        String targetLoginToken = clientUtil.login("imp_target");
+        Response nonAdminImp = target().path("/user/admin/impersonate").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, targetLoginToken)
+                .post(Entity.form(new Form()));
+        Assert.assertEquals(Status.FORBIDDEN, Status.fromStatusCode(nonAdminImp.getStatus()));
+
+        // 3. Cannot revert when not impersonating
+        Response notImpRevert = target().path("/user/impersonate/revert").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .post(Entity.form(new Form()));
+        Assert.assertEquals(Status.BAD_REQUEST, Status.fromStatusCode(notImpRevert.getStatus()));
+        Assert.assertEquals("NotImpersonating", notImpRevert.readEntity(JsonObject.class).getString("type"));
+
+        // 4. Admin cannot impersonate self, guest, or disabled user
+        Response selfImp = target().path("/user/admin/impersonate").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .post(Entity.form(new Form()));
+        Assert.assertEquals(Status.BAD_REQUEST, Status.fromStatusCode(selfImp.getStatus()));
+
+        Response guestImp = target().path("/user/guest/impersonate").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .post(Entity.form(new Form()));
+        Assert.assertEquals(Status.BAD_REQUEST, Status.fromStatusCode(guestImp.getStatus()));
+
+        Response disabledImp = target().path("/user/imp_disabled/impersonate").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .post(Entity.form(new Form()));
+        Assert.assertEquals(Status.BAD_REQUEST, Status.fromStatusCode(disabledImp.getStatus()));
+        Assert.assertEquals("UserDisabled", disabledImp.readEntity(JsonObject.class).getString("type"));
+
+        // 5. Admin impersonates imp_target
+        Response impResp = target().path("/user/imp_target/impersonate").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .post(Entity.form(new Form()));
+        Assert.assertEquals(Status.OK, Status.fromStatusCode(impResp.getStatus()));
+        String impToken = clientUtil.getAuthenticationCookie(impResp);
+        Assert.assertNotNull(impToken);
+
+        // 6. GET /user reports impersonating=true and impersonator=admin
+        JsonObject impUserInfo = target().path("/user").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, impToken)
+                .get(JsonObject.class);
+        Assert.assertFalse(impUserInfo.getBoolean("anonymous"));
+        Assert.assertEquals("imp_target", impUserInfo.getString("username"));
+        Assert.assertTrue(impUserInfo.getBoolean("impersonating"));
+        Assert.assertEquals("admin", impUserInfo.getJsonObject("impersonator").getString("username"));
+
+        // 7. Sensitive account actions are blocked during impersonation (403 ImpersonationActionForbidden)
+        Response pwdChangeResp = target().path("/user").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, impToken)
+                .post(Entity.form(new Form().param("password", "NewSecret123")));
+        Assert.assertEquals(Status.FORBIDDEN, Status.fromStatusCode(pwdChangeResp.getStatus()));
+        Assert.assertEquals("ImpersonationActionForbidden", pwdChangeResp.readEntity(JsonObject.class).getString("type"));
+
+        Response totpResp = target().path("/user/enable_totp").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, impToken)
+                .post(Entity.form(new Form()));
+        Assert.assertEquals(Status.FORBIDDEN, Status.fromStatusCode(totpResp.getStatus()));
+        Assert.assertEquals("ImpersonationActionForbidden", totpResp.readEntity(JsonObject.class).getString("type"));
+
+        Response selfDeleteResp = target().path("/user").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, impToken)
+                .delete();
+        Assert.assertEquals(Status.FORBIDDEN, Status.fromStatusCode(selfDeleteResp.getStatus()));
+        Assert.assertEquals("ImpersonationActionForbidden", selfDeleteResp.readEntity(JsonObject.class).getString("type"));
+
+        // 8. Revert back to admin
+        Response revertResp = target().path("/user/impersonate/revert").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, impToken)
+                .post(Entity.form(new Form()));
+        Assert.assertEquals(Status.OK, Status.fromStatusCode(revertResp.getStatus()));
+        String restoredAdminToken = clientUtil.getAuthenticationCookie(revertResp);
+        Assert.assertNotNull(restoredAdminToken);
+
+        // Old impersonation token must be invalidated
+        JsonObject oldTokenInfo = target().path("/user").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, impToken)
+                .get(JsonObject.class);
+        Assert.assertTrue(oldTokenInfo.getBoolean("anonymous"));
+
+        // Restored token is admin and no longer impersonating
+        JsonObject restoredInfo = target().path("/user").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, restoredAdminToken)
+                .get(JsonObject.class);
+        Assert.assertEquals("admin", restoredInfo.getString("username"));
+        Assert.assertFalse(restoredInfo.getBoolean("impersonating"));
+
+        // Cleanup
+        target().path("/user/imp_target").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, restoredAdminToken)
+                .delete();
+        target().path("/user/imp_disabled").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, restoredAdminToken)
+                .delete();
+    }
+
+    /**
+     * Test company-level directory isolation and storage quota privacy for non-admin users.
+     */
+    @Test
+    public void testCompanyDirectoryScopeAndProfilePrivacy() {
+        String adminToken = adminToken();
+
+        // Create 2 companies + 2 departments + 3 users
+        clientUtil.createUser("scope_a1");
+        clientUtil.createUser("scope_a2");
+        clientUtil.createUser("scope_b1");
+
+        Response c1 = target().path("/group").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form().param("name", "scope_comp_a").param("org_level", "4")));
+        Assert.assertEquals(Status.OK, Status.fromStatusCode(c1.getStatus()));
+        Response d1 = target().path("/group").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form().param("name", "scope_dept_a").param("parent", "scope_comp_a").param("org_level", "2")));
+        Assert.assertEquals(Status.OK, Status.fromStatusCode(d1.getStatus()));
+
+        Response c2 = target().path("/group").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form().param("name", "scope_comp_b").param("org_level", "4")));
+        Assert.assertEquals(Status.OK, Status.fromStatusCode(c2.getStatus()));
+
+        target().path("/group/scope_dept_a").request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form().param("username", "scope_a1")));
+        target().path("/group/scope_dept_a").request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form().param("username", "scope_a2")));
+        target().path("/group/scope_comp_b").request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form().param("username", "scope_b1")));
+
+        String a1Token = clientUtil.login("scope_a1");
+
+        // 1. GET /user/list as scope_a1 sees scope_a2 (same company) but NOT scope_b1 (other company)
+        JsonObject listJson = target().path("/user/list").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, a1Token)
+                .get(JsonObject.class);
+        JsonArray users = listJson.getJsonArray("users");
+        boolean seesA2 = false;
+        boolean seesB1 = false;
+        for (int i = 0; i < users.size(); i++) {
+            String u = users.getJsonObject(i).getString("username");
+            if ("scope_a2".equals(u)) seesA2 = true;
+            if ("scope_b1".equals(u)) seesB1 = true;
+        }
+        Assert.assertTrue("Must see same-company colleague scope_a2", seesA2);
+        Assert.assertFalse("Must NOT see other-company user scope_b1", seesB1);
+
+        // 2. GET /user/scope_a2 hides storage_quota/storage_current (can_view_storage = false)
+        JsonObject a2Profile = target().path("/user/scope_a2").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, a1Token)
+                .get(JsonObject.class);
+        Assert.assertFalse(a2Profile.getBoolean("can_view_storage"));
+        Assert.assertTrue(a2Profile.isNull("storage_quota"));
+        Assert.assertTrue(a2Profile.isNull("storage_current"));
+
+        // 3. GET /user/scope_a1 (self) shows storage_quota (can_view_storage = true)
+        JsonObject selfProfile = target().path("/user/scope_a1").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, a1Token)
+                .get(JsonObject.class);
+        Assert.assertTrue(selfProfile.getBoolean("can_view_storage"));
+        Assert.assertFalse(selfProfile.isNull("storage_quota"));
+
+        // 4. GET /user/scope_b1 (cross-company) -> 403 Forbidden
+        Response crossProfile = target().path("/user/scope_b1").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, a1Token)
+                .get();
+        Assert.assertEquals(Status.FORBIDDEN, Status.fromStatusCode(crossProfile.getStatus()));
+
+        // 5. GET /group/scope_comp_b (cross-company) -> 403 Forbidden
+        Response crossGroup = target().path("/group/scope_comp_b").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, a1Token)
+                .get();
+        Assert.assertEquals(Status.FORBIDDEN, Status.fromStatusCode(crossGroup.getStatus()));
+
+        // Cleanup
+        target().path("/group/scope_dept_a").request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete();
+        target().path("/group/scope_comp_a").request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete();
+        target().path("/group/scope_comp_b").request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete();
+        target().path("/user/scope_a1").request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete();
+        target().path("/user/scope_a2").request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete();
+        target().path("/user/scope_b1").request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete();
     }
 }

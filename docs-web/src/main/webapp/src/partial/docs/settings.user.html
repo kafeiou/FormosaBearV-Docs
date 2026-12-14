@@ -5,7 +5,44 @@
 
 <div class="row">
   <div class="col-md-4 well">
-    <table class="table table-hover table-users">
+    <div style="margin-bottom: 8px;">
+      <div class="input-group input-group-sm">
+        <span class="input-group-addon"><span class="fas fa-search"></span></span>
+        <input type="text" class="form-control"
+               ng-model="filters.searchQuery" ng-change="onSearchChange()"
+               ng-attr-placeholder="{{ 'settings.user.search_placeholder' | translate }}" />
+        <span class="input-group-btn" ng-if="filters.searchQuery">
+          <button type="button" class="btn btn-default" ng-click="clearSearch()" title="{{ 'clear' | translate }}">
+            <span class="fas fa-times"></span>
+          </button>
+        </span>
+      </div>
+    </div>
+
+    <div ng-if="hasCompanyGroups" style="margin-bottom: 8px;">
+      <div class="input-group input-group-sm">
+        <span class="input-group-addon"><span class="fas fa-building"></span></span>
+        <select class="form-control" ng-model="filters.orgFilter" ng-change="onOrgFilterChange()">
+          <option value="">{{ 'settings.user.filter_org_all' | translate }}</option>
+          <option ng-repeat="opt in orgFilterOptions track by opt.id" value="{{ opt.id }}">{{ opt.label }}</option>
+          <option value="__UNASSIGNED__">{{ 'settings.user.filter_org_unassigned' | translate }}</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="btn-group btn-group-xs btn-group-justified" style="margin-bottom: 10px;">
+      <a href class="btn" ng-class="filters.statusFilter == 'active' ? 'btn-primary' : 'btn-default'" ng-click="setStatusFilter('active')">
+        {{ 'settings.user.filter_active' | translate }} ({{ counts.active }})
+      </a>
+      <a href class="btn" ng-class="filters.statusFilter == 'disabled' ? 'btn-danger' : 'btn-default'" ng-click="setStatusFilter('disabled')">
+        {{ 'settings.user.filter_disabled' | translate }} ({{ counts.disabled }})
+      </a>
+      <a href class="btn" ng-class="filters.statusFilter == 'all' ? 'btn-info' : 'btn-default'" ng-click="setStatusFilter('all')">
+        {{ 'settings.user.filter_all' | translate }} ({{ counts.all }})
+      </a>
+    </div>
+
+    <table class="table table-hover table-users" style="margin-bottom: 8px;">
       <thead>
         <tr>
           <th>{{ 'settings.user.username' | translate }}</th>
@@ -13,23 +50,50 @@
         </tr>
       </thead>
       <tbody>
-        <tr ng-repeat="user in users | orderBy: 'username'" ng-click="editUser(user)"
-            ng-class="{ active: $stateParams.username == user.username }">
+        <tr ng-repeat="user in pagedUsers track by user.username" ng-click="editUser(user)"
+            ng-class="{ active: $stateParams.username == user.username, 'text-muted': user.disabled }"
+            ng-style="user.disabled ? { opacity: 0.78 } : {}">
           <td>
-            <span ng-if="!user.disabled">
-              <strong>{{ user.name ? user.name : user.username }}</strong>
-              <span class="text-muted" ng-if="user.name">({{ user.username }})</span>
-            </span>
-            <s ng-if="user.disabled">
-              {{ user.name ? (user.name + ' (' + user.username + ')') : user.username }}
-            </s>
-            <span class="label label-info" ng-if="user.auth_source == 'LDAP'" style="font-size: 10px; margin-left: 4px;">LDAP</span>
-            <span class="fas fa-lock" ng-show="user.totp_enabled" uib-tooltip="{{ 'settings.user.totp_enabled' | translate }}"></span>
+            <div>
+              <span ng-if="!user.disabled">
+                <strong>{{ user.name ? user.name : user.username }}</strong>
+                <span class="text-muted" ng-if="user.name">({{ user.username }})</span>
+              </span>
+              <s ng-if="user.disabled">
+                {{ user.name ? (user.name + ' (' + user.username + ')') : user.username }}
+              </s>
+              <span class="label label-danger" ng-if="user.disabled" style="font-size: 10px; margin-left: 4px;">{{ 'settings.user.disabled_badge' | translate }}</span>
+              <span class="label label-info" ng-if="user.auth_source == 'LDAP'" style="font-size: 10px; margin-left: 4px;">LDAP</span>
+              <span class="fas fa-lock" ng-show="user.totp_enabled" uib-tooltip="{{ 'settings.user.totp_enabled' | translate }}"></span>
+            </div>
+            <div ng-if="hasCompanyGroups && user._orgLabel" class="small text-muted" style="font-size: 11px; margin-top: 1px;">
+              <span class="fas fa-sitemap" style="margin-right: 3px; opacity: 0.7;"></span>{{ user._orgLabel }}
+            </div>
           </td>
           <td>{{ user.create_date | date: dateFormat }}</td>
         </tr>
+        <tr ng-if="pagedUsers.length === 0">
+          <td colspan="2" class="text-center text-muted" style="padding: 16px 8px;">
+            {{ 'settings.user.no_matching_users' | translate }}
+          </td>
+        </tr>
       </tbody>
     </table>
+
+    <div class="clearfix small text-muted" ng-if="filteredUsers.length > 0" style="padding-top: 4px; display: flex; align-items: center; justify-content: space-between;">
+      <span>
+        {{ pageStart }}–{{ pageEnd }} / {{ filteredUsers.length }}
+      </span>
+      <div class="btn-group btn-group-xs" ng-if="totalPages > 1">
+        <button type="button" class="btn btn-default" ng-click="prevPage()" ng-disabled="currentPage <= 1">
+          <span class="fas fa-chevron-left"></span>
+        </button>
+        <span class="btn btn-default disabled">{{ currentPage }} / {{ totalPages }}</span>
+        <button type="button" class="btn btn-default" ng-click="nextPage()" ng-disabled="currentPage >= totalPages">
+          <span class="fas fa-chevron-right"></span>
+        </button>
+      </div>
+    </div>
   </div>
 
   <div class="col-md-8">

@@ -141,14 +141,18 @@ public class FileResource extends BaseResource {
             List<String> targetIdList = getTargetIdList(null);
             documentDto = documentDao.getDocument(documentId, PermType.WRITE, targetIdList);
             if (documentDto == null) {
-                // Allow step-scoped file upload when the caller is the target of an active allow_upload step
-                // or a workflow manager proxy-signing an active allow_upload step
-                RouteStepDto currentStep = new RouteStepDao().getCurrentStep(documentId);
-                if (currentStep != null && currentStep.isAllowUpload()) {
-                    if (targetIdList.contains(currentStep.getTargetId())) {
-                        documentDto = documentDao.getDocument(documentId, PermType.READ, targetIdList);
-                    } else if (canManageWorkflows()) {
-                        documentDto = documentDao.getDocumentByIdWithoutAcl(documentId);
+                // Allow step-scoped file upload when the caller is the target of any active allow_upload step
+                // (including parallel countersign batches) or a workflow manager proxy-signing one
+                List<RouteStepDto> currentSteps = new RouteStepDao().getCurrentSteps(documentId);
+                for (RouteStepDto currentStep : currentSteps) {
+                    if (currentStep.isAllowUpload()) {
+                        if (targetIdList.contains(currentStep.getTargetId())) {
+                            documentDto = documentDao.getDocument(documentId, PermType.READ, targetIdList);
+                            break;
+                        } else if (canManageWorkflows()) {
+                            documentDto = documentDao.getDocumentByIdWithoutAcl(documentId);
+                            break;
+                        }
                     }
                 }
             }

@@ -178,7 +178,8 @@
       "workflow_upload_error": "Échec du téléversement du fichier.",
       "workflow_proxy_mode": "Mode signature par procuration (Admin)",
       "workflow_proxy_hint": "Vous n’êtes pas le valideur désigné de cette étape. La validation sera enregistrée comme signature par procuration administrateur.",
-      "workflow_proxy_comment_placeholder": "Saisissez le motif de la procuration (obligatoire)..."
+      "workflow_proxy_comment_placeholder": "Saisissez le motif de la procuration (obligatoire)...",
+      "workflow_parallel_batch": "Parallel Countersign ({{ mode }}) — {{ count }} pending"
     },
     "edit": {
       "document_edited_with_errors": "Document modifié avec succès, mais certains fichiers n'ont pu être envoyés",
@@ -646,8 +647,8 @@
       "admin_dn": "DN administrateur",
       "admin_password": "Mot de passe administrateur",
       "base_dn": "DN de recherche",
-      "filter": "Filtre de recherche (doit contenir USERNAME, cf. \"(uid=USERNAME)\")",
-      "default_email": "Email par défaut pour les utilisateurs LDAP",
+      "filter": "Filtre de recherche (USERNAME)",
+      "default_email": "E-mail de secours (optionnel)",
       "default_storage": "Stockage par défaut pour les utilisateurs LDAP",
       "saved": "Configuration IMAP sauvegardée avec succès",
       "default_group": "Groupe par défaut",
@@ -669,7 +670,20 @@
       "test_success": "Connexion et authentification réussies au serveur LDAP",
       "test_error": "Échec de la connexion au serveur LDAP",
       "default_name_attribute": "Attribut de nom par défaut",
-      "default_name_attribute_help": "Attribut LDAP pour le nom affiché (par défaut cn ; repli sur displayName -> cn)"
+      "default_name_attribute_help": "Attribut LDAP pour le nom affiché (par défaut cn ; repli sur displayName -> cn)",
+      "trust_self_signed": "Ignorer la vérification SSL/TLS (accepter les certificats auto-signés)",
+      "trust_self_signed_help": "Activez cette option si votre serveur LDAP/AD interne utilise un certificat auto-signé.",
+      "default_email_help": "L'attribut LDAP « mail » est lu automatiquement. Saisissez une adresse de secours (ex. noreply@example.com) utilisée uniquement si l'utilisateur n'a pas d'attribut « mail ».",
+      "presets_label": "Modèles rapides",
+      "preset_lldap": "Exemple LLDAP (kafeiou.pw)",
+      "preset_ad2025": "Windows AD 2025 (LDAPS 636)",
+      "presets_help": "Cliquez pour pré-remplir les paramètres recommandés (LDAPS port 636, DN, filtre et attribut de nom).",
+      "default_groupmembership_help": "Prend en charge les attributs multivalués (ex. memberOf) et extrait le CN des DN. Seuls les groupes existants sont associés.",
+      "group_sync_mode": "Mode de synchronisation des groupes",
+      "group_sync_first_login": "Première connexion uniquement (par défaut)",
+      "group_sync_add_only": "Ajouter les groupes correspondants à chaque connexion (sans supprimer)",
+      "group_sync_full_sync": "Synchronisation complète des groupes ORG (rôles système protégés)",
+      "group_sync_mode_help": "Définit comment les groupes LDAP sont synchronisés. Les rôles fonctionnels et administrators ne sont jamais retirés automatiquement."
     },
     "user": {
       "title": "Gestion des utilisateurs",
@@ -729,8 +743,20 @@
         "direct_manager_none": "(Non défini)",
         "job_title_rank": "Poste / Rang",
         "job_title_placeholder": "Intitulé de poste (optionnel)",
-        "job_rank_none": "-- Rang (optionnel) --"
-      }
+        "job_rank_none": "-- Rang (optionnel) --",
+        "impersonate_btn": "Se connecter en tant que",
+        "impersonate_confirm_title": "Changer d'identité",
+        "impersonate_confirm_message": "Basculer vers la session de {{ target }} ? Le mot de passe, la 2FA et la suppression de compte restent désactivés.",
+        "impersonate_error_title": "Échec du changement"
+      },
+      "search_placeholder": "Rechercher nom, identifiant ou e-mail...",
+      "filter_active": "Actifs",
+      "filter_disabled": "Désactivés",
+      "filter_all": "Tous",
+      "disabled_badge": "Désactivé",
+      "no_matching_users": "Aucun utilisateur correspondant.",
+      "filter_org_all": "Toutes les sociétés / organisations",
+      "filter_org_unassigned": "Sans organisation"
     },
     "workflow": {
       "title": "Configuration des workflows",
@@ -782,7 +808,33 @@
         "target_rank_manager_hint": "Remonte la hiérarchie jusqu'au premier responsable actif atteignant ce rang.",
         "target_group_manager_placeholder": "Sélectionner un groupe...",
         "target_group_manager_hint": "Envoie au responsable de ce groupe (ou remonte aux parents si non défini).",
-        "skip_if_unassigned": "Ignorer automatiquement si aucun responsable correspondant n'est trouvé"
+        "skip_if_unassigned": "Ignorer automatiquement si aucun responsable correspondant n'est trouvé",
+        "target_mode_form_targets": "Form Multi-Targets (TARGET_PICKER)",
+        "target_form_targets_placeholder": "Select a multi-target form field...",
+        "target_form_targets_empty": "Add a Users / Groups (Multi-select) field to the form first.",
+        "multi_mode_parallel": "Parallel Countersign",
+        "multi_mode_sequential": "Sequential Steps",
+        "parallel_mode_all": "All Must Approve",
+        "parallel_mode_any": "Any One Approves",
+        "group_expand_manager": "Send to Group Manager",
+        "group_expand_group": "Send to Group (Any Member)",
+        "conditional_rules_title": "Conditional Routing Rules (Advanced)",
+        "conditional_rules_no_fields": "Add initiation or prior-step form fields first to configure conditional rules.",
+        "step_condition_label": "Run This Step Only When (otherwise auto-skip)",
+        "add_condition_clause": "Add Condition",
+        "target_rules_label": "Override Reviewer By Condition (first match wins)",
+        "add_target_rule": "Add Override Rule",
+        "cond_value_placeholder": "Value (or days for date range)",
+        "cond_op_EQ": "= Equals",
+        "cond_op_NEQ": "!= Not Equals",
+        "cond_op_GT": "> Greater Than",
+        "cond_op_GTE": ">= Greater or Equal",
+        "cond_op_LT": "< Less Than",
+        "cond_op_LTE": "<= Less or Equal",
+        "cond_op_CONTAINS": "Contains",
+        "cond_op_NOT_CONTAINS": "Does Not Contain",
+        "cond_op_IS_EMPTY": "Is Empty",
+        "cond_op_IS_NOT_EMPTY": "Is Not Empty"
       }
     },
     "security": {
@@ -1394,7 +1446,9 @@
     "tab_manage": "Gérer les workflows",
     "btn_proxy_review": "Examiner / Procuration",
     "btn_proxy_review_tooltip": "Ouvrir le document pour signer l’étape actuelle par procuration administrateur",
-    "proxy_label": "Procuration"
+    "proxy_label": "Procuration",
+    "auto_skipped_condition": "Auto-skipped (step condition not matched)",
+    "auto_skipped_parallel_any": "Auto-skipped (completed by another parallel reviewer)"
   },
   "workflow_form": {
     "init_fields_title": "Champs du formulaire d'initiation (facultatif)",
@@ -1428,7 +1482,9 @@
     "err_number": "{{ label }} doit être un nombre valide.",
     "err_min": "{{ label }} doit être au moins {{ min }}.",
     "err_max": "{{ label }} doit être au plus {{ max }}.",
-    "show_in_summary": "Afficher dans le résumé de la liste des workflows"
+    "show_in_summary": "Afficher dans le résumé de la liste des workflows",
+    "select_targets_placeholder": "Add user or group / department...",
+    "type_target_picker": "Users / Groups (Multi-select)"
   },
   "workflow_picker": {
     "search_placeholder": "Rechercher un workflow ou une catégorie...",
@@ -1473,7 +1529,8 @@
     "cancel_reason_required": "Le motif d’annulation est obligatoire.",
     "return_to_self_not_allowed": "Impossible de renvoyer une étape à vous-même.",
     "reject_reason_required": "Le motif de rejet est obligatoire.",
-    "proxy_comment_required": "Un motif est obligatoire lors d’une signature par procuration."
+    "proxy_comment_required": "Un motif est obligatoire lors d’une signature par procuration.",
+    "no_executable_steps": "No workflow steps match the submitted form conditions."
   },
   "workflow_share": {
     "toggle_label": "Activer le lien PDF public (sans connexion)",
@@ -1516,5 +1573,12 @@
     "r8": "Manager senior",
     "r9": "Directeur",
     "r10": "VP / Direction"
+  },
+  "impersonation": {
+    "banner_text": "Connecté en tant que {{ target }} (Admin : {{ admin }})",
+    "revert_btn": "Revenir en Admin",
+    "revert_error_title": "Impossible de revenir",
+    "revert_error_message": "Impossible de restaurer la session administrateur. Veuillez vous reconnecter.",
+    "sensitive_action_disabled": "Le changement de mot de passe, la 2FA et la suppression de compte sont désactivés en mode usurpation."
   }
 }

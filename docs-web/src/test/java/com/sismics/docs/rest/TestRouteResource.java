@@ -71,7 +71,7 @@ public class TestRouteResource extends BaseJerseyTest {
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, route1Token)
                 .get(JsonObject.class);
         JsonArray routeModels = json.getJsonArray("routemodels");
-        Assert.assertEquals(3, routeModels.size());
+        Assert.assertEquals(4, routeModels.size());
 
         // Create a document
         json = target().path("/document").request()
@@ -2712,6 +2712,257 @@ public class TestRouteResource extends BaseJerseyTest {
         target().path("/routemodel/" + rmUnId).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete();
         target().path("/document/" + docId).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete();
         target().path("/routemodel/" + rmId).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete();
+    }
+
+    @Test
+    public void testConditionalRoutingAndPriorStepReevaluation() {
+        String adminToken = clientUtil.login("admin", "superSecure", false);
+        clientUtil.createUser("cr_init");
+        clientUtil.createUser("cr_buyer");
+        clientUtil.createUser("cr_mgr");
+        clientUtil.createUser("cr_vp");
+        clientUtil.createUser("cr_qa");
+        String initToken = clientUtil.login("cr_init");
+        String buyerToken = clientUtil.login("cr_buyer");
+        String qaToken = clientUtil.login("cr_qa");
+        String vpToken = clientUtil.login("cr_vp");
+
+        // 1. Model with init form fields (doc_type, amount, leave_dates) + step 1 (buyer fills quoted_price)
+        //    + step 2 (target_rules based on quoted_price >= 100000 -> cr_vp, else cr_mgr)
+        //    + step 3 (step_condition: doc_type == ISO13485 AND leave_dates > 3 -> cr_qa)
+        String formFieldsJson = "["
+                + "{\"key\":\"doc_type\",\"type\":\"SELECT\",\"label\":\"Doc Type\",\"required\":true,\"options\":[\"ISO9001\",\"ISO13485\"]},"
+                + "{\"key\":\"amount\",\"type\":\"NUMBER\",\"label\":\"Amount\",\"required\":true},"
+                + "{\"key\":\"leave_dates\",\"type\":\"DATE_RANGE\",\"label\":\"Dates\",\"required\":true}"
+                + "]";
+        String stepsJson = "["
+                + "{\"type\":\"APPROVE\",\"name\":\"Buyer Quote\",\"allow_reject\":true,"
+                + "\"form_fields\":[{\"key\":\"quoted_price\",\"type\":\"NUMBER\",\"label\":\"Quoted Price\",\"required\":true}],"
+                + "\"transitions\":[{\"name\":\"APPROVED\",\"actions\":[]},{\"name\":\"REJECTED\",\"actions\":[]}],"
+                + "\"target\":{\"type\":\"USER\",\"name\":\"cr_buyer\"}},"
+                + "{\"type\":\"APPROVE\",\"name\":\"Approval Tier\",\"allow_reject\":true,"
+                + "\"target_rules\":[{\"condition\":{\"logic\":\"AND\",\"clauses\":[{\"field\":\"quoted_price\",\"operator\":\"GTE\",\"value\":\"100000\"}]},\"target\":{\"type\":\"USER\",\"name\":\"cr_vp\"}}],"
+                + "\"transitions\":[{\"name\":\"APPROVED\",\"actions\":[]},{\"name\":\"REJECTED\",\"actions\":[]}],"
+                + "\"target\":{\"type\":\"USER\",\"name\":\"cr_mgr\"}},"
+                + "{\"type\":\"VALIDATE\",\"name\":\"QA Gate\","
+                + "\"step_condition\":{\"logic\":\"AND\",\"clauses\":[{\"field\":\"doc_type\",\"operator\":\"EQ\",\"value\":\"ISO13485\"},{\"field\":\"leave_dates\",\"operator\":\"GT\",\"value\":\"3\"}]},"
+                + "\"transitions\":[{\"name\":\"VALIDATED\",\"actions\":[]}],"
+                + "\"target\":{\"type\":\"USER\",\"name\":\"cr_qa\"}}"
+                + "]";
+        JsonObject rm = target().path("/routemodel").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form()
+                        .param("name", "v59_cond_routing")
+                        .param("form_fields", formFieldsJson)
+                        .param("steps", stepsJson)), JsonObject.class);
+        String rmId = rm.getString("id");
+        Assert.assertEquals(200, target().path("/acl").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form().param("source", rmId).param("perm", "READ").param("target", "cr_init").param("type", "USER"))).getStatus());
+
+        // Start with ISO13485 + 5-day range (QA Gate matches!)
+        JsonObject qs1 = target().path("/route/quick_start").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, initToken)
+                .post(Entity.form(new Form()
+                        .param("routeModelId", rmId)
+                        .param("title", "Cond Route 1")
+                        .param("formData", "{\"doc_type\":\"ISO13485\",\"amount\":20000,\"leave_dates\":{\"start\":\"2026-12-01\",\"end\":\"2026-12-05\"}}")), JsonObject.class);
+        String doc1Id = qs1.getString("document_id");
+        Assert.assertEquals("cr_buyer", qs1.getJsonObject("route_step").getJsonObject("target").getString("name"));
+
+        // Buyer fills quoted_price = 150000 -> Step 2 dynamically switches from cr_mgr to cr_vp!
+        JsonObject afterBuyer = target().path("/route/validate").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, buyerToken)
+                .post(Entity.form(new Form()
+                        .param("documentId", doc1Id)
+                        .param("transition", "APPROVED")
+                        .param("formData", "{\"quoted_price\":150000}")), JsonObject.class);
+        Assert.assertEquals("cr_vp", afterBuyer.getJsonObject("route_step").getJsonObject("target").getString("name"));
+
+        // VP approves -> advances to QA Gate (cr_qa)
+        JsonObject afterVp = target().path("/route/validate").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, vpToken)
+                .post(Entity.form(new Form().param("documentId", doc1Id).param("transition", "APPROVED")), JsonObject.class);
+        Assert.assertEquals("cr_qa", afterVp.getJsonObject("route_step").getJsonObject("target").getString("name"));
+
+        // QA validates -> completes
+        JsonObject afterQa = target().path("/route/validate").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, qaToken)
+                .post(Entity.form(new Form().param("documentId", doc1Id).param("transition", "VALIDATED")), JsonObject.class);
+        Assert.assertFalse(afterQa.containsKey("route_step"));
+
+        // Start #2 with ISO9001 (QA Gate condition fails -> AUTO_SKIPPED_CONDITION!)
+        JsonObject qs2 = target().path("/route/quick_start").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, initToken)
+                .post(Entity.form(new Form()
+                        .param("routeModelId", rmId)
+                        .param("title", "Cond Route 2")
+                        .param("formData", "{\"doc_type\":\"ISO9001\",\"amount\":5000,\"leave_dates\":{\"start\":\"2026-12-01\",\"end\":\"2026-12-02\"}}")), JsonObject.class);
+        String doc2Id = qs2.getString("document_id");
+        JsonObject routes2 = target().path("/route").queryParam("documentId", doc2Id).request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .get(JsonObject.class);
+        JsonObject qaStep2 = routes2.getJsonArray("routes").getJsonObject(0).getJsonArray("steps").getJsonObject(2);
+        Assert.assertEquals("SKIPPED", qaStep2.getString("transition"));
+        Assert.assertEquals("AUTO_SKIPPED_CONDITION", qaStep2.getString("comment"));
+
+        // Guardrail: model where ALL steps fail step_condition at start -> 400 NoExecutableSteps
+        String allCondSteps = "[{\"type\":\"VALIDATE\",\"name\":\"Only High\",\"step_condition\":{\"logic\":\"AND\",\"clauses\":[{\"field\":\"amount\",\"operator\":\"GTE\",\"value\":\"999999\"}]},\"transitions\":[{\"name\":\"VALIDATED\",\"actions\":[]}],\"target\":{\"type\":\"USER\",\"name\":\"cr_vp\"}}]";
+        JsonObject rmAllCond = target().path("/routemodel").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form().param("name", "v59_all_cond_guard").param("form_fields", formFieldsJson).param("steps", allCondSteps)), JsonObject.class);
+        String rmAllCondId = rmAllCond.getString("id");
+        Assert.assertEquals(200, target().path("/acl").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form().param("source", rmAllCondId).param("perm", "READ").param("target", "cr_init").param("type", "USER"))).getStatus());
+        Response noExecResp = target().path("/route/quick_start").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, initToken)
+                .post(Entity.form(new Form()
+                        .param("routeModelId", rmAllCondId)
+                        .param("title", "No Exec Doc")
+                        .param("formData", "{\"doc_type\":\"ISO9001\",\"amount\":10,\"leave_dates\":{\"start\":\"2026-12-01\",\"end\":\"2026-12-01\"}}")));
+        Assert.assertEquals(Response.Status.BAD_REQUEST.getStatusCode(), noExecResp.getStatus());
+        Assert.assertEquals("NoExecutableSteps", noExecResp.readEntity(JsonObject.class).getString("type"));
+
+        // Cleanup
+        target().path("/document/" + doc1Id).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete();
+        target().path("/document/" + doc2Id).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete();
+        target().path("/routemodel/" + rmId).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete();
+        target().path("/routemodel/" + rmAllCondId).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete();
+    }
+
+    @Test
+    public void testTargetPickerAndParallelSequentialCountersign() {
+        String adminToken = clientUtil.login("admin", "superSecure", false);
+        clientUtil.createUser("pc_init");
+        clientUtil.createUser("pc_mgr_a");
+        clientUtil.createUser("pc_mgr_b");
+        clientUtil.createUser("pc_final");
+        String initToken = clientUtil.login("pc_init");
+        String mgrAToken = clientUtil.login("pc_mgr_a");
+        String mgrBToken = clientUtil.login("pc_mgr_b");
+        String finalToken = clientUtil.login("pc_final");
+
+        // Create two department groups with managers
+        Assert.assertEquals(200, target().path("/group").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form().param("name", "pc_dept_a").param("org_level", "2").param("manager_username", "pc_mgr_a"))).getStatus());
+        Assert.assertEquals(200, target().path("/group").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form().param("name", "pc_dept_b").param("org_level", "2").param("manager_username", "pc_mgr_b"))).getStatus());
+
+        String formFieldsJson = "[{\"key\":\"recipients\",\"type\":\"TARGET_PICKER\",\"label\":\"Recipients\",\"required\":true}]";
+        String parallelAllSteps = "["
+                + "{\"type\":\"APPROVE\",\"name\":\"Dept Countersign\",\"allow_reject\":true,\"multi_mode\":\"PARALLEL\",\"parallel_mode\":\"ALL\",\"group_expand_mode\":\"GROUP_MANAGER\","
+                + "\"transitions\":[{\"name\":\"APPROVED\",\"actions\":[]},{\"name\":\"REJECTED\",\"actions\":[]}],"
+                + "\"target\":{\"type\":\"FORM_TARGETS\",\"name\":\"recipients\"}},"
+                + "{\"type\":\"VALIDATE\",\"name\":\"Final Archive\",\"transitions\":[{\"name\":\"VALIDATED\",\"actions\":[]}],\"target\":{\"type\":\"USER\",\"name\":\"pc_final\"}}"
+                + "]";
+        JsonObject rmAll = target().path("/routemodel").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form().param("name", "v59_parallel_all").param("form_fields", formFieldsJson).param("steps", parallelAllSteps)), JsonObject.class);
+        String rmAllId = rmAll.getString("id");
+        Assert.assertEquals(200, target().path("/acl").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form().param("source", rmAllId).param("perm", "READ").param("target", "pc_init").param("type", "USER"))).getStatus());
+
+        // 1. Start Parallel ALL with [pc_dept_a, pc_dept_b, pc_mgr_a] -> deduplicates to 2 parallel steps (pc_mgr_a, pc_mgr_b)
+        String pickedJson = "{\"recipients\":[{\"type\":\"GROUP\",\"name\":\"pc_dept_a\"},{\"type\":\"GROUP\",\"name\":\"pc_dept_b\"},{\"type\":\"USER\",\"name\":\"pc_mgr_a\"}]}";
+        JsonObject qsAll = target().path("/route/quick_start").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, initToken)
+                .post(Entity.form(new Form().param("routeModelId", rmAllId).param("title", "Memo Parallel ALL").param("formData", pickedJson)), JsonObject.class);
+        String docAllId = qsAll.getString("document_id");
+
+        // Both pc_mgr_a and pc_mgr_b see it in document route_steps and workflow pending list
+        JsonObject docAsB = target().path("/document/" + docAllId).request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, mgrBToken)
+                .get(JsonObject.class);
+        Assert.assertEquals(2, docAsB.getJsonArray("route_steps").size());
+        Assert.assertEquals("pc_mgr_b", docAsB.getJsonObject("route_step").getJsonObject("target").getString("name"));
+        Assert.assertTrue(docAsB.getJsonObject("route_step").getBoolean("transitionable"));
+
+        JsonObject pendingB = target().path("/route/list").queryParam("scope", "pending").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, mgrBToken)
+                .get(JsonObject.class);
+        Assert.assertTrue(pendingB.getJsonArray("items").getValuesAs(JsonObject.class).stream()
+                .anyMatch(it -> docAllId.equals(it.getString("document_id"))));
+
+        // pc_mgr_b approves first -> batch still waiting on pc_mgr_a!
+        JsonObject afterB = target().path("/route/validate").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, mgrBToken)
+                .post(Entity.form(new Form().param("documentId", docAllId).param("transition", "APPROVED")), JsonObject.class);
+        Assert.assertEquals("pc_mgr_a", afterB.getJsonObject("route_step").getJsonObject("target").getString("name"));
+
+        // pc_mgr_a approves -> advances to Final Archive (pc_final)
+        JsonObject afterA = target().path("/route/validate").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, mgrAToken)
+                .post(Entity.form(new Form().param("documentId", docAllId).param("transition", "APPROVED")), JsonObject.class);
+        Assert.assertEquals("pc_final", afterA.getJsonObject("route_step").getJsonObject("target").getString("name"));
+        Assert.assertEquals(200, target().path("/route/validate").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, finalToken)
+                .post(Entity.form(new Form().param("documentId", docAllId).param("transition", "VALIDATED"))).getStatus());
+
+        // 2. Parallel ANY mode: when pc_mgr_a approves, pc_mgr_b is AUTO_SKIPPED_PARALLEL_ANY and advances to pc_final
+        String parallelAnySteps = "["
+                + "{\"type\":\"APPROVE\",\"name\":\"Any Countersign\",\"allow_reject\":true,\"multi_mode\":\"PARALLEL\",\"parallel_mode\":\"ANY\",\"group_expand_mode\":\"GROUP_MANAGER\","
+                + "\"transitions\":[{\"name\":\"APPROVED\",\"actions\":[]},{\"name\":\"REJECTED\",\"actions\":[]}],"
+                + "\"target\":{\"type\":\"FORM_TARGETS\",\"name\":\"recipients\"}},"
+                + "{\"type\":\"VALIDATE\",\"name\":\"Final\",\"transitions\":[{\"name\":\"VALIDATED\",\"actions\":[]}],\"target\":{\"type\":\"USER\",\"name\":\"pc_final\"}}"
+                + "]";
+        JsonObject rmAny = target().path("/routemodel").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form().param("name", "v59_parallel_any").param("form_fields", formFieldsJson).param("steps", parallelAnySteps)), JsonObject.class);
+        String rmAnyId = rmAny.getString("id");
+        Assert.assertEquals(200, target().path("/acl").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .put(Entity.form(new Form().param("source", rmAnyId).param("perm", "READ").param("target", "pc_init").param("type", "USER"))).getStatus());
+        JsonObject qsAny = target().path("/route/quick_start").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, initToken)
+                .post(Entity.form(new Form().param("routeModelId", rmAnyId).param("title", "Memo Parallel ANY").param("formData", pickedJson)), JsonObject.class);
+        String docAnyId = qsAny.getString("document_id");
+
+        JsonObject afterAnyA = target().path("/route/validate").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, mgrAToken)
+                .post(Entity.form(new Form().param("documentId", docAnyId).param("transition", "APPROVED")), JsonObject.class);
+        Assert.assertEquals("pc_final", afterAnyA.getJsonObject("route_step").getJsonObject("target").getString("name"));
+        JsonObject anyRoutes = target().path("/route").queryParam("documentId", docAnyId).request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .get(JsonObject.class);
+        JsonObject skippedSibling = anyRoutes.getJsonArray("routes").getJsonObject(0).getJsonArray("steps").getJsonObject(1);
+        Assert.assertEquals("SKIPPED", skippedSibling.getString("transition"));
+        Assert.assertEquals("AUTO_SKIPPED_PARALLEL_ANY", skippedSibling.getString("comment"));
+
+        // 3. Parallel Reject cancels sibling immediately; also test admin proxy-sign on specific stepId
+        JsonObject qsRej = target().path("/route/quick_start").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, initToken)
+                .post(Entity.form(new Form().param("routeModelId", rmAllId).param("title", "Memo Parallel Reject").param("formData", pickedJson)), JsonObject.class);
+        String docRejId = qsRej.getString("document_id");
+        JsonObject docRejAdmin = target().path("/document/" + docRejId).request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .get(JsonObject.class);
+        String stepBId = docRejAdmin.getJsonArray("route_steps").getJsonObject(1).getString("id");
+        // Admin proxy-rejects stepB specifically -> cancels stepA and Final Archive
+        Assert.assertEquals(200, target().path("/route/validate").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .post(Entity.form(new Form()
+                        .param("documentId", docRejId)
+                        .param("stepId", stepBId)
+                        .param("transition", "REJECTED")
+                        .param("comment", "Proxy reject test"))).getStatus());
+        JsonObject rejRoutes = target().path("/route").queryParam("documentId", docRejId).request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .get(JsonObject.class);
+        Assert.assertEquals("REJECTED", rejRoutes.getJsonArray("routes").getJsonObject(0).getString("status"));
+        Assert.assertEquals("CANCELLED", rejRoutes.getJsonArray("routes").getJsonObject(0).getJsonArray("steps").getJsonObject(0).getString("transition"));
+
+        // Cleanup
+        target().path("/document/" + docAllId).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete();
+        target().path("/document/" + docAnyId).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete();
+        target().path("/document/" + docRejId).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete();
+        target().path("/routemodel/" + rmAllId).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete();
+        target().path("/routemodel/" + rmAnyId).request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete();
+        target().path("/group/pc_dept_a").request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete();
+        target().path("/group/pc_dept_b").request().cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken).delete();
     }
 
     private JsonObject findDocById(JsonArray documents, String id) {

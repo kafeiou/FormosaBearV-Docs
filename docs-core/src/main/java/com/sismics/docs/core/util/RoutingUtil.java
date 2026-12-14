@@ -51,23 +51,49 @@ public class RoutingUtil {
      * @param userId User ID
      */
     public static void updateAcl(String documentId, RouteStepDto currentStep, RouteStepDto previousStep, String userId) {
-        AclDao aclDao = new AclDao();
+        updateAclBatch(documentId,
+                currentStep == null ? java.util.Collections.emptyList() : java.util.Collections.singletonList(currentStep),
+                previousStep == null ? java.util.Collections.emptyList() : java.util.Collections.singletonList(previousStep),
+                userId);
+    }
 
-        if (previousStep != null && previousStep.getTargetId() != null
-                && !UNASSIGNED_TARGET_ID.equals(previousStep.getTargetId())) {
-            // Remove the previous ACL
-            aclDao.delete(documentId, PermType.READ, previousStep.getTargetId(), userId, AclType.ROUTING);
+    /**
+     * Update routing ACLs for single or parallel active route steps.
+     */
+    public static void updateAclBatch(String documentId, List<RouteStepDto> currentSteps,
+                                      List<RouteStepDto> previousSteps, String userId) {
+        AclDao aclDao = new AclDao();
+        java.util.Set<String> nextTargets = new java.util.LinkedHashSet<>();
+        if (currentSteps != null) {
+            for (RouteStepDto s : currentSteps) {
+                if (s != null && s.getTargetId() != null && !UNASSIGNED_TARGET_ID.equals(s.getTargetId())) {
+                    nextTargets.add(s.getTargetId());
+                }
+            }
+        }
+        java.util.Set<String> prevTargets = new java.util.LinkedHashSet<>();
+        if (previousSteps != null) {
+            for (RouteStepDto s : previousSteps) {
+                if (s != null && s.getTargetId() != null && !UNASSIGNED_TARGET_ID.equals(s.getTargetId())) {
+                    prevTargets.add(s.getTargetId());
+                }
+            }
         }
 
-        if (currentStep != null && currentStep.getTargetId() != null
-                && !UNASSIGNED_TARGET_ID.equals(currentStep.getTargetId())) {
-            // Create a temporary READ ACL
-            Acl acl = new Acl();
-            acl.setPerm(PermType.READ);
-            acl.setType(AclType.ROUTING);
-            acl.setSourceId(documentId);
-            acl.setTargetId(currentStep.getTargetId());
-            aclDao.create(acl, userId);
+        for (String prevId : prevTargets) {
+            if (!nextTargets.contains(prevId)) {
+                aclDao.delete(documentId, PermType.READ, prevId, userId, AclType.ROUTING);
+            }
+        }
+        for (String nextId : nextTargets) {
+            if (!prevTargets.contains(nextId)) {
+                Acl acl = new Acl();
+                acl.setPerm(PermType.READ);
+                acl.setType(AclType.ROUTING);
+                acl.setSourceId(documentId);
+                acl.setTargetId(nextId);
+                aclDao.create(acl, userId);
+            }
         }
 
         // Raise a document updated event
@@ -75,6 +101,18 @@ public class RoutingUtil {
         event.setUserId(userId);
         event.setDocumentId(documentId);
         ThreadLocalContext.get().addAsyncEvent(event);
+    }
+
+    /**
+     * Send notification emails for all active steps in a batch.
+     */
+    public static void sendRouteStepsEmail(String documentId, List<RouteStepDto> steps) {
+        if (steps == null || steps.isEmpty()) {
+            return;
+        }
+        for (RouteStepDto s : steps) {
+            sendRouteStepEmail(documentId, s);
+        }
     }
 
     /**

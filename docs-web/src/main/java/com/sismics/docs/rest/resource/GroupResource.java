@@ -462,11 +462,18 @@ public class GroupResource extends BaseResource {
 
         GroupDao groupDao = new GroupDao();
         GroupCriteria criteria = new GroupCriteria();
-        if (!hasBaseFunction(BaseFunction.ADMIN) && !ConfigUtil.canGroupViewAll()) {
+        boolean isAdmin = hasBaseFunction(BaseFunction.ADMIN);
+        com.sismics.docs.core.util.OrgScopeUtil.OrgScope orgScope = isAdmin
+                ? com.sismics.docs.core.util.OrgScopeUtil.OrgScope.UNRESTRICTED
+                : com.sismics.docs.core.util.OrgScopeUtil.computeForNonAdmin(principal.getId());
+        if (!isAdmin && !orgScope.isRestricted() && !ConfigUtil.canGroupViewAll()) {
             criteria.setUserId(principal.getId()).setRecursive(true);
         }
         List<GroupDto> groupDtoList = groupDao.findByCriteria(criteria, sortCriteria);
         for (GroupDto groupDto : groupDtoList) {
+            if (!isAdmin && orgScope.isRestricted() && !orgScope.isGroupVisible(groupDto.getId(), groupDto.getOrgLevel())) {
+                continue;
+            }
             groups.add(Json.createObjectBuilder()
             .add("name", groupDto.getName())
             .add("id", groupDto.getId())
@@ -516,19 +523,27 @@ public class GroupResource extends BaseResource {
             throw new NotFoundException();
         }
 
-        // Non-admin users can only view groups they belong to unless GROUP_VIEW_ALL is enabled
-        if (!hasBaseFunction(BaseFunction.ADMIN) && !ConfigUtil.canGroupViewAll()) {
-            List<GroupDto> myGroups = groupDao.findByCriteria(
-                    new GroupCriteria().setUserId(principal.getId()).setRecursive(true), null);
-            boolean isMember = false;
-            for (GroupDto g : myGroups) {
-                if (g.getId().equals(group.getId())) {
-                    isMember = true;
-                    break;
+        // Non-admin users: enforce company scope when companies exist, else membership/GROUP_VIEW_ALL
+        if (!hasBaseFunction(BaseFunction.ADMIN)) {
+            com.sismics.docs.core.util.OrgScopeUtil.OrgScope orgScope =
+                    com.sismics.docs.core.util.OrgScopeUtil.computeForNonAdmin(principal.getId());
+            if (orgScope.isRestricted()) {
+                if (!orgScope.isGroupVisible(group.getId(), group.getOrgLevel())) {
+                    throw new ForbiddenClientException();
                 }
-            }
-            if (!isMember) {
-                throw new ForbiddenClientException();
+            } else if (!ConfigUtil.canGroupViewAll()) {
+                List<GroupDto> myGroups = groupDao.findByCriteria(
+                        new GroupCriteria().setUserId(principal.getId()).setRecursive(true), null);
+                boolean isMember = false;
+                for (GroupDto g : myGroups) {
+                    if (g.getId().equals(group.getId())) {
+                        isMember = true;
+                        break;
+                    }
+                }
+                if (!isMember) {
+                    throw new ForbiddenClientException();
+                }
             }
         }
         

@@ -26,15 +26,17 @@ angular.module('docs').controller('SettingsLdap', function($scope, Restangular, 
       port: 389,
       usessl: false,
       usestarttls: false,
+      trust_self_signed: true,
       security: 'NONE',
       admin_dn: '',
       admin_password: '',
       base_dn: '',
-      filter: '(uid=USERNAME)',
+      filter: '(&(objectClass=person)(uid=USERNAME))',
       default_email: '',
       default_storage: 100,
       default_group: '',
       default_groupmembership: '',
+      group_sync_mode: 'FIRST_LOGIN',
       default_name_attribute: 'cn'
     };
   };
@@ -45,8 +47,12 @@ angular.module('docs').controller('SettingsLdap', function($scope, Restangular, 
         $scope.servers = angular.copy(data.servers);
         angular.forEach($scope.servers, function (srv) {
           syncSecurityMode(srv);
+          srv.trust_self_signed = srv.trust_self_signed !== false;
           if (!srv.default_name_attribute) {
             srv.default_name_attribute = 'cn';
+          }
+          if (!srv.group_sync_mode) {
+            srv.group_sync_mode = 'FIRST_LOGIN';
           }
           if (srv.default_storage) {
             srv.default_storage = Math.round(srv.default_storage / 1000000);
@@ -62,6 +68,7 @@ angular.module('docs').controller('SettingsLdap', function($scope, Restangular, 
           port: data.port || 389,
           usessl: !!data.usessl,
           usestarttls: !!data.usestarttls,
+          trust_self_signed: data.trust_self_signed !== false,
           admin_dn: data.admin_dn || '',
           admin_password: data.admin_password || '',
           base_dn: data.base_dn || '',
@@ -70,6 +77,7 @@ angular.module('docs').controller('SettingsLdap', function($scope, Restangular, 
           default_storage: data.default_storage ? Math.round(data.default_storage / 1000000) : 100,
           default_group: data.default_group || '',
           default_groupmembership: data.default_groupmembership || '',
+          group_sync_mode: data.group_sync_mode || 'FIRST_LOGIN',
           default_name_attribute: data.default_name_attribute || 'cn'
         };
         syncSecurityMode(singleSrv);
@@ -108,6 +116,50 @@ angular.module('docs').controller('SettingsLdap', function($scope, Restangular, 
   };
 
   /**
+   * Apply a quick configuration preset (LLDAP or Windows Server 2025 AD LDAPS).
+   */
+  $scope.applyPreset = function (srv, preset) {
+    if (preset === 'lldap') {
+      if (!srv.name || /^LDAP #\d+$/.test(srv.name)) {
+        srv.name = 'LLDAP (kafeiou.pw)';
+      }
+      if (!srv.host) {
+        srv.host = 'ldap.kafeiou.pw';
+      }
+      srv.port = 636;
+      srv.security = 'SSL';
+      srv.usessl = true;
+      srv.usestarttls = false;
+      srv.trust_self_signed = true;
+      srv.admin_dn = 'uid=admin,ou=people,dc=kafeiou,dc=pw';
+      srv.base_dn = 'ou=people,dc=kafeiou,dc=pw';
+      srv.filter = '(&(objectClass=person)(uid=USERNAME))';
+      srv.default_name_attribute = 'cn';
+      srv.default_groupmembership = '';
+    } else if (preset === 'ad2025') {
+      if (!srv.name || /^LDAP #\d+$/.test(srv.name)) {
+        srv.name = 'Windows AD 2025 (LDAPS)';
+      }
+      if (!srv.host) {
+        srv.host = 'ad2025.corp.example.com';
+      }
+      srv.port = 636;
+      srv.security = 'SSL';
+      srv.usessl = true;
+      srv.usestarttls = false;
+      srv.trust_self_signed = true;
+      srv.admin_dn = 'CN=ldap-bind,CN=Users,DC=corp,DC=example,DC=com';
+      srv.base_dn = 'DC=corp,DC=example,DC=com';
+      srv.filter = '(sAMAccountName=USERNAME)';
+      srv.default_name_attribute = 'displayName';
+      srv.default_groupmembership = 'memberOf';
+    }
+    if ($scope.form) {
+      $scope.form.$setDirty();
+    }
+  };
+
+  /**
    * Test connection to a single LDAP server.
    */
   $scope.testConnection = function (srv) {
@@ -120,6 +172,7 @@ angular.module('docs').controller('SettingsLdap', function($scope, Restangular, 
       port: srv.port,
       usessl: srv.security === 'SSL',
       usestarttls: srv.security === 'STARTTLS',
+      trust_self_signed: srv.trust_self_signed !== false,
       admin_dn: srv.admin_dn,
       admin_password: srv.admin_password,
       base_dn: srv.base_dn
@@ -193,6 +246,7 @@ angular.module('docs').controller('SettingsLdap', function($scope, Restangular, 
       copy.order = idx;
       copy.usessl = copy.security === 'SSL';
       copy.usestarttls = copy.security === 'STARTTLS';
+      copy.trust_self_signed = copy.trust_self_signed !== false;
       delete copy.security;
       delete copy.testLoading;
       delete copy.testStatus;

@@ -205,6 +205,21 @@
         </ul>
       </div>
     </nav>
+
+    <div ng-if="userInfo && userInfo.impersonating"
+         style="background: linear-gradient(90deg, #d97706, #b45309); color: #fff; padding: 8px 16px; display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; font-size: 13px; box-shadow: 0 2px 6px rgba(0,0,0,0.18); position: relative; z-index: 900;">
+      <span>
+        <span class="fas fa-user-secret" style="margin-right: 6px;"></span>
+        <span translate="impersonation.banner_text"
+              translate-values="{ target: formatUserFull(userInfo.username, userInfo.name), admin: formatUserFull(userInfo.impersonator.username, userInfo.impersonator.name) }"></span>
+      </span>
+      <button type="button" class="btn btn-xs btn-default"
+              style="font-weight: 600; color: #92400e; border-color: #fde68a; background: #fffbeb;"
+              ng-click="revertImpersonation()" ng-disabled="isRevertingImpersonation">
+        <span class="fas" ng-class="isRevertingImpersonation ? 'fa-circle-notch fa-spin' : 'fa-undo'"></span>
+        {{ 'impersonation.revert_btn' | translate }}
+      </button>
+    </div>
     
     <div ui-view="page">
     </div>

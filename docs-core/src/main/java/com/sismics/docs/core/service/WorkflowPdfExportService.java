@@ -281,8 +281,12 @@ public class WorkflowPdfExportService {
                         commentAndForm.append(l.get("auto_skipped_note"));
                     } else if ("AUTO_SKIPPED_NO_TARGET".equals(step.getComment())) {
                         commentAndForm.append(l.get("auto_skipped_no_target"));
+                    } else if ("AUTO_SKIPPED_CONDITION".equals(step.getComment())) {
+                        commentAndForm.append(l.get("auto_skipped_condition"));
+                    } else if ("AUTO_SKIPPED_PARALLEL_ANY".equals(step.getComment())) {
+                        commentAndForm.append(l.get("auto_skipped_parallel_any"));
                     } else {
-                        commentAndForm.append(formatLocalizedStepComment(step.getComment(), l, lang, groupDao, localizedGroupCache));
+                        commentAndForm.append(formatLocalizedStepComment(step.getComment(), l, lang, groupDao, localizedGroupCache, userDao, userJobTitleCache));
                     }
                 }
                 JsonArray sFields = WorkflowFormUtil.parseArrayOrEmpty(step.getFormFields());
@@ -466,11 +470,10 @@ public class WorkflowPdfExportService {
     }
 
     private static String formatUser(String name, String username) {
-        if (!Strings.isNullOrEmpty(name) && !Strings.isNullOrEmpty(username) && !name.equals(username)) {
-            return name + " (" + username + ")";
+        if (!Strings.isNullOrEmpty(name) && !name.trim().isEmpty()) {
+            return name.trim();
         }
         if (!Strings.isNullOrEmpty(username)) return username;
-        if (!Strings.isNullOrEmpty(name)) return name;
         return "-";
     }
 
@@ -570,6 +573,8 @@ public class WorkflowPdfExportService {
             m.put("proxy_label", "代签");
             m.put("auto_skipped_note", "系统自动略过（与前一关签核人相同）");
             m.put("auto_skipped_no_target", "系统自动略过（查无符合条件之签核主管）");
+            m.put("auto_skipped_condition", "系统自动略过（不符合关卡条件）");
+            m.put("auto_skipped_parallel_any", "系统自动略过（平行会签已由他人完成）");
             m.put("status_pending", "进行中");
             m.put("status_completed", "已完成");
             m.put("status_rejected", "已驳回");
@@ -604,6 +609,8 @@ public class WorkflowPdfExportService {
             m.put("proxy_label", "代簽");
             m.put("auto_skipped_note", "系統自動略過（與前一關簽核人相同）");
             m.put("auto_skipped_no_target", "系統自動略過（查無符合條件之簽核主管）");
+            m.put("auto_skipped_condition", "系統自動略過（不符合關卡條件）");
+            m.put("auto_skipped_parallel_any", "系統自動略過（平行會簽已由他人完成）");
             m.put("status_pending", "進行中");
             m.put("status_completed", "已完成");
             m.put("status_rejected", "已駁回");
@@ -637,6 +644,8 @@ public class WorkflowPdfExportService {
             m.put("proxy_label", "代理承認");
             m.put("auto_skipped_note", "自動スキップ（前ステップと同じ承認者）");
             m.put("auto_skipped_no_target", "自動スキップ（該当する承認者なし）");
+            m.put("auto_skipped_condition", "自動スキップ（ステップ条件不一致）");
+            m.put("auto_skipped_parallel_any", "自動スキップ（並列承認で他者が完了済）");
             m.put("status_pending", "進行中");
             m.put("status_completed", "完了");
             m.put("status_rejected", "却下");
@@ -671,6 +680,8 @@ public class WorkflowPdfExportService {
             m.put("proxy_label", "Proxy");
             m.put("auto_skipped_note", "Auto-skipped (same reviewer as previous step)");
             m.put("auto_skipped_no_target", "Auto-skipped (no matching manager found)");
+            m.put("auto_skipped_condition", "Auto-skipped (step condition not matched)");
+            m.put("auto_skipped_parallel_any", "Auto-skipped (completed by another parallel reviewer)");
             m.put("status_pending", "In Progress");
             m.put("status_completed", "Completed");
             m.put("status_rejected", "Rejected");
@@ -681,7 +692,9 @@ public class WorkflowPdfExportService {
 
     private static String formatLocalizedStepComment(String rawComment, Map<String, String> l, String lang,
                                                      com.sismics.docs.core.dao.GroupDao groupDao,
-                                                     Map<String, String> localizedGroupCache) {
+                                                     Map<String, String> localizedGroupCache,
+                                                     com.sismics.docs.core.dao.UserDao userDao,
+                                                     Map<String, String> userNameCache) {
         if (rawComment != null && rawComment.startsWith("[Proxy: ")) {
             int closeIdx = rawComment.indexOf(']');
             if (closeIdx > 8) {
@@ -691,7 +704,12 @@ public class WorkflowPdfExportService {
                 if ("UNASSIGNED".equals(origTarget)) {
                     localizedTarget = l.getOrDefault("unassigned", "Unassigned");
                 } else {
-                    localizedTarget = resolveLocalizedGroupName(origTarget, lang, groupDao, localizedGroupCache);
+                    String resolvedGroup = resolveLocalizedGroupName(origTarget, lang, groupDao, localizedGroupCache);
+                    if (!origTarget.equals(resolvedGroup)) {
+                        localizedTarget = resolvedGroup;
+                    } else {
+                        localizedTarget = formatUserWithTitle(null, origTarget, userDao, userNameCache);
+                    }
                 }
                 String prefix = "[" + l.getOrDefault("proxy_label", "Proxy") + ": " + localizedTarget + "]";
                 return rest.isEmpty() ? prefix : (prefix + " " + rest);
@@ -746,26 +764,25 @@ public class WorkflowPdfExportService {
 
     private static String formatUserWithTitle(String displayName, String username,
                                               com.sismics.docs.core.dao.UserDao userDao,
-                                              Map<String, String> jobTitleCache) {
-        String base = formatUser(displayName, username);
-        if (Strings.isNullOrEmpty(username)) {
-            return base;
+                                              Map<String, String> userNameCache) {
+        if (!Strings.isNullOrEmpty(displayName) && !displayName.trim().isEmpty()) {
+            return displayName.trim();
         }
-        String title = jobTitleCache.get(username);
-        if (title == null) {
-            title = "";
+        if (Strings.isNullOrEmpty(username)) {
+            return "-";
+        }
+        String cachedName = userNameCache.get(username);
+        if (cachedName == null) {
+            cachedName = "";
             try {
                 com.sismics.docs.core.model.jpa.User u = userDao.getActiveByUsername(username);
-                if (u != null && !Strings.isNullOrEmpty(u.getJobTitle())) {
-                    title = u.getJobTitle().trim();
+                if (u != null && !Strings.isNullOrEmpty(u.getName())) {
+                    cachedName = u.getName().trim();
                 }
             } catch (Exception ignored) {
             }
-            jobTitleCache.put(username, title);
+            userNameCache.put(username, cachedName);
         }
-        if (!title.isEmpty()) {
-            return base + " (" + title + ")";
-        }
-        return base;
+        return !cachedName.isEmpty() ? cachedName : username;
     }
 }

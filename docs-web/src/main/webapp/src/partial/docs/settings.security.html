@@ -5,6 +5,10 @@
   </span>
 </h1>
 
+<div class="alert alert-warning" ng-if="userInfo && userInfo.impersonating">
+  <span class="fas fa-user-secret"></span> {{ 'impersonation.sensitive_action_disabled' | translate }}
+</div>
+
 <div ng-if="!user.totp_enabled">
   <p translate="settings.security.message_1" translate-values="{ appName: appName }"></p>
   <ul>
@@ -14,7 +18,7 @@
   </ul>
   <p translate="settings.security.message_2" translate-values="{ appName: appName }"></p>
   <p>
-    <button class="btn btn-primary" ng-click="enableTotp()">{{ 'settings.security.enable_totp' | translate }}</button>
+    <button class="btn btn-primary" ng-click="enableTotp()" ng-disabled="userInfo && userInfo.impersonating">{{ 'settings.security.enable_totp' | translate }}</button>
   </p>
 </div>
 
@@ -42,6 +46,6 @@
   </div>
   <p translate="settings.security.totp_enabled_message" translate-values="{ appName: appName }"></p>
   <p>
-    <button class="btn btn-warning" ng-click="disableTotp()">{{ 'settings.security.disable_totp' | translate }}</button>
+    <button class="btn btn-warning" ng-click="disableTotp()" ng-disabled="userInfo && userInfo.impersonating">{{ 'settings.security.disable_totp' | translate }}</button>
   </p>
 </div>

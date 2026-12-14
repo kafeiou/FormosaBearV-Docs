@@ -1185,7 +1185,7 @@ angular.module('docs',
       return '';
     }
     var displayName = explicitName || ($rootScope.userDisplayMap && $rootScope.userDisplayMap[username]);
-    return displayName ? username : '';
+    return displayName ? (username + ' (' + displayName + ')') : username;
   };
 
   $rootScope.formatUserFull = function(username, explicitName) {
@@ -1412,6 +1412,12 @@ angular.module('docs',
     }
     if (comment === 'AUTO_SKIPPED_NO_TARGET') {
       return $translate.instant('workflow_center.auto_skipped_no_target');
+    }
+    if (comment === 'AUTO_SKIPPED_CONDITION') {
+      return $translate.instant('workflow_center.auto_skipped_condition');
+    }
+    if (comment === 'AUTO_SKIPPED_PARALLEL_ANY') {
+      return $translate.instant('workflow_center.auto_skipped_parallel_any');
     }
     if (comment.indexOf('[Proxy: ') === 0) {
       var closeIdx = comment.indexOf(']');

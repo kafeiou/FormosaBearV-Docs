@@ -105,6 +105,21 @@ public class RouteStepDto {
      */
     private String reassignLog;
 
+    /**
+     * Shared UUID for steps executing concurrently in a parallel countersign batch.
+     */
+    private String parallelGroup;
+
+    /**
+     * Parallel completion mode (ALL or ANY); null for sequential steps.
+     */
+    private String parallelMode;
+
+    /**
+     * Snapshotted conditional routing rules and dynamic expansion config JSON.
+     */
+    private String routingRules;
+
     public String getId() {
         return id;
     }
@@ -294,6 +309,33 @@ public class RouteStepDto {
         return this;
     }
 
+    public String getParallelGroup() {
+        return parallelGroup;
+    }
+
+    public RouteStepDto setParallelGroup(String parallelGroup) {
+        this.parallelGroup = parallelGroup;
+        return this;
+    }
+
+    public String getParallelMode() {
+        return parallelMode;
+    }
+
+    public RouteStepDto setParallelMode(String parallelMode) {
+        this.parallelMode = parallelMode;
+        return this;
+    }
+
+    public String getRoutingRules() {
+        return routingRules;
+    }
+
+    public RouteStepDto setRoutingRules(String routingRules) {
+        this.routingRules = routingRules;
+        return this;
+    }
+
     /**
      * Transform in JSON.
      *
@@ -317,7 +359,10 @@ public class RouteStepDto {
                 .add("skip_if_same_as_previous", isSkipIfSameAsPrevious())
                 .add("allow_reject", isAllowReject())
                 .add("allow_reassign", isAllowReassign())
-                .add("order", getOrder());
+                .add("order", getOrder())
+                .add("parallel_group", JsonUtil.nullable(getParallelGroup()))
+                .add("parallel_mode", JsonUtil.nullable(getParallelMode()))
+                .add("has_dynamic_rules", getRoutingRules() != null && !getRoutingRules().trim().isEmpty());
         if (getFormFields() != null && !getFormFields().trim().isEmpty()) {
             try (jakarta.json.JsonReader r = Json.createReader(new java.io.StringReader(getFormFields()))) {
                 b.add("form_fields", r.readArray());

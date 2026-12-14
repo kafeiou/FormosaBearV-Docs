@@ -48,13 +48,37 @@ public class RouteStepDao {
      * @return Current route step
      */
     public RouteStepDto getCurrentStep(String documentId) {
-        List<RouteStepDto> routeStepDtoList = findByCriteria(new RouteStepCriteria()
+        List<RouteStepDto> currentSteps = getCurrentSteps(documentId);
+        return currentSteps.isEmpty() ? null : currentSteps.get(0);
+    }
+
+    /**
+     * Get all currently active (concurrent) route steps from a document.
+     * For normal sequential steps, returns a 1-element list.
+     * For parallel countersign batches, returns all unended steps sharing the leading step's parallelGroup.
+     *
+     * @param documentId Document ID
+     * @return List of active route steps (empty if none)
+     */
+    public List<RouteStepDto> getCurrentSteps(String documentId) {
+        List<RouteStepDto> pending = findByCriteria(new RouteStepCriteria()
                 .setDocumentId(documentId)
                 .setEndDateIsNull(true), new SortCriteria(6, true));
-        if (routeStepDtoList.isEmpty()) {
-            return null;
+        if (pending.isEmpty()) {
+            return Collections.emptyList();
         }
-        return routeStepDtoList.get(0);
+        RouteStepDto first = pending.get(0);
+        String pg = first.getParallelGroup();
+        if (pg == null || pg.isEmpty()) {
+            return Collections.singletonList(first);
+        }
+        List<RouteStepDto> batch = new ArrayList<>();
+        for (RouteStepDto s : pending) {
+            if (pg.equals(s.getParallelGroup())) {
+                batch.add(s);
+            }
+        }
+        return batch;
     }
 
     /**
@@ -68,7 +92,7 @@ public class RouteStepDao {
         Map<String, Object> parameterMap = new HashMap<>();
         List<String> criteriaList = new ArrayList<>();
 
-        StringBuilder sb = new StringBuilder("select rs.RTP_ID_C, rs.RTP_NAME_C c0, rs.RTP_TYPE_C c1, rs.RTP_TRANSITION_C c2, rs.RTP_COMMENT_C c3, rs.RTP_IDTARGET_C c4, u.USE_USERNAME_C as targetUsername, g.GRP_NAME_C, rs.RTP_ENDDATE_D c5, uv.USE_USERNAME_C as validatorUsername, rs.RTP_IDROUTE_C, rs.RTP_TRANSITIONS_C, rs.RTP_ORDER_N c6, rs.RTP_ALLOWUPLOAD_B, rs.RTP_REQUIREUPLOAD_B, rs.RTP_FORMFIELDS_C, rs.RTP_FORMDATA_C, rs.RTP_REASSIGNLOG_C, rs.RTP_SKIPIFSAME_B, rs.RTP_ALLOWREJECT_B, rs.RTP_ALLOWREASSIGN_B")
+        StringBuilder sb = new StringBuilder("select rs.RTP_ID_C, rs.RTP_NAME_C c0, rs.RTP_TYPE_C c1, rs.RTP_TRANSITION_C c2, rs.RTP_COMMENT_C c3, rs.RTP_IDTARGET_C c4, u.USE_USERNAME_C as targetUsername, g.GRP_NAME_C, rs.RTP_ENDDATE_D c5, uv.USE_USERNAME_C as validatorUsername, rs.RTP_IDROUTE_C, rs.RTP_TRANSITIONS_C, rs.RTP_ORDER_N c6, rs.RTP_ALLOWUPLOAD_B, rs.RTP_REQUIREUPLOAD_B, rs.RTP_FORMFIELDS_C, rs.RTP_FORMDATA_C, rs.RTP_REASSIGNLOG_C, rs.RTP_SKIPIFSAME_B, rs.RTP_ALLOWREJECT_B, rs.RTP_ALLOWREASSIGN_B, rs.RTP_PARALLELGROUP_C, rs.RTP_PARALLELMODE_C, rs.RTP_ROUTINGRULES_C")
             .append(" from T_ROUTE_STEP rs ")
             .append(" join T_ROUTE r on r.RTE_ID_C = rs.RTP_IDROUTE_C ")
             .append(" left join T_USER uv on uv.USE_ID_C = rs.RTP_IDVALIDATORUSER_C ")
@@ -137,7 +161,10 @@ public class RouteStepDao {
             dto.setReassignLog((String) o[i++]);
             dto.setSkipIfSameAsPrevious(Boolean.TRUE.equals(o[i++]));
             dto.setAllowReject(Boolean.TRUE.equals(o[i++]));
-            dto.setAllowReassign(Boolean.TRUE.equals(o[i]));
+            dto.setAllowReassign(Boolean.TRUE.equals(o[i++]));
+            dto.setParallelGroup((String) o[i++]);
+            dto.setParallelMode((String) o[i++]);
+            dto.setRoutingRules((String) o[i]);
             dtoList.add(dto);
         }
         return dtoList;
@@ -227,6 +254,73 @@ public class RouteStepDao {
                 .setParameter("endDate", new Date())
                 .setParameter("transition", RouteStepTransition.CANCELLED.name())
                 .setParameter("routeId", routeId)
+                .executeUpdate();
+    }
+
+    /**
+     * Ends all other pending sibling steps in the same parallel countersign group
+     * (used when ANY-mode completes or when a sibling rejects/returns).
+     */
+    public void endParallelSiblings(String routeId, String parallelGroup, String excludeStepId,
+                                    RouteStepTransition transition, String comment, String validatorUserId) {
+        if (parallelGroup == null || parallelGroup.isEmpty()) {
+            return;
+        }
+        EntityManager em = ThreadLocalContext.get().getEntityManager();
+        em.createNativeQuery(
+                "update T_ROUTE_STEP set RTP_ENDDATE_D = :endDate, RTP_TRANSITION_C = :transition, "
+                        + "RTP_COMMENT_C = :comment, RTP_IDVALIDATORUSER_C = :validatorUserId "
+                        + "where RTP_IDROUTE_C = :routeId and RTP_PARALLELGROUP_C = :pg "
+                        + "and RTP_ID_C <> :excludeId and RTP_ENDDATE_D is null and RTP_DELETEDATE_D is null")
+                .setParameter("endDate", new Date())
+                .setParameter("transition", transition.name())
+                .setParameter("comment", comment)
+                .setParameter("validatorUserId", validatorUserId)
+                .setParameter("routeId", routeId)
+                .setParameter("pg", parallelGroup)
+                .setParameter("excludeId", excludeStepId)
+                .executeUpdate();
+    }
+
+    /**
+     * Updates a pending step's target ID and optional routing rules JSON during dynamic advancement.
+     */
+    public void updateTargetAndRules(String id, String newTargetId, String routingRules) {
+        EntityManager em = ThreadLocalContext.get().getEntityManager();
+        em.createNativeQuery(
+                "update T_ROUTE_STEP set RTP_IDTARGET_C = :targetId, RTP_ROUTINGRULES_C = :rules "
+                        + "where RTP_ID_C = :id and RTP_ENDDATE_D is null and RTP_DELETEDATE_D is null")
+                .setParameter("targetId", newTargetId)
+                .setParameter("rules", routingRules)
+                .setParameter("id", id)
+                .executeUpdate();
+    }
+
+    /**
+     * Soft-deletes a single pending placeholder step (used when expanding a dynamic FORM_TARGETS step mid-flight).
+     */
+    public void softDeleteStep(String id) {
+        EntityManager em = ThreadLocalContext.get().getEntityManager();
+        em.createNativeQuery("update T_ROUTE_STEP set RTP_DELETEDATE_D = :now where RTP_ID_C = :id and RTP_DELETEDATE_D is null")
+                .setParameter("now", new Date())
+                .setParameter("id", id)
+                .executeUpdate();
+    }
+
+    /**
+     * Shifts order values of pending steps with order > afterOrder by delta to make room for mid-flight expanded steps.
+     */
+    public void shiftPendingOrdersAfter(String routeId, int afterOrder, int delta) {
+        if (delta == 0) {
+            return;
+        }
+        EntityManager em = ThreadLocalContext.get().getEntityManager();
+        em.createNativeQuery(
+                "update T_ROUTE_STEP set RTP_ORDER_N = RTP_ORDER_N + :delta "
+                        + "where RTP_IDROUTE_C = :routeId and RTP_ORDER_N > :afterOrder and RTP_ENDDATE_D is null and RTP_DELETEDATE_D is null")
+                .setParameter("delta", delta)
+                .setParameter("routeId", routeId)
+                .setParameter("afterOrder", afterOrder)
                 .executeUpdate();
     }
 }

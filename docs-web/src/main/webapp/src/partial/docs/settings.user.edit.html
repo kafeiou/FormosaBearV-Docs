@@ -37,11 +37,12 @@
     <div class="form-group" ng-class="{ 'has-error': !editUserForm.userDisplayName.$valid && editUserForm.$dirty, success: editUserForm.userDisplayName.$valid }">
       <label class="col-sm-2 control-label" for="inputUserDisplayName">{{ 'settings.user.edit.name' | translate }}</label>
       <div class="col-sm-7">
-        <input name="userDisplayName" type="text" id="inputUserDisplayName" class="form-control"
-               ng-maxlength="100" ng-attr-placeholder="{{ 'settings.user.edit.name_placeholder' | translate }}" ng-model="user.name"/>
+        <input name="userDisplayName" type="text" id="inputUserDisplayName" required class="form-control"
+               ng-minlength="1" ng-maxlength="100" ng-attr-placeholder="{{ 'settings.user.edit.name_placeholder' | translate }}" ng-model="user.name"/>
       </div>
 
       <div class="col-sm-3">
+        <span class="help-block" ng-show="editUserForm.userDisplayName.$error.required && editUserForm.$dirty">{{ 'validation.required' | translate }}</span>
         <span class="help-block" ng-show="editUserForm.userDisplayName.$error.maxlength && editUserForm.$dirty">{{ 'validation.too_long' | translate }}</span>
       </div>
     </div>
@@ -160,6 +161,9 @@
       <div class="col-sm-offset-2 col-sm-10">
         <button type="submit" class="btn btn-primary" ng-disabled="!editUserForm.$valid">
           <span class="fas fa-pencil-alt"></span> {{ isEdit() ? 'save' : 'add' | translate }}
+        </button>
+        <button type="button" class="btn btn-warning" ng-click="impersonateUser()" ng-show="isEdit() && canImpersonateUser()">
+          <span class="fas fa-user-secret"></span> {{ 'settings.user.edit.impersonate_btn' | translate }}
         </button>
         <button type="button" class="btn btn-danger" ng-click="remove()" ng-show="isEdit() && user.username != 'admin' && user.username != 'guest'">
           <span class="fas fa-trash"></span> {{ 'delete' | translate }}

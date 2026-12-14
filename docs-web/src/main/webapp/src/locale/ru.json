@@ -178,7 +178,8 @@
       "workflow_upload_error": "Не удалось загрузить файл.",
       "workflow_proxy_mode": "Режим замещения администратором",
       "workflow_proxy_hint": "Вы не являетесь назначенным согласующим этого шага. Отправка запишет подпись администратора по замещению.",
-      "workflow_proxy_comment_placeholder": "Укажите причину замещения (обязательно)..."
+      "workflow_proxy_comment_placeholder": "Укажите причину замещения (обязательно)...",
+      "workflow_parallel_batch": "Parallel Countersign ({{ mode }}) — {{ count }} pending"
     },
     "edit": {
       "document_edited_with_errors": "Документ успешно отредактирован, но некоторые файлы не могут быть загружены",
@@ -646,8 +647,8 @@
       "admin_dn": "DN администратора",
       "admin_password": "Пароль администратора",
       "base_dn": "Базовый DN поиска",
-      "filter": "Фильтр поиска (должен содержать USERNAME, напр. \"(uid=USERNAME)\")",
-      "default_email": "Эл. почта по умолчанию для пользователя LDAP",
+      "filter": "Фильтр поиска (USERNAME)",
+      "default_email": "Резервный email (необязательно)",
       "default_storage": "Хранилище по умолчанию для пользователя LDAP",
       "saved": "Конфигурация LDAP успешно сохранена",
       "default_group": "Группа по умолчанию",
@@ -669,7 +670,20 @@
       "test_success": "Успешное подключение и аутентификация на сервере LDAP",
       "test_error": "Не удалось подключиться к серверу LDAP",
       "default_name_attribute": "Атрибут имени по умолчанию",
-      "default_name_attribute_help": "Атрибут LDAP для отображаемого имени (по умолчанию cn; резерв displayName -> cn)"
+      "default_name_attribute_help": "Атрибут LDAP для отображаемого имени (по умолчанию cn; резерв displayName -> cn)",
+      "trust_self_signed": "Пропускать проверку SSL/TLS сертификата (доверять самоподписанным)",
+      "trust_self_signed_help": "Включите, если внутренний сервер LDAP/AD использует самоподписанный сертификат.",
+      "default_email_help": "Атрибут LDAP «mail» считывается автоматически. Укажите резервный email (например, noreply@example.com) на случай, если у пользователя нет атрибута «mail».",
+      "presets_label": "Быстрые шаблоны",
+      "preset_lldap": "Пример LLDAP (kafeiou.pw)",
+      "preset_ad2025": "Windows AD 2025 (LDAPS 636)",
+      "presets_help": "Нажмите, чтобы заполнить рекомендуемые настройки (LDAPS порт 636, DN, фильтр и атрибут имени).",
+      "default_groupmembership_help": "Поддерживает многозначные атрибуты (например, memberOf) и извлекает CN из DN. Сопоставляет только существующие группы.",
+      "group_sync_mode": "Режим синхронизации групп",
+      "group_sync_first_login": "Только при первом входе (по умолчанию)",
+      "group_sync_add_only": "Добавлять совпадающие группы при каждом входе (без удаления)",
+      "group_sync_full_sync": "Полная синхронизация ORG-групп при каждом входе (роли защищены)",
+      "group_sync_mode_help": "Управляет синхронизацией групп LDAP. Функциональные роли и administrators никогда не удаляются автоматически."
     },
     "user": {
       "title": "<small>Управление</small> пользователями",
@@ -729,8 +743,20 @@
         "direct_manager_none": "(Не задан)",
         "job_title_rank": "Должность / Ранг",
         "job_title_placeholder": "Должность (необязательно)",
-        "job_rank_none": "-- Ранг (необязательно) --"
-      }
+        "job_rank_none": "-- Ранг (необязательно) --",
+        "impersonate_btn": "Войти как пользователь",
+        "impersonate_confirm_title": "Подтвердите переключение",
+        "impersonate_confirm_message": "Переключиться в сессию {{ target }}? Смена пароля, 2FA и удаление аккаунта останутся отключены.",
+        "impersonate_error_title": "Ошибка переключения"
+      },
+      "search_placeholder": "Поиск по имени, логину или email...",
+      "filter_active": "Активные",
+      "filter_disabled": "Отключённые",
+      "filter_all": "Все",
+      "disabled_badge": "Отключён",
+      "no_matching_users": "Пользователи не найдены.",
+      "filter_org_all": "Все компании / организации",
+      "filter_org_unassigned": "Без организации"
     },
     "workflow": {
       "title": "Конфигурация рабочего процесса",
@@ -782,7 +808,33 @@
         "target_rank_manager_hint": "Ищет вверх по структуре первого активного руководителя с рангом не ниже указанного.",
         "target_group_manager_placeholder": "Выберите группу...",
         "target_group_manager_hint": "Направляет руководителю этой группы (или выше по иерархии).",
-        "skip_if_unassigned": "Автопропуск, если подходящий руководитель не найден"
+        "skip_if_unassigned": "Автопропуск, если подходящий руководитель не найден",
+        "target_mode_form_targets": "Form Multi-Targets (TARGET_PICKER)",
+        "target_form_targets_placeholder": "Select a multi-target form field...",
+        "target_form_targets_empty": "Add a Users / Groups (Multi-select) field to the form first.",
+        "multi_mode_parallel": "Parallel Countersign",
+        "multi_mode_sequential": "Sequential Steps",
+        "parallel_mode_all": "All Must Approve",
+        "parallel_mode_any": "Any One Approves",
+        "group_expand_manager": "Send to Group Manager",
+        "group_expand_group": "Send to Group (Any Member)",
+        "conditional_rules_title": "Conditional Routing Rules (Advanced)",
+        "conditional_rules_no_fields": "Add initiation or prior-step form fields first to configure conditional rules.",
+        "step_condition_label": "Run This Step Only When (otherwise auto-skip)",
+        "add_condition_clause": "Add Condition",
+        "target_rules_label": "Override Reviewer By Condition (first match wins)",
+        "add_target_rule": "Add Override Rule",
+        "cond_value_placeholder": "Value (or days for date range)",
+        "cond_op_EQ": "= Equals",
+        "cond_op_NEQ": "!= Not Equals",
+        "cond_op_GT": "> Greater Than",
+        "cond_op_GTE": ">= Greater or Equal",
+        "cond_op_LT": "< Less Than",
+        "cond_op_LTE": "<= Less or Equal",
+        "cond_op_CONTAINS": "Contains",
+        "cond_op_NOT_CONTAINS": "Does Not Contain",
+        "cond_op_IS_EMPTY": "Is Empty",
+        "cond_op_IS_NOT_EMPTY": "Is Not Empty"
       }
     },
     "security": {
@@ -1394,7 +1446,9 @@
     "tab_manage": "Управление процессами",
     "btn_proxy_review": "Просмотр / Замещение",
     "btn_proxy_review_tooltip": "Открыть документ для подписания текущего шага администратором по замещению",
-    "proxy_label": "Замещение"
+    "proxy_label": "Замещение",
+    "auto_skipped_condition": "Auto-skipped (step condition not matched)",
+    "auto_skipped_parallel_any": "Auto-skipped (completed by another parallel reviewer)"
   },
   "workflow_form": {
     "init_fields_title": "Поля стартовой формы (необязательно)",
@@ -1428,7 +1482,9 @@
     "err_number": "{{ label }} должно быть числом.",
     "err_min": "{{ label }} должно быть не менее {{ min }}.",
     "err_max": "{{ label }} должно быть не более {{ max }}.",
-    "show_in_summary": "Показывать в сводке списка процессов"
+    "show_in_summary": "Показывать в сводке списка процессов",
+    "select_targets_placeholder": "Add user or group / department...",
+    "type_target_picker": "Users / Groups (Multi-select)"
   },
   "workflow_picker": {
     "search_placeholder": "Поиск процесса или категории...",
@@ -1473,7 +1529,8 @@
     "cancel_reason_required": "Необходимо указать причину отмены.",
     "return_to_self_not_allowed": "Нельзя вернуть этап самому себе.",
     "reject_reason_required": "Необходимо указать причину отклонения.",
-    "proxy_comment_required": "При подписании администратором по замещению необходимо указать причину."
+    "proxy_comment_required": "При подписании администратором по замещению необходимо указать причину.",
+    "no_executable_steps": "No workflow steps match the submitted form conditions."
   },
   "workflow_share": {
     "toggle_label": "Включить публичную ссылку PDF (без входа)",
@@ -1516,5 +1573,12 @@
     "r8": "Старший менеджер",
     "r9": "Директор",
     "r10": "Вице-президент"
+  },
+  "impersonation": {
+    "banner_text": "Просмотр от имени {{ target }} (Админ: {{ admin }})",
+    "revert_btn": "Вернуться к админу",
+    "revert_error_title": "Не удалось вернуться",
+    "revert_error_message": "Не удалось восстановить сессию администратора. Войдите снова.",
+    "sensitive_action_disabled": "Смена пароля, 2FA и удаление аккаунта отключены в режиме переключения пользователя."
   }
 }
