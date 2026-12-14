@@ -35,7 +35,7 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
 
   $scope.selectScope = function (newScope) {
     var wasManage = $scope.isManageTab();
-    if (!wasManage && $scope.scope === newScope && $scope.items.length > 0) {
+    if (!wasManage && $scope.scope === newScope && (newScope === 'webhooks' ? $scope.webhookDeliveries.length > 0 : $scope.items.length > 0)) {
       return;
     }
     $scope.scope = newScope;
@@ -43,7 +43,12 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
     if (wasManage) {
       $state.go('workflow');
     }
-    $scope.loadList();
+    if (newScope === 'webhooks') {
+      $scope.webhookOffset = 0;
+      $scope.loadWebhookDeliveries();
+    } else {
+      $scope.loadList();
+    }
   };
 
   $scope.clearFilters = function () {
@@ -56,12 +61,101 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
     $scope.loadList();
   };
 
+  $scope.allWorkflowModels = [];
   $scope.loadCategories = function () {
     Restangular.one('routemodel').get({ sort_column: 1, asc: true }).then(function (data) {
-      $scope.availableCategories = WorkflowPickerStorage.extractCategories(data.routemodels || []);
+      $scope.allWorkflowModels = data.routemodels || [];
+      $scope.availableCategories = WorkflowPickerStorage.extractCategories($scope.allWorkflowModels);
     });
   };
   $scope.loadCategories();
+
+  // Webhook deliveries monitor tab (Admin / Workflow Manager only)
+  $scope.webhookFilters = { status: '', event: '', category: '', routeModelId: '', q: '' };
+  $scope.webhookDeliveries = [];
+  $scope.webhookTotal = 0;
+  $scope.webhookOffset = 0;
+  $scope.webhookLimit = 20;
+  $scope.webhookLoading = false;
+
+  $scope.loadWebhookDeliveries = function () {
+    $scope.webhookLoading = true;
+    var params = {
+      offset: $scope.webhookOffset,
+      limit: $scope.webhookLimit
+    };
+    if ($scope.webhookFilters.status) params.status = $scope.webhookFilters.status;
+    if ($scope.webhookFilters.event) params.event = $scope.webhookFilters.event;
+    if ($scope.webhookFilters.category) params.category = $scope.webhookFilters.category;
+    if ($scope.webhookFilters.routeModelId) params.routeModelId = $scope.webhookFilters.routeModelId;
+    if ($scope.webhookFilters.q && $scope.webhookFilters.q.trim()) params.q = $scope.webhookFilters.q.trim();
+
+    Restangular.one('webhook').one('deliveries').get(params).then(function (data) {
+      $scope.webhookDeliveries = data.deliveries || [];
+      $scope.webhookTotal = data.total || 0;
+      $scope.webhookLoading = false;
+    }, function () {
+      $scope.webhookDeliveries = [];
+      $scope.webhookTotal = 0;
+      $scope.webhookLoading = false;
+    });
+  };
+
+  $scope.searchWebhooks = function () {
+    $scope.webhookOffset = 0;
+    $scope.loadWebhookDeliveries();
+  };
+
+  $scope.clearWebhookFilters = function () {
+    $scope.webhookFilters = { status: '', event: '', category: '', routeModelId: '', q: '' };
+    $scope.webhookOffset = 0;
+    $scope.loadWebhookDeliveries();
+  };
+
+  $scope.webhookCurrentPage = function () {
+    return Math.floor($scope.webhookOffset / $scope.webhookLimit) + 1;
+  };
+
+  $scope.webhookTotalPages = function () {
+    return Math.max(1, Math.ceil($scope.webhookTotal / $scope.webhookLimit));
+  };
+
+  $scope.webhookPrevPage = function () {
+    if ($scope.webhookOffset > 0) {
+      $scope.webhookOffset = Math.max(0, $scope.webhookOffset - $scope.webhookLimit);
+      $scope.loadWebhookDeliveries();
+    }
+  };
+
+  $scope.webhookNextPage = function () {
+    if ($scope.webhookOffset + $scope.webhookLimit < $scope.webhookTotal) {
+      $scope.webhookOffset += $scope.webhookLimit;
+      $scope.loadWebhookDeliveries();
+    }
+  };
+
+  $scope.retryWebhookDelivery = function (d) {
+    if (!d || d._retrying) return;
+    d._retrying = true;
+    Restangular.one('webhook').one('deliveries', d.id).post('retry').then(function (resp) {
+      d._retrying = false;
+      d.status = resp.status;
+      d.http_status = resp.http_status;
+      d.attempt_count = resp.attempt_count;
+      d.last_error = resp.last_error || '';
+      d.last_attempt_date = resp.last_attempt_date;
+    }, function () {
+      d._retrying = false;
+    });
+  };
+
+  $scope.formatWebhookPayload = function (raw) {
+    try {
+      return JSON.stringify(JSON.parse(raw), null, 2);
+    } catch (e) {
+      return raw || '';
+    }
+  };
 
   $scope.search = function () {
     $scope.offset = 0;

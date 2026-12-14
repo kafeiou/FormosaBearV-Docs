@@ -42,6 +42,10 @@ java tools/workflow-api-client/FormosaBearWorkflowClient.java \
   --url http://localhost:8080 \
   --api-key fbv_ADMIN_API_KEY \
   --verify --workflow leave-request
+
+# 6. Local Webhook receiver (verifies HMAC-SHA256 signature & prints completion callbacks)
+java tools/workflow-api-client/FormosaBearWorkflowClient.java \
+  --webhook-receiver --port 9090 --secret whsec_YOUR_SECRET
 ```
 
 See [WORKFLOW_API_GUIDE.md](../../WORKFLOW_API_GUIDE.md) / [WORKFLOW_API_GUIDE.zh-TW.md](../../WORKFLOW_API_GUIDE.zh-TW.md) for the complete REST API reference.

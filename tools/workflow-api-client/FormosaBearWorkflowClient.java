@@ -1,5 +1,9 @@
+import com.sun.net.httpserver.HttpServer;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.net.InetSocketAddress;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -146,7 +150,7 @@ public class FormosaBearWorkflowClient {
     }
 
     private static String buildPayloadJson(String title, String description, String initiator,
-                                           String department, String formDataJson) {
+                                           String department, String externalRef, String formDataJson) {
         StringBuilder sb = new StringBuilder("{");
         sb.append("\"title\":\"").append(escapeJson(title)).append("\"");
         if (description != null) {
@@ -158,11 +162,63 @@ public class FormosaBearWorkflowClient {
         if (department != null && !department.isBlank()) {
             sb.append(",\"department\":\"").append(escapeJson(department)).append("\"");
         }
+        if (externalRef != null && !externalRef.isBlank()) {
+            sb.append(",\"external_ref\":\"").append(escapeJson(externalRef)).append("\"");
+        }
         if (formDataJson != null && !formDataJson.isBlank()) {
             sb.append(",\"form_data\":").append(formDataJson.trim());
         }
         sb.append("}");
         return sb.toString();
+    }
+
+    public static String computeWebhookSignature(String secret, String timestampSec, String rawBody) throws Exception {
+        Mac mac = Mac.getInstance("HmacSHA256");
+        mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+        byte[] digest = mac.doFinal((timestampSec + "." + rawBody).getBytes(StandardCharsets.UTF_8));
+        StringBuilder hex = new StringBuilder("sha256=");
+        for (byte b : digest) {
+            hex.append(String.format("%02x", b));
+        }
+        return hex.toString();
+    }
+
+    private static void runWebhookReceiver(int port, String secret) throws Exception {
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", port), 0);
+        server.createContext("/webhook", exchange -> {
+            byte[] bodyBytes = exchange.getRequestBody().readAllBytes();
+            String rawBody = new String(bodyBytes, StandardCharsets.UTF_8);
+            String event = exchange.getRequestHeaders().getFirst("X-FormosaBearV-Event");
+            String delivery = exchange.getRequestHeaders().getFirst("X-FormosaBearV-Delivery");
+            String ts = exchange.getRequestHeaders().getFirst("X-FormosaBearV-Timestamp");
+            String sig = exchange.getRequestHeaders().getFirst("X-FormosaBearV-Signature");
+
+            String sigStatus = "(no secret configured)";
+            if (secret != null && !secret.isBlank()) {
+                try {
+                    String expected = computeWebhookSignature(secret, ts == null ? "" : ts, rawBody);
+                    sigStatus = expected.equals(sig) ? "VALID" : "INVALID (expected " + expected + ", got " + sig + ")";
+                } catch (Exception e) {
+                    sigStatus = "ERROR: " + e.getMessage();
+                }
+            }
+            System.out.println("\n=== Webhook Received ===");
+            System.out.println("Event:     " + event);
+            System.out.println("Delivery:  " + delivery);
+            System.out.println("Timestamp: " + ts);
+            System.out.println("Signature: " + sigStatus);
+            System.out.println("Payload:\n" + rawBody);
+
+            byte[] resp = "{\"status\":\"received\"}".getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, resp.length);
+            exchange.getResponseBody().write(resp);
+            exchange.close();
+        });
+        server.start();
+        System.out.println("FormosaBearV Webhook Receiver listening on http://127.0.0.1:" + port + "/webhook");
+        System.out.println("Press Ctrl+C to stop.");
+        Thread.currentThread().join();
     }
 
     private static int runVerify(FormosaBearWorkflowClient client, String workflowSlug, String initiator) throws Exception {
@@ -247,11 +303,13 @@ public class FormosaBearWorkflowClient {
                       --description <text>                    Description (required if workflow has no custom fields)
                       --initiator <username>                  ADMIN/Workflow Manager only: initiate on behalf of user
                       --department <idOrName>                 Optional department ID or group code (e.g. QA_Dept)
+                      --external-ref <ref>                    Optional external order/ticket ID echoed in webhooks
                       --form-json '<json>'                    JSON object for form_data (e.g. '{"leave_type":"Annual Leave"}')
                       --form-file <path>                      Read form_data JSON from a UTF-8 file
                       --file <path>                           Attach a file (repeatable; switches request to multipart)
                   --records [--workflow <id>] [--status <S>]  Query workflow records
                   --verify [--workflow <idOrSlug>]            Run automated API & guardrail verification
+                  --webhook-receiver [--port 9090] [--secret <whsec_...>]  Start local Webhook receiver & verify HMAC-SHA256
                 """);
     }
 
@@ -262,7 +320,7 @@ public class FormosaBearWorkflowClient {
         }
         Map<String, String> opts = new LinkedHashMap<>();
         List<Path> files = new ArrayList<>();
-        boolean flagList = false, flagOpenApi = false, flagRecords = false, flagVerify = false;
+        boolean flagList = false, flagOpenApi = false, flagRecords = false, flagVerify = false, flagReceiver = false;
 
         for (int i = 0; i < args.length; i++) {
             String a = args[i];
@@ -272,6 +330,7 @@ public class FormosaBearWorkflowClient {
                 case "--openapi" -> flagOpenApi = true;
                 case "--records" -> flagRecords = true;
                 case "--verify" -> flagVerify = true;
+                case "--webhook-receiver" -> flagReceiver = true;
                 case "--file" -> {
                     if (i + 1 < args.length) files.add(Path.of(args[++i]));
                 }
@@ -281,6 +340,12 @@ public class FormosaBearWorkflowClient {
                     }
                 }
             }
+        }
+
+        if (flagReceiver) {
+            int port = Integer.parseInt(opts.getOrDefault("port", "9090"));
+            runWebhookReceiver(port, opts.get("secret"));
+            return;
         }
 
         String url = opts.getOrDefault("url", System.getenv().getOrDefault("FORMOSABEARV_URL", ""));
@@ -315,7 +380,8 @@ public class FormosaBearWorkflowClient {
                     formJson = formJson.substring(1);
                 }
             }
-            String payload = buildPayloadJson(title, opts.get("description"), opts.get("initiator"), opts.get("department"), formJson);
+            String payload = buildPayloadJson(title, opts.get("description"), opts.get("initiator"),
+                    opts.get("department"), opts.get("external-ref"), formJson);
             res = files.isEmpty()
                     ? client.triggerJson(idOrSlug, payload)
                     : client.triggerMultipart(idOrSlug, payload, files);

@@ -507,7 +507,8 @@ public class RouteDao {
                         + "coalesce(r.RTE_IDCREATOR_C, al.LOG_IDUSER_C), uc.USE_USERNAME_C, uc.USE_NAME_C, r.RTE_DESCRIPTION_C, "
                         + "r.RTE_IDROUTEMODEL_C, r.RTE_FORMFIELDS_C, r.RTE_FORMDATA_C, "
                         + "r.RTE_HEADER_C, r.RTE_FOOTER_C, r.RTE_SHARETOKEN_C, r.RTE_DEPTNAME_C, "
-                        + "r.RTE_CANCELREASON_C, r.RTE_CANCELUSER_C, ucan.USE_USERNAME_C, r.RTE_IDDEPTGROUP_C "
+                        + "r.RTE_CANCELREASON_C, r.RTE_CANCELUSER_C, ucan.USE_USERNAME_C, r.RTE_IDDEPTGROUP_C, "
+                        + "r.RTE_EXTERNALREF_C, r.RTE_TRIGGERSOURCE_C "
                         + "from T_ROUTE r "
                         + "join T_DOCUMENT d on d.DOC_ID_C = r.RTE_IDDOCUMENT_C and d.DOC_DELETEDATE_D is null "
                         + "left join T_AUDIT_LOG al on al.LOG_IDENTITY_C = r.RTE_ID_C and al.LOG_CLASSENTITY_C = 'Route' and al.LOG_TYPE_C = 'CREATE' "
@@ -544,7 +545,10 @@ public class RouteDao {
         m.put("cancel_reason", Strings.nullToEmpty((String) o[i++]));
         m.put("cancel_user_id", Strings.nullToEmpty((String) o[i++]));
         m.put("cancel_username", Strings.nullToEmpty((String) o[i++]));
-        m.put("department_group_id", Strings.nullToEmpty((String) o[i]));
+        m.put("department_group_id", Strings.nullToEmpty((String) o[i++]));
+        m.put("external_ref", Strings.nullToEmpty((String) o[i++]));
+        String triggerSource = (String) o[i];
+        m.put("trigger_source", Strings.isNullOrEmpty(triggerSource) ? "WEB" : triggerSource);
         return m;
     }
 

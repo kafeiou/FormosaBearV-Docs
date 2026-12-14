@@ -630,7 +630,9 @@
       "org_labels_tab_rank": "Escalões (1–10)",
       "org_labels_reset": "Repor idioma",
       "org_labels_col_rank_name": "Nome do escalão",
-      "org_labels_col_default_title": "Cargo predefinido"
+      "org_labels_col_default_title": "Cargo predefinido",
+      "webhook_allow_loopback": "Allow Loopback Workflow Webhooks (localhost / 127.0.0.1 / ::1)",
+      "webhook_allow_loopback_help": "Disabled by default for SSRF security. Enable only when testing or forwarding workflow webhooks to a service on the same host. Cloud metadata (169.254.169.254) is always blocked."
     },
     "menu_personal_settings": "Definições pessoais",
     "menu_user_account": "Conta de utilizador",
@@ -846,7 +848,14 @@
         "api_section_label": "External API",
         "api_enabled": "Allow external API trigger (POST /api/route/trigger/...)",
         "api_slug_placeholder": "Optional slug (e.g. leave-request)",
-        "api_slug_help": "Optional stable lowercase slug (2-64 chars: a-z, 0-9, -, _). Leave empty to use the workflow ID."
+        "api_slug_help": "Optional stable lowercase slug (2-64 chars: a-z, 0-9, -, _). Leave empty to use the workflow ID.",
+        "webhook_section_label": "Webhook Callback",
+        "webhook_test_btn": "Test Webhook",
+        "webhook_secret_placeholder": "Optional HMAC-SHA256 signing secret (not exported in JSON)",
+        "webhook_toggle_secret": "Show / Hide Secret",
+        "webhook_generate_secret": "Generate Random Secret",
+        "webhook_api_only": "Trigger webhook only for workflows started via External API",
+        "webhook_help": "Sends signed JSON snapshots asynchronously with 3x automatic retry (10s / 60s / 300s). Webhook URL & secret are cleared when importing workflow JSON."
       },
       "export_json": "Export JSON",
       "import_json": "Import JSON",
@@ -1510,7 +1519,8 @@
     "btn_proxy_review_tooltip": "Abrir documento para assinar a etapa atual em substituição como administrador",
     "proxy_label": "Substituição",
     "auto_skipped_condition": "Auto-skipped (step condition not matched)",
-    "auto_skipped_parallel_any": "Auto-skipped (completed by another parallel reviewer)"
+    "auto_skipped_parallel_any": "Auto-skipped (completed by another parallel reviewer)",
+    "tab_webhooks": "Webhook Deliveries"
   },
   "workflow_form": {
     "init_fields_title": "Campos do formulário inicial (opcional)",
@@ -1642,5 +1652,34 @@
     "revert_error_title": "Não foi possível voltar",
     "revert_error_message": "Não foi possível restaurar a sessão de administrador. Inicie sessão novamente.",
     "sensitive_action_disabled": "Alterar palavra-passe, 2FA ou eliminar a conta está desativado durante a personificação."
+  },
+  "webhook": {
+    "filter_all_status": "All Statuses",
+    "filter_all_events": "All Events",
+    "filter_all_workflows": "All Workflows",
+    "filter_keyword_placeholder": "Search ref, title, URL, error...",
+    "empty": "No webhook delivery records found.",
+    "col_time": "Time",
+    "col_workflow": "Workflow",
+    "col_document": "Document / Ref",
+    "col_event": "Event",
+    "col_status": "Status",
+    "col_attempts": "Tries",
+    "col_target": "Target URL / Error",
+    "col_actions": "Actions",
+    "btn_payload": "Payload",
+    "btn_retry": "Retry",
+    "status": {
+      "PENDING": "Pending",
+      "SUCCESS": "Success",
+      "FAILED": "Failed"
+    },
+    "event": {
+      "ROUTE_COMPLETED": "Completed",
+      "ROUTE_REJECTED": "Rejected",
+      "ROUTE_CANCELLED": "Cancelled",
+      "STEP_PROGRESS": "Step Progress",
+      "WEBHOOK_TEST": "Test"
+    }
   }
 }

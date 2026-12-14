@@ -457,6 +457,11 @@ public class RouteResource extends BaseResource {
         String title = payload.containsKey("title") && !payload.isNull("title") ? payload.getString("title", "") : null;
         title = ValidationUtil.validateLength(title, "title", 1, 100, false);
 
+        String externalRef = payload.containsKey("external_ref") && !payload.isNull("external_ref")
+                ? payload.getString("external_ref", "").trim()
+                : null;
+        externalRef = ValidationUtil.validateLength(externalRef, "external_ref", 0, 120, true);
+
         String description = payload.containsKey("description") && !payload.isNull("description")
                 ? payload.getString("description", "")
                 : null;
@@ -651,7 +656,7 @@ public class RouteResource extends BaseResource {
 
             // 5. Start route resolving dynamic managers/departments from initiatorUser
             RouteStepDto routeStepDto = startRouteOnDocument(routeModel, document.getId(), description,
-                    normalizedFormData, department, initiatorUser.getId());
+                    normalizedFormData, department, initiatorUser.getId(), externalRef, "API");
             persisted = true;
 
             if (onBehalf) {
@@ -668,6 +673,7 @@ public class RouteResource extends BaseResource {
                     .add("document_id", document.getId())
                     .add("route_model_id", routeModel.getId())
                     .add("api_slug", Strings.nullToEmpty(routeModel.getApiSlug()))
+                    .add("external_ref", Strings.nullToEmpty(externalRef))
                     .add("initiator_username", initiatorUser.getUsername())
                     .add("triggered_by", principal.getName())
                     .add("file_count", attachedCount)
@@ -708,10 +714,10 @@ public class RouteResource extends BaseResource {
      * Snapshots a RouteModel onto a Document, initializes the first step's ACL, and optionally sends email.
      */
     private RouteStepDto startRouteOnDocument(RouteModel routeModel, String documentId, String description, String formData, String departmentGroupId) {
-        return startRouteOnDocument(routeModel, documentId, description, formData, departmentGroupId, principal.getId());
+        return startRouteOnDocument(routeModel, documentId, description, formData, departmentGroupId, principal.getId(), null, "WEB");
     }
 
-    private RouteStepDto startRouteOnDocument(RouteModel routeModel, String documentId, String description, String formData, String departmentGroupId, String initiatorUserId) {
+    private RouteStepDto startRouteOnDocument(RouteModel routeModel, String documentId, String description, String formData, String departmentGroupId, String initiatorUserId, String externalRef, String triggerSource) {
         RouteStepDao routeStepDao = new RouteStepDao();
         JsonObject formDataObj = WorkflowFormUtil.parseObjectOrEmpty(formData);
         UserDao userDao = new UserDao();
@@ -782,7 +788,9 @@ public class RouteResource extends BaseResource {
                 .setHeader(routeModel.getHeader())
                 .setFooter(routeModel.getFooter())
                 .setDepartmentGroupId(selectedDeptId)
-                .setDepartmentName(selectedDeptName);
+                .setDepartmentName(selectedDeptName)
+                .setExternalRef(Strings.emptyToNull(externalRef))
+                .setTriggerSource(Strings.isNullOrEmpty(triggerSource) ? "WEB" : triggerSource);
         RouteDao routeDao = new RouteDao();
         routeDao.create(route, initiatorUserId);
 
@@ -1493,6 +1501,20 @@ public class RouteResource extends BaseResource {
             response.add("route_step", step);
             response.add("route_steps", stepsArr);
         }
+
+        // Dispatch asynchronous webhook callback (non-blocking)
+        String webhookEvent;
+        if (!nextBatch.isEmpty()) {
+            webhookEvent = com.sismics.docs.core.service.WebhookDeliveryService.EVENT_STEP_PROGRESS;
+        } else if (routeStepTransition == RouteStepTransition.REJECTED && Strings.isNullOrEmpty(returnToStepId)) {
+            webhookEvent = com.sismics.docs.core.service.WebhookDeliveryService.EVENT_ROUTE_REJECTED;
+        } else {
+            webhookEvent = com.sismics.docs.core.service.WebhookDeliveryService.EVENT_ROUTE_COMPLETED;
+        }
+        com.sismics.docs.core.model.context.AppContext.getInstance()
+                .getWebhookDeliveryService()
+                .dispatchRouteEventAsync(routeStepDto.getRouteId(), webhookEvent);
+
         return Response.ok().entity(response.build()).build();
     }
 
@@ -1958,6 +1980,8 @@ public class RouteResource extends BaseResource {
                 .add("header", String.valueOf(header.get("header")))
                 .add("footer", String.valueOf(header.get("footer")))
                 .add("department_name", String.valueOf(header.get("department_name")))
+                .add("external_ref", String.valueOf(header.get("external_ref")))
+                .add("trigger_source", String.valueOf(header.get("trigger_source")))
                 .add("share_token", canManageShare ? String.valueOf(header.get("share_token")) : "")
                 .add("can_manage_share", canManageShare)
                 .add("can_cancel", canCancel)
@@ -2236,6 +2260,10 @@ public class RouteResource extends BaseResource {
         if (routeEntity != null) {
             com.sismics.docs.core.util.AuditLogUtil.create(routeEntity, AuditLogType.UPDATE, principal.getId());
         }
+
+        com.sismics.docs.core.model.context.AppContext.getInstance()
+                .getWebhookDeliveryService()
+                .dispatchRouteEventAsync(step.getRouteId(), com.sismics.docs.core.service.WebhookDeliveryService.EVENT_STEP_PROGRESS);
 
         // Reload updated step DTO
         List<RouteStepDto> stepList = routeStepDao.findByCriteria(
@@ -2615,6 +2643,10 @@ public class RouteResource extends BaseResource {
 
         // Freeze the active route as CANCELLED in immutable history (never soft-delete)
         routeDao.cancelRoute(routeStepDto.getRouteId(), routeStepDto.getId(), comment, principal.getId());
+
+        com.sismics.docs.core.model.context.AppContext.getInstance()
+                .getWebhookDeliveryService()
+                .dispatchRouteEventAsync(routeStepDto.getRouteId(), com.sismics.docs.core.service.WebhookDeliveryService.EVENT_ROUTE_CANCELLED);
 
         // Always return OK
         JsonObjectBuilder response = Json.createObjectBuilder()

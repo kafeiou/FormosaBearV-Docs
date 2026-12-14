@@ -81,6 +81,15 @@ angular.module('docs').controller('SettingsConfig', function($scope, $rootScope,
     });
   };
 
+  // Allow/block loopback workflow webhook targets (localhost / 127.0.0.1 / ::1)
+  $scope.changeWebhookAllowLoopback = function (allow) {
+    Restangular.one('app').post('config_webhook', {
+      allow_loopback: !!allow
+    }).then(function (resp) {
+      $scope.app.webhook_allow_loopback = !!(resp && resp.webhook_allow_loopback);
+    });
+  };
+
   // Enable/disable OCR
   $scope.changeOcrEnabled = function (enabled) {
     Restangular.one('app').post('ocr', {

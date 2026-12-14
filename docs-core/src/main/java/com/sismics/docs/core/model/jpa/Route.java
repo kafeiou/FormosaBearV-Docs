@@ -114,6 +114,18 @@ public class Route implements Loggable {
     private String cancelUserId;
 
     /**
+     * Optional external system reference ID (e.g. ERP order number).
+     */
+    @Column(name = "RTE_EXTERNALREF_C", length = 120)
+    private String externalRef;
+
+    /**
+     * Trigger source ("WEB" or "API").
+     */
+    @Column(name = "RTE_TRIGGERSOURCE_C", length = 20)
+    private String triggerSource;
+
+    /**
      * Creation date.
      */
     @Column(name = "RTE_CREATEDATE_D", nullable = false)
@@ -248,6 +260,24 @@ public class Route implements Loggable {
 
     public Route setCreatorUserId(String creatorUserId) {
         this.creatorUserId = creatorUserId;
+        return this;
+    }
+
+    public String getExternalRef() {
+        return externalRef;
+    }
+
+    public Route setExternalRef(String externalRef) {
+        this.externalRef = externalRef;
+        return this;
+    }
+
+    public String getTriggerSource() {
+        return triggerSource;
+    }
+
+    public Route setTriggerSource(String triggerSource) {
+        this.triggerSource = triggerSource;
         return this;
     }
 

@@ -660,6 +660,18 @@
 <h2 translate="settings.config.webhooks"></h2>
 <p translate="settings.config.webhooks_explain"></p>
 
+<div class="well well-sm" style="margin-bottom: 16px;">
+  <div class="checkbox" style="margin: 0;">
+    <label>
+      <input type="checkbox" ng-model="app.webhook_allow_loopback" ng-change="changeWebhookAllowLoopback(app.webhook_allow_loopback)" />
+      <strong><span class="fas fa-shield-alt"></span> {{ 'settings.config.webhook_allow_loopback' | translate }}</strong>
+    </label>
+  </div>
+  <p class="help-block small text-muted" style="margin: 4px 0 0 20px;">
+    {{ 'settings.config.webhook_allow_loopback_help' | translate }}
+  </p>
+</div>
+
 <form class="form-horizontal" name="webhookForm" novalidate>
   <div class="form-group">
     <label class="col-sm-2 control-label" for="webhookEvent">{{ 'settings.config.webhook_event' | translate }}</label>

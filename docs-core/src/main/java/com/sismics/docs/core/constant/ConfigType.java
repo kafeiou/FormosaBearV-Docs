@@ -93,6 +93,10 @@ public enum ConfigType {
      */
     WORKFLOW_MANAGER_GROUPS,
     /**
+     * Whether workflow webhooks are allowed to target loopback addresses (localhost / 127.0.0.1 / ::1).
+     */
+    WEBHOOK_ALLOW_LOOPBACK,
+    /**
      * JSON map of custom multi-language labels overriding built-in org levels (1..4).
      */
     ORG_LEVELS,

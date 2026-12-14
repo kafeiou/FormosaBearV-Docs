@@ -74,6 +74,10 @@ public class RouteModelDao {
         routeModelDb.setRequireFiles(routeModel.isRequireFiles());
         routeModelDb.setApiEnabled(routeModel.isApiEnabled());
         routeModelDb.setApiSlug(routeModel.getApiSlug());
+        routeModelDb.setWebhookUrl(routeModel.getWebhookUrl());
+        routeModelDb.setWebhookSecret(routeModel.getWebhookSecret());
+        routeModelDb.setWebhookEvents(routeModel.getWebhookEvents());
+        routeModelDb.setWebhookApiOnly(routeModel.isWebhookApiOnly());
         routeModelDb.setVersion(routeModelDb.getVersion() + 1);
 
         // Create audit log
@@ -193,7 +197,7 @@ public class RouteModelDao {
         Map<String, Object> parameterMap = new HashMap<String, Object>();
         List<String> criteriaList = new ArrayList<>();
 
-        StringBuilder sb = new StringBuilder("select rm.RTM_ID_C c0, rm.RTM_NAME_C c1, rm.RTM_CREATEDATE_D c2, rm.RTM_VERSION_N c3, rm.RTM_FORMFIELDS_C, rm.RTM_CATEGORY_C, rm.RTM_HEADER_C, rm.RTM_FOOTER_C, rm.RTM_STEPS_C, rm.RTM_REQUIREFILES_B, rm.RTM_APIENABLED_B, rm.RTM_APISLUG_C");
+        StringBuilder sb = new StringBuilder("select rm.RTM_ID_C c0, rm.RTM_NAME_C c1, rm.RTM_CREATEDATE_D c2, rm.RTM_VERSION_N c3, rm.RTM_FORMFIELDS_C, rm.RTM_CATEGORY_C, rm.RTM_HEADER_C, rm.RTM_FOOTER_C, rm.RTM_STEPS_C, rm.RTM_REQUIREFILES_B, rm.RTM_APIENABLED_B, rm.RTM_APISLUG_C, rm.RTM_WEBHOOKURL_C, rm.RTM_WEBHOOKAPIONLY_B");
         sb.append(" from T_ROUTE_MODEL rm ");
 
         // Add search criterias
@@ -238,7 +242,9 @@ public class RouteModelDao {
                     || stepsJson.contains("\"RANK_MANAGER\"")));
             dto.setRequireFiles(Boolean.TRUE.equals(o[i++]));
             dto.setApiEnabled(Boolean.TRUE.equals(o[i++]));
-            dto.setApiSlug((String) o[i]);
+            dto.setApiSlug((String) o[i++]);
+            dto.setWebhookUrl((String) o[i++]);
+            dto.setWebhookApiOnly(Boolean.TRUE.equals(o[i]));
             dtoList.add(dto);
         }
         return dtoList;

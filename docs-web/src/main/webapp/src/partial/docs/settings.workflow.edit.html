@@ -145,6 +145,81 @@
       </div>
     </div>
 
+    <div class="form-group">
+      <label class="col-sm-2 control-label">{{ 'settings.workflow.edit.webhook_section_label' | translate }}</label>
+      <div class="col-sm-7">
+        <div class="input-group input-group-sm" style="margin-bottom: 8px;">
+          <span class="input-group-addon"><span class="fas fa-satellite-dish"></span> URL</span>
+          <input type="url" name="webhookUrl" class="form-control" maxlength="500"
+                 ng-model="workflow.webhook_url"
+                 placeholder="https://erp.example.com/webhooks/formosabearv" />
+          <span class="input-group-btn" ng-if="isEdit()">
+            <button type="button" class="btn btn-info" ng-click="testWebhook()"
+                    ng-disabled="webhookUi.testing || !workflow.webhook_url">
+              <span class="fas" ng-class="webhookUi.testing ? 'fa-circle-notch fa-spin' : 'fa-paper-plane'"></span>
+              {{ 'settings.workflow.edit.webhook_test_btn' | translate }}
+            </button>
+          </span>
+        </div>
+
+        <div class="input-group input-group-sm" style="margin-bottom: 8px; max-width: 520px;">
+          <span class="input-group-addon"><span class="fas fa-key"></span> Secret</span>
+          <input ng-attr-type="{{ webhookUi.showSecret ? 'text' : 'password' }}" name="webhookSecret" class="form-control" maxlength="200"
+                 ng-model="workflow.webhook_secret"
+                 ng-attr-placeholder="{{ 'settings.workflow.edit.webhook_secret_placeholder' | translate }}" />
+          <span class="input-group-btn">
+            <button type="button" class="btn btn-default" ng-click="webhookUi.showSecret = !webhookUi.showSecret"
+                    ng-attr-title="{{ 'settings.workflow.edit.webhook_toggle_secret' | translate }}">
+              <span class="fas" ng-class="webhookUi.showSecret ? 'fa-eye-slash' : 'fa-eye'"></span>
+            </button>
+            <button type="button" class="btn btn-default" ng-click="generateWebhookSecret()"
+                    ng-attr-title="{{ 'settings.workflow.edit.webhook_generate_secret' | translate }}">
+              <span class="fas fa-sync-alt"></span>
+            </button>
+          </span>
+        </div>
+
+        <div style="margin-bottom: 6px;">
+          <label class="checkbox-inline small">
+            <input type="checkbox" ng-model="webhookEvents.ROUTE_COMPLETED" />
+            {{ 'webhook.event.ROUTE_COMPLETED' | translate }}
+          </label>
+          <label class="checkbox-inline small">
+            <input type="checkbox" ng-model="webhookEvents.ROUTE_REJECTED" />
+            {{ 'webhook.event.ROUTE_REJECTED' | translate }}
+          </label>
+          <label class="checkbox-inline small">
+            <input type="checkbox" ng-model="webhookEvents.ROUTE_CANCELLED" />
+            {{ 'webhook.event.ROUTE_CANCELLED' | translate }}
+          </label>
+          <label class="checkbox-inline small">
+            <input type="checkbox" ng-model="webhookEvents.STEP_PROGRESS" />
+            {{ 'webhook.event.STEP_PROGRESS' | translate }}
+          </label>
+        </div>
+
+        <div class="checkbox" style="margin-top: 4px; margin-bottom: 4px;">
+          <label class="small">
+            <input type="checkbox" ng-model="workflow.webhook_api_only" />
+            {{ 'settings.workflow.edit.webhook_api_only' | translate }}
+          </label>
+        </div>
+
+        <div class="alert alert-sm" style="margin: 6px 0 0; padding: 6px 10px;"
+             ng-if="webhookUi.testResult"
+             ng-class="webhookUi.testResult.status === 'SUCCESS' ? 'alert-success' : 'alert-danger'">
+          <span class="fas" ng-class="webhookUi.testResult.status === 'SUCCESS' ? 'fa-check-circle' : 'fa-exclamation-triangle'"></span>
+          <strong>{{ webhookUi.testResult.status }}</strong>
+          <span ng-if="webhookUi.testResult.http_status"> (HTTP {{ webhookUi.testResult.http_status }})</span>
+          <span ng-if="webhookUi.testResult.last_error"> — {{ webhookUi.testResult.last_error }}</span>
+        </div>
+
+        <span class="help-block small text-muted" style="margin-bottom: 0;">
+          {{ 'settings.workflow.edit.webhook_help' | translate }}
+        </span>
+      </div>
+    </div>
+
     <div class="panel panel-default">
       <div class="panel-heading">
         <strong><span class="fas fa-wpforms"></span> {{ 'workflow_form.init_fields_title' | translate }}</strong>
