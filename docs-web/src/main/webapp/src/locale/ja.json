@@ -842,7 +842,11 @@
         "cond_op_CONTAINS": "含む",
         "cond_op_NOT_CONTAINS": "含まない",
         "cond_op_IS_EMPTY": "空である",
-        "cond_op_IS_NOT_EMPTY": "空ではない"
+        "cond_op_IS_NOT_EMPTY": "空ではない",
+        "api_section_label": "外部 API",
+        "api_enabled": "外部 API からのワークフロー起動を許可する",
+        "api_slug_placeholder": "任意スラッグ（例：leave-request）",
+        "api_slug_help": "小文字英数字と - / _（2〜64文字）。空欄時はワークフロー ID を使用します。"
       },
       "export_json": "JSON エクスポート",
       "import_json": "JSON インポート",
@@ -863,7 +867,14 @@
       "import_create_user_tab": "新規タブでユーザー作成",
       "import_create_group_tab": "新規タブでグループ作成",
       "import_recheck_btn": "対象を再確認",
-      "import_step_missing_badge": "対象が存在しません"
+      "import_step_missing_badge": "対象が存在しません",
+      "api_guide_btn": "API 連携",
+      "api_guide_title": "外部 API 起動仕様・サンプル",
+      "api_guide_disabled_warning": "このワークフローは外部 API 起動が無効です。有効化して保存すると外部から呼び出せます。",
+      "api_guide_fields": "最新フォーム項目スキーマ",
+      "api_mode_self": "本人起票",
+      "api_mode_on_behalf": "代理起票（管理者）",
+      "import_slug_conflict": "API スラッグ「{{ slug }}」は使用中のためクリアされました。必要に応じて再設定してください。"
     },
     "security": {
       "enable_totp": "二要素認証を有効化",
@@ -885,7 +896,24 @@
       },
       "test_totp": "スマートフォンに表示された確認コードを入力してください：",
       "test_code_success": "確認コードが一致しました",
-      "test_code_fail": "確認コードが無効です。端末の時刻設定や認証アプリの登録内容を確認してください。"
+      "test_code_fail": "確認コードが無効です。端末の時刻設定や認証アプリの登録内容を確認してください。",
+      "apikey_title": "API キー",
+      "apikey_subtitle": "パスワードを共有せず外部連携に利用できる個人用 API キー（Bearer fbv_...）を発行します。",
+      "apikey_created_once_warning": "API キーを作成しました！今すぐコピーして保管してください（再表示できません）。",
+      "apikey_name_placeholder": "キー名（例：ERP連携）",
+      "apikey_expiry_never": "無期限",
+      "apikey_days": "日",
+      "apikey_create_btn": "API キー作成",
+      "apikey_col_name": "名前",
+      "apikey_col_prefix": "プレフィックス",
+      "apikey_col_created": "作成日時",
+      "apikey_col_expires": "有効期限",
+      "apikey_col_last_used": "最終利用",
+      "apikey_expired": "期限切れ",
+      "apikey_revoke_btn": "失効",
+      "apikey_revoke_title": "API キーの失効",
+      "apikey_revoke_confirm": "API キー「{{ name }}」を失効させますか？外部連携は直ちに利用できなくなります。",
+      "apikey_empty": "有効な API キーはまだありません。"
     },
     "group": {
       "title": "グループ管理",

@@ -72,6 +72,8 @@ public class RouteModelDao {
         routeModelDb.setSteps(routeModel.getSteps());
         routeModelDb.setFormFields(routeModel.getFormFields());
         routeModelDb.setRequireFiles(routeModel.isRequireFiles());
+        routeModelDb.setApiEnabled(routeModel.isApiEnabled());
+        routeModelDb.setApiSlug(routeModel.getApiSlug());
         routeModelDb.setVersion(routeModelDb.getVersion() + 1);
 
         // Create audit log
@@ -95,6 +97,55 @@ public class RouteModelDao {
         } catch (NoResultException e) {
             return null;
         }
+    }
+
+    /**
+     * Gets an active route model by its ID or case-insensitive API slug.
+     *
+     * @param idOrSlug Route model ID or API slug
+     * @return Route model or null
+     */
+    public RouteModel getActiveByIdOrSlug(String idOrSlug) {
+        if (idOrSlug == null || idOrSlug.trim().isEmpty()) {
+            return null;
+        }
+        String key = idOrSlug.trim();
+        RouteModel byId = getActiveById(key);
+        if (byId != null) {
+            return byId;
+        }
+        EntityManager em = ThreadLocalContext.get().getEntityManager();
+        try {
+            Query q = em.createQuery("select r from RouteModel r where lower(r.apiSlug) = :slug and r.deleteDate is null");
+            q.setParameter("slug", key.toLowerCase());
+            return (RouteModel) q.getSingleResult();
+        } catch (NoResultException e) {
+            return null;
+        }
+    }
+
+    /**
+     * Checks whether an API slug is already in use by another active route model.
+     *
+     * @param apiSlug API slug (case-insensitive)
+     * @param excludeId Optional route model ID to exclude (for updates)
+     * @return true if already in use
+     */
+    public boolean isApiSlugInUse(String apiSlug, String excludeId) {
+        if (apiSlug == null || apiSlug.trim().isEmpty()) {
+            return false;
+        }
+        EntityManager em = ThreadLocalContext.get().getEntityManager();
+        String hql = "select count(r) from RouteModel r where lower(r.apiSlug) = :slug and r.deleteDate is null";
+        if (excludeId != null && !excludeId.isEmpty()) {
+            hql += " and r.id != :excludeId";
+        }
+        Query q = em.createQuery(hql);
+        q.setParameter("slug", apiSlug.trim().toLowerCase());
+        if (excludeId != null && !excludeId.isEmpty()) {
+            q.setParameter("excludeId", excludeId);
+        }
+        return ((Number) q.getSingleResult()).longValue() > 0;
     }
 
     /**
@@ -142,7 +193,7 @@ public class RouteModelDao {
         Map<String, Object> parameterMap = new HashMap<String, Object>();
         List<String> criteriaList = new ArrayList<>();
 
-        StringBuilder sb = new StringBuilder("select rm.RTM_ID_C c0, rm.RTM_NAME_C c1, rm.RTM_CREATEDATE_D c2, rm.RTM_VERSION_N c3, rm.RTM_FORMFIELDS_C, rm.RTM_CATEGORY_C, rm.RTM_HEADER_C, rm.RTM_FOOTER_C, rm.RTM_STEPS_C, rm.RTM_REQUIREFILES_B");
+        StringBuilder sb = new StringBuilder("select rm.RTM_ID_C c0, rm.RTM_NAME_C c1, rm.RTM_CREATEDATE_D c2, rm.RTM_VERSION_N c3, rm.RTM_FORMFIELDS_C, rm.RTM_CATEGORY_C, rm.RTM_HEADER_C, rm.RTM_FOOTER_C, rm.RTM_STEPS_C, rm.RTM_REQUIREFILES_B, rm.RTM_APIENABLED_B, rm.RTM_APISLUG_C");
         sb.append(" from T_ROUTE_MODEL rm ");
 
         // Add search criterias
@@ -150,6 +201,10 @@ public class RouteModelDao {
             sb.append(" left join T_ACL a on a.ACL_TARGETID_C in (:targetIdList) and a.ACL_SOURCEID_C = rm.RTM_ID_C and a.ACL_PERM_C = 'READ' and a.ACL_DELETEDATE_D is null ");
             criteriaList.add("a.ACL_ID_C is not null");
             parameterMap.put("targetIdList", criteria.getTargetIdList());
+        }
+
+        if (criteria.isApiOnly()) {
+            criteriaList.add("rm.RTM_APIENABLED_B = true");
         }
 
         criteriaList.add("rm.RTM_DELETEDATE_D is null");
@@ -181,7 +236,9 @@ public class RouteModelDao {
                     stepsJson.contains("\"DEPARTMENT_MANAGER\"")
                     || stepsJson.contains("\"ORG_MANAGER\"")
                     || stepsJson.contains("\"RANK_MANAGER\"")));
-            dto.setRequireFiles(Boolean.TRUE.equals(o[i]));
+            dto.setRequireFiles(Boolean.TRUE.equals(o[i++]));
+            dto.setApiEnabled(Boolean.TRUE.equals(o[i++]));
+            dto.setApiSlug((String) o[i]);
             dtoList.add(dto);
         }
         return dtoList;

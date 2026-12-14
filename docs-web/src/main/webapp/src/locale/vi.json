@@ -842,7 +842,11 @@
         "cond_op_CONTAINS": "Chứa",
         "cond_op_NOT_CONTAINS": "Không chứa",
         "cond_op_IS_EMPTY": "Rỗng",
-        "cond_op_IS_NOT_EMPTY": "Không rỗng"
+        "cond_op_IS_NOT_EMPTY": "Không rỗng",
+        "api_section_label": "API ngoài",
+        "api_enabled": "Cho phép khởi tạo quy trình qua API ngoài",
+        "api_slug_placeholder": "Mã định danh tùy chọn (VD: leave-request)",
+        "api_slug_help": "Mã chữ thường ổn định (2–64 ký tự: a-z, 0-9, -, _). Để trống để dùng ID quy trình."
       },
       "export_json": "Xuất JSON",
       "import_json": "Nhập JSON",
@@ -863,7 +867,14 @@
       "import_create_user_tab": "Tạo tài khoản (Tab mới)",
       "import_create_group_tab": "Tạo nhóm (Tab mới)",
       "import_recheck_btn": "Kiểm tra lại đối tượng",
-      "import_step_missing_badge": "Không tồn tại"
+      "import_step_missing_badge": "Không tồn tại",
+      "api_guide_btn": "Tích hợp API",
+      "api_guide_title": "Thông số & Ví dụ gọi API ngoài",
+      "api_guide_disabled_warning": "Quy trình này hiện đang tắt kích hoạt qua API ngoài. Hãy bật và lưu lại trước khi gọi.",
+      "api_guide_fields": "Cấu trúc trường biểu mẫu hiện tại",
+      "api_mode_self": "Tự khởi tạo",
+      "api_mode_on_behalf": "Khởi tạo thay (Quản trị)",
+      "import_slug_conflict": "Mã API \"{{ slug }}\" đã được sử dụng nên đã được xóa. Vui lòng đặt lại nếu cần."
     },
     "security": {
       "enable_totp": "Bật xác thực hai yếu tố",
@@ -885,7 +896,24 @@
       },
       "test_totp": "Vui lòng nhập mã xác thực hiển thị trên điện thoại của bạn:",
       "test_code_success": "Mã xác thực chính xác",
-      "test_code_fail": "Mã này không hợp lệ, vui lòng kiểm tra lại cấu hình điện thoại của bạn hoặc tắt xác thực hai yếu tố"
+      "test_code_fail": "Mã này không hợp lệ, vui lòng kiểm tra lại cấu hình điện thoại của bạn hoặc tắt xác thực hai yếu tố",
+      "apikey_title": "Khóa API (API Keys)",
+      "apikey_subtitle": "Tạo khóa API cá nhân (Bearer fbv_...) để tích hợp hệ thống ngoài mà không cần chia sẻ mật khẩu.",
+      "apikey_created_once_warning": "Đã tạo khóa API! Hãy sao chép và lưu giữ ngay — khóa sẽ không hiển thị lại.",
+      "apikey_name_placeholder": "Tên khóa (VD: Tích hợp ERP)",
+      "apikey_expiry_never": "Không hết hạn",
+      "apikey_days": "ngày",
+      "apikey_create_btn": "Tạo khóa API",
+      "apikey_col_name": "Tên",
+      "apikey_col_prefix": "Tiền tố",
+      "apikey_col_created": "Ngày tạo",
+      "apikey_col_expires": "Hết hạn",
+      "apikey_col_last_used": "Dùng lần cuối",
+      "apikey_expired": "Đã hết hạn",
+      "apikey_revoke_btn": "Thu hồi",
+      "apikey_revoke_title": "Thu hồi khóa API",
+      "apikey_revoke_confirm": "Thu hồi khóa API \"{{ name }}\"? Các ứng dụng dùng khóa này sẽ mất quyền truy cập ngay lập tức.",
+      "apikey_empty": "Chưa có khóa API nào đang hoạt động."
     },
     "group": {
       "title": "Quản lý nhóm",

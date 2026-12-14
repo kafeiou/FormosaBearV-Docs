@@ -1590,6 +1590,7 @@ public class UserResource extends BaseResource {
             throw new ForbiddenClientException();
         }
         checkBaseFunction(BaseFunction.ADMIN);
+        checkNotApiKeyForSensitiveAction();
 
         if (isImpersonating()) {
             throw new ClientException("AlreadyImpersonating", "Cannot impersonate another user while already impersonating");
@@ -1734,9 +1735,10 @@ public class UserResource extends BaseResource {
     }
 
     /**
-     * Blocks security-sensitive account modifications during an impersonation session.
+     * Blocks security-sensitive account modifications during an impersonation session or API key auth.
      */
     private void checkNotImpersonatingForSensitiveAction() {
+        checkNotApiKeyForSensitiveAction();
         if (isImpersonating()) {
             throw new jakarta.ws.rs.WebApplicationException(
                     Response.status(Response.Status.FORBIDDEN)

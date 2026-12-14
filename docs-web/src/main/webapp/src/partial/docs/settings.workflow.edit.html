@@ -4,9 +4,14 @@
   <div class="clearfix" style="margin-bottom: 10px;">
     <h2 class="pull-left" style="margin-top: 0;" ng-show="isEdit()" translate="settings.workflow.edit.edit_workflow_title" translate-values="{ name: workflow.name }"></h2>
     <h2 class="pull-left" style="margin-top: 0;" ng-show="!isEdit()" translate="settings.workflow.edit.add_workflow_title"></h2>
-    <button type="button" class="btn btn-default btn-sm pull-right" ng-show="isEdit()" ng-click="exportWorkflowJson()" style="margin-top: 4px;">
-      <span class="fas fa-file-export"></span> {{ 'settings.workflow.export_json' | translate }}
-    </button>
+    <div class="pull-right" ng-show="isEdit()" style="margin-top: 4px; display: flex; gap: 6px;">
+      <button type="button" class="btn btn-info btn-sm" ng-click="openApiGuideModal()">
+        <span class="fas fa-code"></span> {{ 'settings.workflow.api_guide_btn' | translate }}
+      </button>
+      <button type="button" class="btn btn-default btn-sm" ng-click="exportWorkflowJson()">
+        <span class="fas fa-file-export"></span> {{ 'settings.workflow.export_json' | translate }}
+      </button>
+    </div>
   </div>
 
   <!-- Imported JSON draft status & missing target guidance -->
@@ -18,6 +23,9 @@
     <span ng-if="!recheckAllResolved">{{ 'settings.workflow.import_draft_ready' | translate }}</span>
     <div ng-if="importMeta.name_conflict" class="small text-warning" style="margin-top: 4px;">
       <span class="fas fa-info-circle"></span> {{ 'settings.workflow.import_name_conflict' | translate }}
+    </div>
+    <div ng-if="importMeta.api_slug_conflict" class="small text-warning" style="margin-top: 4px;">
+      <span class="fas fa-info-circle"></span> {{ 'settings.workflow.import_slug_conflict' | translate:{ slug: importMeta.original_api_slug } }}
     </div>
   </div>
 
@@ -112,6 +120,28 @@
             {{ 'settings.workflow.edit.require_files' | translate }}
           </label>
         </div>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="col-sm-2 control-label">{{ 'settings.workflow.edit.api_section_label' | translate }}</label>
+      <div class="col-sm-7">
+        <div class="checkbox" style="margin-bottom: 6px;">
+          <label>
+            <input type="checkbox" ng-model="workflow.api_enabled" />
+            <span class="fas fa-plug"></span>
+            {{ 'settings.workflow.edit.api_enabled' | translate }}
+          </label>
+        </div>
+        <div class="input-group input-group-sm" style="max-width: 420px;">
+          <span class="input-group-addon">/api/route/trigger/</span>
+          <input type="text" name="apiSlug" class="form-control" maxlength="64"
+                 ng-model="workflow.api_slug"
+                 ng-attr-placeholder="{{ workflow.id || ('settings.workflow.edit.api_slug_placeholder' | translate) }}" />
+        </div>
+        <span class="help-block small text-muted" style="margin-bottom: 0;">
+          {{ 'settings.workflow.edit.api_slug_help' | translate }}
+        </span>
       </div>
     </div>
 

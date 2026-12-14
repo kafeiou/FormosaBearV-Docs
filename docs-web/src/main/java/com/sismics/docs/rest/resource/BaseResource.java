@@ -146,6 +146,28 @@ public abstract class BaseResource {
             throw new ForbiddenClientException();
         }
     }
+
+    /**
+     * Returns true if the current request was authenticated with a standalone API key (fbv_...).
+     */
+    protected boolean isApiKeyAuth() {
+        return principal instanceof UserPrincipal && ((UserPrincipal) principal).isApiKeyAuth();
+    }
+
+    /**
+     * Blocks security-sensitive account modifications when authenticated via a standalone API key.
+     */
+    protected void checkNotApiKeyForSensitiveAction() {
+        if (isApiKeyAuth()) {
+            throw new jakarta.ws.rs.WebApplicationException(
+                    jakarta.ws.rs.core.Response.status(jakarta.ws.rs.core.Response.Status.FORBIDDEN)
+                            .entity(jakarta.json.Json.createObjectBuilder()
+                                    .add("type", "ApiKeyActionForbidden")
+                                    .add("message", "This action is not allowed when authenticating with an API key")
+                                    .build())
+                            .build());
+        }
+    }
     
     /**
      * Returns a list of ACL target ID.

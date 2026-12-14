@@ -35,28 +35,15 @@ import java.util.List;
  */
 @Path("/routemodel")
 public class RouteModelResource extends BaseResource {
-    /**
-     * Returns the list of all route models.
-     *
-     * @api {get} /routemodel Get route models
-     * @apiName GetRouteModel
-     * @apiGroup RouteModel
-     * @apiParam {Number} sort_column Column index to sort on
-     * @apiParam {Boolean} asc If true, sort in ascending order
-     * @apiSuccess {Object[]} routemodels List of route models
-     * @apiSuccess {String} routemodels.id ID
-     * @apiSuccess {String} routemodels.name Name
-     * @apiSuccess {Number} routemodels.create_date Create date (timestamp)
-     * @apiError (client) ForbiddenError Access denied
-     * @apiPermission user
-     * @apiVersion 1.5.0
-     *
-     * @return Response
-     */
+    private static final java.util.regex.Pattern API_SLUG_PATTERN =
+            java.util.regex.Pattern.compile("^[a-z0-9][a-z0-9\\-_]{1,63}$");
+
     @GET
     public Response list(
             @QueryParam("sort_column") Integer sortColumn,
-            @QueryParam("asc") Boolean asc) {
+            @QueryParam("asc") Boolean asc,
+            @QueryParam("apiOnly") Boolean apiOnly,
+            @QueryParam("initiator") String initiatorUsername) {
         if (!authenticate()) {
             throw new ForbiddenClientException();
         }
@@ -67,7 +54,24 @@ public class RouteModelResource extends BaseResource {
         RouteModelDao routeModelDao = new RouteModelDao();
         boolean isManager = canManageWorkflows();
         List<String> targetList = isManager ? null : getTargetIdList(null);
-        List<RouteModelDto> routeModelDtoList = routeModelDao.findByCriteria(new RouteModelCriteria().setTargetIdList(targetList), sortCriteria);
+        if (isManager && !Strings.isNullOrEmpty(initiatorUsername)) {
+            User targetUser = new UserDao().getActiveByUsername(initiatorUsername.trim());
+            if (targetUser == null || targetUser.getDisableDate() != null || "guest".equalsIgnoreCase(targetUser.getUsername())) {
+                throw new ClientException("UserNotFound", "Initiator user not found or disabled: " + initiatorUsername);
+            }
+            java.util.List<String> initiatorTargets = new java.util.ArrayList<>();
+            initiatorTargets.add(targetUser.getId());
+            List<com.sismics.docs.core.dao.dto.GroupDto> groups = new GroupDao().findByCriteria(
+                    new com.sismics.docs.core.dao.criteria.GroupCriteria().setUserId(targetUser.getId()).setRecursive(true), null);
+            for (com.sismics.docs.core.dao.dto.GroupDto g : groups) {
+                initiatorTargets.add(g.getId());
+            }
+            targetList = initiatorTargets;
+        }
+        RouteModelCriteria criteria = new RouteModelCriteria()
+                .setTargetIdList(targetList)
+                .setApiOnly(Boolean.TRUE.equals(apiOnly));
+        List<RouteModelDto> routeModelDtoList = routeModelDao.findByCriteria(criteria, sortCriteria);
 
         // Batch load READ ACLs (launch permissions) for workflow managers in a single query
         java.util.Map<String, java.util.List<JsonObject>> aclMap = new java.util.HashMap<>();
@@ -118,6 +122,8 @@ public class RouteModelResource extends BaseResource {
                     .add("create_date", routeModelDto.getCreateTimestamp())
                     .add("uses_department_manager", routeModelDto.isUsesDepartmentManager())
                     .add("require_files", routeModelDto.isRequireFiles())
+                    .add("api_enabled", routeModelDto.isApiEnabled())
+                    .add("api_slug", Strings.nullToEmpty(routeModelDto.getApiSlug()))
                     .add("form_fields", WorkflowFormUtil.parseArrayOrEmpty(routeModelDto.getFormFields()));
             if (isManager) {
                 JsonArrayBuilder aclsArr = Json.createArrayBuilder();
@@ -157,7 +163,9 @@ public class RouteModelResource extends BaseResource {
                         @FormParam("footer") String footer,
                         @FormParam("steps") String steps,
                         @FormParam("form_fields") String formFields,
-                        @FormParam("require_files") Boolean requireFiles) {
+                        @FormParam("require_files") Boolean requireFiles,
+                        @FormParam("api_enabled") Boolean apiEnabled,
+                        @FormParam("api_slug") String apiSlug) {
         if (!authenticate()) {
             throw new ForbiddenClientException();
         }
@@ -179,6 +187,7 @@ public class RouteModelResource extends BaseResource {
 
         // Create the route model
         RouteModelDao routeModelDao = new RouteModelDao();
+        String normalizedSlug = normalizeAndValidateApiSlug(apiSlug, null, routeModelDao);
         String id = routeModelDao.create(new RouteModel()
                 .setName(name)
                 .setCategory(category)
@@ -186,7 +195,9 @@ public class RouteModelResource extends BaseResource {
                 .setFooter(footer)
                 .setSteps(steps)
                 .setFormFields(normalizedFormFields)
-                .setRequireFiles(Boolean.TRUE.equals(requireFiles)), principal.getId());
+                .setRequireFiles(Boolean.TRUE.equals(requireFiles))
+                .setApiEnabled(Boolean.TRUE.equals(apiEnabled))
+                .setApiSlug(normalizedSlug), principal.getId());
 
         // Create read ACL
         AclDao aclDao = new AclDao();
@@ -506,6 +517,23 @@ public class RouteModelResource extends BaseResource {
      *
      * @return Response
      */
+    private String normalizeAndValidateApiSlug(String rawSlug, String excludeId, RouteModelDao routeModelDao) {
+        if (rawSlug == null) {
+            return null;
+        }
+        String trimmed = rawSlug.trim().toLowerCase(java.util.Locale.ROOT);
+        if (trimmed.isEmpty()) {
+            return null;
+        }
+        if (!API_SLUG_PATTERN.matcher(trimmed).matches()) {
+            throw new ClientException("ValidationError", "API slug must be 2-64 lowercase letters, digits, '-' or '_' starting with a letter/digit");
+        }
+        if (routeModelDao.isApiSlugInUse(trimmed, excludeId)) {
+            throw new ClientException("ValidationError", "API slug is already in use: " + trimmed);
+        }
+        return trimmed;
+    }
+
     @POST
     @Path("{id: [a-z0-9\\-]+}")
     public Response update(@PathParam("id") String id,
@@ -515,7 +543,9 @@ public class RouteModelResource extends BaseResource {
                            @FormParam("footer") String footer,
                            @FormParam("steps") String steps,
                            @FormParam("form_fields") String formFields,
-                           @FormParam("require_files") Boolean requireFiles) {
+                           @FormParam("require_files") Boolean requireFiles,
+                           @FormParam("api_enabled") Boolean apiEnabled,
+                           @FormParam("api_slug") String apiSlug) {
         if (!authenticate()) {
             throw new ForbiddenClientException();
         }
@@ -542,6 +572,11 @@ public class RouteModelResource extends BaseResource {
             throw new NotFoundException();
         }
 
+        String normalizedSlug = apiSlug != null
+                ? normalizeAndValidateApiSlug(apiSlug, id, routeModelDao)
+                : routeModel.getApiSlug();
+        boolean effectiveApiEnabled = apiEnabled != null ? apiEnabled : routeModel.isApiEnabled();
+
         // Update the route model
         RouteModel updated = routeModelDao.update(routeModel.setName(name)
                 .setCategory(category)
@@ -549,7 +584,9 @@ public class RouteModelResource extends BaseResource {
                 .setFooter(footer)
                 .setSteps(steps)
                 .setFormFields(normalizedFormFields)
-                .setRequireFiles(Boolean.TRUE.equals(requireFiles)), principal.getId());
+                .setRequireFiles(Boolean.TRUE.equals(requireFiles))
+                .setApiEnabled(effectiveApiEnabled)
+                .setApiSlug(normalizedSlug), principal.getId());
 
         // Always return OK
         JsonObjectBuilder response = Json.createObjectBuilder()
@@ -642,6 +679,8 @@ public class RouteModelResource extends BaseResource {
                 .add("create_date", routeModel.getCreateDate().getTime())
                 .add("steps", routeModel.getSteps())
                 .add("require_files", routeModel.isRequireFiles())
+                .add("api_enabled", routeModel.isApiEnabled())
+                .add("api_slug", Strings.nullToEmpty(routeModel.getApiSlug()))
                 .add("form_fields", WorkflowFormUtil.parseArrayOrEmpty(routeModel.getFormFields()));
 
         // Add ACL
@@ -681,6 +720,7 @@ public class RouteModelResource extends BaseResource {
                 .add("header", Strings.nullToEmpty(routeModel.getHeader()))
                 .add("footer", Strings.nullToEmpty(routeModel.getFooter()))
                 .add("require_files", routeModel.isRequireFiles())
+                .add("api_slug", Strings.nullToEmpty(routeModel.getApiSlug()))
                 .add("form_fields", WorkflowFormUtil.parseArrayOrEmpty(routeModel.getFormFields()))
                 .add("steps", stepsArray)
                 .build();
@@ -849,12 +889,23 @@ public class RouteModelResource extends BaseResource {
             }
         }
 
+        String rawApiSlug = wfObj.containsKey("api_slug") && !wfObj.isNull("api_slug")
+                ? wfObj.getString("api_slug", "").trim().toLowerCase(java.util.Locale.ROOT)
+                : "";
+        if (!rawApiSlug.isEmpty() && !API_SLUG_PATTERN.matcher(rawApiSlug).matches()) {
+            rawApiSlug = "";
+        }
+        boolean apiSlugConflict = !rawApiSlug.isEmpty() && routeModelDao.isApiSlugInUse(rawApiSlug, null);
+        String resolvedImportSlug = apiSlugConflict ? "" : rawApiSlug;
+
         JsonObject normalizedWorkflow = Json.createObjectBuilder()
                 .add("name", rawName)
                 .add("category", category)
                 .add("header", header)
                 .add("footer", footer)
                 .add("require_files", requireFiles)
+                .add("api_enabled", false)
+                .add("api_slug", resolvedImportSlug)
                 .add("form_fields", formFields)
                 .add("steps", stepsArray)
                 .build();
@@ -863,8 +914,238 @@ public class RouteModelResource extends BaseResource {
                 .add("workflow", normalizedWorkflow)
                 .add("name_conflict", nameConflict)
                 .add("suggested_name", suggestedName)
+                .add("api_slug_conflict", apiSlugConflict)
+                .add("original_api_slug", rawApiSlug)
                 .add("missing_targets", missingTargets);
         return Response.ok().entity(response.build()).build();
+    }
+
+    /**
+     * Dynamically returns the live external trigger API specification (or OpenAPI 3.0.3 JSON when format=openapi)
+     * generated directly from the latest saved RouteModel.
+     */
+    @GET
+    @Path("{idOrSlug: [a-zA-Z0-9\\-_]+}/api-spec")
+    @Produces("application/json; charset=UTF-8")
+    public Response getApiSpec(
+            @PathParam("idOrSlug") String idOrSlug,
+            @QueryParam("format") String format) {
+        if (!authenticate() || principal.isGuest() || "guest".equalsIgnoreCase(principal.getName())) {
+            throw new ForbiddenClientException();
+        }
+
+        RouteModelDao routeModelDao = new RouteModelDao();
+        RouteModel routeModel = routeModelDao.getActiveByIdOrSlug(idOrSlug);
+        if (routeModel == null) {
+            throw new NotFoundException();
+        }
+
+        boolean isManager = canManageWorkflows();
+        if (!isManager) {
+            if (!routeModel.isApiEnabled()) {
+                throw new ClientException("RouteApiDisabled", "External API trigger is not enabled for this workflow");
+            }
+            if (!new AclDao().checkPermission(routeModel.getId(), PermType.READ, getTargetIdList(null))) {
+                throw new ForbiddenClientException();
+            }
+        }
+
+        String pathKey = !Strings.isNullOrEmpty(routeModel.getApiSlug()) ? routeModel.getApiSlug() : routeModel.getId();
+        String triggerPath = "/api/route/trigger/" + pathKey;
+        JsonArray fieldsArr = WorkflowFormUtil.parseArrayOrEmpty(routeModel.getFormFields());
+        boolean hasInitFields = !fieldsArr.isEmpty();
+        String stepsJson = Strings.nullToEmpty(routeModel.getSteps());
+        boolean usesDeptMgr = stepsJson.contains("\"DEPARTMENT_MANAGER\"")
+                || stepsJson.contains("\"ORG_MANAGER\"")
+                || stepsJson.contains("\"RANK_MANAGER\"");
+
+        // Build dynamic sample form_data & OpenAPI properties
+        JsonObjectBuilder sampleFormData = Json.createObjectBuilder();
+        JsonObjectBuilder openApiFormProps = Json.createObjectBuilder();
+        JsonArrayBuilder openApiFormRequired = Json.createArrayBuilder();
+
+        for (int i = 0; i < fieldsArr.size(); i++) {
+            JsonObject f = fieldsArr.getJsonObject(i);
+            String key = f.getString("key", "");
+            String type = f.getString("type", "TEXT");
+            String label = f.getString("label", key);
+            boolean required = f.getBoolean("required", false);
+            if (required) {
+                openApiFormRequired.add(key);
+            }
+            JsonObjectBuilder prop = Json.createObjectBuilder().add("description", label + " (" + type + ")");
+            switch (type) {
+                case "NUMBER":
+                    sampleFormData.add(key, f.containsKey("min") && !f.isNull("min") ? f.getJsonNumber("min").doubleValue() : 100);
+                    prop.add("type", "number");
+                    break;
+                case "CHECKBOX":
+                    sampleFormData.add(key, true);
+                    prop.add("type", "boolean");
+                    break;
+                case "DATE":
+                    sampleFormData.add(key, "2026-12-20");
+                    prop.add("type", "string").add("format", "date").add("example", "2026-12-20");
+                    break;
+                case "DATE_RANGE":
+                    sampleFormData.add(key, Json.createObjectBuilder().add("start", "2026-12-20").add("end", "2026-12-22"));
+                    prop.add("type", "object").add("properties", Json.createObjectBuilder()
+                            .add("start", Json.createObjectBuilder().add("type", "string").add("example", "2026-12-20"))
+                            .add("end", Json.createObjectBuilder().add("type", "string").add("example", "2026-12-22")));
+                    break;
+                case "DATETIME_RANGE":
+                    sampleFormData.add(key, Json.createObjectBuilder().add("start", "2026-12-20T09:00").add("end", "2026-12-22T18:00"));
+                    prop.add("type", "object").add("properties", Json.createObjectBuilder()
+                            .add("start", Json.createObjectBuilder().add("type", "string").add("example", "2026-12-20T09:00"))
+                            .add("end", Json.createObjectBuilder().add("type", "string").add("example", "2026-12-22T18:00")));
+                    break;
+                case "SELECT":
+                    JsonArray opts = f.containsKey("options") && !f.isNull("options") ? f.getJsonArray("options") : Json.createArrayBuilder().build();
+                    String firstOpt = !opts.isEmpty() ? opts.getString(0) : "Option1";
+                    sampleFormData.add(key, firstOpt);
+                    prop.add("type", "string").add("enum", opts).add("example", firstOpt);
+                    break;
+                case "CHECKBOX_GROUP":
+                    JsonArray cbOpts = f.containsKey("options") && !f.isNull("options") ? f.getJsonArray("options") : Json.createArrayBuilder().build();
+                    JsonArrayBuilder sampleArr = Json.createArrayBuilder();
+                    if (!cbOpts.isEmpty()) sampleArr.add(cbOpts.getString(0));
+                    sampleFormData.add(key, sampleArr);
+                    prop.add("type", "array").add("items", Json.createObjectBuilder().add("type", "string").add("enum", cbOpts));
+                    break;
+                case "USER_PICKER":
+                    sampleFormData.add(key, "bob_tsai");
+                    prop.add("type", "string").add("example", "bob_tsai");
+                    break;
+                case "TARGET_PICKER":
+                    sampleFormData.add(key, Json.createArrayBuilder()
+                            .add(Json.createObjectBuilder().add("type", "USER").add("name", "alice_chang")));
+                    prop.add("type", "array").add("items", Json.createObjectBuilder()
+                            .add("type", "object")
+                            .add("properties", Json.createObjectBuilder()
+                                    .add("type", Json.createObjectBuilder().add("type", "string").add("enum", Json.createArrayBuilder().add("USER").add("GROUP")))
+                                    .add("name", Json.createObjectBuilder().add("type", "string"))));
+                    break;
+                default:
+                    sampleFormData.add(key, "Sample " + label);
+                    prop.add("type", "string").add("example", "Sample " + label);
+                    break;
+            }
+            openApiFormProps.add(key, prop);
+        }
+
+        JsonObject sampleFormDataObj = sampleFormData.build();
+        JsonObjectBuilder samplePayload = Json.createObjectBuilder()
+                .add("title", routeModel.getName() + " - API Request")
+                .add("description", hasInitFields ? "" : "Submitted via external API")
+                .add("form_data", sampleFormDataObj);
+        if (usesDeptMgr) {
+            samplePayload.add("department", "");
+        }
+        if (routeModel.isRequireFiles()) {
+            samplePayload.add("file_ids", Json.createArrayBuilder());
+        }
+
+        if ("openapi".equalsIgnoreCase(format)) {
+            JsonObjectBuilder triggerReqProps = Json.createObjectBuilder()
+                    .add("title", Json.createObjectBuilder().add("type", "string").add("maxLength", 100).add("example", routeModel.getName() + " - API Request"))
+                    .add("description", Json.createObjectBuilder().add("type", "string").add("maxLength", 4000))
+                    .add("initiator_username", Json.createObjectBuilder().add("type", "string").add("description", "Optional. ADMIN / Workflow Manager only: initiate workflow on behalf of this active username."))
+                    .add("department", Json.createObjectBuilder().add("type", "string").add("description", "Optional department group ID or code name when initiator belongs to multiple departments."))
+                    .add("file_ids", Json.createObjectBuilder().add("type", "array").add("items", Json.createObjectBuilder().add("type", "string")).add("description", "Optional pre-uploaded file IDs from PUT /api/file."))
+                    .add("tags", Json.createObjectBuilder().add("type", "array").add("items", Json.createObjectBuilder().add("type", "string")))
+                    .add("form_data", Json.createObjectBuilder()
+                            .add("type", "object")
+                            .add("required", openApiFormRequired)
+                            .add("properties", openApiFormProps));
+            JsonArrayBuilder topRequired = Json.createArrayBuilder().add("title");
+            if (!hasInitFields) {
+                topRequired.add("description");
+            }
+            JsonObject jsonSchema = Json.createObjectBuilder()
+                    .add("type", "object")
+                    .add("required", topRequired)
+                    .add("properties", triggerReqProps)
+                    .build();
+
+            JsonObject multipartSchema = Json.createObjectBuilder()
+                    .add("type", "object")
+                    .add("required", Json.createArrayBuilder().add("payload"))
+                    .add("properties", Json.createObjectBuilder()
+                            .add("payload", Json.createObjectBuilder().add("type", "string").add("description", "JSON string matching TriggerRequest schema"))
+                            .add("files", Json.createObjectBuilder().add("type", "array").add("items", Json.createObjectBuilder().add("type", "string").add("format", "binary"))))
+                    .build();
+
+            JsonObject openApiDoc = Json.createObjectBuilder()
+                    .add("openapi", "3.0.3")
+                    .add("info", Json.createObjectBuilder()
+                            .add("title", "FormosaBearV Workflow Trigger API - " + routeModel.getName())
+                            .add("version", "v" + routeModel.getVersion()))
+                    .add("components", Json.createObjectBuilder()
+                            .add("securitySchemes", Json.createObjectBuilder()
+                                    .add("BearerAuth", Json.createObjectBuilder()
+                                            .add("type", "http")
+                                            .add("scheme", "bearer")
+                                            .add("bearerFormat", "API Key (fbv_...) or Auth Token"))))
+                    .add("paths", Json.createObjectBuilder()
+                            .add(triggerPath, Json.createObjectBuilder()
+                                    .add("post", Json.createObjectBuilder()
+                                            .add("summary", "Trigger workflow: " + routeModel.getName())
+                                            .add("security", Json.createArrayBuilder().add(Json.createObjectBuilder().add("BearerAuth", Json.createArrayBuilder())))
+                                            .add("requestBody", Json.createObjectBuilder()
+                                                    .add("required", true)
+                                                    .add("content", Json.createObjectBuilder()
+                                                            .add("application/json", Json.createObjectBuilder().add("schema", jsonSchema))
+                                                            .add("multipart/form-data", Json.createObjectBuilder().add("schema", multipartSchema))))
+                                            .add("responses", Json.createObjectBuilder()
+                                                    .add("200", Json.createObjectBuilder().add("description", "Workflow triggered successfully"))
+                                                    .add("400", Json.createObjectBuilder().add("description", "Validation error or missing required fields/files"))
+                                                    .add("403", Json.createObjectBuilder().add("description", "Forbidden or external API disabled"))))))
+                    .build();
+
+            java.io.StringWriter sw = new java.io.StringWriter();
+            java.util.Map<String, Object> writerConfig = java.util.Collections.singletonMap(
+                    jakarta.json.stream.JsonGenerator.PRETTY_PRINTING, Boolean.TRUE);
+            try (JsonWriter jw = Json.createWriterFactory(writerConfig).createWriter(sw)) {
+                jw.writeObject(openApiDoc);
+            }
+            return Response.ok(sw.toString()).build();
+        }
+
+        // Default structured spec JSON for UI & CLI clients
+        JsonArrayBuilder stepsSummary = Json.createArrayBuilder();
+        try (JsonReader sr = Json.createReader(new StringReader(stepsJson))) {
+            JsonArray arr = sr.readArray();
+            for (int i = 0; i < arr.size(); i++) {
+                JsonObject s = arr.getJsonObject(i);
+                JsonObject tgt = s.containsKey("target") && !s.isNull("target") ? s.getJsonObject("target") : null;
+                stepsSummary.add(Json.createObjectBuilder()
+                        .add("index", i + 1)
+                        .add("name", s.getString("name", ""))
+                        .add("type", s.getString("type", ""))
+                        .add("target_type", tgt != null ? tgt.getString("type", "") : "")
+                        .add("target_name", tgt != null ? tgt.getString("name", "") : ""));
+            }
+        } catch (Exception ignored) {
+        }
+
+        JsonObject specResp = Json.createObjectBuilder()
+                .add("id", routeModel.getId())
+                .add("name", routeModel.getName())
+                .add("category", Strings.nullToEmpty(routeModel.getCategory()))
+                .add("version", routeModel.getVersion())
+                .add("api_enabled", routeModel.isApiEnabled())
+                .add("api_slug", Strings.nullToEmpty(routeModel.getApiSlug()))
+                .add("trigger_path", triggerPath)
+                .add("require_files", routeModel.isRequireFiles())
+                .add("description_required", !hasInitFields)
+                .add("uses_department_manager", usesDeptMgr)
+                .add("can_trigger_on_behalf", isManager)
+                .add("form_fields", fieldsArr)
+                .add("sample_form_data", sampleFormDataObj)
+                .add("sample_payload", samplePayload.build())
+                .add("steps", stepsSummary)
+                .build();
+        return Response.ok().entity(specResp).build();
     }
 
     private void checkImportTargetObject(JsonObject target, int stepIndex, String stepName, String location,

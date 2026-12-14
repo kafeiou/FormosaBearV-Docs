@@ -4,7 +4,7 @@
 /**
  * Settings workflow edition page controller.
  */
-angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $rootScope, $dialog, $state, $stateParams, Restangular, $translate, $q, $window, UserTargetDirectory) {
+angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $rootScope, $dialog, $uibModal, $state, $stateParams, Restangular, $translate, $q, $window, UserTargetDirectory) {
   /**
    * UI sortable options.
    */
@@ -322,6 +322,8 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $root
     workflow.header = workflow.header ? String(workflow.header).trim() : '';
     workflow.footer = workflow.footer ? String(workflow.footer).trim() : '';
     workflow.require_files = !!workflow.require_files;
+    workflow.api_enabled = !!workflow.api_enabled;
+    workflow.api_slug = workflow.api_slug ? String(workflow.api_slug).trim().toLowerCase() : '';
     workflow.form_fields = JSON.stringify(cleanFields(workflow.form_fields));
     _.each(workflow.steps, function (step, idx) {
       if (step._targetMode === 'DIRECT_MANAGER') {
@@ -545,6 +547,149 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $root
   /**
    * Export the current workflow model as a downloadable JSON file.
    */
+  /**
+   * Open the live API Integration Guide modal (dynamically fetched from latest saved RouteModel).
+   */
+  $scope.openApiGuideModal = function () {
+    if (!$scope.isEdit()) {
+      return;
+    }
+    var modelId = $stateParams.id;
+    $uibModal.open({
+      templateUrl: 'partial/docs/settings.workflow.apiguide.html',
+      size: 'lg',
+      controller: function ($scope, $uibModalInstance, $timeout, Restangular) {
+        $scope.loading = true;
+        $scope.spec = null;
+        $scope.ui = {
+          mode: 'self',       // 'self' | 'on_behalf'
+          contentType: 'json', // 'json' | 'multipart'
+          lang: 'curl',       // 'curl' | 'java' | 'python' | 'js'
+          copied: false
+        };
+        $scope.snippet = '';
+
+        var getBaseUrl = function () {
+          return window.location.origin + window.location.pathname.replace(/\/[^\/]*$/, '');
+        };
+
+        $scope.rebuildSnippet = function () {
+          if (!$scope.spec) return;
+          var base = getBaseUrl();
+          var url = base + $scope.spec.trigger_path;
+          var payload = angular.copy($scope.spec.sample_payload || {});
+          if ($scope.ui.mode === 'on_behalf') {
+            payload.initiator_username = 'alice_chang';
+          } else {
+            delete payload.initiator_username;
+          }
+          var prettyJson = JSON.stringify(payload, null, 2);
+          var compactJson = JSON.stringify(payload);
+          var isMp = $scope.ui.contentType === 'multipart';
+
+          if ($scope.ui.lang === 'curl') {
+            if (!isMp) {
+              $scope.snippet = 'curl -X POST "' + url + '" \\\n'
+                + '  -H "Authorization: Bearer fbv_YOUR_API_KEY" \\\n'
+                + '  -H "Content-Type: application/json" \\\n'
+                + '  -d \'' + prettyJson + '\'';
+            } else {
+              $scope.snippet = 'curl -X POST "' + url + '" \\\n'
+                + '  -H "Authorization: Bearer fbv_YOUR_API_KEY" \\\n'
+                + '  -F \'payload=' + compactJson + '\' \\\n'
+                + '  -F "files=@./attachment.pdf"';
+            }
+          } else if ($scope.ui.lang === 'java') {
+            $scope.snippet = '// Using standalone FormosaBearWorkflowClient (JDK 21, zero dependencies):\n'
+              + 'java -jar formosabearv-workflow-client.jar \\\n'
+              + '  --url "' + base + '" \\\n'
+              + '  --api-key "fbv_YOUR_API_KEY" \\\n'
+              + '  --trigger "' + ($scope.spec.api_slug || $scope.spec.id) + '" \\\n'
+              + ($scope.ui.mode === 'on_behalf' ? '  --initiator "alice_chang" \\\n' : '')
+              + '  --title "' + (payload.title || 'API Request') + '" \\\n'
+              + '  --form-json \'' + JSON.stringify($scope.spec.sample_form_data || {}) + '\''
+              + (isMp ? ' \\\n  --file "./attachment.pdf"' : '');
+          } else if ($scope.ui.lang === 'python') {
+            if (!isMp) {
+              $scope.snippet = 'import requests\n\n'
+                + 'resp = requests.post(\n'
+                + '    "' + url + '",\n'
+                + '    headers={"Authorization": "Bearer fbv_YOUR_API_KEY"},\n'
+                + '    json=' + prettyJson + ',\n'
+                + ')\nprint(resp.status_code, resp.json())';
+            } else {
+              $scope.snippet = 'import json, requests\n\n'
+                + 'payload = ' + prettyJson + '\n'
+                + 'with open("attachment.pdf", "rb") as f:\n'
+                + '    resp = requests.post(\n'
+                + '        "' + url + '",\n'
+                + '        headers={"Authorization": "Bearer fbv_YOUR_API_KEY"},\n'
+                + '        data={"payload": json.dumps(payload)},\n'
+                + '        files=[("files", ("attachment.pdf", f, "application/pdf"))],\n'
+                + '    )\nprint(resp.status_code, resp.json())';
+            }
+          } else {
+            if (!isMp) {
+              $scope.snippet = 'const resp = await fetch("' + url + '", {\n'
+                + '  method: "POST",\n'
+                + '  headers: {\n'
+                + '    "Authorization": "Bearer fbv_YOUR_API_KEY",\n'
+                + '    "Content-Type": "application/json"\n'
+                + '  },\n'
+                + '  body: JSON.stringify(' + prettyJson + ')\n'
+                + '});\nconsole.log(await resp.json());';
+            } else {
+              $scope.snippet = 'const fd = new FormData();\n'
+                + 'fd.append("payload", JSON.stringify(' + prettyJson + '));\n'
+                + 'fd.append("files", fileInput.files[0]);\n'
+                + 'const resp = await fetch("' + url + '", {\n'
+                + '  method: "POST",\n'
+                + '  headers: { "Authorization": "Bearer fbv_YOUR_API_KEY" },\n'
+                + '  body: fd\n'
+                + '});\nconsole.log(await resp.json());';
+            }
+          }
+        };
+
+        $scope.copySnippet = function () {
+          if (!$scope.snippet) return;
+          var done = function () {
+            $scope.ui.copied = true;
+            $timeout(function () { $scope.ui.copied = false; }, 1800);
+          };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText($scope.snippet).then(function () { $scope.$applyAsync(done); });
+          } else {
+            var ta = document.createElement('textarea');
+            ta.value = $scope.snippet;
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy'); done(); } finally { document.body.removeChild(ta); }
+          }
+        };
+
+        $scope.getOpenApiUrl = function () {
+          return '../api/routemodel/' + encodeURIComponent(modelId) + '/api-spec?format=openapi';
+        };
+
+        $scope.close = function () {
+          $uibModalInstance.dismiss('close');
+        };
+
+        Restangular.one('routemodel', modelId).one('api-spec').get().then(function (data) {
+          $scope.spec = data;
+          if (data.require_files) {
+            $scope.ui.contentType = 'multipart';
+          }
+          $scope.loading = false;
+          $scope.rebuildSnippet();
+        }, function () {
+          $scope.loading = false;
+        });
+      }
+    });
+  };
+
   $scope.exportWorkflowJson = function () {
     if (!$scope.isEdit()) {
       return;
@@ -753,12 +898,16 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $root
       header: wf.header || '',
       footer: wf.footer || '',
       require_files: !!wf.require_files,
+      api_enabled: false,
+      api_slug: wf.api_slug || '',
       form_fields: angular.copy(wf.form_fields || []),
       steps: hydrateSteps(wf.steps || [])
     };
     $scope.importMeta = {
       file_name: pending.file_name || '',
       name_conflict: !!pending.name_conflict,
+      api_slug_conflict: !!pending.api_slug_conflict,
+      original_api_slug: pending.original_api_slug || '',
       missing_targets: angular.copy(pending.missing_targets || [])
     };
     $scope.recheckAllResolved = false;
@@ -774,6 +923,8 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $root
     Restangular.one('routemodel', $stateParams.id).get().then(function (data) {
       $scope.workflow = data;
       $scope.workflow.require_files = !!data.require_files;
+      $scope.workflow.api_enabled = !!data.api_enabled;
+      $scope.workflow.api_slug = data.api_slug || '';
       $scope.workflow.form_fields = data.form_fields || [];
       $scope.workflow.steps = hydrateSteps(data.steps);
       $scope.rebuildStepFieldCaches();
@@ -785,6 +936,8 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $root
         header: '',
         footer: '',
         require_files: false,
+        api_enabled: false,
+        api_slug: '',
         form_fields: [],
         steps: []
       };

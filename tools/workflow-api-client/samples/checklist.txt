@@ -1,0 +1,7 @@
+ISO-13485 Document Review Checklist (Sample Attachment)
+=======================================================
+Document: SOP-001 Rev 2.0
+1. Scope and purpose clearly defined: [PASS]
+2. Regulatory references verified:    [PASS]
+3. Revision history updated:          [PASS]
+4. Ready for QA & DCC approval:       [YES]

@@ -35,6 +35,11 @@ public abstract class SecurityFilter implements Filter {
     public static final String PRINCIPAL_ATTRIBUTE = "principal";
 
     /**
+     * Name of the request attribute marking API key authentication.
+     */
+    public static final String API_KEY_AUTH_ATTRIBUTE = "apiKeyAuth";
+
+    /**
      * Logger.
      */
     static final Logger LOG = LoggerFactory.getLogger(SecurityFilter.class);
@@ -96,6 +101,9 @@ public abstract class SecurityFilter implements Filter {
 
         // Add email
         userPrincipal.setEmail(user.getEmail());
+
+        // Mark API key authentication if flagged by filter
+        userPrincipal.setApiKeyAuth(Boolean.TRUE.equals(request.getAttribute(API_KEY_AUTH_ATTRIBUTE)));
 
         request.setAttribute(PRINCIPAL_ATTRIBUTE, userPrincipal);
     }

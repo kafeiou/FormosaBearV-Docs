@@ -842,7 +842,11 @@
         "cond_op_CONTAINS": "Contains",
         "cond_op_NOT_CONTAINS": "Does Not Contain",
         "cond_op_IS_EMPTY": "Is Empty",
-        "cond_op_IS_NOT_EMPTY": "Is Not Empty"
+        "cond_op_IS_NOT_EMPTY": "Is Not Empty",
+        "api_section_label": "External API",
+        "api_enabled": "Allow external API trigger (POST /api/route/trigger/...)",
+        "api_slug_placeholder": "Optional slug (e.g. leave-request)",
+        "api_slug_help": "Optional stable lowercase slug (2-64 chars: a-z, 0-9, -, _). Leave empty to use the workflow ID."
       },
       "export_json": "Export JSON",
       "import_json": "Import JSON",
@@ -863,7 +867,14 @@
       "import_create_user_tab": "Create User (New Tab)",
       "import_create_group_tab": "Create Group (New Tab)",
       "import_recheck_btn": "Re-check Targets",
-      "import_step_missing_badge": "Missing target"
+      "import_step_missing_badge": "Missing target",
+      "api_guide_btn": "API Guide",
+      "api_guide_title": "External API Integration",
+      "api_guide_disabled_warning": "External API trigger is currently disabled for this workflow. Enable it and save before external systems can call this endpoint.",
+      "api_guide_fields": "Live Form Fields Schema",
+      "api_mode_self": "Self Initiation",
+      "api_mode_on_behalf": "On Behalf Of (Admin)",
+      "import_slug_conflict": "API slug \"{{ slug }}\" is already in use and was cleared. Please set a new slug if needed."
     },
     "security": {
       "enable_totp": "Включить двухфакторную аутентификацию",
@@ -885,7 +896,24 @@
       },
       "test_totp": "Введите код подтверждения, отображаемый на вашем телефоне:",
       "test_code_success": "Код подтверждения верен",
-      "test_code_fail": "Этот код недействителен. Пожалуйста, проверьте настройки телефона или отключите двухфакторную аутентификацию"
+      "test_code_fail": "Этот код недействителен. Пожалуйста, проверьте настройки телефона или отключите двухфакторную аутентификацию",
+      "apikey_title": "API Keys",
+      "apikey_subtitle": "Create personal API keys (Bearer fbv_...) for external integrations without sharing your password.",
+      "apikey_created_once_warning": "API key created! Copy and store it securely now — it will not be shown again.",
+      "apikey_name_placeholder": "Key name (e.g. ERP Integration)",
+      "apikey_expiry_never": "Never expires",
+      "apikey_days": "days",
+      "apikey_create_btn": "Create API Key",
+      "apikey_col_name": "Name",
+      "apikey_col_prefix": "Key Prefix",
+      "apikey_col_created": "Created",
+      "apikey_col_expires": "Expires",
+      "apikey_col_last_used": "Last Used",
+      "apikey_expired": "Expired",
+      "apikey_revoke_btn": "Revoke",
+      "apikey_revoke_title": "Revoke API Key",
+      "apikey_revoke_confirm": "Revoke API key \"{{ name }}\"? Any external program using it will immediately lose access.",
+      "apikey_empty": "No active API keys yet."
     },
     "group": {
       "title": "Группы <small>управление</small>",
