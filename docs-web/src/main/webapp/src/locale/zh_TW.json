@@ -1658,7 +1658,7 @@
     "filter_all_status": "全部狀態",
     "filter_all_events": "全部事件",
     "filter_all_workflows": "全部工作流程",
-    "filter_keyword_placeholder": "搜尋外部單號、標題、URL、錯誤...",
+    "filter_keyword_placeholder": "搜尋發起人、外部單號、標題、URL、錯誤...",
     "empty": "目前沒有符合條件的 Webhook 投遞紀錄。",
     "col_time": "時間",
     "col_workflow": "工作流程",
@@ -1681,6 +1681,11 @@
       "ROUTE_CANCELLED": "已取消",
       "STEP_PROGRESS": "關卡進度",
       "WEBHOOK_TEST": "測試發送"
-    }
+    },
+    "col_initiator": "發起人",
+    "view_grouped": "依流程單彙整",
+    "view_flat": "全部明細",
+    "btn_history": "歷程",
+    "events_count_tooltip": "此流程單累計推播筆數"
   }
 }

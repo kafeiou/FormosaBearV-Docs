@@ -1658,7 +1658,7 @@
     "filter_all_status": "全部状态",
     "filter_all_events": "全部事件",
     "filter_all_workflows": "全部工作流",
-    "filter_keyword_placeholder": "搜索外部单号、标题、URL、错误...",
+    "filter_keyword_placeholder": "搜索发起人、外部单号、标题、URL、错误...",
     "empty": "当前没有符合条件的 Webhook 投递记录。",
     "col_time": "时间",
     "col_workflow": "工作流",
@@ -1681,6 +1681,11 @@
       "ROUTE_CANCELLED": "已取消",
       "STEP_PROGRESS": "关卡进度",
       "WEBHOOK_TEST": "测试发送"
-    }
+    },
+    "col_initiator": "发起人",
+    "view_grouped": "按流程单汇总",
+    "view_flat": "全部明细",
+    "btn_history": "历程",
+    "events_count_tooltip": "此流程单累计推送笔数"
   }
 }

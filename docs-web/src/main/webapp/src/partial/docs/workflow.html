@@ -95,9 +95,17 @@
       <button type="submit" class="btn btn-primary btn-sm" style="margin-right: 6px; margin-bottom: 6px;">
         <span class="fas fa-search"></span> {{ 'workflow_center.search' | translate }}
       </button>
-      <button type="button" class="btn btn-default btn-sm" ng-click="clearWebhookFilters()" style="margin-bottom: 6px;">
+      <button type="button" class="btn btn-default btn-sm" ng-click="clearWebhookFilters()" style="margin-right: 10px; margin-bottom: 6px;">
         {{ 'workflow_center.clear' | translate }}
       </button>
+      <div class="btn-group btn-group-sm" style="margin-bottom: 6px;">
+        <button type="button" class="btn" ng-class="webhookFilters.grouped ? 'btn-info' : 'btn-default'" ng-click="setWebhookGrouped(true)">
+          <span class="fas fa-layer-group"></span> {{ 'webhook.view_grouped' | translate }}
+        </button>
+        <button type="button" class="btn" ng-class="!webhookFilters.grouped ? 'btn-info' : 'btn-default'" ng-click="setWebhookGrouped(false)">
+          <span class="fas fa-list"></span> {{ 'webhook.view_flat' | translate }}
+        </button>
+      </div>
     </form>
 
     <div class="text-center" ng-show="webhookLoading" style="padding: 24px 0;">
@@ -115,15 +123,16 @@
             <th style="width: 145px;">{{ 'webhook.col_time' | translate }}</th>
             <th>{{ 'webhook.col_workflow' | translate }}</th>
             <th>{{ 'webhook.col_document' | translate }}</th>
-            <th style="width: 135px;">{{ 'webhook.col_event' | translate }}</th>
-            <th style="width: 120px;">{{ 'webhook.col_status' | translate }}</th>
-            <th style="width: 65px;" class="text-center">{{ 'webhook.col_attempts' | translate }}</th>
+            <th style="width: 120px;">{{ 'webhook.col_initiator' | translate }}</th>
+            <th style="width: 155px;">{{ 'webhook.col_event' | translate }}</th>
+            <th style="width: 140px;">{{ 'webhook.col_status' | translate }}</th>
+            <th style="width: 60px;" class="text-center">{{ 'webhook.col_attempts' | translate }}</th>
             <th>{{ 'webhook.col_target' | translate }}</th>
-            <th style="width: 145px;" class="text-right">{{ 'webhook.col_actions' | translate }}</th>
+            <th style="width: 155px;" class="text-right">{{ 'webhook.col_actions' | translate }}</th>
           </tr>
         </thead>
         <tbody>
-          <tr ng-repeat-start="d in webhookDeliveries track by d.id">
+          <tr ng-repeat-start="d in webhookDeliveries track by (d.group_key || d.id)">
             <td class="small text-muted">{{ d.create_date | date:'yyyy-MM-dd HH:mm:ss' }}</td>
             <td>
               <strong>{{ d.route_model_name || d.route_model_id }}</strong>
@@ -136,21 +145,35 @@
                 <span class="label label-default">Ref: {{ d.external_ref }}</span>
               </div>
             </td>
-            <td><span class="label label-info">{{ 'webhook.event.' + d.event | translate }}</span></td>
+            <td class="small">
+              <span ng-if="d.creator_username" ng-attr-title="{{ $root.formatUserFull(d.creator_username, d.creator_name) }}">
+                <span class="fas fa-user text-muted" style="margin-right: 3px;"></span>{{ $root.formatUserDisplay(d.creator_username, d.creator_name) }}
+              </span>
+              <span ng-if="!d.creator_username" class="text-muted">—</span>
+            </td>
+            <td>
+              <span class="label label-info">{{ 'webhook.event.' + d.event | translate }}</span>
+              <span class="badge" style="margin-left: 4px; background-color: #777;" ng-if="webhookFilters.grouped && d.event_count > 1"
+                    ng-attr-title="{{ 'webhook.events_count_tooltip' | translate }}">{{ d.event_count }}</span>
+            </td>
             <td>
               <span class="label" ng-class="d.status === 'SUCCESS' ? 'label-success' : (d.status === 'FAILED' ? 'label-danger' : 'label-warning')">
                 {{ 'webhook.status.' + d.status | translate }}
               </span>
               <span class="small text-muted" ng-if="d.http_status"> ({{ d.http_status }})</span>
+              <div style="margin-top: 2px;" ng-if="webhookFilters.grouped && d.failed_count > 0">
+                <span class="label label-danger">{{ d.failed_count }} {{ 'webhook.status.FAILED' | translate }}</span>
+              </div>
             </td>
             <td class="text-center small">{{ d.attempt_count }}</td>
-            <td class="small" style="max-width: 260px; word-break: break-all;">
+            <td class="small" style="max-width: 240px; word-break: break-all;">
               <div><code>{{ d.target_url }}</code></div>
               <div class="text-danger" ng-if="d.last_error" style="margin-top: 2px;">{{ d.last_error }}</div>
             </td>
             <td class="text-right text-nowrap">
               <button type="button" class="btn btn-default btn-xs" ng-click="d._expanded = !d._expanded">
-                <span class="fas fa-code"></span> {{ 'webhook.btn_payload' | translate }}
+                <span class="fas" ng-class="(webhookFilters.grouped && d.events && d.events.length > 1) ? (d._expanded ? 'fa-chevron-up' : 'fa-chevron-down') : 'fa-code'"></span>
+                {{ (webhookFilters.grouped && d.events && d.events.length > 1) ? ('webhook.btn_history' | translate) : ('webhook.btn_payload' | translate) }}
               </button>
               <button type="button" class="btn btn-warning btn-xs" ng-click="retryWebhookDelivery(d)" ng-disabled="d._retrying">
                 <span class="fas" ng-class="d._retrying ? 'fa-circle-notch fa-spin' : 'fa-redo'"></span>
@@ -159,8 +182,53 @@
             </td>
           </tr>
           <tr ng-repeat-end ng-if="d._expanded" class="active">
-            <td colspan="8" style="padding: 8px 12px;">
-              <pre style="margin: 0; max-height: 260px; overflow: auto; font-size: 11px;">{{ formatWebhookPayload(d.payload) }}</pre>
+            <td colspan="9" style="padding: 8px 14px;">
+              <div ng-if="webhookFilters.grouped && d.events && d.events.length > 1">
+                <table class="table table-condensed table-bordered" style="margin-bottom: 0; background-color: transparent;">
+                  <thead>
+                    <tr>
+                      <th style="width: 145px;">{{ 'webhook.col_time' | translate }}</th>
+                      <th style="width: 130px;">{{ 'webhook.col_event' | translate }}</th>
+                      <th style="width: 120px;">{{ 'webhook.col_status' | translate }}</th>
+                      <th style="width: 60px;" class="text-center">{{ 'webhook.col_attempts' | translate }}</th>
+                      <th>{{ 'webhook.col_target' | translate }}</th>
+                      <th style="width: 145px;" class="text-right">{{ 'webhook.col_actions' | translate }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr ng-repeat-start="ev in d.events track by ev.id">
+                      <td class="small text-muted">{{ ev.create_date | date:'yyyy-MM-dd HH:mm:ss' }}</td>
+                      <td><span class="label label-info">{{ 'webhook.event.' + ev.event | translate }}</span></td>
+                      <td>
+                        <span class="label" ng-class="ev.status === 'SUCCESS' ? 'label-success' : (ev.status === 'FAILED' ? 'label-danger' : 'label-warning')">
+                          {{ 'webhook.status.' + ev.status | translate }}
+                        </span>
+                        <span class="small text-muted" ng-if="ev.http_status"> ({{ ev.http_status }})</span>
+                      </td>
+                      <td class="text-center small">{{ ev.attempt_count }}</td>
+                      <td class="small" style="word-break: break-all;">
+                        <code>{{ ev.target_url }}</code>
+                        <div class="text-danger" ng-if="ev.last_error">{{ ev.last_error }}</div>
+                      </td>
+                      <td class="text-right text-nowrap">
+                        <button type="button" class="btn btn-default btn-xs" ng-click="ev._showPayload = !ev._showPayload">
+                          <span class="fas fa-code"></span> {{ 'webhook.btn_payload' | translate }}
+                        </button>
+                        <button type="button" class="btn btn-warning btn-xs" ng-click="retryWebhookDelivery(ev, d)" ng-disabled="ev._retrying">
+                          <span class="fas" ng-class="ev._retrying ? 'fa-circle-notch fa-spin' : 'fa-redo'"></span>
+                          {{ 'webhook.btn_retry' | translate }}
+                        </button>
+                      </td>
+                    </tr>
+                    <tr ng-repeat-end ng-if="ev._showPayload">
+                      <td colspan="6" style="padding: 6px 10px;">
+                        <pre style="margin: 0; max-height: 240px; overflow: auto; font-size: 11px;">{{ formatWebhookPayload(ev.payload) }}</pre>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <pre ng-if="!webhookFilters.grouped || !d.events || d.events.length <= 1" style="margin: 0; max-height: 260px; overflow: auto; font-size: 11px;">{{ formatWebhookPayload(d.payload) }}</pre>
             </td>
           </tr>
         </tbody>

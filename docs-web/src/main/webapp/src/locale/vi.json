@@ -1658,7 +1658,7 @@
     "filter_all_status": "Mọi trạng thái",
     "filter_all_events": "Mọi sự kiện",
     "filter_all_workflows": "Mọi quy trình",
-    "filter_keyword_placeholder": "Tìm mã ngoài, tiêu đề, URL, lỗi...",
+    "filter_keyword_placeholder": "Tìm người tạo, mã ngoài, tiêu đề, URL, lỗi...",
     "empty": "Không có bản ghi gửi Webhook nào.",
     "col_time": "Thời gian",
     "col_workflow": "Quy trình",
@@ -1681,6 +1681,11 @@
       "ROUTE_CANCELLED": "Đã hủy",
       "STEP_PROGRESS": "Tiến độ bước",
       "WEBHOOK_TEST": "Kiểm thử"
-    }
+    },
+    "col_initiator": "Người tạo",
+    "view_grouped": "Nhóm theo quy trình",
+    "view_flat": "Tất cả sự kiện",
+    "btn_history": "Lịch sử",
+    "events_count_tooltip": "Tổng số sự kiện Webhook của quy trình này"
   }
 }

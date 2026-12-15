@@ -71,7 +71,7 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
   $scope.loadCategories();
 
   // Webhook deliveries monitor tab (Admin / Workflow Manager only)
-  $scope.webhookFilters = { status: '', event: '', category: '', routeModelId: '', q: '' };
+  $scope.webhookFilters = { status: '', event: '', category: '', routeModelId: '', q: '', grouped: true };
   $scope.webhookDeliveries = [];
   $scope.webhookTotal = 0;
   $scope.webhookOffset = 0;
@@ -82,7 +82,8 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
     $scope.webhookLoading = true;
     var params = {
       offset: $scope.webhookOffset,
-      limit: $scope.webhookLimit
+      limit: $scope.webhookLimit,
+      grouped: !!$scope.webhookFilters.grouped
     };
     if ($scope.webhookFilters.status) params.status = $scope.webhookFilters.status;
     if ($scope.webhookFilters.event) params.event = $scope.webhookFilters.event;
@@ -101,13 +102,21 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
     });
   };
 
+  $scope.setWebhookGrouped = function (grouped) {
+    if ($scope.webhookFilters.grouped === grouped) return;
+    $scope.webhookFilters.grouped = grouped;
+    $scope.webhookOffset = 0;
+    $scope.loadWebhookDeliveries();
+  };
+
   $scope.searchWebhooks = function () {
     $scope.webhookOffset = 0;
     $scope.loadWebhookDeliveries();
   };
 
   $scope.clearWebhookFilters = function () {
-    $scope.webhookFilters = { status: '', event: '', category: '', routeModelId: '', q: '' };
+    var keepGrouped = $scope.webhookFilters.grouped;
+    $scope.webhookFilters = { status: '', event: '', category: '', routeModelId: '', q: '', grouped: keepGrouped };
     $scope.webhookOffset = 0;
     $scope.loadWebhookDeliveries();
   };
@@ -134,18 +143,46 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
     }
   };
 
-  $scope.retryWebhookDelivery = function (d) {
-    if (!d || d._retrying) return;
-    d._retrying = true;
-    Restangular.one('webhook').one('deliveries', d.id).post('retry').then(function (resp) {
-      d._retrying = false;
-      d.status = resp.status;
-      d.http_status = resp.http_status;
-      d.attempt_count = resp.attempt_count;
-      d.last_error = resp.last_error || '';
-      d.last_attempt_date = resp.last_attempt_date;
+  $scope.retryWebhookDelivery = function (targetRow, parentGroup) {
+    if (!targetRow || targetRow._retrying) return;
+    var deliveryId = (!parentGroup && $scope.webhookFilters.grouped && targetRow.retry_target_id)
+      ? targetRow.retry_target_id
+      : targetRow.id;
+    targetRow._retrying = true;
+    Restangular.one('webhook').one('deliveries', deliveryId).post('retry').then(function (resp) {
+      targetRow._retrying = false;
+      var syncRow = function (row) {
+        row.status = resp.status;
+        row.http_status = resp.http_status;
+        row.attempt_count = resp.attempt_count;
+        row.last_error = resp.last_error || '';
+        row.last_attempt_date = resp.last_attempt_date;
+      };
+      if (parentGroup && parentGroup.events) {
+        syncRow(targetRow);
+        var failed = 0;
+        _.each(parentGroup.events, function (ev) {
+          if (ev.status === 'FAILED') failed++;
+        });
+        parentGroup.failed_count = failed;
+        if (parentGroup.id === targetRow.id) {
+          syncRow(parentGroup);
+        }
+      } else if ($scope.webhookFilters.grouped && targetRow.events) {
+        var failed2 = 0;
+        _.each(targetRow.events, function (ev) {
+          if (ev.id === deliveryId) syncRow(ev);
+          if (ev.status === 'FAILED') failed2++;
+        });
+        targetRow.failed_count = failed2;
+        if (targetRow.id === deliveryId) {
+          syncRow(targetRow);
+        }
+      } else {
+        syncRow(targetRow);
+      }
     }, function () {
-      d._retrying = false;
+      targetRow._retrying = false;
     });
   };
 

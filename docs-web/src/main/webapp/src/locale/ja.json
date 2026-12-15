@@ -1658,7 +1658,7 @@
     "filter_all_status": "すべてのステータス",
     "filter_all_events": "すべてのイベント",
     "filter_all_workflows": "すべてのワークフロー",
-    "filter_keyword_placeholder": "外部番号・件名・URL・エラー検索...",
+    "filter_keyword_placeholder": "起票者・外部番号・件名・URL・エラー検索...",
     "empty": "該当する Webhook 配信履歴がありません。",
     "col_time": "日時",
     "col_workflow": "ワークフロー",
@@ -1681,6 +1681,11 @@
       "ROUTE_CANCELLED": "取消",
       "STEP_PROGRESS": "ステップ進捗",
       "WEBHOOK_TEST": "テスト"
-    }
+    },
+    "col_initiator": "起票者",
+    "view_grouped": "申請単位で集約",
+    "view_flat": "全明細",
+    "btn_history": "履歴",
+    "events_count_tooltip": "この申請の総配信数"
   }
 }

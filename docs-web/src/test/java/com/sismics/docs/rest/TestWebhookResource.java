@@ -258,6 +258,22 @@ public class TestWebhookResource extends BaseJerseyTest {
                     .post(Entity.form(new Form()), JsonObject.class);
             Assert.assertEquals("SUCCESS", retryResp.getString("status"));
             Assert.assertTrue(retryResp.getInt("attempt_count") >= 2);
+
+            // 12. Verify grouped=true mode (initiator info, event_count, events array)
+            JsonObject groupedResp = target().path("/webhook/deliveries")
+                    .queryParam("grouped", "true")
+                    .queryParam("q", "PO-2026-8888")
+                    .queryParam("limit", 20)
+                    .request()
+                    .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                    .get(JsonObject.class);
+            Assert.assertTrue(groupedResp.getBoolean("grouped"));
+            Assert.assertEquals(1, groupedResp.getInt("total"));
+            JsonObject grpRow = groupedResp.getJsonArray("deliveries").getJsonObject(0);
+            Assert.assertEquals("admin", grpRow.getString("creator_username"));
+            Assert.assertTrue(grpRow.getInt("event_count") >= 1);
+            Assert.assertEquals(0, grpRow.getInt("failed_count"));
+            Assert.assertFalse(grpRow.getJsonArray("events").isEmpty());
         } finally {
             server.stop(0);
             // Reset loopback config back to false

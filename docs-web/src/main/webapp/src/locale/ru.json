@@ -1658,7 +1658,7 @@
     "filter_all_status": "All Statuses",
     "filter_all_events": "All Events",
     "filter_all_workflows": "All Workflows",
-    "filter_keyword_placeholder": "Search ref, title, URL, error...",
+    "filter_keyword_placeholder": "Search initiator, ref, title, URL, error...",
     "empty": "No webhook delivery records found.",
     "col_time": "Time",
     "col_workflow": "Workflow",
@@ -1681,6 +1681,11 @@
       "ROUTE_CANCELLED": "Cancelled",
       "STEP_PROGRESS": "Step Progress",
       "WEBHOOK_TEST": "Test"
-    }
+    },
+    "col_initiator": "Initiator",
+    "view_grouped": "Grouped",
+    "view_flat": "All Events",
+    "btn_history": "History",
+    "events_count_tooltip": "Total webhook events for this workflow"
   }
 }

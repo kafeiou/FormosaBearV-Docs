@@ -113,6 +113,7 @@ public class WebhookResource extends BaseResource {
                                    @QueryParam("category") String category,
                                    @QueryParam("routeModelId") String routeModelId,
                                    @QueryParam("q") String keyword,
+                                   @QueryParam("grouped") Boolean grouped,
                                    @QueryParam("offset") Integer offset,
                                    @QueryParam("limit") Integer limit) {
         if (!authenticate()) {
@@ -122,53 +123,77 @@ public class WebhookResource extends BaseResource {
 
         int safeOffset = offset == null || offset < 0 ? 0 : offset;
         int safeLimit = limit == null ? 20 : Math.min(100, Math.max(1, limit));
+        boolean isGrouped = Boolean.TRUE.equals(grouped);
 
         Map<String, Object> result = new WebhookDeliveryDao().search(
-                status, event, category, routeModelId, keyword, safeOffset, safeLimit);
+                status, event, category, routeModelId, keyword, safeOffset, safeLimit, isGrouped);
 
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> rows = (List<Map<String, Object>>) result.get("deliveries");
         JsonArrayBuilder arr = Json.createArrayBuilder();
         for (Map<String, Object> row : rows) {
-            JsonObjectBuilder obj = Json.createObjectBuilder()
-                    .add("id", String.valueOf(row.get("id")))
-                    .add("route_model_id", String.valueOf(row.get("route_model_id")))
-                    .add("route_model_name", String.valueOf(row.get("route_model_name")))
-                    .add("route_category", String.valueOf(row.get("route_category")))
-                    .add("route_id", String.valueOf(row.get("route_id")))
-                    .add("document_id", String.valueOf(row.get("document_id")))
-                    .add("document_title", String.valueOf(row.get("document_title")))
-                    .add("external_ref", String.valueOf(row.get("external_ref")))
-                    .add("trigger_source", String.valueOf(row.get("trigger_source")))
-                    .add("event", String.valueOf(row.get("event")))
-                    .add("target_url", String.valueOf(row.get("target_url")))
-                    .add("payload", String.valueOf(row.get("payload")))
-                    .add("status", String.valueOf(row.get("status")))
-                    .add("attempt_count", ((Number) row.get("attempt_count")).intValue())
-                    .add("last_error", String.valueOf(row.get("last_error")))
-                    .add("create_date", ((Number) row.get("create_date")).longValue());
-            if (row.get("http_status") != null) {
-                obj.add("http_status", ((Number) row.get("http_status")).intValue());
-            } else {
-                obj.addNull("http_status");
-            }
-            if (row.get("last_attempt_date") != null) {
-                obj.add("last_attempt_date", ((Number) row.get("last_attempt_date")).longValue());
-            } else {
-                obj.addNull("last_attempt_date");
-            }
-            if (row.get("next_retry_date") != null) {
-                obj.add("next_retry_date", ((Number) row.get("next_retry_date")).longValue());
-            } else {
-                obj.addNull("next_retry_date");
+            JsonObjectBuilder obj = toDeliveryJson(row);
+            if (isGrouped) {
+                obj.add("group_key", String.valueOf(row.get("group_key")))
+                        .add("event_count", ((Number) row.get("event_count")).intValue())
+                        .add("failed_count", ((Number) row.get("failed_count")).intValue())
+                        .add("retry_target_id", String.valueOf(row.get("retry_target_id")));
+                JsonArrayBuilder eventsArr = Json.createArrayBuilder();
+                @SuppressWarnings("unchecked")
+                List<Map<String, Object>> subEvents = (List<Map<String, Object>>) row.get("events");
+                if (subEvents != null) {
+                    for (Map<String, Object> ev : subEvents) {
+                        eventsArr.add(toDeliveryJson(ev));
+                    }
+                }
+                obj.add("events", eventsArr);
             }
             arr.add(obj);
         }
 
         return Response.ok().entity(Json.createObjectBuilder()
                 .add("total", ((Number) result.get("total")).intValue())
+                .add("grouped", isGrouped)
                 .add("deliveries", arr)
                 .build()).build();
+    }
+
+    private static JsonObjectBuilder toDeliveryJson(Map<String, Object> row) {
+        JsonObjectBuilder obj = Json.createObjectBuilder()
+                .add("id", String.valueOf(row.get("id")))
+                .add("route_model_id", String.valueOf(row.get("route_model_id")))
+                .add("route_model_name", String.valueOf(row.get("route_model_name")))
+                .add("route_category", String.valueOf(row.get("route_category")))
+                .add("route_id", String.valueOf(row.get("route_id")))
+                .add("document_id", String.valueOf(row.get("document_id")))
+                .add("document_title", String.valueOf(row.get("document_title")))
+                .add("external_ref", String.valueOf(row.get("external_ref")))
+                .add("trigger_source", String.valueOf(row.get("trigger_source")))
+                .add("creator_username", String.valueOf(row.get("creator_username")))
+                .add("creator_name", String.valueOf(row.get("creator_name")))
+                .add("event", String.valueOf(row.get("event")))
+                .add("target_url", String.valueOf(row.get("target_url")))
+                .add("payload", String.valueOf(row.get("payload")))
+                .add("status", String.valueOf(row.get("status")))
+                .add("attempt_count", ((Number) row.get("attempt_count")).intValue())
+                .add("last_error", String.valueOf(row.get("last_error")))
+                .add("create_date", ((Number) row.get("create_date")).longValue());
+        if (row.get("http_status") != null) {
+            obj.add("http_status", ((Number) row.get("http_status")).intValue());
+        } else {
+            obj.addNull("http_status");
+        }
+        if (row.get("last_attempt_date") != null) {
+            obj.add("last_attempt_date", ((Number) row.get("last_attempt_date")).longValue());
+        } else {
+            obj.addNull("last_attempt_date");
+        }
+        if (row.get("next_retry_date") != null) {
+            obj.add("next_retry_date", ((Number) row.get("next_retry_date")).longValue());
+        } else {
+            obj.addNull("next_retry_date");
+        }
+        return obj;
     }
 
     /**
