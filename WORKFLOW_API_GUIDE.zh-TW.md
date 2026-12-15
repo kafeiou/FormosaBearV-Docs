@@ -470,3 +470,12 @@ java tools/workflow-api-client/FormosaBearWorkflowClient.java \
 - `GET /api/webhook/deliveries?status=&event=&category=&routeModelId=&q=&offset=0&limit=20`：後端真分頁查詢全部投遞紀錄。
 - `POST /api/webhook/deliveries/{id}/retry`：對指定紀錄立即手動重送。
 - `POST /api/app/config_webhook`（`allow_loopback=true|false`，僅管理員）：控制是否允許本機 Loopback Webhook；雲端 Metadata（`169.254.169.254`）與 HTTP 重導向永遠封鎖。
+
+### 本機免架 ERP 快速驗證：內建 Java 21 Webhook 測試接收器（`--webhook-receiver`）
+開發者不需另外架設外部 ERP 測試機，即可直接在本機驗證推播內容與 HMAC-SHA256 簽章：
+1. 先至 **設定 → 系統組態** 勾選 **「允許本機（Loopback）工作流程 Webhook」**（上線改打正式 ERP 網址後再關閉即可）。
+2. 啟動零相依內建測試接收器（於 `http://127.0.0.1:9090/webhook` 監聽，收到推播即自動驗證 `X-FormosaBearV-Signature`、印出完整事件與 JSON 快照並回覆 `HTTP 200`）：
+   ```bash
+   java tools/workflow-api-client/FormosaBearWorkflowClient.java --webhook-receiver --port 9090 --secret whsec_YOUR_SECRET
+   ```
+3. 在 **工作流程管理 → 編輯流程** 填入 `http://127.0.0.1:9090/webhook` 與同一組 Secret，點擊 **「測試發送」** 或實際簽核結案，即可在終端機即時驗證 `Signature: VALID` 與完整回呼內容（外部系統開發者亦可直接參考其原始碼實作接收端）。

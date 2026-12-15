@@ -459,3 +459,12 @@ When `webhook_secret` is configured, every POST includes:
 - `GET /api/webhook/deliveries?status=&event=&category=&routeModelId=&q=&offset=0&limit=20` — Server-side paginated delivery log.
 - `POST /api/webhook/deliveries/{id}/retry` — Immediately retries a delivery record.
 - `POST /api/app/config_webhook` (`allow_loopback=true|false`, Admin only) — Toggles loopback (`localhost` / `127.0.0.1` / `::1`) permission; cloud metadata (`169.254.169.254` / link-local) and redirects are always blocked.
+
+### Local Testing with Built-in Java 21 Webhook Receiver (`--webhook-receiver`)
+To test webhook delivery and HMAC-SHA256 signature verification locally without deploying an external ERP server:
+1. Enable **Allow Loopback Workflow Webhooks** in **Settings → Configuration** (disable it again when switching to production ERP URLs).
+2. Start the zero-dependency built-in receiver (listens on `http://127.0.0.1:9090/webhook`, verifies `X-FormosaBearV-Signature`, prints every received event & full JSON snapshot, and replies `HTTP 200`):
+   ```bash
+   java tools/workflow-api-client/FormosaBearWorkflowClient.java --webhook-receiver --port 9090 --secret whsec_YOUR_SECRET
+   ```
+3. Enter `http://127.0.0.1:9090/webhook` and `whsec_YOUR_SECRET` in **Workflow Management → Edit Workflow**, then click **Test Webhook** or complete a workflow to observe live signed callbacks.

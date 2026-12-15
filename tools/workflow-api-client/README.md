@@ -43,7 +43,11 @@ java tools/workflow-api-client/FormosaBearWorkflowClient.java \
   --api-key fbv_ADMIN_API_KEY \
   --verify --workflow leave-request
 
-# 6. Local Webhook receiver (verifies HMAC-SHA256 signature & prints completion callbacks)
+# 6. Built-in local Webhook test receiver (no external ERP server needed!)
+#    - Listens on http://127.0.0.1:9090/webhook and returns HTTP 200
+#    - Prints every pushed event (WEBHOOK_TEST, ROUTE_COMPLETED, ROUTE_REJECTED, ROUTE_CANCELLED, STEP_PROGRESS) + full JSON snapshot
+#    - Verifies X-FormosaBearV-Signature (HMAC-SHA256) when --secret is provided
+#    - Tip: Enable "Allow Loopback Workflow Webhooks" in Settings -> Configuration before testing against 127.0.0.1
 java tools/workflow-api-client/FormosaBearWorkflowClient.java \
   --webhook-receiver --port 9090 --secret whsec_YOUR_SECRET
 ```
