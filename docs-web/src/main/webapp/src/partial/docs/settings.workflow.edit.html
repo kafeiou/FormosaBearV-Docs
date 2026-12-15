@@ -144,7 +144,7 @@
         </div>
         <div class="input-group input-group-sm" style="max-width: 420px;">
           <span class="input-group-addon">/api/route/trigger/</span>
-          <input type="text" name="apiSlug" class="form-control" maxlength="64"
+          <input type="text" name="apiSlug" class="form-control" maxlength="64" autocomplete="off"
                  ng-model="workflow.api_slug"
                  ng-attr-placeholder="{{ workflow.id || ('settings.workflow.edit.api_slug_placeholder' | translate) }}" />
         </div>
@@ -159,7 +159,7 @@
       <div class="col-sm-7">
         <div class="input-group input-group-sm" style="margin-bottom: 8px;">
           <span class="input-group-addon"><span class="fas fa-satellite-dish"></span> URL</span>
-          <input type="text" name="webhookUrl" class="form-control" maxlength="500"
+          <input type="text" name="webhookUrl" class="form-control" maxlength="500" autocomplete="off"
                  ng-model="workflow.webhook_url"
                  placeholder="https://erp.example.com/webhooks/formosabearv" />
           <span class="input-group-btn" ng-if="isEdit()">
@@ -173,7 +173,7 @@
 
         <div class="input-group input-group-sm" style="margin-bottom: 8px; max-width: 520px;">
           <span class="input-group-addon"><span class="fas fa-key"></span> Secret</span>
-          <input ng-attr-type="{{ webhookUi.showSecret ? 'text' : 'password' }}" name="webhookSecret" class="form-control" maxlength="200"
+          <input ng-attr-type="{{ webhookUi.showSecret ? 'text' : 'password' }}" name="webhookSecret" class="form-control" maxlength="200" autocomplete="new-password"
                  ng-model="workflow.webhook_secret"
                  ng-attr-placeholder="{{ 'settings.workflow.edit.webhook_secret_placeholder' | translate }}" />
           <span class="input-group-btn">
