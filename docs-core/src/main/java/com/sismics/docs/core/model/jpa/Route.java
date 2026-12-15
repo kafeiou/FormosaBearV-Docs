@@ -56,13 +56,13 @@ public class Route implements Loggable {
     /**
      * Snapshotted initiation form fields JSON definition.
      */
-    @Column(name = "RTE_FORMFIELDS_C", length = 8000)
+    @Column(name = "RTE_FORMFIELDS_C", length = 1000000)
     private String formFields;
 
     /**
      * Submitted initiation form data JSON.
      */
-    @Column(name = "RTE_FORMDATA_C", length = 8000)
+    @Column(name = "RTE_FORMDATA_C", length = 1000000)
     private String formData;
 
     /**

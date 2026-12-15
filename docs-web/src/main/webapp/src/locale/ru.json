@@ -1557,7 +1557,19 @@
     "err_max": "{{ label }} должно быть не более {{ max }}.",
     "show_in_summary": "Показывать в сводке списка процессов",
     "select_targets_placeholder": "Add user or group / department...",
-    "type_target_picker": "Users / Groups (Multi-select)"
+    "type_target_picker": "Users / Groups (Multi-select)",
+    "type_grid": "Таблица деталей (Grid)",
+    "grid_columns": "Столбцы таблицы",
+    "grid_max_rows": "Макс. строк",
+    "grid_col_label_placeholder": "Название столбца",
+    "grid_col_key_placeholder": "Ключ столбца (необяз.)",
+    "grid_add_column": "Добавить столбец",
+    "grid_add_row": "Добавить строку",
+    "grid_empty": "Нет строк. Нажмите «Добавить строку».",
+    "grid_row_count": "{{ count }} строк",
+    "grid_export_csv": "Экспорт CSV",
+    "err_grid_max_rows": "Поле «{{ label }}» превышает максимум {{ max }} строк",
+    "err_grid_cell_required": "Поле «{{ label }}» строка #{{ row }} столбец «{{ col }}» обязательно"
   },
   "workflow_picker": {
     "search_placeholder": "Поиск процесса или категории...",

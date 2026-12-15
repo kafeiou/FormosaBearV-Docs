@@ -130,7 +130,7 @@ Authorization: Bearer <API_KEY>
 
 ---
 
-## 4. Complete Reference of All 11 Form Field Types (`form_fields` → `form_data`)
+## 4. Complete Reference of All 12 Form Field Types (`form_fields` → `form_data`)
 
 When building a dynamic or workflow-specific UI, map each `field.type` in `form_fields` to the exact UI control and JSON value format below:
 
@@ -147,6 +147,12 @@ When building a dynamic or workflow-specific UI, map each `field.type` in `form_
 | `CHECKBOX` | Single boolean checkbox | `true` or `false` (JSON boolean) | `required` (must be `true` if required) |
 | `USER_PICKER` | Searchable user autocomplete | `"username"` (exact active username, e.g. `"bob_tsai"`) | `required` |
 | `TARGET_PICKER` | Multi-select user & group picker | `[{"type": "USER", "name": "alice_chang"}, {"type": "GROUP", "name": "QA_Dept"}]` | `required` (max 30 targets) |
+| `GRID` | Scrollable multi-row detail table (Add/Edit/Delete rows, sticky header) | `[{"sku": "MAT-001", "qty": 10, "urgent": true}]` (array of row objects matching `field.columns`; unknown extra keys are silently stripped by backend) | `columns` (1–20 column defs with `type` in `TEXT`/`TEXTAREA`/`NUMBER`/`DATE`/`SELECT`/`CHECKBOX`, `key`, `label`, `required`, `options`), `max_rows` (default `200`, max `500`), `required` |
+
+> **ERP Master-Detail (`GRID`) Notes**:
+> - Any extra/unknown properties sent inside a `GRID` row by an ERP system (e.g. internal ERP `row_guid` or audit columns not defined in `field.columns`) are **silently stripped** during validation so ERP payload evolution never breaks existing workflows.
+> - `form_data` supports up to **1,000,000 characters** (DB `CLOB`/`TEXT`), comfortably accommodating hundreds of ERP line items.
+> - PDF approval sheets automatically switch to **A4 Landscape** whenever any `GRID` field in the workflow has **more than 6 columns**, with auto-wrapping and repeating table headers across pages.
 
 ---
 

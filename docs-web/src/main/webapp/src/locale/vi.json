@@ -1557,7 +1557,19 @@
     "err_max": "{{ label }} phải nhỏ hơn hoặc bằng {{ max }}.",
     "show_in_summary": "Hiển thị trong tóm tắt danh sách quy trình",
     "select_targets_placeholder": "Tìm và thêm người dùng hoặc phòng ban / nhóm...",
-    "type_target_picker": "Người dùng / Phòng ban (Chọn nhiều)"
+    "type_target_picker": "Người dùng / Phòng ban (Chọn nhiều)",
+    "type_grid": "Bảng chi tiết (Grid)",
+    "grid_columns": "Cấu hình cột bảng",
+    "grid_max_rows": "Số dòng tối đa",
+    "grid_col_label_placeholder": "Tên cột",
+    "grid_col_key_placeholder": "Mã cột (tùy chọn)",
+    "grid_add_column": "Thêm cột",
+    "grid_add_row": "Thêm dòng",
+    "grid_empty": "Chưa có dữ liệu. Nhấn \"Thêm dòng\" để nhập.",
+    "grid_row_count": "{{ count }} dòng",
+    "grid_export_csv": "Xuất CSV",
+    "err_grid_max_rows": "Trường \"{{ label }}\" vượt quá giới hạn tối đa {{ max }} dòng",
+    "err_grid_cell_required": "Trường \"{{ label }}\" dòng #{{ row }} cột \"{{ col }}\" là bắt buộc"
   },
   "workflow_picker": {
     "search_placeholder": "Tìm quy trình hoặc danh mục...",

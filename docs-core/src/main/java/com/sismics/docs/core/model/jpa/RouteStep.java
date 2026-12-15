@@ -111,13 +111,13 @@ public class RouteStep {
     /**
      * Snapshotted step form fields JSON definition.
      */
-    @Column(name = "RTP_FORMFIELDS_C", length = 8000)
+    @Column(name = "RTP_FORMFIELDS_C", length = 1000000)
     private String formFields;
 
     /**
      * Submitted step form data JSON.
      */
-    @Column(name = "RTP_FORMDATA_C", length = 8000)
+    @Column(name = "RTP_FORMDATA_C", length = 1000000)
     private String formData;
 
     /**

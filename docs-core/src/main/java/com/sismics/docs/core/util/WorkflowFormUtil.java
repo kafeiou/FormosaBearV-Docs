@@ -21,8 +21,38 @@ import java.util.*;
 public final class WorkflowFormUtil {
     public static final Set<String> VALID_TYPES = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
             "TEXT", "TEXTAREA", "NUMBER", "DATE", "DATE_RANGE", "DATETIME_RANGE",
-            "SELECT", "CHECKBOX_GROUP", "CHECKBOX", "USER_PICKER", "TARGET_PICKER"
+            "SELECT", "CHECKBOX_GROUP", "CHECKBOX", "USER_PICKER", "TARGET_PICKER", "GRID"
     )));
+
+    public static final Set<String> VALID_GRID_COLUMN_TYPES = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+            "TEXT", "TEXTAREA", "NUMBER", "DATE", "SELECT", "CHECKBOX"
+    )));
+
+    public static final int DEFAULT_GRID_MAX_ROWS = 200;
+    public static final int MAX_GRID_MAX_ROWS = 500;
+    public static final int MAX_GRID_COLUMNS = 20;
+
+    /**
+     * Safely converts a native-query column value (String or H2 java.sql.Clob) to String (or null).
+     */
+    public static String clobToString(Object val) {
+        if (val == null) {
+            return null;
+        }
+        if (val instanceof String) {
+            return (String) val;
+        }
+        if (val instanceof java.sql.Clob) {
+            try {
+                java.sql.Clob clob = (java.sql.Clob) val;
+                long len = clob.length();
+                return len <= 0 ? "" : clob.getSubString(1, (int) Math.min(len, Integer.MAX_VALUE));
+            } catch (Exception e) {
+                return "";
+            }
+        }
+        return String.valueOf(val);
+    }
 
     private WorkflowFormUtil() {
     }
@@ -35,8 +65,8 @@ public final class WorkflowFormUtil {
         if (Strings.isNullOrEmpty(rawJson) || rawJson.trim().isEmpty()) {
             return null;
         }
-        if (rawJson.length() > 8000) {
-            throw new IllegalArgumentException("form_fields exceeds maximum length of 8000 characters");
+        if (rawJson.length() > 200000) {
+            throw new IllegalArgumentException("form_fields exceeds maximum length of 200000 characters");
         }
         JsonArray arr;
         try (JsonReader reader = Json.createReader(new StringReader(rawJson))) {
@@ -49,8 +79,8 @@ public final class WorkflowFormUtil {
         }
         JsonArray normalized = validateAndNormalizeFieldsArray(arr);
         String out = normalized.toString();
-        if (out.length() > 8000) {
-            throw new IllegalArgumentException("form_fields exceeds maximum length of 8000 characters");
+        if (out.length() > 200000) {
+            throw new IllegalArgumentException("form_fields exceeds maximum length of 200000 characters");
         }
         return out;
     }
@@ -149,6 +179,80 @@ public final class WorkflowFormUtil {
                 if (maxVal != null) {
                     fb.add("max", maxVal);
                 }
+            }
+
+            if ("GRID".equals(type)) {
+                if (!f.containsKey("columns") || f.get("columns").getValueType() != JsonValue.ValueType.ARRAY) {
+                    throw new IllegalArgumentException("GRID field '" + label + "' requires a columns array");
+                }
+                JsonArray cols = f.getJsonArray("columns");
+                if (cols.isEmpty() || cols.size() > MAX_GRID_COLUMNS) {
+                    throw new IllegalArgumentException("GRID field '" + label + "' must define 1.." + MAX_GRID_COLUMNS + " columns");
+                }
+                Set<String> seenColKeys = new HashSet<>();
+                JsonArrayBuilder cleanCols = Json.createArrayBuilder();
+                for (int ci = 0; ci < cols.size(); ci++) {
+                    if (cols.get(ci).getValueType() != JsonValue.ValueType.OBJECT) {
+                        throw new IllegalArgumentException("Each column in GRID '" + label + "' must be a JSON object");
+                    }
+                    JsonObject col = cols.getJsonObject(ci);
+                    String cType = col.getString("type", "TEXT").trim().toUpperCase(Locale.ROOT);
+                    if (!VALID_GRID_COLUMN_TYPES.contains(cType)) {
+                        throw new IllegalArgumentException("Unsupported GRID column type: " + cType);
+                    }
+                    String cLabel = col.getString("label", "").trim();
+                    if (cLabel.isEmpty() || cLabel.length() > 100) {
+                        throw new IllegalArgumentException("GRID column label must be 1..100 characters");
+                    }
+                    String cKey = col.getString("key", "").trim();
+                    if (cKey.isEmpty()) {
+                        cKey = "col_" + (ci + 1);
+                    }
+                    if (!cKey.matches("[a-zA-Z0-9_\\-]{1,64}")) {
+                        throw new IllegalArgumentException("GRID column key must match [a-zA-Z0-9_-]{1,64}: " + cKey);
+                    }
+                    if (!seenColKeys.add(cKey)) {
+                        throw new IllegalArgumentException("Duplicate GRID column key in '" + label + "': " + cKey);
+                    }
+                    JsonObjectBuilder cb = Json.createObjectBuilder()
+                            .add("key", cKey)
+                            .add("label", cLabel)
+                            .add("type", cType)
+                            .add("required", col.getBoolean("required", false));
+                    if ("SELECT".equals(cType)) {
+                        if (!col.containsKey("options") || col.get("options").getValueType() != JsonValue.ValueType.ARRAY) {
+                            throw new IllegalArgumentException("GRID SELECT column '" + cLabel + "' requires an options array");
+                        }
+                        JsonArray cOpts = col.getJsonArray("options");
+                        JsonArrayBuilder cleanCOpts = Json.createArrayBuilder();
+                        int cOptCount = 0;
+                        for (int oi = 0; oi < cOpts.size(); oi++) {
+                            if (cOpts.get(oi).getValueType() == JsonValue.ValueType.STRING) {
+                                String opt = cOpts.getString(oi).trim();
+                                if (!opt.isEmpty()) {
+                                    cleanCOpts.add(opt);
+                                    cOptCount++;
+                                }
+                            }
+                        }
+                        if (cOptCount == 0) {
+                            throw new IllegalArgumentException("GRID SELECT column '" + cLabel + "' must have at least 1 option");
+                        }
+                        cb.add("options", cleanCOpts);
+                    }
+                    cleanCols.add(cb);
+                }
+                int maxRows = DEFAULT_GRID_MAX_ROWS;
+                Double rawMaxRows = readOptionalNumber(f, "max_rows");
+                if (rawMaxRows != null) {
+                    int mr = rawMaxRows.intValue();
+                    if (mr < 1 || mr > MAX_GRID_MAX_ROWS) {
+                        throw new IllegalArgumentException("GRID field '" + label + "' max_rows must be 1.." + MAX_GRID_MAX_ROWS);
+                    }
+                    maxRows = mr;
+                }
+                fb.add("max_rows", maxRows);
+                fb.add("columns", cleanCols);
             }
 
             out.add(fb);
@@ -435,14 +539,145 @@ public final class WorkflowFormUtil {
                     }
                     break;
                 }
+                case "GRID": {
+                    int maxRows = field.getInt("max_rows", DEFAULT_GRID_MAX_ROWS);
+                    JsonArray cols = field.containsKey("columns") && field.get("columns").getValueType() == JsonValue.ValueType.ARRAY
+                            ? field.getJsonArray("columns")
+                            : Json.createArrayBuilder().build();
+                    JsonArrayBuilder cleanRows = Json.createArrayBuilder();
+                    int rowCount = 0;
+                    if (!isNullOrMissing) {
+                        if (rawVal.getValueType() != JsonValue.ValueType.ARRAY) {
+                            throw new IllegalArgumentException("Field '" + label + "' must be a JSON array of row objects");
+                        }
+                        JsonArray rawRows = (JsonArray) rawVal;
+                        if (rawRows.size() > maxRows) {
+                            throw new IllegalArgumentException("Field '" + label + "' exceeds maximum of " + maxRows + " rows");
+                        }
+                        for (int ri = 0; ri < rawRows.size(); ri++) {
+                            if (rawRows.get(ri).getValueType() != JsonValue.ValueType.OBJECT) {
+                                throw new IllegalArgumentException("Row #" + (ri + 1) + " in '" + label + "' must be a JSON object");
+                            }
+                            JsonObject rawRow = rawRows.getJsonObject(ri);
+                            JsonObjectBuilder cleanRow = Json.createObjectBuilder();
+                            boolean anyCellPopulated = false;
+                            // Only keep keys defined in columns[] (silently strip unknown extra ERP keys)
+                            for (int ci = 0; ci < cols.size(); ci++) {
+                                JsonObject col = cols.getJsonObject(ci);
+                                String cKey = col.getString("key");
+                                String cLabel = col.getString("label", cKey);
+                                String cType = col.getString("type", "TEXT");
+                                boolean cReq = enforceRequired && col.getBoolean("required", false);
+                                JsonValue cellVal = rawRow.get(cKey);
+                                boolean cellEmpty = cellVal == null || cellVal.getValueType() == JsonValue.ValueType.NULL;
+
+                                switch (cType) {
+                                    case "NUMBER": {
+                                        if (cellEmpty || (cellVal.getValueType() == JsonValue.ValueType.STRING && ((JsonString) cellVal).getString().trim().isEmpty())) {
+                                            if (cReq) {
+                                                throw new IllegalArgumentException("Row #" + (ri + 1) + " column '" + cLabel + "' in '" + label + "' is required");
+                                            }
+                                        } else {
+                                            BigDecimal bd;
+                                            try {
+                                                String s = cellVal.getValueType() == JsonValue.ValueType.NUMBER
+                                                        ? cellVal.toString()
+                                                        : readStringValue(cellVal).trim();
+                                                bd = new BigDecimal(s);
+                                            } catch (Exception e) {
+                                                throw new IllegalArgumentException("Row #" + (ri + 1) + " column '" + cLabel + "' in '" + label + "' must be a valid number");
+                                            }
+                                            cleanRow.add(cKey, bd);
+                                            anyCellPopulated = true;
+                                        }
+                                        break;
+                                    }
+                                    case "DATE": {
+                                        String ds = cellEmpty ? "" : readStringValue(cellVal).trim();
+                                        if (ds.isEmpty()) {
+                                            if (cReq) {
+                                                throw new IllegalArgumentException("Row #" + (ri + 1) + " column '" + cLabel + "' in '" + label + "' is required");
+                                            }
+                                        } else {
+                                            try {
+                                                LocalDate.parse(ds);
+                                            } catch (Exception e) {
+                                                throw new IllegalArgumentException("Row #" + (ri + 1) + " column '" + cLabel + "' in '" + label + "' must be YYYY-MM-DD");
+                                            }
+                                            cleanRow.add(cKey, ds);
+                                            anyCellPopulated = true;
+                                        }
+                                        break;
+                                    }
+                                    case "SELECT": {
+                                        String sel = cellEmpty ? "" : readStringValue(cellVal).trim();
+                                        if (sel.isEmpty()) {
+                                            if (cReq) {
+                                                throw new IllegalArgumentException("Row #" + (ri + 1) + " column '" + cLabel + "' in '" + label + "' is required");
+                                            }
+                                        } else {
+                                            Set<String> allowed = extractOptions(col);
+                                            if (!allowed.contains(sel)) {
+                                                throw new IllegalArgumentException("Row #" + (ri + 1) + " column '" + cLabel + "' in '" + label + "' has invalid option: " + sel);
+                                            }
+                                            cleanRow.add(cKey, sel);
+                                            anyCellPopulated = true;
+                                        }
+                                        break;
+                                    }
+                                    case "CHECKBOX": {
+                                        boolean b = !cellEmpty && (cellVal.getValueType() == JsonValue.ValueType.TRUE
+                                                || "true".equalsIgnoreCase(readStringValue(cellVal).trim()));
+                                        if (cReq && !b) {
+                                            throw new IllegalArgumentException("Row #" + (ri + 1) + " column '" + cLabel + "' in '" + label + "' must be checked");
+                                        }
+                                        cleanRow.add(cKey, b);
+                                        if (b) {
+                                            anyCellPopulated = true;
+                                        }
+                                        break;
+                                    }
+                                    default: { // TEXT / TEXTAREA
+                                        String str = cellEmpty ? "" : readStringValue(cellVal).trim();
+                                        int maxLen = "TEXTAREA".equals(cType) ? 2000 : 500;
+                                        if (str.length() > maxLen) {
+                                            throw new IllegalArgumentException("Row #" + (ri + 1) + " column '" + cLabel + "' in '" + label + "' exceeds " + maxLen + " characters");
+                                        }
+                                        if (str.isEmpty()) {
+                                            if (cReq) {
+                                                throw new IllegalArgumentException("Row #" + (ri + 1) + " column '" + cLabel + "' in '" + label + "' is required");
+                                            }
+                                        } else {
+                                            cleanRow.add(cKey, str);
+                                            anyCellPopulated = true;
+                                        }
+                                        break;
+                                    }
+                                }
+                            }
+                            if (anyCellPopulated || rawRow.size() > 0) {
+                                cleanRows.add(cleanRow);
+                                rowCount++;
+                            }
+                        }
+                    }
+                    if (rowCount == 0) {
+                        if (required) {
+                            throw new IllegalArgumentException("Field '" + label + "' requires at least 1 row");
+                        }
+                    } else {
+                        clean.add(key, cleanRows);
+                    }
+                    break;
+                }
                 default:
                     break;
             }
         }
 
         String out = clean.build().toString();
-        if (out.length() > 8000) {
-            throw new IllegalArgumentException("formData exceeds maximum length of 8000 characters");
+        if (out.length() > 1000000) {
+            throw new IllegalArgumentException("formData exceeds maximum length of 1000000 characters");
         }
         return out;
     }
@@ -505,6 +740,19 @@ public final class WorkflowFormUtil {
                 boolean b = val.getValueType() == JsonValue.ValueType.TRUE;
                 boolean isZh = lang != null && lang.toLowerCase(Locale.ROOT).startsWith("zh");
                 return b ? (isZh ? "是" : "Yes") : (isZh ? "否" : "No");
+            }
+            case "GRID": {
+                if (val.getValueType() == JsonValue.ValueType.ARRAY) {
+                    int n = ((JsonArray) val).size();
+                    if (n == 0) return "-";
+                    String l = lang == null ? "en" : lang.toLowerCase(Locale.ROOT);
+                    if (l.startsWith("zh_tw") || l.startsWith("zh-tw")) return "共 " + n + " 筆";
+                    if (l.startsWith("zh")) return "共 " + n + " 条";
+                    if (l.startsWith("ja")) return n + " 件";
+                    if (l.startsWith("vi")) return n + " dòng";
+                    return n + (n == 1 ? " row" : " rows");
+                }
+                return "-";
             }
             default:
                 String s = readStringValue(val);

@@ -56,7 +56,7 @@ public class RouteModel implements Loggable {
     /**
      * Initiation form fields JSON definition (optional).
      */
-    @Column(name = "RTM_FORMFIELDS_C", length = 8000)
+    @Column(name = "RTM_FORMFIELDS_C", length = 1000000)
     private String formFields;
 
     /**

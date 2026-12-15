@@ -1066,6 +1066,58 @@ public class RouteModelResource extends BaseResource {
                                     .add("type", Json.createObjectBuilder().add("type", "string").add("enum", Json.createArrayBuilder().add("USER").add("GROUP")))
                                     .add("name", Json.createObjectBuilder().add("type", "string"))));
                     break;
+                case "GRID": {
+                    JsonArray cols = f.containsKey("columns") && f.get("columns").getValueType() == JsonValue.ValueType.ARRAY
+                            ? f.getJsonArray("columns")
+                            : Json.createArrayBuilder().build();
+                    JsonObjectBuilder sampleRow = Json.createObjectBuilder();
+                    JsonObjectBuilder colProps = Json.createObjectBuilder();
+                    JsonArrayBuilder colReq = Json.createArrayBuilder();
+                    for (int ci = 0; ci < cols.size(); ci++) {
+                        JsonObject c = cols.getJsonObject(ci);
+                        String ck = c.getString("key", "col_" + (ci + 1));
+                        String ct = c.getString("type", "TEXT");
+                        String cl = c.getString("label", ck);
+                        if (c.getBoolean("required", false)) {
+                            colReq.add(ck);
+                        }
+                        switch (ct) {
+                            case "NUMBER":
+                                sampleRow.add(ck, 10);
+                                colProps.add(ck, Json.createObjectBuilder().add("type", "number").add("example", 10));
+                                break;
+                            case "DATE":
+                                sampleRow.add(ck, "2026-12-30");
+                                colProps.add(ck, Json.createObjectBuilder().add("type", "string").add("format", "date").add("example", "2026-12-30"));
+                                break;
+                            case "CHECKBOX":
+                                sampleRow.add(ck, true);
+                                colProps.add(ck, Json.createObjectBuilder().add("type", "boolean").add("example", true));
+                                break;
+                            case "SELECT": {
+                                JsonArray cOpts = c.containsKey("options") && c.get("options").getValueType() == JsonValue.ValueType.ARRAY
+                                        ? c.getJsonArray("options")
+                                        : Json.createArrayBuilder().build();
+                                String firstGridOpt = !cOpts.isEmpty() ? cOpts.getString(0) : "Option 1";
+                                sampleRow.add(ck, firstGridOpt);
+                                colProps.add(ck, Json.createObjectBuilder().add("type", "string").add("enum", cOpts).add("example", firstGridOpt));
+                                break;
+                            }
+                            default:
+                                sampleRow.add(ck, "Sample " + cl);
+                                colProps.add(ck, Json.createObjectBuilder().add("type", "string").add("example", "Sample " + cl));
+                                break;
+                        }
+                    }
+                    sampleFormData.add(key, Json.createArrayBuilder().add(sampleRow));
+                    prop.add("type", "array")
+                            .add("maxItems", f.getInt("max_rows", com.sismics.docs.core.util.WorkflowFormUtil.DEFAULT_GRID_MAX_ROWS))
+                            .add("items", Json.createObjectBuilder()
+                                    .add("type", "object")
+                                    .add("required", colReq)
+                                    .add("properties", colProps));
+                    break;
+                }
                 default:
                     sampleFormData.add(key, "Sample " + label);
                     prop.add("type", "string").add("example", "Sample " + label);

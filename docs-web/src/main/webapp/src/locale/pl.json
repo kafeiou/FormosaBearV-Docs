@@ -1557,7 +1557,19 @@
     "err_max": "{{ label }} może wynosić najwyżej {{ max }}.",
     "show_in_summary": "Pokaż w podsumowaniu listy przepływów",
     "select_targets_placeholder": "Add user or group / department...",
-    "type_target_picker": "Users / Groups (Multi-select)"
+    "type_target_picker": "Users / Groups (Multi-select)",
+    "type_grid": "Tabela szczegółów (Grid)",
+    "grid_columns": "Kolumny tabeli",
+    "grid_max_rows": "Maks. wierszy",
+    "grid_col_label_placeholder": "Nazwa kolumny",
+    "grid_col_key_placeholder": "Klucz kolumny (opcjonalny)",
+    "grid_add_column": "Dodaj kolumnę",
+    "grid_add_row": "Dodaj wiersz",
+    "grid_empty": "Brak wierszy. Kliknij „Dodaj wiersz”.",
+    "grid_row_count": "{{ count }} wierszy",
+    "grid_export_csv": "Eksportuj CSV",
+    "err_grid_max_rows": "Pole „{{ label }}” przekracza limit {{ max }} wierszy",
+    "err_grid_cell_required": "Pole „{{ label }}” wiersz #{{ row }} kolumna „{{ col }}” jest wymagane"
   },
   "workflow_picker": {
     "search_placeholder": "Szukaj przepływu lub kategorii...",

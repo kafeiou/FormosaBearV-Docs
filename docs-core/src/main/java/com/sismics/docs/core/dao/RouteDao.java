@@ -106,8 +106,8 @@ public class RouteDao {
             dto.setCreatorName((String) o[i++]);
             dto.setDescription((String) o[i++]);
             dto.setRouteModelId((String) o[i++]);
-            dto.setFormFields((String) o[i++]);
-            dto.setFormData((String) o[i++]);
+            dto.setFormFields(com.sismics.docs.core.util.WorkflowFormUtil.clobToString(o[i++]));
+            dto.setFormData(com.sismics.docs.core.util.WorkflowFormUtil.clobToString(o[i++]));
             dto.setCreatorUserId((String) o[i++]);
             dto.setHeader((String) o[i++]);
             dto.setFooter((String) o[i++]);
@@ -438,8 +438,8 @@ public class RouteDao {
             String creatorUsername = (String) o[i++];
             String creatorName = (String) o[i++];
             String routeCategory = (String) o[i++];
-            String formFields = (String) o[i++];
-            String formData = (String) o[i++];
+            String formFields = com.sismics.docs.core.util.WorkflowFormUtil.clobToString(o[i++]);
+            String formData = com.sismics.docs.core.util.WorkflowFormUtil.clobToString(o[i++]);
             String currentStepTarget = (String) o[i++];
             Number curUnassignedNum = (Number) o[i++];
             Number hasUnassignedNum = (Number) o[i];
@@ -536,8 +536,8 @@ public class RouteDao {
         m.put("creator_name", Strings.nullToEmpty((String) o[i++]));
         m.put("description", Strings.nullToEmpty((String) o[i++]));
         m.put("route_model_id", Strings.nullToEmpty((String) o[i++]));
-        m.put("form_fields", (String) o[i++]);
-        m.put("form_data", (String) o[i++]);
+        m.put("form_fields", com.sismics.docs.core.util.WorkflowFormUtil.clobToString(o[i++]));
+        m.put("form_data", com.sismics.docs.core.util.WorkflowFormUtil.clobToString(o[i++]));
         m.put("header", Strings.nullToEmpty((String) o[i++]));
         m.put("footer", Strings.nullToEmpty((String) o[i++]));
         m.put("share_token", Strings.nullToEmpty((String) o[i++]));
@@ -738,8 +738,8 @@ public class RouteDao {
             Timestamp ts = (Timestamp) o[6];
             m.put("create_date", ts == null ? 0L : ts.getTime());
             m.put("description", Strings.nullToEmpty((String) o[7]));
-            m.put("form_fields", (String) o[8]);
-            m.put("form_data", (String) o[9]);
+            m.put("form_fields", com.sismics.docs.core.util.WorkflowFormUtil.clobToString(o[8]));
+            m.put("form_data", com.sismics.docs.core.util.WorkflowFormUtil.clobToString(o[9]));
             m.put("creator_username", Strings.nullToEmpty((String) o[10]));
             m.put("creator_name", Strings.nullToEmpty((String) o[11]));
             m.put("route_category", Strings.nullToEmpty((String) o[12]));

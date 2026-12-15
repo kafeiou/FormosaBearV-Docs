@@ -107,7 +107,7 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $root
     if (!$scope.workflow || !$scope.workflow.steps) return;
     var initFields = [];
     _.each($scope.workflow.form_fields || [], function (f) {
-      if (f && f.key) initFields.push({ key: f.key, label: f.label || f.key, type: f.type });
+      if (f && f.key && f.type !== 'GRID') initFields.push({ key: f.key, label: f.label || f.key, type: f.type });
     });
     var cumulative = initFields.slice();
     _.each($scope.workflow.steps, function (step, idx) {
@@ -116,7 +116,7 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $root
       step._userPickerFields = _.filter(avail, function (f) { return f.type === 'USER_PICKER'; });
       step._targetPickerFields = _.filter(avail, function (f) { return f.type === 'TARGET_PICKER'; });
       _.each(step.form_fields || [], function (sf) {
-        if (sf && sf.key) {
+        if (sf && sf.key && sf.type !== 'GRID') {
           cumulative.push({ key: sf.key, label: (sf.label || sf.key) + ' [' + (step.name || ('#' + (idx + 1))) + ']', type: sf.type });
         }
       });
@@ -311,6 +311,18 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $root
       _.each(list || [], function (f) {
         var copy = angular.copy(f);
         delete copy._optionsText;
+        if (copy.type === 'GRID') {
+          if (angular.isArray(copy.columns)) {
+            _.each(copy.columns, function (col) {
+              if (col) delete col._optionsText;
+            });
+          }
+          if (copy.max_rows !== undefined && copy.max_rows !== null && copy.max_rows !== '') {
+            copy.max_rows = Number(copy.max_rows);
+          } else {
+            copy.max_rows = 200;
+          }
+        }
         res.push(copy);
       });
       return res;
@@ -338,6 +350,8 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $root
         step.target = { type: 'FORM_USER', name: step._formUserKey || '' };
       } else if (step._targetMode === 'FORM_TARGETS') {
         step.target = { type: 'FORM_TARGETS', name: step._formTargetsKey || '' };
+      } else if (step.target && step.target.type && step.target.name) {
+        step.target = { type: step.target.type, name: step.target.name };
       }
       if (step._targetMode !== 'FORM_TARGETS') {
         delete step.multi_mode;
@@ -739,6 +753,8 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $root
         step.target = { type: 'FORM_USER', name: step._formUserKey || '' };
       } else if (step._targetMode === 'FORM_TARGETS') {
         step.target = { type: 'FORM_TARGETS', name: step._formTargetsKey || '' };
+      } else if (step.target && step.target.type && step.target.name) {
+        step.target = { type: step.target.type, name: step.target.name };
       }
       var cleanRules = [];
       _.each(step._targetRules || [], function (r) {

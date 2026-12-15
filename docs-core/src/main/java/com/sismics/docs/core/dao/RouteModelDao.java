@@ -231,7 +231,7 @@ public class RouteModelDao {
             dto.setCreateTimestamp(((Timestamp) o[i++]).getTime());
             Number ver = (Number) o[i++];
             dto.setVersion(ver == null ? 1 : ver.intValue());
-            dto.setFormFields((String) o[i++]);
+            dto.setFormFields(com.sismics.docs.core.util.WorkflowFormUtil.clobToString(o[i++]));
             dto.setCategory((String) o[i++]);
             dto.setHeader((String) o[i++]);
             dto.setFooter((String) o[i++]);

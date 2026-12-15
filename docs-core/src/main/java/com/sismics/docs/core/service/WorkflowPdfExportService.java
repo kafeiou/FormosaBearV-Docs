@@ -31,6 +31,7 @@ import jakarta.json.JsonObject;
 import java.awt.Color;
 import java.io.OutputStream;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
@@ -105,7 +106,12 @@ public class WorkflowPdfExportService {
         float topMargin = headerLines == 0 ? 30f : (26f + headerLines * 15f + 14f);
         float bottomMargin = 26f + footerLines * 14f + 14f;
 
-        com.lowagie.text.Document pdfDoc = new com.lowagie.text.Document(PageSize.A4, 28f, 28f, topMargin, bottomMargin);
+        boolean useLandscape = hasWideGrid(rounds, 6);
+        Rectangle pageRect = useLandscape
+                ? new Rectangle(PageSize.A4.getHeight(), PageSize.A4.getWidth())
+                : PageSize.A4;
+        com.lowagie.text.Document pdfDoc = new com.lowagie.text.Document(
+                pageRect, 28f, 28f, topMargin, bottomMargin);
         PdfWriter writer = PdfWriter.getInstance(pdfDoc, out);
         writer.setPageEvent(new HeaderFooterPageEvent(pageHeader, pageFooter, headerFont, footerFont));
         pdfDoc.open();
@@ -206,11 +212,17 @@ public class WorkflowPdfExportService {
             JsonArray initFields = WorkflowFormUtil.parseArrayOrEmpty(rec.route.getFormFields());
             JsonObject initData = WorkflowFormUtil.parseObjectOrEmpty(rec.route.getFormData());
             if (!initFields.isEmpty()) {
+                List<JsonObject> gridFields = new ArrayList<>();
                 PdfPTable formTable = new PdfPTable(new float[]{2.5f, 7.5f});
                 formTable.setWidthPercentage(100f);
                 formTable.setSpacingAfter(4f);
+                int scalarCount = 0;
                 for (int fi = 0; fi < initFields.size(); fi++) {
                     JsonObject fDef = initFields.getJsonObject(fi);
+                    if ("GRID".equals(fDef.getString("type", ""))) {
+                        gridFields.add(fDef);
+                        continue;
+                    }
                     String fKey = fDef.getString("key", "");
                     String fLabel = fDef.getString("label", fKey);
                     String fVal = WorkflowFormUtil.formatFieldValue(fDef, initData.get(fKey), lang);
@@ -226,8 +238,14 @@ public class WorkflowPdfExportService {
                     vc.setPadding(5f);
                     vc.setLeading(0f, 1.3f);
                     formTable.addCell(vc);
+                    scalarCount++;
                 }
-                pdfDoc.add(formTable);
+                if (scalarCount > 0) {
+                    pdfDoc.add(formTable);
+                }
+                for (JsonObject gf : gridFields) {
+                    addGridPdfTable(pdfDoc, gf, initData.get(gf.getString("key", "")), lang, thFont, tdFont, tdBoldFont);
+                }
             }
 
             PdfPTable stepsTable = new PdfPTable(new float[]{0.6f, 2.0f, 1.1f, 1.5f, 1.5f, 1.2f, 1.7f, 2.9f});
@@ -784,5 +802,140 @@ public class WorkflowPdfExportService {
             userNameCache.put(username, cachedName);
         }
         return !cachedName.isEmpty() ? cachedName : username;
+    }
+
+    private static boolean hasWideGrid(List<RoundRecord> rounds, int thresholdCols) {
+        if (rounds == null) {
+            return false;
+        }
+        for (RoundRecord rec : rounds) {
+            if (hasWideGridInFields(WorkflowFormUtil.parseArrayOrEmpty(rec.route.getFormFields()), thresholdCols)) {
+                return true;
+            }
+            if (rec.steps != null) {
+                for (RouteStepDto step : rec.steps) {
+                    if (hasWideGridInFields(WorkflowFormUtil.parseArrayOrEmpty(step.getFormFields()), thresholdCols)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean hasWideGridInFields(JsonArray fields, int thresholdCols) {
+        for (int i = 0; i < fields.size(); i++) {
+            JsonObject f = fields.getJsonObject(i);
+            if ("GRID".equals(f.getString("type", ""))
+                    && f.containsKey("columns")
+                    && f.get("columns").getValueType() == jakarta.json.JsonValue.ValueType.ARRAY
+                    && f.getJsonArray("columns").size() > thresholdCols) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void addGridPdfTable(com.lowagie.text.Document pdfDoc, JsonObject gridField,
+                                        jakarta.json.JsonValue rawVal, String lang,
+                                        Font thFont, Font tdFont, Font tdBoldFont) throws Exception {
+        JsonArray cols = gridField.containsKey("columns")
+                && gridField.get("columns").getValueType() == jakarta.json.JsonValue.ValueType.ARRAY
+                ? gridField.getJsonArray("columns")
+                : jakarta.json.Json.createArrayBuilder().build();
+        if (cols.isEmpty()) {
+            return;
+        }
+        JsonArray rows = (rawVal != null && rawVal.getValueType() == jakarta.json.JsonValue.ValueType.ARRAY)
+                ? (JsonArray) rawVal
+                : jakarta.json.Json.createArrayBuilder().build();
+
+        String label = gridField.getString("label", gridField.getString("key", "Grid"));
+        String summary = WorkflowFormUtil.formatFieldValue(gridField, rows, lang);
+        Paragraph heading = new Paragraph(label + " (" + summary + ")", tdBoldFont);
+        heading.setSpacingBefore(4f);
+        heading.setSpacingAfter(3f);
+        pdfDoc.add(heading);
+
+        int colCount = cols.size();
+        float[] widths = new float[colCount + 1];
+        widths[0] = 0.5f;
+        for (int i = 0; i < colCount; i++) {
+            String ct = cols.getJsonObject(i).getString("type", "TEXT");
+            widths[i + 1] = "TEXTAREA".equals(ct) ? 2.2f : ("CHECKBOX".equals(ct) ? 0.9f : 1.4f);
+        }
+        Font cellFont = colCount > 8
+                ? FontFactory.getFont(PdfUtil.BUNDLED_CJK_FONT_FAMILY, BaseFont.IDENTITY_H, BaseFont.EMBEDDED, 7.5f, Font.NORMAL, new Color(30, 41, 59))
+                : tdFont;
+        Font headFont = colCount > 8
+                ? FontFactory.getFont(PdfUtil.BUNDLED_CJK_FONT_FAMILY, BaseFont.IDENTITY_H, BaseFont.EMBEDDED, 7.5f, Font.BOLD, new Color(30, 41, 59))
+                : thFont;
+
+        PdfPTable table = new PdfPTable(widths);
+        table.setWidthPercentage(100f);
+        table.setSpacingAfter(6f);
+        table.setHeaderRows(1);
+
+        PdfPCell numH = new PdfPCell(new Phrase("#", headFont));
+        numH.setBackgroundColor(new Color(241, 245, 249));
+        numH.setBorderColor(new Color(203, 213, 225));
+        numH.setPadding(4f);
+        table.addCell(numH);
+        for (int ci = 0; ci < colCount; ci++) {
+            JsonObject col = cols.getJsonObject(ci);
+            PdfPCell hc = new PdfPCell(new Phrase(col.getString("label", col.getString("key", "")), headFont));
+            hc.setBackgroundColor(new Color(241, 245, 249));
+            hc.setBorderColor(new Color(203, 213, 225));
+            hc.setPadding(4f);
+            table.addCell(hc);
+        }
+
+        if (rows.isEmpty()) {
+            PdfPCell empty = new PdfPCell(new Phrase("-", cellFont));
+            empty.setColspan(colCount + 1);
+            empty.setBorderColor(new Color(203, 213, 225));
+            empty.setPadding(4f);
+            table.addCell(empty);
+        } else {
+            boolean isZh = lang != null && lang.toLowerCase(Locale.ROOT).startsWith("zh");
+            for (int ri = 0; ri < rows.size(); ri++) {
+                JsonObject row = rows.get(ri).getValueType() == jakarta.json.JsonValue.ValueType.OBJECT
+                        ? rows.getJsonObject(ri)
+                        : jakarta.json.Json.createObjectBuilder().build();
+                Color bg = (ri % 2 == 1) ? new Color(248, 250, 252) : Color.WHITE;
+
+                PdfPCell idxCell = new PdfPCell(new Phrase(String.valueOf(ri + 1), cellFont));
+                idxCell.setBackgroundColor(bg);
+                idxCell.setBorderColor(new Color(203, 213, 225));
+                idxCell.setPadding(4f);
+                table.addCell(idxCell);
+
+                for (int ci = 0; ci < colCount; ci++) {
+                    JsonObject col = cols.getJsonObject(ci);
+                    String ck = col.getString("key", "");
+                    String ct = col.getString("type", "TEXT");
+                    jakarta.json.JsonValue cv = row.get(ck);
+                    String text = "-";
+                    if (cv != null && cv.getValueType() != jakarta.json.JsonValue.ValueType.NULL) {
+                        if ("CHECKBOX".equals(ct)) {
+                            boolean b = cv.getValueType() == jakarta.json.JsonValue.ValueType.TRUE;
+                            text = b ? (isZh ? "是" : "Yes") : (isZh ? "否" : "No");
+                        } else if (cv.getValueType() == jakarta.json.JsonValue.ValueType.STRING) {
+                            String s = ((jakarta.json.JsonString) cv).getString().trim();
+                            text = s.isEmpty() ? "-" : s;
+                        } else {
+                            text = cv.toString();
+                        }
+                    }
+                    PdfPCell dc = new PdfPCell(new Phrase(text, cellFont));
+                    dc.setBackgroundColor(bg);
+                    dc.setBorderColor(new Color(203, 213, 225));
+                    dc.setPadding(4f);
+                    dc.setLeading(0f, 1.25f);
+                    table.addCell(dc);
+                }
+            }
+        }
+        pdfDoc.add(table);
     }
 }
