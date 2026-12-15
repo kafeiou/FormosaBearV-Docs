@@ -84,4 +84,4 @@ sequenceDiagram
 
 See [WORKFLOW_API_GUIDE.md](../../WORKFLOW_API_GUIDE.md) / [WORKFLOW_API_GUIDE.zh-TW.md](../../WORKFLOW_API_GUIDE.zh-TW.md) for the complete REST API reference.
 
-> **Building a UI or integration with AI?** Provide [AI_INTEGRATION_SPEC.md](AI_INTEGRATION_SPEC.md) directly to your AI assistant (ChatGPT, Claude, Gemini, Cursor) — it contains the full `/api-spec` schema, all 11 form field JSON formats, autocomplete/error contracts, Java SDK signatures, and ready-to-paste AI prompt templates.
+> **Building a UI or production Webhook receiver with AI?** Provide [AI_INTEGRATION_SPEC.md](AI_INTEGRATION_SPEC.md) directly to your AI assistant (ChatGPT, Claude, Gemini, Cursor) — it contains the full `/api-spec` schema, all 11 form field JSON formats, complete incoming Webhook JSON payload examples, HMAC-SHA256 verification rules, Java SDK signatures, and ready-to-paste AI prompt templates (including Prompt C for generating a production Webhook receiver).

@@ -366,28 +366,104 @@ FormosaBearWorkflowClient.ApiResult detail = client.get("/api/route/" + routeId 
 
 ---
 
----
-
-## 7.5 Webhook Callbacks (Push Notifications on Completion & Progress)
+## 7.5 Webhook Callbacks (Push Notifications & How to Build a Production Receiver)
 
 Instead of polling `/api/route/{routeId}/detail`, configure a **Webhook URL** and optional **HMAC-SHA256 Secret** on any workflow in **Workflow Management → Edit Workflow**.
 
+### 7.5.1 Subscribed Events & HTTP Headers
 - **Subscribed Events**:
   - `ROUTE_COMPLETED` (default on) — all approval steps passed
   - `ROUTE_REJECTED` (default on) — terminated by rejection
   - `ROUTE_CANCELLED` (default on) — cancelled by initiator/admin
   - `STEP_PROGRESS` (optional) — emitted on intermediate step approval, return, or reassignment
   - `WEBHOOK_TEST` — emitted by clicking **Test Webhook** (`POST /api/routemodel/{id}/webhook/test`)
+- **HTTP Request**: `POST <webhook_url>` with `Content-Type: application/json; charset=UTF-8`
 - **HTTP Headers**:
   - `X-FormosaBearV-Event`: Event name (e.g. `ROUTE_COMPLETED`)
-  - `X-FormosaBearV-Delivery`: Unique delivery UUID
-  - `X-FormosaBearV-Timestamp`: Unix epoch seconds
-  - `X-FormosaBearV-Signature`: `sha256=<hex(HMAC_SHA256(secret, timestamp + "." + rawBody))>` (present when `webhook_secret` is set)
-- **Payload Snapshot**: Includes `event`, `delivery_id`, `timestamp`, `route_id`, `route_model_id`, `route_name`, `api_slug`, `document_id`, `title`, `external_ref`, `trigger_source` (`API` or `WEB`), `status`, `description`, `department_name`, `creator_username`, `creator_name`, `form_data`, full `steps[]` history, `pdf_export_path`, and `web_url`.
-- **Reliability & Retries**: Dispatched asynchronously without blocking approvers; non-2xx or timeout retries 3 times (`10s → 60s → 300s`). Admins can inspect all deliveries and trigger manual retries via **Workflow Center → Webhook Deliveries** (`GET /api/webhook/deliveries`, `POST /api/webhook/deliveries/{id}/retry`).
-- **Local Testing & Production Notice**:
-  - For local E2E testing: (1) enable **Allow Loopback Workflow Webhooks** in **Settings → Configuration**, (2) start `java tools/workflow-api-client/FormosaBearWorkflowClient.java --webhook-receiver --port 9090 --secret <whsec_...>` in Terminal 1, (3) configure `http://127.0.0.1:9090/webhook` + Secret in Workflow Designer, Test & Save, and (4) trigger via `--trigger ... --form-file ...` in Terminal 2.
-  - **Production Notice for AI Assistants**: The built-in `:9090` `--webhook-receiver` is **only a local test stub** (it only verifies signatures and prints JSON). When a user asks you to build a production integration, **generate a real Webhook HTTP handler in their target backend** (verifying `X-FormosaBearV-Signature`, matching `external_ref`, and executing their business logic) rather than reusing the CLI test receiver.
+  - `X-FormosaBearV-Delivery`: Unique delivery UUID (use as **idempotency key** to ignore duplicate retries)
+  - `X-FormosaBearV-Timestamp`: Unix epoch seconds (string, e.g. `"1797290850"`)
+  - `X-FormosaBearV-Signature`: `sha256=<lowercase-hex>` (present when `webhook_secret` is configured)
+
+### 7.5.2 Exact Incoming JSON Payloads
+
+**A. Workflow Event Payload (`ROUTE_COMPLETED`, `ROUTE_REJECTED`, `ROUTE_CANCELLED`, `STEP_PROGRESS`)**:
+```json
+{
+  "event": "ROUTE_COMPLETED",
+  "delivery_id": "a280bbb7-5b83-431d-a711-8cd3e9a69701",
+  "timestamp": 1797290850512,
+  "route_id": "6d214c50-9f6d-4590-8700-84d8101dcd84",
+  "route_model_id": "default-leave-request",
+  "route_name": "Leave Request",
+  "route_category": "HR",
+  "api_slug": "leave-request",
+  "document_id": "b103f1b3-3537-4724-bed9-83e26a15b82f",
+  "title": "Annual Leave - Alice Chang",
+  "external_ref": "ERP-LV-2026-001",
+  "trigger_source": "API",
+  "status": "COMPLETED",
+  "description": "",
+  "department_name": "QA_Dept",
+  "creator_username": "alice_chang",
+  "creator_name": "Alice Chang",
+  "cancel_reason": "",
+  "cancel_username": "",
+  "create_date": 1797290800000,
+  "form_data": {
+    "leave_type": "Annual Leave",
+    "leave_period": { "start": "2026-12-21T09:00", "end": "2026-12-23T18:00" },
+    "deputy": "bob_tsai"
+  },
+  "steps": [
+    {
+      "id": "71d7fead-9f84-48c2-af29-0087b45153a4",
+      "name": "Deputy Confirmation",
+      "type": "VALIDATE",
+      "transition": "VALIDATED",
+      "comment": "Covered during your leave",
+      "validator_username": "bob_tsai",
+      "validator_name": "Bob Tsai",
+      "end_date": 1797290820000,
+      "order": 0,
+      "form_data": {},
+      "target": { "id": "bob_tsai", "name": "bob_tsai", "type": "USER" }
+    }
+  ],
+  "pdf_export_path": "/api/route/export?routeId=6d214c50-9f6d-4590-8700-84d8101dcd84",
+  "web_url": "/#/document/view/b103f1b3-3537-4724-bed9-83e26a15b82f"
+}
+```
+*(Note: For `ROUTE_CANCELLED`, `cancel_reason` and `cancel_username` are populated. For `ROUTE_REJECTED`, the rejected step in `steps[]` has `"transition": "REJECTED"` and its `comment` holds the rejection reason.)*
+
+**B. Test Connectivity Payload (`WEBHOOK_TEST`)**:
+```json
+{
+  "event": "WEBHOOK_TEST",
+  "delivery_id": "fb664507-e2b5-4cdf-bbb8-d9c242135c5a",
+  "timestamp": 1797290855100,
+  "route_model_id": "default-leave-request",
+  "route_name": "Leave Request",
+  "api_slug": "leave-request",
+  "message": "FormosaBearV Webhook connectivity and signature test"
+}
+```
+
+### 7.5.3 Production Receiver Implementation Rules (for AI Assistants)
+When implementing a production Webhook receiver (replacing the local `:9090` `--webhook-receiver` test stub in `FormosaBearWorkflowClient.java`):
+1. **Verify HMAC-SHA256 over the exact raw UTF-8 request body** (BEFORE JSON parsing/re-serialization):
+   - Signed string = `X-FormosaBearV-Timestamp + "." + rawBody`
+   - Expected header = `"sha256=" + lowercaseHex(HMAC_SHA256(secret, signedString))`
+   - Always use constant-time comparison (`MessageDigest.isEqual` in Java, `crypto.timingSafeEqual` in Node.js, `hmac.compare_digest` in Python). Reject mismatches with `HTTP 401`.
+   - Optionally reject timestamps older than ±5 minutes (`300s`) to prevent replay attacks.
+2. **Enforce Idempotency via `X-FormosaBearV-Delivery`**:
+   - FormosaBearV retries failed deliveries up to 3 times (`10s → 60s → 300s`), and admins can manually click **Retry** in **Workflow Center → Webhook Deliveries**. Store processed `delivery_id` values so duplicate deliveries safely return `HTTP 200` without double-updating your ERP/HR database.
+3. **Respond `HTTP 200` fast (within 10 seconds)**:
+   - FormosaBearV uses a 10-second read timeout. Acknowledge `HTTP 200` immediately and offload heavy work (ERP writes, downloading `GET {baseUrl}{pdf_export_path}` with your `fbv_...` API key, sending notifications) to a background worker/queue.
+4. **Handle `WEBHOOK_TEST` cleanly**:
+   - When `event === "WEBHOOK_TEST"`, verify the signature and return `HTTP 200` without touching business tables.
+5. **Local Testing vs. Production**:
+   - Local testing stub: `java tools/workflow-api-client/FormosaBearWorkflowClient.java --webhook-receiver --port 9090 --secret <whsec_...>` (enable **Allow Loopback Workflow Webhooks** in **Settings → Configuration** during local testing, then disable it in production).
+   - **Production Notice for AI Assistants**: Never deploy the CLI `--webhook-receiver` stub to production — always generate a real HTTP endpoint in the user's target stack (Java Spring Boot, Node.js/Express, Python FastAPI, C# ASP.NET Core, etc.).
 
 ---
 
@@ -410,4 +486,14 @@ Write a zero-dependency Java 21 Swing desktop form that uses `FormosaBearWorkflo
 1. Call `getApiSpec("leave-request", false)` on startup to inspect the latest workflow fields.
 2. Render the form inputs, file chooser (supporting multiple attachments), and optional `initiator_username`.
 3. Submit via `triggerJson(...)` or `triggerMultipart(...)` on a background SwingWorker thread and show the result or API error message in a dialog.
+```
+
+### Prompt C — Build a Production Webhook Receiver Server (Replacing `--webhook-receiver`)
+```text
+Please read Section 7.5 of `AI_INTEGRATION_SPEC.md` (and optionally `runWebhookReceiver()` in `FormosaBearWorkflowClient.java`).
+Build a production-ready Webhook receiver endpoint in <Java Spring Boot / Node.js Express / Python FastAPI / C# ASP.NET Core> that:
+1. Exposes `POST /webhooks/formosabearv` reading the raw UTF-8 body bytes BEFORE JSON parsing.
+2. Verifies `X-FormosaBearV-Signature` (`sha256=` + HMAC-SHA256 of `X-FormosaBearV-Timestamp + "." + rawBody`) using constant-time comparison and rejects invalid signatures with HTTP 401.
+3. Handles `WEBHOOK_TEST` cleanly with HTTP 200, deduplicates retries using `X-FormosaBearV-Delivery`, and returns HTTP 200 immediately while dispatching business logic asynchronously.
+4. For `ROUTE_COMPLETED`, `ROUTE_REJECTED`, `ROUTE_CANCELLED`, and `STEP_PROGRESS`, parses `external_ref`, `status`, `creator_username`, `form_data`, `steps`, and `pdf_export_path`, then <describe your ERP/HR database update or PDF archival logic here>.
 ```
