@@ -922,7 +922,8 @@
       "apikey_revoke_btn": "Thu hồi",
       "apikey_revoke_title": "Thu hồi khóa API",
       "apikey_revoke_confirm": "Thu hồi khóa API \"{{ name }}\"? Các ứng dụng dùng khóa này sẽ mất quyền truy cập ngay lập tức.",
-      "apikey_empty": "Chưa có khóa API nào đang hoạt động."
+      "apikey_empty": "Chưa có khóa API nào đang hoạt động.",
+      "apikey_copy": "Sao chép khóa"
     },
     "group": {
       "title": "Quản lý nhóm",

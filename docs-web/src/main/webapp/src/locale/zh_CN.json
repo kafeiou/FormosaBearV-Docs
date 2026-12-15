@@ -922,7 +922,8 @@
       "apikey_revoke_btn": "撤销",
       "apikey_revoke_title": "撤销 API 密钥",
       "apikey_revoke_confirm": "确定要撤销“{{ name }}”吗？使用此密钥的外部程序将立即失效。",
-      "apikey_empty": "目前尚未创建任何 API 密钥。"
+      "apikey_empty": "目前尚未创建任何 API 密钥。",
+      "apikey_copy": "复制密钥"
     },
     "group": {
       "title": "群组 <small>管理</small>",

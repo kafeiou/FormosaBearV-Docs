@@ -922,7 +922,8 @@
       "apikey_revoke_btn": "Revoke",
       "apikey_revoke_title": "Revoke API Key",
       "apikey_revoke_confirm": "Revoke API key \"{{ name }}\"? Any external program using it will immediately lose access.",
-      "apikey_empty": "No active API keys yet."
+      "apikey_empty": "No active API keys yet.",
+      "apikey_copy": "Копировать ключ"
     },
     "group": {
       "title": "Группы <small>управление</small>",

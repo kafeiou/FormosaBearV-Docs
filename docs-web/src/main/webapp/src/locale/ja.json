@@ -922,7 +922,8 @@
       "apikey_revoke_btn": "失効",
       "apikey_revoke_title": "API キーの失効",
       "apikey_revoke_confirm": "API キー「{{ name }}」を失効させますか？外部連携は直ちに利用できなくなります。",
-      "apikey_empty": "有効な API キーはまだありません。"
+      "apikey_empty": "有効な API キーはまだありません。",
+      "apikey_copy": "キーをコピー"
     },
     "group": {
       "title": "グループ管理",
