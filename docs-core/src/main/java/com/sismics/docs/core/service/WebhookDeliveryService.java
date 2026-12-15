@@ -145,11 +145,16 @@ public class WebhookDeliveryService extends AbstractScheduledService {
      * Must be called inside an active transaction or will persist in the current EntityManager.
      */
     public WebhookDelivery sendTestNow(RouteModel model, String overrideUrl, String overrideSecret) {
-        String targetUrl = !Strings.isNullOrEmpty(overrideUrl) ? overrideUrl.trim() : Strings.nullToEmpty(model.getWebhookUrl()).trim();
+        String configuredUrl = Strings.nullToEmpty(model.getWebhookUrl()).trim();
+        String targetUrl = !Strings.isNullOrEmpty(overrideUrl) ? overrideUrl.trim() : configuredUrl;
         String secret = overrideSecret != null ? overrideSecret.trim() : Strings.nullToEmpty(model.getWebhookSecret()).trim();
         boolean allowLoopback = ConfigUtil.getConfigBooleanValue(ConfigType.WEBHOOK_ALLOW_LOOPBACK, false);
         // Validate URL upfront so invalid / SSRF URLs fail fast with a clear message
         WebhookUrlValidator.validate(targetUrl, allowLoopback);
+        // Prevent SSRF via test endpoint: only allow testing the configured webhook destination
+        if (!Strings.isNullOrEmpty(overrideUrl) && !targetUrl.equals(configuredUrl)) {
+            throw new IllegalArgumentException("webhook_url must match the configured webhook URL for this route model");
+        }
 
         String deliveryId = UUID.randomUUID().toString();
         long nowMs = System.currentTimeMillis();
