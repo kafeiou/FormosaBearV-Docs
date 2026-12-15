@@ -4,14 +4,23 @@
   <div class="clearfix" style="margin-bottom: 10px;">
     <h2 class="pull-left" style="margin-top: 0;" ng-show="isEdit()" translate="settings.workflow.edit.edit_workflow_title" translate-values="{ name: workflow.name }"></h2>
     <h2 class="pull-left" style="margin-top: 0;" ng-show="!isEdit()" translate="settings.workflow.edit.add_workflow_title"></h2>
-    <div class="pull-right" ng-show="isEdit()" style="margin-top: 4px; display: flex; gap: 6px;">
-      <button type="button" class="btn btn-info btn-sm" ng-click="openApiGuideModal()">
+    <div class="pull-right" style="margin-top: 4px; display: flex; gap: 6px; align-items: center;">
+      <span class="label label-success" style="font-size: 12px; padding: 5px 8px;" ng-show="saveSuccess && editWorkflowForm.$pristine">
+        <span class="fas fa-check"></span> {{ 'settings.workflow.edit.saved' | translate }}
+      </span>
+      <button type="button" class="btn btn-primary btn-sm" ng-click="edit()" ng-disabled="!editWorkflowForm.$valid">
+        <span class="fas fa-save"></span> {{ 'save' | translate }}
+      </button>
+      <button type="button" class="btn btn-info btn-sm" ng-show="isEdit()" ng-click="openApiGuideModal()">
         <span class="fas fa-code"></span> {{ 'settings.workflow.api_guide_btn' | translate }}
       </button>
-      <button type="button" class="btn btn-default btn-sm" ng-click="exportWorkflowJson()">
+      <button type="button" class="btn btn-default btn-sm" ng-show="isEdit()" ng-click="exportWorkflowJson()">
         <span class="fas fa-file-export"></span> {{ 'settings.workflow.export_json' | translate }}
       </button>
     </div>
+  </div>
+  <div class="alert alert-danger" style="padding: 6px 10px; margin-bottom: 10px;" ng-show="saveError">
+    <span class="fas fa-exclamation-circle"></span> {{ saveError }}
   </div>
 
   <!-- Imported JSON draft status & missing target guidance -->
@@ -150,7 +159,7 @@
       <div class="col-sm-7">
         <div class="input-group input-group-sm" style="margin-bottom: 8px;">
           <span class="input-group-addon"><span class="fas fa-satellite-dish"></span> URL</span>
-          <input type="url" name="webhookUrl" class="form-control" maxlength="500"
+          <input type="text" name="webhookUrl" class="form-control" maxlength="500"
                  ng-model="workflow.webhook_url"
                  placeholder="https://erp.example.com/webhooks/formosabearv" />
           <span class="input-group-btn" ng-if="isEdit()">
@@ -637,6 +646,9 @@
         <button type="button" class="btn btn-danger" ng-click="remove()" ng-show="isEdit()">
           <span class="fas fa-trash"></span> {{ 'delete' | translate }}
         </button>
+        <span class="text-warning small" style="margin-left: 10px;" ng-show="!editWorkflowForm.$valid">
+          <span class="fas fa-exclamation-triangle"></span> {{ 'validation.required' | translate }}
+        </span>
         <span class="label label-success" style="margin-left: 10px; font-size: 12px; padding: 5px 8px;" ng-show="saveSuccess && editWorkflowForm.$pristine">
           <span class="fas fa-check"></span> {{ 'settings.workflow.edit.saved' | translate }}
         </span>
