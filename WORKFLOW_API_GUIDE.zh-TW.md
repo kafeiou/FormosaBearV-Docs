@@ -471,11 +471,38 @@ java tools/workflow-api-client/FormosaBearWorkflowClient.java \
 - `POST /api/webhook/deliveries/{id}/retry`：對指定紀錄立即手動重送。
 - `POST /api/app/config_webhook`（`allow_loopback=true|false`，僅管理員）：控制是否允許本機 Loopback Webhook；雲端 Metadata（`169.254.169.254`）與 HTTP 重導向永遠封鎖。
 
-### 本機免架 ERP 快速驗證：內建 Java 21 Webhook 測試接收器（`--webhook-receiver`）
-開發者不需另外架設外部 ERP 測試機，即可直接在本機驗證推播內容與 HMAC-SHA256 簽章：
-1. 先至 **設定 → 系統組態** 勾選 **「允許本機（Loopback）工作流程 Webhook」**（上線改打正式 ERP 網址後再關閉即可）。
-2. 啟動零相依內建測試接收器（於 `http://127.0.0.1:9090/webhook` 監聽，收到推播即自動驗證 `X-FormosaBearV-Signature`、印出完整事件與 JSON 快照並回覆 `HTTP 200`）：
+### 本機端對端測試流程 & 正式實戰重要提醒（`--webhook-receiver`）
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant T1 as 終端機 1 - 本機 9090 測試接收器
+    participant UI as FormosaBearV 網頁介面
+    participant API as FormosaBearV 伺服器 8080
+    participant T2 as 終端機 2 - WorkflowClient CLI
+
+    Note over UI,API: Step 1 - 設定 -> 系統組態，開啟允許本機 Loopback Webhook
+    Note over T1: Step 2 - 啟動 --webhook-receiver --port 9090 --secret whsec_xxx
+    UI->>API: Step 3 - 流程設計器開啟 API、填 http://127.0.0.1:9090/webhook 與 Secret、測試並儲存
+    API->>T1: POST WEBHOOK_TEST 附 HMAC-SHA256 簽章
+    T1-->>API: HTTP 200 並印出 Signature VALID
+
+    T2->>API: Step 4 - --trigger leave-request --external-ref ERP-001 --form-file ...
+    API-->>T2: HTTP 200 回傳 route_id 與 document_id
+    UI->>API: 簽核人於網頁完成核准結案
+    API->>T1: 非同步 POST ROUTE_COMPLETED 含 external_ref、表單與簽核歷程
+    T1-->>API: HTTP 200 測試接收器僅列印驗證
+```
+
+開發者不需另外架設外部 ERP 測試機，即可依以下 4 步驟完成本機全流程驗證：
+1. **Step 1（系統組態）**：至 **設定 → 系統組態** 勾選 **「允許本機（Loopback）工作流程 Webhook」**（僅供本機測試，正式上線請關閉）。
+2. **Step 2（終端機 1 — 啟動 `9090` 接收器）**：執行以下指令於 `http://127.0.0.1:9090/webhook` 監聽：
    ```bash
    java tools/workflow-api-client/FormosaBearWorkflowClient.java --webhook-receiver --port 9090 --secret whsec_YOUR_SECRET
    ```
-3. 在 **工作流程管理 → 編輯流程** 填入 `http://127.0.0.1:9090/webhook` 與同一組 Secret，點擊 **「測試發送」** 或實際簽核結案，即可在終端機即時驗證 `Signature: VALID` 與完整回呼內容（外部系統開發者亦可直接參考其原始碼實作接收端）。
+3. **Step 3（設定工作流程）**：至 **工作流程管理 → 編輯流程** 開啟外部 API、填妥 `api_slug`，於 Webhook 欄位填入 `http://127.0.0.1:9090/webhook` 與同一組 Secret，按 **「測試發送」** 確認出現 `SUCCESS (HTTP 200)` 後按 **「儲存」**。
+4. **Step 4（終端機 2 — 發起並簽核驗證）**：另開終端機以 `FormosaBearWorkflowClient.java --trigger ... --external-ref ERP-001 --form-file ...` 發起流程（Windows CMD 強烈建議用 `--form-file` 避開引號跳脫問題），在網頁簽核結案後即可於終端機 1 即時看到 `ROUTE_COMPLETED` 與 `Signature: VALID`。
+
+> **正式實戰重要提醒（Production Notice）**：
+> 本工具內建的 `9090`（`--webhook-receiver`）**僅為開發與驗證用的範例接收器**，它只負責驗證 HMAC-SHA256 簽章、把 JSON 印在終端機並回傳 `HTTP 200`，**不會執行任何商務邏輯**。
+> 若要投入正式實戰，技術人員**必須在自家系統（ERP / HR / MES / Spring Boot / Node.js / Python / .NET）重寫正式的 Webhook 接收 API**（驗證 `X-FormosaBearV-Signature` → 依 `external_ref` 對應原單號 → 寫回資料庫狀態、扣減假別或下載結案 PDF 歸檔），並將流程設計器的 Webhook URL 改為正式系統網址後關閉本機 Loopback 開關。

@@ -52,6 +52,36 @@ java tools/workflow-api-client/FormosaBearWorkflowClient.java \
   --webhook-receiver --port 9090 --secret whsec_YOUR_SECRET
 ```
 
+## End-to-End Local Webhook Testing Walkthrough & Production Notice
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant T1 as Terminal 1 - Local 9090 Receiver
+    participant UI as FormosaBearV Web UI
+    participant API as FormosaBearV Server 8080
+    participant T2 as Terminal 2 - WorkflowClient CLI
+
+    Note over UI,API: Step 1 - Settings -> Configuration -> Enable Allow Loopback Workflow Webhooks
+    Note over T1: Step 2 - Start --webhook-receiver --port 9090 --secret whsec_xxx
+    UI->>API: Step 3 - Enable External API, set http://127.0.0.1:9090/webhook + Secret, Test & Save
+    API->>T1: POST WEBHOOK_TEST with HMAC-SHA256 signature
+    T1-->>API: HTTP 200 and prints Signature VALID
+
+    T2->>API: Step 4 - --trigger leave-request --external-ref ERP-001 --form-file ...
+    API-->>T2: HTTP 200 with route_id and document_id
+    UI->>API: Approvers complete or reject workflow in Web UI
+    API->>T1: Async POST ROUTE_COMPLETED with external_ref, form_data and steps
+    T1-->>API: HTTP 200 - test receiver only logs payload
+```
+
+1. **Step 1 (System Config)**: In FormosaBearV **Settings → Configuration**, enable **Allow Loopback Workflow Webhooks** (for local testing only; turn it off in production).
+2. **Step 2 (Terminal 1 — Start `:9090` Receiver)**: Run `java tools/workflow-api-client/FormosaBearWorkflowClient.java --webhook-receiver --port 9090 --secret whsec_YOUR_SECRET`.
+3. **Step 3 (Configure Workflow)**: In **Workflow Management → Edit Workflow**, enable External API, set `api_slug`, set Webhook URL to `http://127.0.0.1:9090/webhook` and the same Secret, click **Test Webhook** (`SUCCESS (HTTP 200)`), then click **Save**.
+4. **Step 4 (Terminal 2 — Trigger & Approve)**: Run `--trigger ... --external-ref ERP-001 --form-file ...` (on Windows CMD, prefer `--form-file` to avoid quote-escaping issues), complete approval in the Web UI, and observe `ROUTE_COMPLETED` + `Signature: VALID` in Terminal 1.
+
+> **IMPORTANT — Production Notice**: The built-in `--webhook-receiver` on port `9090` is **strictly a local development & verification tool**. It only verifies the HMAC-SHA256 signature, prints the received JSON to stdout, and returns `HTTP 200` — it performs **no business logic**. For real production use, engineers **must implement a dedicated Webhook receiver endpoint in their own backend** (ERP / HR / MES / Spring Boot / Node.js / Python / .NET) to verify `X-FormosaBearV-Signature`, match `external_ref`, update your database, or trigger downstream actions, then update the workflow's Webhook URL to your production endpoint and disable Loopback Webhooks.
+
 See [WORKFLOW_API_GUIDE.md](../../WORKFLOW_API_GUIDE.md) / [WORKFLOW_API_GUIDE.zh-TW.md](../../WORKFLOW_API_GUIDE.zh-TW.md) for the complete REST API reference.
 
 > **Building a UI or integration with AI?** Provide [AI_INTEGRATION_SPEC.md](AI_INTEGRATION_SPEC.md) directly to your AI assistant (ChatGPT, Claude, Gemini, Cursor) — it contains the full `/api-spec` schema, all 11 form field JSON formats, autocomplete/error contracts, Java SDK signatures, and ready-to-paste AI prompt templates.

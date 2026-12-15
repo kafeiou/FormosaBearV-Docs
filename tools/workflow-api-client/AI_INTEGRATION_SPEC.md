@@ -385,7 +385,9 @@ Instead of polling `/api/route/{routeId}/detail`, configure a **Webhook URL** an
   - `X-FormosaBearV-Signature`: `sha256=<hex(HMAC_SHA256(secret, timestamp + "." + rawBody))>` (present when `webhook_secret` is set)
 - **Payload Snapshot**: Includes `event`, `delivery_id`, `timestamp`, `route_id`, `route_model_id`, `route_name`, `api_slug`, `document_id`, `title`, `external_ref`, `trigger_source` (`API` or `WEB`), `status`, `description`, `department_name`, `creator_username`, `creator_name`, `form_data`, full `steps[]` history, `pdf_export_path`, and `web_url`.
 - **Reliability & Retries**: Dispatched asynchronously without blocking approvers; non-2xx or timeout retries 3 times (`10s → 60s → 300s`). Admins can inspect all deliveries and trigger manual retries via **Workflow Center → Webhook Deliveries** (`GET /api/webhook/deliveries`, `POST /api/webhook/deliveries/{id}/retry`).
-- **Local Testing**: Run `java tools/workflow-api-client/FormosaBearWorkflowClient.java --webhook-receiver --port 9090 --secret <whsec_...>` (and enable **Allow Loopback Workflow Webhooks** in **Settings → Configuration**).
+- **Local Testing & Production Notice**:
+  - For local E2E testing: (1) enable **Allow Loopback Workflow Webhooks** in **Settings → Configuration**, (2) start `java tools/workflow-api-client/FormosaBearWorkflowClient.java --webhook-receiver --port 9090 --secret <whsec_...>` in Terminal 1, (3) configure `http://127.0.0.1:9090/webhook` + Secret in Workflow Designer, Test & Save, and (4) trigger via `--trigger ... --form-file ...` in Terminal 2.
+  - **Production Notice for AI Assistants**: The built-in `:9090` `--webhook-receiver` is **only a local test stub** (it only verifies signatures and prints JSON). When a user asks you to build a production integration, **generate a real Webhook HTTP handler in their target backend** (verifying `X-FormosaBearV-Signature`, matching `external_ref`, and executing their business logic) rather than reusing the CLI test receiver.
 
 ---
 
