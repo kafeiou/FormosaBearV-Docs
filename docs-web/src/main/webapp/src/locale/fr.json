@@ -1557,7 +1557,19 @@
     "err_max": "{{ label }} doit être au plus {{ max }}.",
     "show_in_summary": "Afficher dans le résumé de la liste des workflows",
     "select_targets_placeholder": "Add user or group / department...",
-    "type_target_picker": "Users / Groups (Multi-select)"
+    "type_target_picker": "Users / Groups (Multi-select)",
+    "type_grid": "Tableau détaillé (Grid)",
+    "grid_columns": "Colonnes du tableau",
+    "grid_max_rows": "Lignes max.",
+    "grid_col_label_placeholder": "Libellé de colonne",
+    "grid_col_key_placeholder": "Clé de colonne (optionnel)",
+    "grid_add_column": "Ajouter une colonne",
+    "grid_add_row": "Ajouter une ligne",
+    "grid_empty": "Aucune ligne. Cliquez sur « Ajouter une ligne ».",
+    "grid_row_count": "{{ count }} lignes",
+    "grid_export_csv": "Exporter CSV",
+    "err_grid_max_rows": "Le champ « {{ label }} » dépasse le maximum de {{ max }} lignes",
+    "err_grid_cell_required": "Le champ « {{ label }} » ligne #{{ row }} colonne « {{ col }} » est requis"
   },
   "workflow_picker": {
     "search_placeholder": "Rechercher un workflow ou une catégorie...",

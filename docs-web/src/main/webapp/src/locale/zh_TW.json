@@ -1375,7 +1375,7 @@
     }
   },
   "yes": "是",
-  "no": "No",
+  "no": "否",
   "ok": "確認",
   "cancel": "取消",
   "share": "分享",
@@ -1557,7 +1557,19 @@
     "err_max": "「{{ label }}」不可大於 {{ max }}。",
     "show_in_summary": "顯示於工作流程清單摘要",
     "select_targets_placeholder": "搜尋並加入人員或部門／群組...",
-    "type_target_picker": "多選人員／部門群組"
+    "type_target_picker": "多選人員／部門群組",
+    "type_grid": "明細表格 (Grid)",
+    "grid_columns": "表格欄位定義",
+    "grid_max_rows": "最大列數",
+    "grid_col_label_placeholder": "子欄標題",
+    "grid_col_key_placeholder": "子欄代碼 (選填)",
+    "grid_add_column": "新增子欄",
+    "grid_add_row": "新增一列",
+    "grid_empty": "目前無資料，請點擊「新增一列」輸入明細。",
+    "grid_row_count": "共 {{ count }} 筆",
+    "grid_export_csv": "匯出 CSV",
+    "err_grid_max_rows": "欄位「{{ label }}」超過最大列數上限 {{ max }} 筆",
+    "err_grid_cell_required": "欄位「{{ label }}」第 {{ row }} 列「{{ col }}」為必填"
   },
   "workflow_picker": {
     "search_placeholder": "搜尋工作流程或分類...",

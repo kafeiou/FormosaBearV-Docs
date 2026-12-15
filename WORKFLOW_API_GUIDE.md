@@ -414,6 +414,24 @@ curl -X POST "https://<your-host>/api/route/trigger/iso-doc-review" \
   -F "files=@./SOP-001.pdf"
 ```
 
+#### C. ERP Master-Detail Table (`GRID` Field Type)
+Workflows can define `GRID` fields with 1–20 fixed columns (`TEXT`, `TEXTAREA`, `NUMBER`, `DATE`, `SELECT`, `CHECKBOX`) and `max_rows` (default `200`, max `500`). Pass a JSON array of row objects in `form_data`:
+```json
+{
+  "title": "PO-2026-0099",
+  "form_data": {
+    "vendor": "ACME Corp",
+    "items": [
+      { "sku": "MAT-001", "name": "Steel Plate", "qty": 10, "due_date": "2026-12-30", "urgent": true },
+      { "sku": "MAT-002", "name": "Hex Bolt M8", "qty": 500, "due_date": "2026-12-31", "urgent": false }
+    ]
+  }
+}
+```
+- Unknown extra keys in row objects are silently stripped; `form_data` supports up to 1,000,000 characters.
+- Read-only Web UI provides horizontal/vertical scroll with sticky headers and one-click **Export CSV** (UTF-8 BOM + formula-injection protection).
+- PDF export automatically switches to **A4 Landscape** when any `GRID` has **> 6 columns**, with repeating header rows across pages.
+
 #### Key Error Codes
 | HTTP | `type` | Meaning |
 |---|---|---|

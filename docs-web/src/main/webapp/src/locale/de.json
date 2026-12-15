@@ -1557,7 +1557,19 @@
     "err_max": "{{ label }} darf höchstens {{ max }} sein.",
     "show_in_summary": "In der Workflow-Listenübersicht anzeigen",
     "select_targets_placeholder": "Add user or group / department...",
-    "type_target_picker": "Users / Groups (Multi-select)"
+    "type_target_picker": "Users / Groups (Multi-select)",
+    "type_grid": "Detailtabelle (Grid)",
+    "grid_columns": "Tabellenspalten",
+    "grid_max_rows": "Max. Zeilen",
+    "grid_col_label_placeholder": "Spaltenname",
+    "grid_col_key_placeholder": "Spaltenschlüssel (optional)",
+    "grid_add_column": "Spalte hinzufügen",
+    "grid_add_row": "Zeile hinzufügen",
+    "grid_empty": "Noch keine Zeilen vorhanden. Klicken Sie auf \"Zeile hinzufügen\".",
+    "grid_row_count": "{{ count }} Zeilen",
+    "grid_export_csv": "CSV exportieren",
+    "err_grid_max_rows": "Feld \"{{ label }}\" überschreitet maximal {{ max }} Zeilen",
+    "err_grid_cell_required": "Feld \"{{ label }}\" Zeile #{{ row }} Spalte \"{{ col }}\" ist erforderlich"
   },
   "workflow_picker": {
     "search_placeholder": "Workflow oder Kategorie suchen...",

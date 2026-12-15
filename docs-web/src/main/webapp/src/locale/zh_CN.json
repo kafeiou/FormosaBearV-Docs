@@ -1557,7 +1557,19 @@
     "err_max": "“{{ label }}”不能大于 {{ max }}。",
     "show_in_summary": "显示于工作流程列表摘要",
     "select_targets_placeholder": "搜索并添加人员或部门／群组...",
-    "type_target_picker": "多选人员／部门群组"
+    "type_target_picker": "多选人员／部门群组",
+    "type_grid": "明细表格 (Grid)",
+    "grid_columns": "表格列定义",
+    "grid_max_rows": "最大行数",
+    "grid_col_label_placeholder": "子列标题",
+    "grid_col_key_placeholder": "子列代码 (选填)",
+    "grid_add_column": "新增子列",
+    "grid_add_row": "新增一行",
+    "grid_empty": "暂无数据，请点击“新增一行”输入明细。",
+    "grid_row_count": "共 {{ count }} 条",
+    "grid_export_csv": "导出 CSV",
+    "err_grid_max_rows": "字段“{{ label }}”超过最大行数上限 {{ max }} 条",
+    "err_grid_cell_required": "字段“{{ label }}”第 {{ row }} 行“{{ col }}”为必填"
   },
   "workflow_picker": {
     "search_placeholder": "搜索工作流程或分类...",

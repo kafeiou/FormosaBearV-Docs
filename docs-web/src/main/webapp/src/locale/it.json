@@ -1557,7 +1557,19 @@
     "err_max": "{{ label }} deve essere al massimo {{ max }}.",
     "show_in_summary": "Mostra nel riepilogo elenco flussi",
     "select_targets_placeholder": "Add user or group / department...",
-    "type_target_picker": "Users / Groups (Multi-select)"
+    "type_target_picker": "Users / Groups (Multi-select)",
+    "type_grid": "Tabella dettagli (Grid)",
+    "grid_columns": "Colonne tabella",
+    "grid_max_rows": "Righe max.",
+    "grid_col_label_placeholder": "Etichetta colonna",
+    "grid_col_key_placeholder": "Chiave colonna (opzionale)",
+    "grid_add_column": "Aggiungi colonna",
+    "grid_add_row": "Aggiungi riga",
+    "grid_empty": "Nessuna riga. Fai clic su \"Aggiungi riga\".",
+    "grid_row_count": "{{ count }} righe",
+    "grid_export_csv": "Esporta CSV",
+    "err_grid_max_rows": "Il campo \"{{ label }}\" supera il massimo di {{ max }} righe",
+    "err_grid_cell_required": "Il campo \"{{ label }}\" riga #{{ row }} colonna \"{{ col }}\" è obbligatorio"
   },
   "workflow_picker": {
     "search_placeholder": "Cerca flusso o categoria...",

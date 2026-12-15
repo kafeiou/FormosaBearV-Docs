@@ -1557,7 +1557,19 @@
     "err_max": "{{ label }} може бити највише {{ max }}.",
     "show_in_summary": "Prikaži u sažetku liste tokova rada",
     "select_targets_placeholder": "Add user or group / department...",
-    "type_target_picker": "Users / Groups (Multi-select)"
+    "type_target_picker": "Users / Groups (Multi-select)",
+    "type_grid": "Tabela detalja (Grid)",
+    "grid_columns": "Kolone tabele",
+    "grid_max_rows": "Maks. redova",
+    "grid_col_label_placeholder": "Naziv kolone",
+    "grid_col_key_placeholder": "Ključ kolone (opciono)",
+    "grid_add_column": "Dodaj kolonu",
+    "grid_add_row": "Dodaj red",
+    "grid_empty": "Nema redova. Kliknite \"Dodaj red\".",
+    "grid_row_count": "{{ count }} redova",
+    "grid_export_csv": "Izvezi CSV",
+    "err_grid_max_rows": "Polje \"{{ label }}\" prelazi maksimum od {{ max }} redova",
+    "err_grid_cell_required": "Polje \"{{ label }}\" red #{{ row }} kolona \"{{ col }}\" je obavezno"
   },
   "workflow_picker": {
     "search_placeholder": "Pretraži tok rada ili kategoriju...",

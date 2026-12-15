@@ -1557,7 +1557,19 @@
     "err_max": "{{ label }} duhet të jetë maksimumi {{ max }}.",
     "show_in_summary": "Shfaq në përmbledhjen e listës së rrjedhave",
     "select_targets_placeholder": "Add user or group / department...",
-    "type_target_picker": "Users / Groups (Multi-select)"
+    "type_target_picker": "Users / Groups (Multi-select)",
+    "type_grid": "Tabela e detajeve (Grid)",
+    "grid_columns": "Kolonat e tabelës",
+    "grid_max_rows": "Maks. rreshta",
+    "grid_col_label_placeholder": "Etiketa e kolonës",
+    "grid_col_key_placeholder": "Çelësi i kolonës (opsional)",
+    "grid_add_column": "Shto kolonë",
+    "grid_add_row": "Shto rresht",
+    "grid_empty": "Nuk ka rreshta. Klikoni \"Shto rresht\".",
+    "grid_row_count": "{{ count }} rreshta",
+    "grid_export_csv": "Eksporto CSV",
+    "err_grid_max_rows": "Fusha \"{{ label }}\" tejkalon maksimumin prej {{ max }} rreshtash",
+    "err_grid_cell_required": "Fusha \"{{ label }}\" rreshti #{{ row }} kolona \"{{ col }}\" është e detyrueshme"
   },
   "workflow_picker": {
     "search_placeholder": "Kërko rrjedhë pune ose kategori...",

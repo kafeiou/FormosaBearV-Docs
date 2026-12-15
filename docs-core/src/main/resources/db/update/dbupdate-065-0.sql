@@ -1,0 +1,11 @@
+!H2!alter table T_ROUTE alter column RTE_FORMDATA_C clob;
+!PGSQL!alter table T_ROUTE alter column RTE_FORMDATA_C type text;
+!H2!alter table T_ROUTE alter column RTE_FORMFIELDS_C clob;
+!PGSQL!alter table T_ROUTE alter column RTE_FORMFIELDS_C type text;
+!H2!alter table T_ROUTE_STEP alter column RTP_FORMDATA_C clob;
+!PGSQL!alter table T_ROUTE_STEP alter column RTP_FORMDATA_C type text;
+!H2!alter table T_ROUTE_STEP alter column RTP_FORMFIELDS_C clob;
+!PGSQL!alter table T_ROUTE_STEP alter column RTP_FORMFIELDS_C type text;
+!H2!alter table T_ROUTE_MODEL alter column RTM_FORMFIELDS_C clob;
+!PGSQL!alter table T_ROUTE_MODEL alter column RTM_FORMFIELDS_C type text;
+update T_CONFIG set CFG_VALUE_C = '65' where CFG_ID_C = 'DB_VERSION';

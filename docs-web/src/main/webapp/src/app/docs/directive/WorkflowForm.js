@@ -35,7 +35,11 @@ angular.module('docs')
   return {
     FIELD_TYPES: [
       'TEXT', 'TEXTAREA', 'NUMBER', 'DATE', 'DATE_RANGE', 'DATETIME_RANGE',
-      'SELECT', 'CHECKBOX_GROUP', 'CHECKBOX', 'USER_PICKER', 'TARGET_PICKER'
+      'SELECT', 'CHECKBOX_GROUP', 'CHECKBOX', 'USER_PICKER', 'TARGET_PICKER', 'GRID'
+    ],
+
+    GRID_COLUMN_TYPES: [
+      'TEXT', 'TEXTAREA', 'NUMBER', 'DATE', 'SELECT', 'CHECKBOX'
     ],
 
     serializeData: function (fields, rawData) {
@@ -98,6 +102,35 @@ angular.module('docs')
                 }
               });
               if (cleanTargets.length > 0) out[f.key] = cleanTargets;
+            }
+            break;
+          }
+          case 'GRID': {
+            if (angular.isArray(v) && v.length > 0) {
+              var cleanRows = [];
+              _.each(v, function (row) {
+                if (!row || !angular.isObject(row)) return;
+                var cleanRow = {};
+                _.each(f.columns || [], function (col) {
+                  var cv = row[col.key];
+                  if (cv === undefined || cv === null) return;
+                  if (col.type === 'DATE') {
+                    var ds = toIsoDate(cv);
+                    if (ds) cleanRow[col.key] = ds;
+                  } else if (col.type === 'NUMBER') {
+                    if (cv !== '' && !isNaN(Number(cv))) {
+                      cleanRow[col.key] = Number(cv);
+                    }
+                  } else if (col.type === 'CHECKBOX') {
+                    if (cv === true) cleanRow[col.key] = true;
+                  } else {
+                    var cs = String(cv).trim();
+                    if (cs) cleanRow[col.key] = cs;
+                  }
+                });
+                cleanRows.push(cleanRow);
+              });
+              if (cleanRows.length > 0) out[f.key] = cleanRows;
             }
             break;
           }
@@ -174,6 +207,48 @@ angular.module('docs')
           case 'TARGET_PICKER': {
             if (f.required && (!angular.isArray(v) || v.length === 0)) {
               return $translate.instant('workflow_form.err_required', { label: f.label });
+            }
+            break;
+          }
+          case 'GRID': {
+            var rows = angular.isArray(v) ? v : [];
+            var maxRows = (f.max_rows && f.max_rows > 0) ? Number(f.max_rows) : 200;
+            if (f.required && rows.length === 0) {
+              return $translate.instant('workflow_form.err_required', { label: f.label });
+            }
+            if (rows.length > maxRows) {
+              return $translate.instant('workflow_form.err_grid_max_rows', { label: f.label, max: maxRows });
+            }
+            var cols = f.columns || [];
+            for (var rIdx = 0; rIdx < rows.length; rIdx++) {
+              var row = rows[rIdx] || {};
+              for (var cIdx = 0; cIdx < cols.length; cIdx++) {
+                var col = cols[cIdx];
+                var cv = row[col.key];
+                var colLabel = col.label || col.key;
+                if (col.type === 'DATE') {
+                  var cds = toIsoDate(cv);
+                  if (col.required && !cds) {
+                    return $translate.instant('workflow_form.err_grid_cell_required', { label: f.label, row: rIdx + 1, col: colLabel });
+                  }
+                } else if (col.type === 'NUMBER') {
+                  if (cv === undefined || cv === null || String(cv).trim() === '') {
+                    if (col.required) {
+                      return $translate.instant('workflow_form.err_grid_cell_required', { label: f.label, row: rIdx + 1, col: colLabel });
+                    }
+                  } else if (isNaN(Number(cv))) {
+                    return $translate.instant('workflow_form.err_number', { label: f.label + ' #' + (rIdx + 1) + ' ' + colLabel });
+                  }
+                } else if (col.type === 'CHECKBOX') {
+                  if (col.required && cv !== true) {
+                    return $translate.instant('workflow_form.err_grid_cell_required', { label: f.label, row: rIdx + 1, col: colLabel });
+                  }
+                } else {
+                  if (col.required && (!cv || !String(cv).trim())) {
+                    return $translate.instant('workflow_form.err_grid_cell_required', { label: f.label, row: rIdx + 1, col: colLabel });
+                  }
+                }
+              }
             }
             break;
           }
@@ -343,6 +418,53 @@ angular.module('docs')
       + '        <input type="text" class="form-control input-sm" ng-model="f.placeholder" maxlength="200" ng-attr-placeholder="{{ \'workflow_form.hint_placeholder\' | translate }}" />'
       + '      </div>'
       + '    </div>'
+      + '    <div ng-if="f.type === \'GRID\'" class="wf-grid-builder-box">'
+      + '      <div class="row" style="margin-left: -4px; margin-right: -4px; margin-bottom: 6px;">'
+      + '        <div class="col-sm-6" style="padding: 0 4px;">'
+      + '          <strong style="font-size: 12px;"><span class="fas fa-table text-primary"></span> {{ \'workflow_form.grid_columns\' | translate }} ({{ (f.columns || []).length }}/20)</strong>'
+      + '        </div>'
+      + '        <div class="col-sm-6 text-right" style="padding: 0 4px;">'
+      + '          <label style="font-weight: normal; font-size: 12px; margin-bottom: 0;">'
+      + '            {{ \'workflow_form.grid_max_rows\' | translate }}: '
+      + '            <input type="number" class="form-control input-sm" style="display: inline-block; width: 76px;" min="1" max="500" ng-model="f.max_rows" />'
+      + '          </label>'
+      + '        </div>'
+      + '      </div>'
+      + '      <div ng-repeat="col in f.columns track by $index" class="wf-grid-builder-col">'
+      + '        <div class="row" style="margin-left: -4px; margin-right: -4px;">'
+      + '          <div class="col-sm-3" style="padding: 0 4px; margin-bottom: 4px;">'
+      + '            <select class="form-control input-sm" ng-model="col.type" ng-change="onGridColTypeChange(col)">'
+      + '              <option ng-repeat="ct in gridColumnTypes" value="{{ ct }}">{{ (\'workflow_form.type_\' + ct.toLowerCase()) | translate }}</option>'
+      + '            </select>'
+      + '          </div>'
+      + '          <div class="col-sm-3" style="padding: 0 4px; margin-bottom: 4px;">'
+      + '            <input type="text" class="form-control input-sm" ng-model="col.label" maxlength="100" required '
+      + '                   ng-attr-placeholder="{{ \'workflow_form.grid_col_label_placeholder\' | translate }}" />'
+      + '          </div>'
+      + '          <div class="col-sm-3" style="padding: 0 4px; margin-bottom: 4px;">'
+      + '            <input type="text" class="form-control input-sm" ng-model="col.key" maxlength="64" '
+      + '                   ng-attr-placeholder="{{ \'workflow_form.grid_col_key_placeholder\' | translate }}" />'
+      + '          </div>'
+      + '          <div class="col-sm-3 text-right" style="padding: 0 4px; margin-bottom: 4px; white-space: nowrap;">'
+      + '            <label class="checkbox-inline" style="margin-right: 4px; font-weight: normal; font-size: 11px;">'
+      + '              <input type="checkbox" ng-model="col.required" /> {{ \'workflow_form.required\' | translate }}'
+      + '            </label>'
+      + '            <button type="button" class="btn btn-xs btn-default" ng-click="moveGridColUp(f, $index)" ng-disabled="$index === 0"><span class="fas fa-arrow-up"></span></button>'
+      + '            <button type="button" class="btn btn-xs btn-default" ng-click="moveGridColDown(f, $index)" ng-disabled="$index === f.columns.length - 1"><span class="fas fa-arrow-down"></span></button>'
+      + '            <button type="button" class="btn btn-xs btn-link text-danger" ng-click="removeGridCol(f, $index)" ng-disabled="f.columns.length <= 1"><span class="fas fa-trash"></span></button>'
+      + '          </div>'
+      + '        </div>'
+      + '        <div class="row" ng-if="col.type === \'SELECT\'" style="margin-left: -4px; margin-right: -4px;">'
+      + '          <div class="col-xs-12" style="padding: 0 4px;">'
+      + '            <textarea class="form-control input-sm" rows="2" ng-model="col._optionsText" ng-change="syncOptions(col)" '
+      + '                      ng-attr-placeholder="{{ \'workflow_form.options_placeholder\' | translate }}"></textarea>'
+      + '          </div>'
+      + '        </div>'
+      + '      </div>'
+      + '      <button type="button" class="btn btn-xs btn-default" ng-click="addGridCol(f)" ng-disabled="f.columns && f.columns.length >= 20">'
+      + '        <span class="fas fa-plus text-primary"></span> {{ \'workflow_form.grid_add_column\' | translate }}'
+      + '      </button>'
+      + '    </div>'
       + '    <div ng-if="allowSummary === \'true\'" style="margin-top: 4px;">'
       + '      <label class="checkbox-inline" style="font-weight: normal; font-size: 12px; padding-left: 18px;">'
       + '        <input type="checkbox" ng-model="f.show_in_summary" /> '
@@ -356,6 +478,7 @@ angular.module('docs')
       + '</div>',
     link: function ($scope) {
       $scope.fieldTypes = WorkflowFormService.FIELD_TYPES;
+      $scope.gridColumnTypes = WorkflowFormService.GRID_COLUMN_TYPES;
       if (!$scope.fields) {
         $scope.fields = [];
       }
@@ -364,6 +487,19 @@ angular.module('docs')
         _.each($scope.fields || [], function (f) {
           if ((f.type === 'SELECT' || f.type === 'CHECKBOX_GROUP') && f._optionsText === undefined) {
             f._optionsText = (f.options || []).join('\n');
+          }
+          if (f.type === 'GRID') {
+            if (!angular.isArray(f.columns) || f.columns.length === 0) {
+              f.columns = [{ key: 'col_1', type: 'TEXT', label: '', required: false, options: [], _optionsText: '' }];
+            }
+            if (!f.max_rows) {
+              f.max_rows = 200;
+            }
+            _.each(f.columns, function (col) {
+              if (col && col.type === 'SELECT' && col._optionsText === undefined) {
+                col._optionsText = (col.options || []).join('\n');
+              }
+            });
           }
         });
       };
@@ -387,6 +523,53 @@ angular.module('docs')
         if ((f.type === 'SELECT' || f.type === 'CHECKBOX_GROUP') && !f._optionsText) {
           f._optionsText = (f.options || []).join('\n');
         }
+        if (f.type === 'GRID') {
+          if (!angular.isArray(f.columns) || f.columns.length === 0) {
+            f.columns = [{ key: 'col_1', type: 'TEXT', label: '', required: false, options: [], _optionsText: '' }];
+          }
+          if (!f.max_rows) {
+            f.max_rows = 200;
+          }
+        }
+      };
+
+      $scope.onGridColTypeChange = function (col) {
+        if (col.type === 'SELECT' && col._optionsText === undefined) {
+          col._optionsText = (col.options || []).join('\n');
+        }
+      };
+
+      $scope.addGridCol = function (f) {
+        if (!angular.isArray(f.columns)) f.columns = [];
+        if (f.columns.length >= 20) return;
+        var idx = f.columns.length + 1;
+        f.columns.push({
+          key: 'col_' + idx,
+          type: 'TEXT',
+          label: '',
+          required: false,
+          options: [],
+          _optionsText: ''
+        });
+      };
+
+      $scope.removeGridCol = function (f, idx) {
+        if (!angular.isArray(f.columns) || f.columns.length <= 1) return;
+        f.columns.splice(idx, 1);
+      };
+
+      $scope.moveGridColUp = function (f, idx) {
+        if (idx <= 0 || !angular.isArray(f.columns)) return;
+        var tmp = f.columns[idx - 1];
+        f.columns[idx - 1] = f.columns[idx];
+        f.columns[idx] = tmp;
+      };
+
+      $scope.moveGridColDown = function (f, idx) {
+        if (!angular.isArray(f.columns) || idx >= f.columns.length - 1) return;
+        var tmp = f.columns[idx + 1];
+        f.columns[idx + 1] = f.columns[idx];
+        f.columns[idx] = tmp;
       };
 
       $scope.syncOptions = function (f) {
@@ -435,8 +618,36 @@ angular.module('docs')
       + '  <table class="table table-condensed table-bordered wf-readonly-table" ng-if="isReadonly()">'
       + '    <tbody>'
       + '      <tr ng-repeat="f in fields">'
-      + '        <th style="width: 30%; font-weight: 600;">{{ f.label }}</th>'
-      + '        <td style="white-space: pre-wrap;">{{ formatValue(f) }}</td>'
+      + '        <th ng-if="f.type !== \'GRID\'" style="width: 30%; font-weight: 600;">{{ f.label }}</th>'
+      + '        <td ng-if="f.type !== \'GRID\'" style="white-space: pre-wrap;">{{ formatValue(f) }}</td>'
+      + '        <td ng-if="f.type === \'GRID\'" colspan="2" class="wf-grid-readonly-cell">'
+      + '          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; gap: 8px;">'
+      + '            <div>'
+      + '              <strong>{{ f.label }}</strong>'
+      + '              <span class="label label-default" style="margin-left: 6px;">{{ \'workflow_form.grid_row_count\' | translate:{ count: getGridRows(f).length } }}</span>'
+      + '            </div>'
+      + '            <button type="button" class="btn btn-xs btn-default" ng-if="getGridRows(f).length > 0" ng-click="exportGridCsv(f)">'
+      + '              <span class="fas fa-file-csv text-success"></span> {{ \'workflow_form.grid_export_csv\' | translate }}'
+      + '            </button>'
+      + '          </div>'
+      + '          <div ng-if="getGridRows(f).length === 0" class="text-muted">-</div>'
+      + '          <div ng-if="getGridRows(f).length > 0" class="wf-grid-scroll-wrap">'
+      + '            <table class="table table-condensed table-bordered wf-grid-table">'
+      + '              <thead>'
+      + '                <tr>'
+      + '                  <th style="width: 38px; text-align: center;">#</th>'
+      + '                  <th ng-repeat="col in f.columns" style="min-width: 110px;">{{ col.label || col.key }}</th>'
+      + '                </tr>'
+      + '              </thead>'
+      + '              <tbody>'
+      + '                <tr ng-repeat="row in getGridRows(f) track by $index">'
+      + '                  <td class="text-center text-muted">{{ $index + 1 }}</td>'
+      + '                  <td ng-repeat="col in f.columns" style="white-space: pre-wrap; word-break: break-word;">{{ formatGridCell(col, row) }}</td>'
+      + '                </tr>'
+      + '              </tbody>'
+      + '            </table>'
+      + '          </div>'
+      + '        </td>'
       + '      </tr>'
       + '    </tbody>'
       + '  </table>'
@@ -533,6 +744,55 @@ angular.module('docs')
       + '                            compact="{{ isCompact() ? \'true\' : \'false\' }}" '
       + '                            on-change="addTargetChip(f.key, val)" '
       + '                            placeholder="{{ \'workflow_form.select_targets_placeholder\' | translate }}"></user-target-picker>'
+      + '      </div>'
+      /* GRID (fixed-column multi-row detail table with scroll + sticky header) */
+      + '      <div ng-if="f.type === \'GRID\'">'
+      + '        <div class="wf-grid-scroll-wrap" style="margin-bottom: 6px;">'
+      + '          <table class="table table-condensed table-bordered wf-grid-table">'
+      + '            <thead>'
+      + '              <tr>'
+      + '                <th style="width: 36px; text-align: center;">#</th>'
+      + '                <th ng-repeat="col in f.columns" '
+      + '                    ng-style="{ \'min-width\': col.type === \'TEXTAREA\' ? \'180px\' : (col.type === \'CHECKBOX\' ? \'68px\' : \'130px\') }">'
+      + '                  {{ col.label || col.key }} <span class="text-danger" ng-if="col.required">*</span>'
+      + '                </th>'
+      + '                <th style="width: 38px;"></th>'
+      + '              </tr>'
+      + '            </thead>'
+      + '            <tbody>'
+      + '              <tr ng-if="!data[f.key] || data[f.key].length === 0">'
+      + '                <td colspan="{{ (f.columns ? f.columns.length : 0) + 2 }}" class="text-center text-muted" style="padding: 12px;">'
+      + '                  {{ \'workflow_form.grid_empty\' | translate }}'
+      + '                </td>'
+      + '              </tr>'
+      + '              <tr ng-repeat="row in data[f.key] track by $index">'
+      + '                <td class="text-center text-muted" style="vertical-align: middle;">{{ $index + 1 }}</td>'
+      + '                <td ng-repeat="col in f.columns" style="vertical-align: middle;">'
+      + '                  <input ng-if="col.type === \'TEXT\'" type="text" class="form-control input-sm" ng-model="row[col.key]" maxlength="500" />'
+      + '                  <textarea ng-if="col.type === \'TEXTAREA\'" class="form-control input-sm" rows="2" ng-model="row[col.key]" maxlength="2000"></textarea>'
+      + '                  <input ng-if="col.type === \'NUMBER\'" type="number" step="any" class="form-control input-sm" ng-model="row[col.key]" />'
+      + '                  <input ng-if="col.type === \'DATE\'" type="date" class="form-control input-sm" ng-model="row[col.key]" onchange="if(this.value){this.blur();}" />'
+      + '                  <select ng-if="col.type === \'SELECT\'" class="form-control input-sm" ng-model="row[col.key]" onchange="this.blur();">'
+      + '                    <option value="">-</option>'
+      + '                    <option ng-repeat="opt in col.options" value="{{ opt }}">{{ opt }}</option>'
+      + '                  </select>'
+      + '                  <div ng-if="col.type === \'CHECKBOX\'" class="text-center">'
+      + '                    <input type="checkbox" ng-model="row[col.key]" />'
+      + '                  </div>'
+      + '                </td>'
+      + '                <td class="text-center" style="vertical-align: middle;">'
+      + '                  <button type="button" class="btn btn-xs btn-link text-danger" ng-click="removeGridRow(f.key, $index)"><span class="fas fa-trash"></span></button>'
+      + '                </td>'
+      + '              </tr>'
+      + '            </tbody>'
+      + '          </table>'
+      + '        </div>'
+      + '        <div style="display: flex; align-items: center; justify-content: space-between;">'
+      + '          <button type="button" class="btn btn-xs btn-default" ng-click="addGridRow(f)" ng-disabled="(data[f.key] || []).length >= (f.max_rows || 200)">'
+      + '            <span class="fas fa-plus text-primary"></span> {{ \'workflow_form.grid_add_row\' | translate }}'
+      + '          </button>'
+      + '          <small class="text-muted">{{ (data[f.key] || []).length }} / {{ f.max_rows || 200 }}</small>'
+      + '        </div>'
       + '      </div>'
       + '    </div>'
       + '  </div>'
@@ -633,6 +893,8 @@ angular.module('docs')
             $scope.data[f.key] = {};
           } else if (f.type === 'TARGET_PICKER' && !angular.isArray($scope.data[f.key])) {
             $scope.data[f.key] = [];
+          } else if (f.type === 'GRID' && !angular.isArray($scope.data[f.key])) {
+            $scope.data[f.key] = [];
           } else if (f.type === 'USER_PICKER') {
             needsUsers = true;
           }
@@ -654,6 +916,86 @@ angular.module('docs')
       };
 
       $scope.$watch('fields', ensureDataObjects, true);
+
+      $scope.getGridRows = function (f) {
+        var d = $scope.data || {};
+        var v = d[f.key];
+        return angular.isArray(v) ? v : [];
+      };
+
+      $scope.addGridRow = function (f) {
+        if (!$scope.data) $scope.data = {};
+        if (!angular.isArray($scope.data[f.key])) $scope.data[f.key] = [];
+        var maxRows = (f.max_rows && f.max_rows > 0) ? Number(f.max_rows) : 200;
+        if ($scope.data[f.key].length >= maxRows) return;
+        var row = {};
+        _.each(f.columns || [], function (col) {
+          if (col.type === 'CHECKBOX') {
+            row[col.key] = false;
+          }
+        });
+        $scope.data[f.key].push(row);
+      };
+
+      $scope.removeGridRow = function (fieldKey, index) {
+        if ($scope.data && angular.isArray($scope.data[fieldKey])) {
+          $scope.data[fieldKey].splice(index, 1);
+        }
+      };
+
+      $scope.formatGridCell = function (col, row) {
+        if (!row) return '-';
+        var v = row[col.key];
+        if (v === undefined || v === null || v === '') {
+          return col.type === 'CHECKBOX' ? $translate.instant('no') : '-';
+        }
+        if (col.type === 'CHECKBOX') {
+          return v === true ? $translate.instant('yes') : $translate.instant('no');
+        }
+        return String(v);
+      };
+
+      $scope.exportGridCsv = function (f) {
+        var rows = $scope.getGridRows(f);
+        var cols = f.columns || [];
+        if (rows.length === 0 || cols.length === 0) return;
+
+        var csvEscape = function (raw) {
+          var s = (raw === undefined || raw === null) ? '' : String(raw);
+          // Formula-injection protection for Excel / Calc
+          if (/^[=+\-@\t\r]/.test(s)) {
+            s = "'" + s;
+          }
+          if (/[",\r\n]/.test(s)) {
+            s = '"' + s.replace(/"/g, '""') + '"';
+          }
+          return s;
+        };
+
+        var lines = [];
+        lines.push(_.map(cols, function (c) { return csvEscape(c.label || c.key); }).join(','));
+        _.each(rows, function (row) {
+          var cells = _.map(cols, function (col) {
+            var v = row ? row[col.key] : '';
+            if (col.type === 'CHECKBOX') {
+              return csvEscape(v === true ? $translate.instant('yes') : $translate.instant('no'));
+            }
+            return csvEscape(v === undefined || v === null ? '' : v);
+          });
+          lines.push(cells.join(','));
+        });
+
+        var csvContent = '\uFEFF' + lines.join('\r\n');
+        var blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = (f.key || 'grid') + '.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      };
 
       $scope.formatValue = function (f) {
         var d = $scope.data || {};

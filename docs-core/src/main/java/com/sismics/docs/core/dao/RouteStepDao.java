@@ -156,8 +156,8 @@ public class RouteStepDao {
             dto.setOrder(orderNum == null ? 0 : orderNum.intValue());
             dto.setAllowUpload(Boolean.TRUE.equals(o[i++]));
             dto.setRequireUpload(Boolean.TRUE.equals(o[i++]));
-            dto.setFormFields((String) o[i++]);
-            dto.setFormData((String) o[i++]);
+            dto.setFormFields(com.sismics.docs.core.util.WorkflowFormUtil.clobToString(o[i++]));
+            dto.setFormData(com.sismics.docs.core.util.WorkflowFormUtil.clobToString(o[i++]));
             dto.setReassignLog((String) o[i++]);
             dto.setSkipIfSameAsPrevious(Boolean.TRUE.equals(o[i++]));
             dto.setAllowReject(Boolean.TRUE.equals(o[i++]));

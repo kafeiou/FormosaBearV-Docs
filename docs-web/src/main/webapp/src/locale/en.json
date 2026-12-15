@@ -1557,7 +1557,19 @@
     "err_max": "{{ label }} must be at most {{ max }}.",
     "show_in_summary": "Show in workflow list summary",
     "select_targets_placeholder": "Add user or group / department...",
-    "type_target_picker": "Users / Groups (Multi-select)"
+    "type_target_picker": "Users / Groups (Multi-select)",
+    "type_grid": "Detail Table (Grid)",
+    "grid_columns": "Grid Columns",
+    "grid_max_rows": "Max Rows",
+    "grid_col_label_placeholder": "Column label",
+    "grid_col_key_placeholder": "Column key (optional)",
+    "grid_add_column": "Add Column",
+    "grid_add_row": "Add Row",
+    "grid_empty": "No rows yet. Click \"Add Row\" to insert a record.",
+    "grid_row_count": "{{ count }} rows",
+    "grid_export_csv": "Export CSV",
+    "err_grid_max_rows": "Field \"{{ label }}\" exceeds maximum {{ max }} rows",
+    "err_grid_cell_required": "Field \"{{ label }}\" row #{{ row }} column \"{{ col }}\" is required"
   },
   "workflow_picker": {
     "search_placeholder": "Search workflow or category...",

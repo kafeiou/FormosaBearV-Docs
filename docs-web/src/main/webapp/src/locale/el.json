@@ -1557,7 +1557,19 @@
     "err_max": "Το {{ label }} πρέπει να είναι το πολύ {{ max }}.",
     "show_in_summary": "Εμφάνιση στη σύνοψη λίστας ροών",
     "select_targets_placeholder": "Add user or group / department...",
-    "type_target_picker": "Users / Groups (Multi-select)"
+    "type_target_picker": "Users / Groups (Multi-select)",
+    "type_grid": "Πίνακας λεπτομερειών (Grid)",
+    "grid_columns": "Στήλες πίνακα",
+    "grid_max_rows": "Μέγ. γραμμές",
+    "grid_col_label_placeholder": "Ετικέτα στήλης",
+    "grid_col_key_placeholder": "Κλειδί στήλης (προαιρ.)",
+    "grid_add_column": "Προσθήκη στήλης",
+    "grid_add_row": "Προσθήκη γραμμής",
+    "grid_empty": "Δεν υπάρχουν γραμμές. Κάντε κλικ στο \"Προσθήκη γραμμής\".",
+    "grid_row_count": "{{ count }} γραμμές",
+    "grid_export_csv": "Εξαγωγή CSV",
+    "err_grid_max_rows": "Το πεδίο \"{{ label }}\" υπερβαίνει το όριο {{ max }} γραμμών",
+    "err_grid_cell_required": "Το πεδίο \"{{ label }}\" γραμμή #{{ row }} στήλη \"{{ col }}\" είναι υποχρεωτικό"
   },
   "workflow_picker": {
     "search_placeholder": "Αναζήτηση ροής ή κατηγορίας...",

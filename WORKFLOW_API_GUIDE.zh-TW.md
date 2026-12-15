@@ -414,6 +414,24 @@ curl -X POST "https://<your-host>/api/route/trigger/iso-doc-review" \
   -F "files=@./SOP-001.pdf"
 ```
 
+#### C. ERP 主從明細表（`GRID` 欄位型別）
+流程設計器支援建立固定子欄位的 `GRID` 明細表格（1–20 欄，支援 `TEXT`、`TEXTAREA`、`NUMBER`、`DATE`、`SELECT`、`CHECKBOX`；`max_rows` 預設 `200`、上限 `500`）。透過 API 發起時於 `form_data` 傳入物件陣列即可：
+```json
+{
+  "title": "PO-2026-0099",
+  "form_data": {
+    "vendor": "ACME Corp",
+    "items": [
+      { "sku": "MAT-001", "name": "Steel Plate", "qty": 10, "due_date": "2026-12-30", "urgent": true },
+      { "sku": "MAT-002", "name": "Hex Bolt M8", "qty": 500, "due_date": "2026-12-31", "urgent": false }
+    ]
+  }
+}
+```
+- ERP 額外多傳且未定義於 `columns` 的鍵值將由後端靜默過濾；`form_data` 上限擴充至 1,000,000 字元（資料庫 `CLOB`/`TEXT`）。
+- 網頁唯讀檢視提供水平／垂直捲軸、凍結表頭與一鍵 **匯出 CSV**（UTF-8 BOM ＋ Excel 公式注入防呆）。
+- PDF 匯出在任一 `GRID` 欄位超過 **6 欄** 時，自動切換為 **A4 橫式** 並跨頁重複表頭。
+
 #### 常見錯誤碼對照
 | HTTP | `type` | 說明 |
 |---|---|---|

@@ -113,11 +113,12 @@ public final class ManualSeedService {
                     ensureUserInGroupInTx(em, commonGroup.getId(), u.getId());
                 }
             }
-            // Ensure built-in Internal Memo workflow model exists (idempotent)
+            // Ensure built-in Internal Memo & Purchase Requisition (ERP Grid) workflow models exist (idempotent)
             ensureInternalMemoWorkflowInTx(em, actorId);
+            ensurePurchaseRequisitionWorkflowInTx(em, actorId);
 
             // Ensure built-in workflow models are startable by the common group
-            for (String modelId : new String[] { "default-leave-request", "default-document-review", "default-internal-memo" }) {
+            for (String modelId : new String[] { "default-leave-request", "default-document-review", "default-internal-memo", "default-purchase-requisition" }) {
                 Number exists = (Number) em.createNativeQuery(
                         "select count(1) from T_ROUTE_MODEL where RTM_ID_C = :id and RTM_DELETEDATE_D is null")
                         .setParameter("id", modelId)
@@ -152,6 +153,51 @@ public final class ManualSeedService {
                 .setCategory("General")
                 .setVersion(1)
                 .setRequireFiles(false)
+                .setFormFields(formFieldsJson)
+                .setSteps(stepsJson)
+                .setCreateDate(new Date());
+        em.persist(rm);
+        ensureAclInTx(em, rm.getId(), actorId, PermType.READ, actorId);
+        ensureAclInTx(em, rm.getId(), actorId, PermType.WRITE, actorId);
+    }
+
+    private static void ensurePurchaseRequisitionWorkflowInTx(EntityManager em, String actorId) {
+        Number count = (Number) em.createNativeQuery(
+                "select count(1) from T_ROUTE_MODEL where RTM_ID_C = 'default-purchase-requisition'")
+                .getSingleResult();
+        if (count != null && count.longValue() > 0) {
+            return;
+        }
+        String formFieldsJson = "["
+                + "{\"key\":\"vendor\",\"type\":\"TEXT\",\"label\":\"Vendor / Supplier\",\"required\":true,\"show_in_summary\":true,\"placeholder\":\"e.g. ACME Precision Corp\"},"
+                + "{\"key\":\"currency\",\"type\":\"SELECT\",\"label\":\"Currency\",\"required\":true,\"show_in_summary\":true,\"options\":[\"TWD\",\"USD\",\"EUR\",\"JPY\"]},"
+                + "{\"key\":\"items\",\"type\":\"GRID\",\"label\":\"Line Items\",\"required\":true,\"show_in_summary\":true,\"max_rows\":200,\"columns\":["
+                +   "{\"key\":\"sku\",\"type\":\"TEXT\",\"label\":\"Item Code\",\"required\":true},"
+                +   "{\"key\":\"item_name\",\"type\":\"TEXTAREA\",\"label\":\"Description\",\"required\":true},"
+                +   "{\"key\":\"qty\",\"type\":\"NUMBER\",\"label\":\"Quantity\",\"required\":true},"
+                +   "{\"key\":\"unit\",\"type\":\"SELECT\",\"label\":\"Unit\",\"required\":true,\"options\":[\"PCS\",\"BOX\",\"SET\",\"KG\"]},"
+                +   "{\"key\":\"unit_price\",\"type\":\"NUMBER\",\"label\":\"Unit Price\",\"required\":true},"
+                +   "{\"key\":\"delivery_date\",\"type\":\"DATE\",\"label\":\"Delivery Date\",\"required\":false},"
+                +   "{\"key\":\"urgent\",\"type\":\"CHECKBOX\",\"label\":\"Urgent\",\"required\":false}"
+                + "]}"
+                + "]";
+        String stepsJson = "["
+                + "{\"type\":\"APPROVE\",\"name\":\"Manager Approval\",\"allow_upload\":true,\"require_upload\":false,\"allow_reject\":true,\"allow_reassign\":true,"
+                + "\"form_fields\":[],\"transitions\":[{\"name\":\"APPROVED\",\"actions\":[]},{\"name\":\"REJECTED\",\"actions\":[]}],"
+                + "\"target\":{\"type\":\"DIRECT_MANAGER\",\"name\":\"DIRECT_MANAGER\"}},"
+                + "{\"type\":\"VALIDATE\",\"name\":\"Procurement Confirmation\",\"allow_upload\":true,\"require_upload\":false,\"allow_reject\":false,\"allow_reassign\":true,"
+                + "\"form_fields\":[{\"key\":\"po_number\",\"type\":\"TEXT\",\"label\":\"ERP PO Number\",\"required\":false,\"placeholder\":\"e.g. PO-2026-0001\"}],"
+                + "\"transitions\":[{\"name\":\"VALIDATED\",\"actions\":[]}],"
+                + "\"target\":{\"type\":\"GROUP\",\"name\":\"administrators\"}}"
+                + "]";
+        com.sismics.docs.core.model.jpa.RouteModel rm = new com.sismics.docs.core.model.jpa.RouteModel()
+                .setId("default-purchase-requisition")
+                .setName("Purchase Requisition (ERP Grid)")
+                .setCategory("Procurement")
+                .setVersion(1)
+                .setRequireFiles(false)
+                .setApiEnabled(false)
+                .setApiSlug("purchase-requisition")
                 .setFormFields(formFieldsJson)
                 .setSteps(stepsJson)
                 .setCreateDate(new Date());

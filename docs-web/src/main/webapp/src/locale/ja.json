@@ -1557,7 +1557,19 @@
     "err_max": "「{{ label }}」は {{ max }} 以下にしてください。",
     "show_in_summary": "ワークフロー一覧の要約に表示",
     "select_targets_placeholder": "ユーザーまたは部署／グループを追加...",
-    "type_target_picker": "ユーザー／部署（複数選択）"
+    "type_target_picker": "ユーザー／部署（複数選択）",
+    "type_grid": "明細テーブル (Grid)",
+    "grid_columns": "テーブル列定義",
+    "grid_max_rows": "最大行数",
+    "grid_col_label_placeholder": "列ラベル",
+    "grid_col_key_placeholder": "列キー (任意)",
+    "grid_add_column": "列を追加",
+    "grid_add_row": "行を追加",
+    "grid_empty": "データがありません。「行を追加」をクリックして入力してください。",
+    "grid_row_count": "{{ count }} 件",
+    "grid_export_csv": "CSV 出力",
+    "err_grid_max_rows": "項目「{{ label }}」は最大 {{ max }} 行までです",
+    "err_grid_cell_required": "項目「{{ label }}」{{ row }} 行目の「{{ col }}」は必須です"
   },
   "workflow_picker": {
     "search_placeholder": "ワークフローまたはカテゴリを検索...",
