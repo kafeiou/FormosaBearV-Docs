@@ -3,6 +3,10 @@
   <div class="pull-right" style="display: flex; gap: 6px; align-items: center;">
     <input type="file" id="workflowJsonImportInput" accept=".json,application/json" style="display: none;"
            onchange="angular.element(this).scope().handleImportFile(this.files)" />
+    <button type="button" class="btn btn-default btn-sm" ng-click="openBuiltInTemplatesModal()" ng-disabled="isImporting">
+      <span class="fas fa-book-open"></span>
+      {{ 'settings.workflow.builtin_templates_btn' | translate }}
+    </button>
     <button type="button" class="btn btn-default btn-sm" ng-click="triggerImportJson()" ng-disabled="isImporting">
       <span class="fas" ng-class="isImporting ? 'fa-circle-notch fa-spin' : 'fa-file-import'"></span>
       {{ 'settings.workflow.import_json' | translate }}

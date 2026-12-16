@@ -796,6 +796,67 @@ public class RouteModelResource extends BaseResource {
     }
 
     /**
+     * Lists built-in localized workflow templates for the requested locale.
+     */
+    @GET
+    @Path("builtin/templates")
+    public Response listBuiltInTemplates(@QueryParam("locale") String locale) {
+        if (!authenticate()) {
+            throw new ForbiddenClientException();
+        }
+        checkWorkflowManager();
+
+        String normalizedLocale = com.sismics.docs.core.util.BuiltInWorkflowTemplateLoader.normalizeLocale(locale);
+        JsonArrayBuilder templates = Json.createArrayBuilder();
+        for (String folder : com.sismics.docs.core.util.BuiltInWorkflowTemplateLoader.TEMPLATE_FOLDERS) {
+            JsonObject tpl = com.sismics.docs.core.util.BuiltInWorkflowTemplateLoader.loadTemplate(folder, normalizedLocale);
+            int fieldCount = (tpl.containsKey("form_fields") && !tpl.isNull("form_fields"))
+                    ? tpl.getJsonArray("form_fields").size() : 0;
+            int stepCount = (tpl.containsKey("steps") && !tpl.isNull("steps"))
+                    ? tpl.getJsonArray("steps").size() : 0;
+            templates.add(Json.createObjectBuilder()
+                    .add("folder", folder)
+                    .add("name", tpl.getString("name", folder))
+                    .add("category", tpl.getString("category", ""))
+                    .add("field_count", fieldCount)
+                    .add("step_count", stepCount));
+        }
+
+        JsonArrayBuilder locales = Json.createArrayBuilder();
+        for (String loc : com.sismics.docs.core.util.BuiltInWorkflowTemplateLoader.LOCALE_TO_DOC_LANG.keySet()) {
+            locales.add(loc);
+        }
+
+        return Response.ok().entity(Json.createObjectBuilder()
+                .add("locale", normalizedLocale)
+                .add("locales", locales)
+                .add("templates", templates)
+                .build()).build();
+    }
+
+    /**
+     * Loads a built-in localized workflow template and returns the standard import preview payload.
+     */
+    @POST
+    @Path("builtin/preview")
+    public Response previewBuiltInTemplate(
+            @FormParam("folder") String folder,
+            @FormParam("locale") String locale) {
+        if (!authenticate()) {
+            throw new ForbiddenClientException();
+        }
+        checkWorkflowManager();
+
+        if (Strings.isNullOrEmpty(folder)
+                || !com.sismics.docs.core.util.BuiltInWorkflowTemplateLoader.TEMPLATE_FOLDERS.contains(folder.trim())) {
+            throw new ClientException("ValidationError", "Invalid built-in template folder: " + folder);
+        }
+        String normalizedLocale = com.sismics.docs.core.util.BuiltInWorkflowTemplateLoader.normalizeLocale(locale);
+        JsonObject tpl = com.sismics.docs.core.util.BuiltInWorkflowTemplateLoader.loadTemplate(folder.trim(), normalizedLocale);
+        return previewImport(tpl.toString());
+    }
+
+    /**
      * Parses and validates an imported workflow JSON without saving it to the database.
      * Reports any missing static users/groups and name conflicts so the Workflow Designer
      * can highlight them and allow creating missing targets in a new tab before re-checking.

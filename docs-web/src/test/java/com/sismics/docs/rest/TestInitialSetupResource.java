@@ -112,6 +112,34 @@ public class TestInitialSetupResource extends BaseJerseyTest {
         Assert.assertEquals("內部聯絡單", idToName.get("default-internal-memo"));
         Assert.assertFalse("default-purchase-requisition should not exist", idToName.containsKey("default-purchase-requisition"));
 
+        // 5. Verify on-demand Built-in Templates listing & preview in another locale (ja / vi)
+        Response jaListResp = target().path("/routemodel/builtin/templates")
+                .queryParam("locale", "ja")
+                .request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .get();
+        Assert.assertEquals(200, jaListResp.getStatus());
+        JsonObject jaListJson = jaListResp.readEntity(JsonObject.class);
+        Assert.assertEquals("ja", jaListJson.getString("locale"));
+        Assert.assertEquals(16, jaListJson.getJsonArray("locales").size());
+        Assert.assertEquals(3, jaListJson.getJsonArray("templates").size());
+
+        Response viPreviewResp = target().path("/routemodel/builtin/preview")
+                .request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .post(Entity.form(new Form().param("folder", "document-review").param("locale", "vi")));
+        Assert.assertEquals(200, viPreviewResp.getStatus());
+        JsonObject viPreviewJson = viPreviewResp.readEntity(JsonObject.class);
+        Assert.assertTrue(viPreviewJson.containsKey("workflow"));
+        Assert.assertTrue(viPreviewJson.getJsonObject("workflow").getJsonArray("form_fields").size() >= 6);
+
+        // Invalid folder gets 400
+        Response badFolderResp = target().path("/routemodel/builtin/preview")
+                .request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .post(Entity.form(new Form().param("folder", "unknown-folder").param("locale", "en")));
+        Assert.assertEquals(400, badFolderResp.getStatus());
+
         // 5. Second call must be rejected with 400 FileEncryptLocked
         Response repeatResp = target().path("/app/initial_setup").request()
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
