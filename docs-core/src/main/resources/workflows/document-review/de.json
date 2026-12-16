@@ -1,0 +1,133 @@
+{
+  "id": "default-document-review",
+  "api_slug": "document-review",
+  "name": "Dokumentenprüfung",
+  "category": "DCC",
+  "require_files": true,
+  "form_fields": [
+    {
+      "key": "doc_code",
+      "type": "TEXT",
+      "label": "Dokumentennummer",
+      "required": true,
+      "show_in_summary": true,
+      "placeholder": "z. B. SOP-QA-001"
+    },
+    {
+      "key": "doc_version",
+      "type": "TEXT",
+      "label": "Revision / Version",
+      "required": true,
+      "show_in_summary": true,
+      "placeholder": "z. B. Rev 2.0"
+    },
+    {
+      "key": "change_summary",
+      "type": "TEXTAREA",
+      "label": "Änderungszusammenfassung",
+      "required": true,
+      "placeholder": "Zweck dieser Revision kurz beschreiben"
+    },
+    {
+      "key": "revision_items",
+      "type": "GRID",
+      "label": "Änderungsprotokoll",
+      "required": false,
+      "show_in_summary": true,
+      "max_rows": 200,
+      "columns": [
+        {
+          "key": "section",
+          "type": "TEXT",
+          "label": "Abschnitt",
+          "required": true
+        },
+        {
+          "key": "before_text",
+          "type": "TEXTAREA",
+          "label": "Bisheriger Inhalt",
+          "required": true
+        },
+        {
+          "key": "after_text",
+          "type": "TEXTAREA",
+          "label": "Geänderter Inhalt",
+          "required": true
+        },
+        {
+          "key": "change_type",
+          "type": "SELECT",
+          "label": "Änderungstyp",
+          "required": true,
+          "options": [
+            "Wesentliche Änderung",
+            "Kleinere Revision",
+            "Redaktionell"
+          ]
+        },
+        {
+          "key": "effective_date",
+          "type": "DATE",
+          "label": "Gültig ab",
+          "required": false
+        },
+        {
+          "key": "page_no",
+          "type": "NUMBER",
+          "label": "Seite",
+          "required": false
+        },
+        {
+          "key": "training_required",
+          "type": "CHECKBOX",
+          "label": "Schulung erforderlich",
+          "required": false
+        }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "type": "VALIDATE",
+      "name": "Prüfung Vorgesetzter",
+      "allow_upload": true,
+      "require_upload": false,
+      "skip_if_same_as_previous": false,
+      "form_fields": [],
+      "transitions": [
+        {
+          "name": "VALIDATED",
+          "actions": []
+        }
+      ],
+      "target": {
+        "type": "DIRECT_MANAGER",
+        "name": "DIRECT_MANAGER"
+      }
+    },
+    {
+      "type": "APPROVE",
+      "name": "DCC-Endfreigabe",
+      "allow_upload": true,
+      "require_upload": false,
+      "skip_if_same_as_previous": false,
+      "allow_reject": true,
+      "allow_reassign": true,
+      "form_fields": [],
+      "transitions": [
+        {
+          "name": "APPROVED",
+          "actions": []
+        },
+        {
+          "name": "REJECTED",
+          "actions": []
+        }
+      ],
+      "target": {
+        "type": "GROUP",
+        "name": "DCC"
+      }
+    }
+  ]
+}

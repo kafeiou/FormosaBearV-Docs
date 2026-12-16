@@ -1,0 +1,133 @@
+{
+  "id": "default-leave-request",
+  "api_slug": "leave-request",
+  "name": "Richiesta ferie / permessi",
+  "category": "HR",
+  "require_files": false,
+  "form_fields": [
+    {
+      "key": "leave_type",
+      "type": "SELECT",
+      "label": "Tipo permesso",
+      "required": true,
+      "show_in_summary": true,
+      "options": [
+        "Ferie annuali",
+        "Malattia",
+        "Permesso personale",
+        "Permesso ufficiale",
+        "Congedo matrimoniale",
+        "Lutto"
+      ]
+    },
+    {
+      "key": "leave_period",
+      "type": "DATETIME_RANGE",
+      "label": "Periodo",
+      "required": true,
+      "show_in_summary": true
+    },
+    {
+      "key": "deputy",
+      "type": "USER_PICKER",
+      "label": "Sostituto",
+      "required": true
+    }
+  ],
+  "steps": [
+    {
+      "type": "VALIDATE",
+      "name": "Conferma sostituto",
+      "allow_upload": false,
+      "require_upload": false,
+      "skip_if_same_as_previous": false,
+      "form_fields": [],
+      "transitions": [
+        {
+          "name": "VALIDATED",
+          "actions": []
+        }
+      ],
+      "target": {
+        "type": "FORM_USER",
+        "name": "deputy"
+      }
+    },
+    {
+      "type": "APPROVE",
+      "name": "Approvazione responsabile diretto",
+      "allow_upload": true,
+      "require_upload": false,
+      "skip_if_same_as_previous": false,
+      "form_fields": [],
+      "transitions": [
+        {
+          "name": "APPROVED",
+          "actions": []
+        },
+        {
+          "name": "REJECTED",
+          "actions": []
+        }
+      ],
+      "target": {
+        "type": "DIRECT_MANAGER",
+        "name": "DIRECT_MANAGER"
+      }
+    },
+    {
+      "type": "APPROVE",
+      "name": "Approvazione capo reparto",
+      "allow_upload": true,
+      "require_upload": false,
+      "skip_if_same_as_previous": true,
+      "form_fields": [],
+      "transitions": [
+        {
+          "name": "APPROVED",
+          "actions": []
+        },
+        {
+          "name": "REJECTED",
+          "actions": []
+        }
+      ],
+      "target": {
+        "type": "DEPARTMENT_MANAGER",
+        "name": "DEPARTMENT_MANAGER"
+      }
+    },
+    {
+      "type": "VALIDATE",
+      "name": "Conferma HR",
+      "allow_upload": false,
+      "require_upload": false,
+      "skip_if_same_as_previous": false,
+      "form_fields": [
+        {
+          "key": "hr_verified",
+          "type": "CHECKBOX",
+          "label": "Verificato da HR",
+          "required": true
+        },
+        {
+          "key": "hr_note",
+          "type": "TEXT",
+          "label": "Note HR",
+          "required": false,
+          "placeholder": "Note HR facoltative"
+        }
+      ],
+      "transitions": [
+        {
+          "name": "VALIDATED",
+          "actions": []
+        }
+      ],
+      "target": {
+        "type": "GROUP",
+        "name": "HR"
+      }
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "id": "default-internal-memo",
+  "api_slug": "internal-memo",
+  "name": "Memorando interno",
+  "category": "General",
+  "require_files": false,
+  "form_fields": [
+    {
+      "key": "priority",
+      "type": "SELECT",
+      "label": "Prioridad",
+      "required": true,
+      "show_in_summary": true,
+      "options": [
+        "Normal",
+        "Urgente"
+      ]
+    },
+    {
+      "key": "recipients",
+      "type": "TARGET_PICKER",
+      "label": "Unidades / Destinatarios",
+      "required": true,
+      "show_in_summary": true
+    }
+  ],
+  "steps": [
+    {
+      "type": "APPROVE",
+      "name": "Revisión y visto bueno",
+      "allow_upload": true,
+      "require_upload": false,
+      "allow_reject": true,
+      "allow_reassign": true,
+      "multi_mode": "PARALLEL",
+      "parallel_mode": "ALL",
+      "group_expand_mode": "GROUP_MANAGER",
+      "form_fields": [],
+      "transitions": [
+        {
+          "name": "APPROVED",
+          "actions": []
+        },
+        {
+          "name": "REJECTED",
+          "actions": []
+        }
+      ],
+      "target": {
+        "type": "FORM_TARGETS",
+        "name": "recipients"
+      }
+    }
+  ]
+}

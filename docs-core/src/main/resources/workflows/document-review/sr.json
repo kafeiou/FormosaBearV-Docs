@@ -1,0 +1,133 @@
+{
+  "id": "default-document-review",
+  "api_slug": "document-review",
+  "name": "Pregled dokumenta",
+  "category": "DCC",
+  "require_files": true,
+  "form_fields": [
+    {
+      "key": "doc_code",
+      "type": "TEXT",
+      "label": "Šifra dokumenta",
+      "required": true,
+      "show_in_summary": true,
+      "placeholder": "npr. SOP-QA-001"
+    },
+    {
+      "key": "doc_version",
+      "type": "TEXT",
+      "label": "Revizija / Verzija",
+      "required": true,
+      "show_in_summary": true,
+      "placeholder": "npr. Rev 2.0"
+    },
+    {
+      "key": "change_summary",
+      "type": "TEXTAREA",
+      "label": "Sažetak izmena",
+      "required": true,
+      "placeholder": "Ukratko opišite svrhu revizije"
+    },
+    {
+      "key": "revision_items",
+      "type": "GRID",
+      "label": "Evidencija izmena",
+      "required": false,
+      "show_in_summary": true,
+      "max_rows": 200,
+      "columns": [
+        {
+          "key": "section",
+          "type": "TEXT",
+          "label": "Odeljak / Tačka",
+          "required": true
+        },
+        {
+          "key": "before_text",
+          "type": "TEXTAREA",
+          "label": "Originalni sadržaj",
+          "required": true
+        },
+        {
+          "key": "after_text",
+          "type": "TEXTAREA",
+          "label": "Izmenjeni sadržaj",
+          "required": true
+        },
+        {
+          "key": "change_type",
+          "type": "SELECT",
+          "label": "Tip izmene",
+          "required": true,
+          "options": [
+            "Velika izmena",
+            "Manja revizija",
+            "Redakcijska ispravka"
+          ]
+        },
+        {
+          "key": "effective_date",
+          "type": "DATE",
+          "label": "Datum primene",
+          "required": false
+        },
+        {
+          "key": "page_no",
+          "type": "NUMBER",
+          "label": "Strana",
+          "required": false
+        },
+        {
+          "key": "training_required",
+          "type": "CHECKBOX",
+          "label": "Potrebna obuka",
+          "required": false
+        }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "type": "VALIDATE",
+      "name": "Pregled rukovodioca",
+      "allow_upload": true,
+      "require_upload": false,
+      "skip_if_same_as_previous": false,
+      "form_fields": [],
+      "transitions": [
+        {
+          "name": "VALIDATED",
+          "actions": []
+        }
+      ],
+      "target": {
+        "type": "DIRECT_MANAGER",
+        "name": "DIRECT_MANAGER"
+      }
+    },
+    {
+      "type": "APPROVE",
+      "name": "Konačno odobrenje DCC",
+      "allow_upload": true,
+      "require_upload": false,
+      "skip_if_same_as_previous": false,
+      "allow_reject": true,
+      "allow_reassign": true,
+      "form_fields": [],
+      "transitions": [
+        {
+          "name": "APPROVED",
+          "actions": []
+        },
+        {
+          "name": "REJECTED",
+          "actions": []
+        }
+      ],
+      "target": {
+        "type": "GROUP",
+        "name": "DCC"
+      }
+    }
+  ]
+}

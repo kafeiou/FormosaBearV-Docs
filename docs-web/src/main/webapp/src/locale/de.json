@@ -632,7 +632,12 @@
       "org_labels_col_rank_name": "Rang-Bezeichnung",
       "org_labels_col_default_title": "Standard-Jobtitel",
       "webhook_allow_loopback": "Allow Loopback Workflow Webhooks (localhost / 127.0.0.1 / ::1)",
-      "webhook_allow_loopback_help": "Disabled by default for SSRF security. Enable only when testing or forwarding workflow webhooks to a service on the same host. Cloud metadata (169.254.169.254) is always blocked."
+      "webhook_allow_loopback_help": "Disabled by default for SSRF security. Enable only when testing or forwarding workflow webhooks to a service on the same host. Cloud metadata (169.254.169.254) is always blocked.",
+      "initial_setup_title": "Ersteinrichtung des Systems",
+      "initial_setup_desc": "Bitte schließen Sie beide erforderlichen Einstellungen ab, bevor Sie das System nutzen. Andernfalls erscheint dieser Assistent beim nächsten Login erneut.",
+      "initial_setup_lang_title": "Standard-Systemsprache (Standardsprache neuer Dokumente)",
+      "initial_setup_lang_hint": "Legt die Standardsprache für neue Dokumente fest und importiert automatisch die 3 Beispiel-Workflows in dieser Sprache.",
+      "initial_setup_submit": "Bestätigen & Einrichtung abschließen"
     },
     "menu_personal_settings": "Persönliche Einstellungen",
     "menu_user_account": "Benutzerkonto",

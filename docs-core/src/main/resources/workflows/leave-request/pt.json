@@ -1,0 +1,133 @@
+{
+  "id": "default-leave-request",
+  "api_slug": "leave-request",
+  "name": "Pedido de férias / licença",
+  "category": "RH",
+  "require_files": false,
+  "form_fields": [
+    {
+      "key": "leave_type",
+      "type": "SELECT",
+      "label": "Tipo de licença",
+      "required": true,
+      "show_in_summary": true,
+      "options": [
+        "Férias anuais",
+        "Baixa médica",
+        "Licença pessoal",
+        "Licença oficial",
+        "Casamento",
+        "Luto"
+      ]
+    },
+    {
+      "key": "leave_period",
+      "type": "DATETIME_RANGE",
+      "label": "Período",
+      "required": true,
+      "show_in_summary": true
+    },
+    {
+      "key": "deputy",
+      "type": "USER_PICKER",
+      "label": "Substituto",
+      "required": true
+    }
+  ],
+  "steps": [
+    {
+      "type": "VALIDATE",
+      "name": "Confirmação do substituto",
+      "allow_upload": false,
+      "require_upload": false,
+      "skip_if_same_as_previous": false,
+      "form_fields": [],
+      "transitions": [
+        {
+          "name": "VALIDATED",
+          "actions": []
+        }
+      ],
+      "target": {
+        "type": "FORM_USER",
+        "name": "deputy"
+      }
+    },
+    {
+      "type": "APPROVE",
+      "name": "Aprovação chefia direta",
+      "allow_upload": true,
+      "require_upload": false,
+      "skip_if_same_as_previous": false,
+      "form_fields": [],
+      "transitions": [
+        {
+          "name": "APPROVED",
+          "actions": []
+        },
+        {
+          "name": "REJECTED",
+          "actions": []
+        }
+      ],
+      "target": {
+        "type": "DIRECT_MANAGER",
+        "name": "DIRECT_MANAGER"
+      }
+    },
+    {
+      "type": "APPROVE",
+      "name": "Aprovação chefe de departamento",
+      "allow_upload": true,
+      "require_upload": false,
+      "skip_if_same_as_previous": true,
+      "form_fields": [],
+      "transitions": [
+        {
+          "name": "APPROVED",
+          "actions": []
+        },
+        {
+          "name": "REJECTED",
+          "actions": []
+        }
+      ],
+      "target": {
+        "type": "DEPARTMENT_MANAGER",
+        "name": "DEPARTMENT_MANAGER"
+      }
+    },
+    {
+      "type": "VALIDATE",
+      "name": "Confirmação RH",
+      "allow_upload": false,
+      "require_upload": false,
+      "skip_if_same_as_previous": false,
+      "form_fields": [
+        {
+          "key": "hr_verified",
+          "type": "CHECKBOX",
+          "label": "Verificado por RH",
+          "required": true
+        },
+        {
+          "key": "hr_note",
+          "type": "TEXT",
+          "label": "Nota RH",
+          "required": false,
+          "placeholder": "Observações opcionais de RH"
+        }
+      ],
+      "transitions": [
+        {
+          "name": "VALIDATED",
+          "actions": []
+        }
+      ],
+      "target": {
+        "type": "GROUP",
+        "name": "HR"
+      }
+    }
+  ]
+}

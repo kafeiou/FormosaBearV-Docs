@@ -632,7 +632,12 @@
       "org_labels_col_rank_name": "Emri i gradës",
       "org_labels_col_default_title": "Titulli i parazgjedhur",
       "webhook_allow_loopback": "Allow Loopback Workflow Webhooks (localhost / 127.0.0.1 / ::1)",
-      "webhook_allow_loopback_help": "Disabled by default for SSRF security. Enable only when testing or forwarding workflow webhooks to a service on the same host. Cloud metadata (169.254.169.254) is always blocked."
+      "webhook_allow_loopback_help": "Disabled by default for SSRF security. Enable only when testing or forwarding workflow webhooks to a service on the same host. Cloud metadata (169.254.169.254) is always blocked.",
+      "initial_setup_title": "Konfigurimi fillestar i sistemit",
+      "initial_setup_desc": "Ju lutemi plotësoni të dy cilësimet e detyrueshme para përdorimit. Nëse nuk plotësohen, kjo dritare do të shfaqet sërish në hyrjen tjetër.",
+      "initial_setup_lang_title": "Gjuha e parazgjedhur e sistemit (Gjuha e dokumenteve të reja)",
+      "initial_setup_lang_hint": "Vendos gjuhën e parazgjedhur për dokumentet e reja dhe importon automatikisht 3 rrjedhat shembull në këtë gjuhë.",
+      "initial_setup_submit": "Konfirmo dhe përfundo konfigurimin"
     },
     "menu_personal_settings": "Cilësimet personale",
     "menu_user_account": "Llogaria e përdoruesit",

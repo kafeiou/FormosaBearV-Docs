@@ -1,0 +1,55 @@
+{
+  "id": "default-internal-memo",
+  "api_slug": "internal-memo",
+  "name": "社内連絡票",
+  "category": "一般",
+  "require_files": false,
+  "form_fields": [
+    {
+      "key": "priority",
+      "type": "SELECT",
+      "label": "優先度",
+      "required": true,
+      "show_in_summary": true,
+      "options": [
+        "通常",
+        "至急"
+      ]
+    },
+    {
+      "key": "recipients",
+      "type": "TARGET_PICKER",
+      "label": "回覧・合議先",
+      "required": true,
+      "show_in_summary": true
+    }
+  ],
+  "steps": [
+    {
+      "type": "APPROVE",
+      "name": "合議確認",
+      "allow_upload": true,
+      "require_upload": false,
+      "allow_reject": true,
+      "allow_reassign": true,
+      "multi_mode": "PARALLEL",
+      "parallel_mode": "ALL",
+      "group_expand_mode": "GROUP_MANAGER",
+      "form_fields": [],
+      "transitions": [
+        {
+          "name": "APPROVED",
+          "actions": []
+        },
+        {
+          "name": "REJECTED",
+          "actions": []
+        }
+      ],
+      "target": {
+        "type": "FORM_TARGETS",
+        "name": "recipients"
+      }
+    }
+  ]
+}

@@ -1,0 +1,133 @@
+{
+  "id": "default-leave-request",
+  "api_slug": "leave-request",
+  "name": "Kërkesë për leje",
+  "category": "HR",
+  "require_files": false,
+  "form_fields": [
+    {
+      "key": "leave_type",
+      "type": "SELECT",
+      "label": "Lloji i lejes",
+      "required": true,
+      "show_in_summary": true,
+      "options": [
+        "Leje vjetore",
+        "Leje mjekësore",
+        "Leje personale",
+        "Leje zyrtare",
+        "Leje martese",
+        "Leje zie"
+      ]
+    },
+    {
+      "key": "leave_period",
+      "type": "DATETIME_RANGE",
+      "label": "Periudha e lejes",
+      "required": true,
+      "show_in_summary": true
+    },
+    {
+      "key": "deputy",
+      "type": "USER_PICKER",
+      "label": "Zëvendësuesi",
+      "required": true
+    }
+  ],
+  "steps": [
+    {
+      "type": "VALIDATE",
+      "name": "Konfirmimi i zëvendësuesit",
+      "allow_upload": false,
+      "require_upload": false,
+      "skip_if_same_as_previous": false,
+      "form_fields": [],
+      "transitions": [
+        {
+          "name": "VALIDATED",
+          "actions": []
+        }
+      ],
+      "target": {
+        "type": "FORM_USER",
+        "name": "deputy"
+      }
+    },
+    {
+      "type": "APPROVE",
+      "name": "Miratimi i menaxherit direkt",
+      "allow_upload": true,
+      "require_upload": false,
+      "skip_if_same_as_previous": false,
+      "form_fields": [],
+      "transitions": [
+        {
+          "name": "APPROVED",
+          "actions": []
+        },
+        {
+          "name": "REJECTED",
+          "actions": []
+        }
+      ],
+      "target": {
+        "type": "DIRECT_MANAGER",
+        "name": "DIRECT_MANAGER"
+      }
+    },
+    {
+      "type": "APPROVE",
+      "name": "Miratimi i drejtuesit të departamentit",
+      "allow_upload": true,
+      "require_upload": false,
+      "skip_if_same_as_previous": true,
+      "form_fields": [],
+      "transitions": [
+        {
+          "name": "APPROVED",
+          "actions": []
+        },
+        {
+          "name": "REJECTED",
+          "actions": []
+        }
+      ],
+      "target": {
+        "type": "DEPARTMENT_MANAGER",
+        "name": "DEPARTMENT_MANAGER"
+      }
+    },
+    {
+      "type": "VALIDATE",
+      "name": "Konfirmimi i HR",
+      "allow_upload": false,
+      "require_upload": false,
+      "skip_if_same_as_previous": false,
+      "form_fields": [
+        {
+          "key": "hr_verified",
+          "type": "CHECKBOX",
+          "label": "Verifikuar nga HR",
+          "required": true
+        },
+        {
+          "key": "hr_note",
+          "type": "TEXT",
+          "label": "Shënim HR",
+          "required": false,
+          "placeholder": "Vërejtje opsionale nga HR"
+        }
+      ],
+      "transitions": [
+        {
+          "name": "VALIDATED",
+          "actions": []
+        }
+      ],
+      "target": {
+        "type": "GROUP",
+        "name": "HR"
+      }
+    }
+  ]
+}

@@ -9,6 +9,9 @@
 ## [v3.03-SNAPSHOT]（未發布）
 
 ### 新增與優化 (Added & Improved)
+- **首次系統初始化精靈（加密＋預設語系）與 16 國語系內建範例工作流程（`docs-core/src/main/resources/workflows/`、`BuiltInWorkflowTemplateLoader.java`、`ManualSeedService.java`、`AppResource.java`、`Navigation.js`、`TestInitialSetupResource.java`、16 國語系）**：
+  - **3 個 16 國語系內建範例資料夾（共 48 支 JSON）**：將 3 支實用內建範例工作流程整理為獨立資料夾（`leave-request/`、`document-review/`、`internal-memo/`），各資料夾內建全部 16 國語系 JSON（缺檔自動回退 `en.json`），保留英文固定 `id`、`api_slug`、欄位 `key` 與群組代碼確保跨語系 API 相容；於 `document-review` 內建實用 **7 欄「修訂變更明細表（`revision_items`，選填 `GRID`）」** 涵蓋全 6 種 Grid 子欄型別並移除 `default-purchase-requisition`。
+  - **強制首次初始化精靈（`POST /api/app/initial_setup`、`Navigation.js`）**：以單頁不可點背景／ESC 略過之初始化精靈取代原加密提示框，要求 `ADMIN` 首次登入時同時選擇 **「系統預設語系」**（支援即時預覽切換並自動對應寫入 ISO-639-3「新文件預設語言 `DEFAULT_LANGUAGE`」，如 `zh_TW → chi_tra`、`zh_CN → chi_sim`、`ja → jpn`、`vi → vie`）與 **「檔案儲存加密模式」**（不預選、須明確勾選）；一次原子鎖定加密、設定預設語言、播種內建外掛與手冊並匯入對應語系 3 支範例流程（自動保護已有單據之範本）；未完成前下次登入將再次強制跳出，老資料庫已鎖定加密者自動略過。
 - **工作流程動態表單 `GRID` 明細表格元件（ERP 主從單身對接）、DB v65 長文字擴容、自動橫式 PDF 與內建採購請購範例流程（`dbupdate-065-0.sql`、`WorkflowFormUtil.java`、`Route*.java`、`RouteModel*.java`、`RouteStep*.java`、`WorkflowPdfExportService.java`、`ManualSeedService.java`、`WorkflowForm.js`、`SettingsWorkflowEdit.js`、`main.less`、`AI_INTEGRATION_SPEC.md`、`WORKFLOW_API_GUIDE*.md`、`TestWorkflowGridResource.java`、16 國語系）**：
   - **DB v65 `CLOB`/`TEXT` 欄位擴容與 Clob 安全讀取（`dbupdate-065-0.sql`）**：將 `RTE_FORMDATA_C`、`RTE_FORMFIELDS_C`、`RTP_FORMDATA_C`、`RTP_FORMFIELDS_C`、`RTM_FORMFIELDS_C` 升級為 H2 `clob`／PostgreSQL `text`（`form_data` 上限擴充至 1,000,000 字元、`form_fields` 擴充至 200,000 字元），所有原生 SQL 查詢全面改用 `WorkflowFormUtil.clobToString(...)` 安全轉換。
   - **第 12 種動態表單元件 `GRID` 與即時 `/api-spec`**：支援於流程設計器設定 1–20 個固定子欄（支援 `TEXT`、`TEXTAREA`、`NUMBER`、`DATE`、`SELECT`、`CHECKBOX` 六種型別）與 `max_rows`（預設 `200`、上限 `500`）；API 送單時自動靜默過濾 ERP 多傳之未知 key，流程列表摘要顯示 `共 N 筆` / `N rows`，`/api-spec` 與 OpenAPI 3.0.3 即時輸出 `columns`、範例列與 `array of object` Schema。

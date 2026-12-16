@@ -1,0 +1,133 @@
+{
+  "id": "default-leave-request",
+  "api_slug": "leave-request",
+  "name": "請假申請單",
+  "category": "人資",
+  "require_files": false,
+  "form_fields": [
+    {
+      "key": "leave_type",
+      "type": "SELECT",
+      "label": "假別",
+      "required": true,
+      "show_in_summary": true,
+      "options": [
+        "特休假",
+        "病假",
+        "事假",
+        "公假",
+        "婚假",
+        "喪假"
+      ]
+    },
+    {
+      "key": "leave_period",
+      "type": "DATETIME_RANGE",
+      "label": "請假期間",
+      "required": true,
+      "show_in_summary": true
+    },
+    {
+      "key": "deputy",
+      "type": "USER_PICKER",
+      "label": "職務代理人",
+      "required": true
+    }
+  ],
+  "steps": [
+    {
+      "type": "VALIDATE",
+      "name": "職務代理人確認",
+      "allow_upload": false,
+      "require_upload": false,
+      "skip_if_same_as_previous": false,
+      "form_fields": [],
+      "transitions": [
+        {
+          "name": "VALIDATED",
+          "actions": []
+        }
+      ],
+      "target": {
+        "type": "FORM_USER",
+        "name": "deputy"
+      }
+    },
+    {
+      "type": "APPROVE",
+      "name": "直屬主管核准",
+      "allow_upload": true,
+      "require_upload": false,
+      "skip_if_same_as_previous": false,
+      "form_fields": [],
+      "transitions": [
+        {
+          "name": "APPROVED",
+          "actions": []
+        },
+        {
+          "name": "REJECTED",
+          "actions": []
+        }
+      ],
+      "target": {
+        "type": "DIRECT_MANAGER",
+        "name": "DIRECT_MANAGER"
+      }
+    },
+    {
+      "type": "APPROVE",
+      "name": "部門主管核准",
+      "allow_upload": true,
+      "require_upload": false,
+      "skip_if_same_as_previous": true,
+      "form_fields": [],
+      "transitions": [
+        {
+          "name": "APPROVED",
+          "actions": []
+        },
+        {
+          "name": "REJECTED",
+          "actions": []
+        }
+      ],
+      "target": {
+        "type": "DEPARTMENT_MANAGER",
+        "name": "DEPARTMENT_MANAGER"
+      }
+    },
+    {
+      "type": "VALIDATE",
+      "name": "人資確認",
+      "allow_upload": false,
+      "require_upload": false,
+      "skip_if_same_as_previous": false,
+      "form_fields": [
+        {
+          "key": "hr_verified",
+          "type": "CHECKBOX",
+          "label": "人資已核對",
+          "required": true
+        },
+        {
+          "key": "hr_note",
+          "type": "TEXT",
+          "label": "人資備註",
+          "required": false,
+          "placeholder": "選填人資備註事項"
+        }
+      ],
+      "transitions": [
+        {
+          "name": "VALIDATED",
+          "actions": []
+        }
+      ],
+      "target": {
+        "type": "GROUP",
+        "name": "HR"
+      }
+    }
+  ]
+}

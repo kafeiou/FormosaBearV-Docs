@@ -632,7 +632,12 @@
       "org_labels_col_rank_name": "Job Rank Label",
       "org_labels_col_default_title": "Default Job Title",
       "webhook_allow_loopback": "Allow Loopback Workflow Webhooks (localhost / 127.0.0.1 / ::1)",
-      "webhook_allow_loopback_help": "Disabled by default for SSRF security. Enable only when testing or forwarding workflow webhooks to a service on the same host. Cloud metadata (169.254.169.254) is always blocked."
+      "webhook_allow_loopback_help": "Disabled by default for SSRF security. Enable only when testing or forwarding workflow webhooks to a service on the same host. Cloud metadata (169.254.169.254) is always blocked.",
+      "initial_setup_title": "Initial System Setup",
+      "initial_setup_desc": "Please complete both required settings below before using the system. If not completed, this wizard will appear again on your next login.",
+      "initial_setup_lang_title": "System Default Language (New Document Default Language)",
+      "initial_setup_lang_hint": "Sets the default language for new documents and automatically imports the 3 built-in example workflows in this language.",
+      "initial_setup_submit": "Confirm & Complete Setup"
     },
     "menu_personal_settings": "Personal settings",
     "menu_user_account": "User account",

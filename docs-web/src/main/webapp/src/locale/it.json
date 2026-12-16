@@ -632,7 +632,12 @@
       "org_labels_col_rank_name": "Etichetta grado",
       "org_labels_col_default_title": "Qualifica predefinita",
       "webhook_allow_loopback": "Allow Loopback Workflow Webhooks (localhost / 127.0.0.1 / ::1)",
-      "webhook_allow_loopback_help": "Disabled by default for SSRF security. Enable only when testing or forwarding workflow webhooks to a service on the same host. Cloud metadata (169.254.169.254) is always blocked."
+      "webhook_allow_loopback_help": "Disabled by default for SSRF security. Enable only when testing or forwarding workflow webhooks to a service on the same host. Cloud metadata (169.254.169.254) is always blocked.",
+      "initial_setup_title": "Configurazione iniziale del sistema",
+      "initial_setup_desc": "Completa entrambe le impostazioni obbligatorie prima di utilizzare il sistema. In caso contrario, la procedura guidata riapparirà al prossimo accesso.",
+      "initial_setup_lang_title": "Lingua predefinita di sistema (Lingua predefinita nuovi documenti)",
+      "initial_setup_lang_hint": "Imposta la lingua predefinita per i nuovi documenti e importa automaticamente i 3 flussi di lavoro di esempio in questa lingua.",
+      "initial_setup_submit": "Conferma e completa configurazione"
     },
     "menu_personal_settings": "Impostazioni personali",
     "menu_user_account": "Profilo utente",

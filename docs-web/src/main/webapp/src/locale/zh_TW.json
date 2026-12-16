@@ -632,7 +632,12 @@
       "org_labels_col_rank_name": "職等顯示名稱",
       "org_labels_col_default_title": "預設職稱",
       "webhook_allow_loopback": "允許本機（Loopback）工作流程 Webhook（localhost / 127.0.0.1 / ::1）",
-      "webhook_allow_loopback_help": "為防範 SSRF 預設關閉；僅於開發測試或需回呼本機同主機服務時啟用。雲端 Metadata（169.254.169.254）永遠封鎖。"
+      "webhook_allow_loopback_help": "為防範 SSRF 預設關閉；僅於開發測試或需回呼本機同主機服務時啟用。雲端 Metadata（169.254.169.254）永遠封鎖。",
+      "initial_setup_title": "首次系統初始化設定",
+      "initial_setup_desc": "開始使用系統前，請先完成以下兩項必要設定；若未完成，下次登入將再次提示。",
+      "initial_setup_lang_title": "系統預設語系（新文件預設語言）",
+      "initial_setup_lang_hint": "將同步設為「新文件預設語言」，並自動匯入對應語系的 3 支內建範例工作流程。",
+      "initial_setup_submit": "確認並完成初始化"
     },
     "menu_personal_settings": "個人設定",
     "menu_user_account": "帳號",

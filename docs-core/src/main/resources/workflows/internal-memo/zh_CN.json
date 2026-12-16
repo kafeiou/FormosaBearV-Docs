@@ -1,0 +1,55 @@
+{
+  "id": "default-internal-memo",
+  "api_slug": "internal-memo",
+  "name": "内部联络单",
+  "category": "通用",
+  "require_files": false,
+  "form_fields": [
+    {
+      "key": "priority",
+      "type": "SELECT",
+      "label": "优先级",
+      "required": true,
+      "show_in_summary": true,
+      "options": [
+        "普通",
+        "紧急"
+      ]
+    },
+    {
+      "key": "recipients",
+      "type": "TARGET_PICKER",
+      "label": "会签单位／人员",
+      "required": true,
+      "show_in_summary": true
+    }
+  ],
+  "steps": [
+    {
+      "type": "APPROVE",
+      "name": "会签审批",
+      "allow_upload": true,
+      "require_upload": false,
+      "allow_reject": true,
+      "allow_reassign": true,
+      "multi_mode": "PARALLEL",
+      "parallel_mode": "ALL",
+      "group_expand_mode": "GROUP_MANAGER",
+      "form_fields": [],
+      "transitions": [
+        {
+          "name": "APPROVED",
+          "actions": []
+        },
+        {
+          "name": "REJECTED",
+          "actions": []
+        }
+      ],
+      "target": {
+        "type": "FORM_TARGETS",
+        "name": "recipients"
+      }
+    }
+  ]
+}
