@@ -132,6 +132,7 @@ public class AppResource extends BaseResource {
             globalQuota = Long.valueOf(globalQuotaStr);
         }
 
+        boolean maintenanceAvailable = authenticate() && isDirectAdminMaintenanceEnabled();
         JsonObjectBuilder response = Json.createObjectBuilder()
                 .add("current_version", currentVersion)
                 .add("min_version", minVersion)
@@ -145,7 +146,7 @@ public class AppResource extends BaseResource {
                 .add("file_download", ConfigUtil.canFileDownload())
                 .add("file_encrypt", ConfigUtil.isFileEncrypt())
                 .add("file_encrypt_locked", ConfigUtil.isFileEncryptLocked())
-                .add("file_swap", ConfigUtil.isFileSwapEnabled())
+                .add("file_swap", maintenanceAvailable)
                 .add("group_view_all", ConfigUtil.canGroupViewAll())
                 .add("robots_indexing_enabled", ConfigUtil.isRobotsIndexingEnabled())
                 .add("reindexing", com.sismics.docs.core.util.indexing.ReindexProgress.toPublicJson())
@@ -475,24 +476,6 @@ public class AppResource extends BaseResource {
 
         ConfigDao configDao = new ConfigDao();
         configDao.update(ConfigType.FILE_DOWNLOAD, enabled.toString());
-
-        return Response.ok().build();
-    }
-
-    /**
-     * Enable/disable silent file version swap for privileged users (default disabled).
-     */
-    @POST
-    @Path("file_swap")
-    public Response fileSwap(@FormParam("enabled") Boolean enabled) {
-        if (!authenticate()) {
-            throw new ForbiddenClientException();
-        }
-        checkBaseFunction(BaseFunction.ADMIN);
-        ValidationUtil.validateRequired(enabled, "enabled");
-
-        ConfigDao configDao = new ConfigDao();
-        configDao.update(ConfigType.FILE_SWAP, enabled.toString());
 
         return Response.ok().build();
     }

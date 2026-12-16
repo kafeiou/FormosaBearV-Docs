@@ -92,6 +92,11 @@
             uib-tooltip="{{ 'workflow_center.btn_export_pdf' | translate }}">
       <span class="fas fa-file-pdf text-danger"></span> PDF
     </button>
+    <button type="button" class="btn btn-xs btn-default pull-right" style="margin-left: 6px; margin-top: -2px;"
+            ng-if="canMaintainRoute(route)"
+            ng-click="openMaintainModal(route, $event)">
+      <span class="fas fa-pencil-alt"></span> {{ 'edit' | translate }}
+    </button>
     <span class="fas" ng-class="isRouteExpanded(route.id) ? 'fa-caret-down' : 'fa-caret-right'" style="width: 14px; display: inline-block;"></span>
     <strong translate="document.view.workflow.full_name"
             translate-values="{ name: route.name, create_date: route.create_date }"></strong>

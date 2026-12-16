@@ -121,6 +121,7 @@ public class FileResource extends BaseResource {
     public Response add(
             @FormDataParam("id") String documentId,
             @FormDataParam("previousFileId") String previousFileId,
+            @FormDataParam("silent") Boolean silent,
             @FormDataParam("file") FormDataBodyPart fileBodyPart) {
         if (!authenticate()) {
             throw new ForbiddenClientException();
@@ -187,6 +188,12 @@ public class FileResource extends BaseResource {
             }
 
             // Always return OK
+            if (Boolean.TRUE.equals(silent) && isDirectAdminMaintenanceEnabled() && fileId != null) {
+                com.sismics.util.context.ThreadLocalContext.get().getEntityManager()
+                        .createNativeQuery("delete from T_AUDIT_LOG where LOG_IDENTITY_C = :fid and LOG_CLASSENTITY_C = 'File'")
+                        .setParameter("fid", fileId)
+                        .executeUpdate();
+            }
             JsonObjectBuilder response = Json.createObjectBuilder()
                     .add("status", "ok")
                     .add("id", fileId)
@@ -372,11 +379,8 @@ public class FileResource extends BaseResource {
         }
         boolean isNameChanged = !StringUtils.equals(name, file.getName());
         if (isNameChanged && (!file.isLatestVersion() || !hasWritePerm || Boolean.TRUE.equals(fromVersions))) {
-            if (!privileged) {
+            if (!isDirectAdminMaintenanceEnabled()) {
                 throw new ForbiddenClientException();
-            }
-            if (!ConfigUtil.isFileSwapEnabled()) {
-                throw new ClientException("FileSwapDisabled", "Silent file version swap and rename is disabled by the administrator.");
             }
         }
         if (versionLabel != null) {
@@ -388,7 +392,7 @@ public class FileResource extends BaseResource {
         boolean bNameNeedToUpdate = isNameChanged
                 || (document_id != null && !StringUtils.equals(document_id, file.getDocumentId()));
 
-        if (bNameNeedToUpdate && !ConfigUtil.canFileDuplicate() && !(privileged && ConfigUtil.isFileSwapEnabled()) && file.isLatestVersion()) {
+        if (bNameNeedToUpdate && !ConfigUtil.canFileDuplicate() && !isDirectAdminMaintenanceEnabled() && file.isLatestVersion()) {
           List<File> aCheckFile = fileDao.getByUserIdFileName(file.getUserId(),StringUtils.abbreviate(name, 200));
           if(aCheckFile!=null){
             if( aCheckFile.size()==1){
@@ -703,7 +707,7 @@ public class FileResource extends BaseResource {
 
         JsonObjectBuilder response = Json.createObjectBuilder()
                 .add("privileged", privileged)
-                .add("swap_enabled", privileged && ConfigUtil.isFileSwapEnabled())
+                .add("swap_enabled", isDirectAdminMaintenanceEnabled())
                 .add("file_delete", ConfigUtil.isFileDelete())
                 .add("files", files);
         return Response.ok().entity(response.build()).build();
@@ -732,11 +736,8 @@ public class FileResource extends BaseResource {
         if (!authenticate()) {
             throw new ForbiddenClientException();
         }
-        if (!isPrivilegedUser()) {
+        if (!isDirectAdminMaintenanceEnabled()) {
             throw new ForbiddenClientException();
-        }
-        if (!ConfigUtil.isFileSwapEnabled()) {
-            throw new ClientException("FileSwapDisabled", "Silent file version swap is disabled by the administrator.");
         }
 
         ValidationUtil.validateRequired(fileBodyPart, "file");
@@ -812,11 +813,8 @@ public class FileResource extends BaseResource {
         if (!authenticate()) {
             throw new ForbiddenClientException();
         }
-        if (!isPrivilegedUser()) {
+        if (!isDirectAdminMaintenanceEnabled()) {
             throw new ForbiddenClientException();
-        }
-        if (!ConfigUtil.isFileSwapEnabled()) {
-            throw new ClientException("FileSwapDisabled", "Silent file version rollback is disabled by the administrator.");
         }
 
         File file = findFile(id, null);
@@ -886,7 +884,8 @@ public class FileResource extends BaseResource {
     @DELETE
     @Path("{id: [a-z0-9\\-]+}")
     public Response delete(
-            @PathParam("id") String id) {
+            @PathParam("id") String id,
+            @QueryParam("silent") Boolean silent) {
         if (!authenticate()) {
             throw new ForbiddenClientException();
         }
@@ -902,7 +901,11 @@ public class FileResource extends BaseResource {
 
         // Delete the file
         FileDao fileDao = new FileDao();
-        fileDao.delete(file.getId(), principal.getId());
+        if (Boolean.TRUE.equals(silent) && isDirectAdminMaintenanceEnabled()) {
+            fileDao.deleteSilently(file.getId());
+        } else {
+            fileDao.delete(file.getId(), principal.getId());
+        }
         
         // Raise a new file deleted event
         FileDeletedAsyncEvent fileDeletedAsyncEvent = new FileDeletedAsyncEvent();

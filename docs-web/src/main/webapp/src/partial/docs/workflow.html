@@ -400,6 +400,9 @@
               <span class="fas fa-list-ol"></span>
               {{ 'workflow_center.btn_details' | translate }}
             </button>
+            <button type="button" class="btn btn-xs btn-default" ng-if="canMaintainRoute(it)" ng-click="openMaintainModal(it, $event)">
+              <span class="fas fa-pencil-alt"></span> {{ 'edit' | translate }}
+            </button>
             <button type="button" class="btn btn-xs btn-default" ng-click="exportPdf(it, $event)"
                     uib-tooltip="{{ 'workflow_center.btn_export_pdf' | translate }}">
               <span class="fas fa-file-pdf text-danger"></span> PDF
