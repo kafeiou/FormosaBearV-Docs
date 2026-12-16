@@ -272,7 +272,7 @@ public class WorkflowPdfExportService {
                 addCell(stepsTable, translateStepType(l, step.getType()), tdFont, Element.ALIGN_LEFT);
                 String targetDisplay;
                 if (com.sismics.docs.core.util.RoutingUtil.UNASSIGNED_TARGET_ID.equals(step.getTargetId())) {
-                    targetDisplay = l.get("unassigned");
+                    targetDisplay = step.getEndDateTimestamp() != null ? "-" : l.get("unassigned");
                 } else if ("GROUP".equals(step.getTargetType())) {
                     targetDisplay = resolveLocalizedGroupName(step.getTargetName(), lang, groupDao, localizedGroupCache);
                 } else if ("USER".equals(step.getTargetType())) {
@@ -346,7 +346,7 @@ public class WorkflowPdfExportService {
                         }
                         commentAndForm.append(")");
                         if (!rReason.isEmpty()) {
-                            commentAndForm.append(": ").append(rReason);
+                            commentAndForm.append("\n").append(rReason);
                         }
                     }
                 }
@@ -718,19 +718,18 @@ public class WorkflowPdfExportService {
             if (closeIdx > 8) {
                 String origTarget = rawComment.substring(8, closeIdx).trim();
                 String rest = rawComment.substring(closeIdx + 1).trim();
-                String localizedTarget;
-                if ("UNASSIGNED".equals(origTarget)) {
-                    localizedTarget = l.getOrDefault("unassigned", "Unassigned");
+                String proxyLabel = l.getOrDefault("proxy_label", "Proxy");
+                String prefix;
+                if (origTarget.isEmpty() || "UNASSIGNED".equals(origTarget) || "-".equals(origTarget)) {
+                    prefix = "[" + proxyLabel + "]";
                 } else {
                     String resolvedGroup = resolveLocalizedGroupName(origTarget, lang, groupDao, localizedGroupCache);
-                    if (!origTarget.equals(resolvedGroup)) {
-                        localizedTarget = resolvedGroup;
-                    } else {
-                        localizedTarget = formatUserWithTitle(null, origTarget, userDao, userNameCache);
-                    }
+                    String localizedTarget = !origTarget.equals(resolvedGroup)
+                            ? resolvedGroup
+                            : formatUserWithTitle(null, origTarget, userDao, userNameCache);
+                    prefix = "[" + proxyLabel + ": " + localizedTarget + "]";
                 }
-                String prefix = "[" + l.getOrDefault("proxy_label", "Proxy") + ": " + localizedTarget + "]";
-                return rest.isEmpty() ? prefix : (prefix + " " + rest);
+                return rest.isEmpty() ? prefix : (prefix + "\n" + rest);
             }
         }
         return rawComment;

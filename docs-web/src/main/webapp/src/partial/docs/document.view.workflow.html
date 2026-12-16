@@ -169,9 +169,10 @@
         </td>
         <td>
           <acl data="step.target" ng-if="step.target && step.target.type !== 'UNASSIGNED'"></acl>
-          <span class="label label-danger" ng-if="step.target && step.target.type === 'UNASSIGNED'">
+          <span class="label label-danger" ng-if="step.target && step.target.type === 'UNASSIGNED' && !step.end_date">
             <span class="fas fa-exclamation-triangle"></span> {{ 'workflow_center.unassigned_badge' | translate }}
           </span>
+          <span ng-if="step.target && step.target.type === 'UNASSIGNED' && step.end_date">-</span>
           <button type="button" class="btn btn-xs" ng-class="step.target && step.target.type === 'UNASSIGNED' ? 'btn-warning' : 'btn-default'" style="margin-left: 6px;"
                   ng-if="route.status === 'PENDING' && step.can_reassign && editingStepId !== step.id"
                   ng-click="startReassign(step)">
@@ -201,9 +202,9 @@
               by
             <a href="#/user/{{ step.validator_username }}" class="label label-default"
                uib-tooltip="{{ $root.getUserTooltip(step.validator_username) }}" tooltip-append-to-body="true">{{ $root.formatUserDisplay(step.validator_username) }}</a>
-            <span ng-show="step.comment" class="text-">
-              <br/><em>{{ $root.formatStepComment(step.comment) }}</em>
-            </span>
+            <div ng-show="step.comment" class="text-" style="white-space: pre-wrap; margin-top: 2px;">
+              <em>{{ $root.formatStepComment(step.comment) }}</em>
+            </div>
             <div ng-if="step.form_fields && step.form_fields.length > 0" style="margin-top: 6px;">
               <workflow-form-renderer fields="step.form_fields" data="step.form_data" readonly="true"></workflow-form-renderer>
             </div>

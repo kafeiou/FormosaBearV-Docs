@@ -1424,11 +1424,18 @@ angular.module('docs',
       if (closeIdx > 8) {
         var origTarget = comment.substring(8, closeIdx).trim();
         var rest = comment.substring(closeIdx + 1).trim();
-        var localizedTarget = origTarget === 'UNASSIGNED'
-            ? $translate.instant('workflow_center.unassigned_badge')
-            : ($rootScope.formatGroupDisplay ? $rootScope.formatGroupDisplay(origTarget) : origTarget);
-        var prefix = '[' + $translate.instant('workflow_center.proxy_label') + ': ' + localizedTarget + ']';
-        return rest ? (prefix + ' ' + rest) : prefix;
+        var proxyLabel = $translate.instant('workflow_center.proxy_label');
+        var prefix;
+        if (!origTarget || origTarget === 'UNASSIGNED' || origTarget === '-') {
+          prefix = '[' + proxyLabel + ']';
+        } else {
+          var resolvedGroup = $rootScope.formatGroupDisplay ? $rootScope.formatGroupDisplay(origTarget) : origTarget;
+          var localizedTarget = (resolvedGroup && resolvedGroup !== origTarget)
+              ? resolvedGroup
+              : ($rootScope.formatUserDisplay ? $rootScope.formatUserDisplay(origTarget) : origTarget);
+          prefix = '[' + proxyLabel + ': ' + localizedTarget + ']';
+        }
+        return rest ? (prefix + '\n' + rest) : prefix;
       }
     }
     return comment;
