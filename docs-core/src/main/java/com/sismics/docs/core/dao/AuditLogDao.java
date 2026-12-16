@@ -54,31 +54,36 @@ public class AuditLogDao {
         baseQuery.append(" join T_USER u on l.LOG_IDUSER_C = u.USE_ID_C ");
         List<String> queries = Lists.newArrayList();
         
-        String typeClause = "";
+        StringBuilder filterClause = new StringBuilder();
         if (criteria.getType() != null) {
-            typeClause = " and l.LOG_TYPE_C = :logType ";
+            filterClause.append(" and l.LOG_TYPE_C = :logType ");
             parameterMap.put("logType", criteria.getType().name());
         }
+        if (criteria.getEntityClasses() != null && !criteria.getEntityClasses().isEmpty()) {
+            filterClause.append(" and l.LOG_CLASSENTITY_C in (:entityClasses) ");
+            parameterMap.put("entityClasses", criteria.getEntityClasses());
+        }
+        String extraClause = filterClause.toString();
 
         // Adds search criteria
         if (criteria.getDocumentId() != null) {
             // ACL on document is not checked here, rights have been checked before
-            queries.add(baseQuery + " where l.LOG_IDENTITY_C = :documentId " + typeClause);
-            queries.add(baseQuery + " where l.LOG_IDENTITY_C in (select f.FIL_ID_C from T_FILE f where f.FIL_IDDOC_C = :documentId) " + typeClause);
-            queries.add(baseQuery + " where l.LOG_IDENTITY_C in (select c.COM_ID_C from T_COMMENT c where c.COM_IDDOC_C = :documentId) " + typeClause);
-            queries.add(baseQuery + " where l.LOG_IDENTITY_C in (select a.ACL_ID_C from T_ACL a where a.ACL_SOURCEID_C = :documentId) " + typeClause);
-            queries.add(baseQuery + " where l.LOG_IDENTITY_C in (select r.RTE_ID_C from T_ROUTE r where r.RTE_IDDOCUMENT_C = :documentId) " + typeClause);
+            queries.add(baseQuery + " where l.LOG_IDENTITY_C = :documentId " + extraClause);
+            queries.add(baseQuery + " where l.LOG_IDENTITY_C in (select f.FIL_ID_C from T_FILE f where f.FIL_IDDOC_C = :documentId) " + extraClause);
+            queries.add(baseQuery + " where l.LOG_IDENTITY_C in (select c.COM_ID_C from T_COMMENT c where c.COM_IDDOC_C = :documentId) " + extraClause);
+            queries.add(baseQuery + " where l.LOG_IDENTITY_C in (select a.ACL_ID_C from T_ACL a where a.ACL_SOURCEID_C = :documentId) " + extraClause);
+            queries.add(baseQuery + " where l.LOG_IDENTITY_C in (select r.RTE_ID_C from T_ROUTE r where r.RTE_IDDOCUMENT_C = :documentId) " + extraClause);
             parameterMap.put("documentId", criteria.getDocumentId());
         }
         
         if (criteria.getUserId() != null) {
             if (criteria.isAdmin()) {
                 // For admin users, display all logs except ACL logs
-                queries.add(baseQuery + " where l.LOG_CLASSENTITY_C != 'Acl' " + typeClause);
+                queries.add(baseQuery + " where l.LOG_CLASSENTITY_C != 'Acl' " + extraClause);
             } else {
                 // Get all logs originating from the user, not necessarly on owned items
                 // Filter out ACL logs
-                queries.add(baseQuery + " where l.LOG_IDUSER_C = :userId and l.LOG_CLASSENTITY_C != 'Acl' " + typeClause);
+                queries.add(baseQuery + " where l.LOG_IDUSER_C = :userId and l.LOG_CLASSENTITY_C != 'Acl' " + extraClause);
                 parameterMap.put("userId", criteria.getUserId());
             }
         }

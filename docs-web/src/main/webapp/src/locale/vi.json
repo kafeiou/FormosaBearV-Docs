@@ -768,6 +768,7 @@
       "filter_active": "Đang hoạt động",
       "filter_disabled": "Đã vô hiệu hóa",
       "filter_all": "Tất cả",
+      "filter_class_all": "Tất cả danh mục",
       "disabled_badge": "Đã khóa",
       "no_matching_users": "Không tìm thấy người dùng phù hợp.",
       "filter_org_all": "Tất cả Công ty / Tổ chức",
@@ -1289,6 +1290,7 @@
       "Webhook": "Webhook",
       "log_restored": "đã khôi phục",
       "filter_all": "Tất cả hành động",
+      "filter_class_all": "Tất cả danh mục",
       "empty": "Không có nhật ký hoạt động phù hợp."
     },
     "selectrelation": {

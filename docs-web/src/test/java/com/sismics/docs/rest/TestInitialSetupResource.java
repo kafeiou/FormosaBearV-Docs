@@ -29,26 +29,35 @@ public class TestInitialSetupResource extends BaseJerseyTest {
                 JsonArray validated = WorkflowFormUtil.validateAndNormalizeFieldsArray(tpl.getJsonArray("form_fields"));
                 Assert.assertTrue("Expected form_fields in " + folder + "/" + locale, validated.size() >= 2);
                 if ("document-review".equals(folder)) {
-                    boolean found5ColGrid = false;
+                    boolean found4ColGrid = false;
                     boolean foundChangeType = false;
-                    boolean foundEffectiveDateOptional = false;
+                    boolean foundEffectiveDateOptionalAndDcc = false;
+                    boolean foundTrainingRequired = false;
                     for (int i = 0; i < validated.size(); i++) {
                         JsonObject f = validated.getJsonObject(i);
                         String k = f.getString("key", "");
                         if ("GRID".equals(f.getString("type", ""))
                                 && "revision_items".equals(k)
-                                && f.getJsonArray("columns").size() == 5) {
-                            found5ColGrid = true;
+                                && f.getJsonArray("columns").size() == 4) {
+                            found4ColGrid = true;
                         } else if ("change_type".equals(k) && "SELECT".equals(f.getString("type", ""))) {
                             foundChangeType = true;
                         } else if ("effective_date".equals(k) && "DATE".equals(f.getString("type", ""))
+                                && !f.getBoolean("required", false)
+                                && f.containsKey("editable_by")
+                                && f.getJsonArray("editable_by").size() == 2
+                                && "INITIATOR".equals(f.getJsonArray("editable_by").getString(0))
+                                && "STEP:2".equals(f.getJsonArray("editable_by").getString(1))) {
+                            foundEffectiveDateOptionalAndDcc = true;
+                        } else if ("training_required".equals(k) && "CHECKBOX".equals(f.getString("type", ""))
                                 && !f.getBoolean("required", false)) {
-                            foundEffectiveDateOptional = true;
+                            foundTrainingRequired = true;
                         }
                     }
-                    Assert.assertTrue("document-review/" + locale + " must include 5-column revision_items GRID", found5ColGrid);
+                    Assert.assertTrue("document-review/" + locale + " must include 4-column revision_items GRID", found4ColGrid);
                     Assert.assertTrue("document-review/" + locale + " must include top-level change_type SELECT", foundChangeType);
-                    Assert.assertTrue("document-review/" + locale + " must include optional top-level effective_date DATE", foundEffectiveDateOptional);
+                    Assert.assertTrue("document-review/" + locale + " must include optional top-level effective_date DATE editable by INITIATOR & STEP:2", foundEffectiveDateOptionalAndDcc);
+                    Assert.assertTrue("document-review/" + locale + " must include optional top-level training_required CHECKBOX", foundTrainingRequired);
                 }
             }
         }

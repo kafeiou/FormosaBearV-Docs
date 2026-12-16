@@ -768,6 +768,7 @@
       "filter_active": "Aktivni",
       "filter_disabled": "Onemogućeni",
       "filter_all": "Svi",
+      "filter_class_all": "Sve kategorije",
       "disabled_badge": "Onemogućen",
       "no_matching_users": "Nema pronađenih korisnika.",
       "filter_org_all": "Sve kompanije / organizacije",
@@ -1289,6 +1290,7 @@
       "Webhook": "Веб-кука",
       "log_restored": "враћено",
       "filter_all": "Све радње",
+      "filter_class_all": "Sve kategorije",
       "empty": "Нема одговарајућих записа активности."
     },
     "selectrelation": {

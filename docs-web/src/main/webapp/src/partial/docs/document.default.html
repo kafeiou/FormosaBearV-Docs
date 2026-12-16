@@ -39,13 +39,13 @@
   <span class="fas fa-circle-notch fa-spin"></span>
 </div>
 
-<div class="well well-3d" ng-show="logs && (logs.length > 0 || logsTotal > 0 || logsType)">
+<div class="well well-3d" ng-show="logs && (logs.length > 0 || logsTotal > 0 || logsType || logsEntityClass)">
   <h3 class="well-3d-header text-muted">
     {{ 'document.default.latest_activity' | translate }}
   </h3>
   <audit-log logs="logs" total="logsTotal" page="logsPage" page-size="logsPageSize"
-             type-filter="logsType" loading="logsLoading"
-             on-query="loadAuditLogs(page, type)" />
+             type-filter="logsType" class-filter="logsEntityClass" loading="logsLoading"
+             on-query="loadAuditLogs(page, type, entityClass)" />
 </div>
 
 <div ui-view="file"></div>

@@ -2,6 +2,8 @@ package com.sismics.docs.core.dao.criteria;
 
 import com.sismics.docs.core.constant.AuditLogType;
 
+import java.util.List;
+
 /**
  * Audit log criteria.
  *
@@ -27,6 +29,11 @@ public class AuditLogCriteria {
      * Optional audit log type filter.
      */
     private AuditLogType type;
+
+    /**
+     * Optional audit log entity class filter (e.g. Document, Route, RouteModel).
+     */
+    private List<String> entityClasses;
     
     public String getDocumentId() {
         return documentId;
@@ -59,6 +66,15 @@ public class AuditLogCriteria {
 
     public AuditLogCriteria setType(AuditLogType type) {
         this.type = type;
+        return this;
+    }
+
+    public List<String> getEntityClasses() {
+        return entityClasses;
+    }
+
+    public AuditLogCriteria setEntityClasses(List<String> entityClasses) {
+        this.entityClasses = entityClasses;
         return this;
     }
 }

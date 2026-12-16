@@ -53,10 +53,12 @@ angular.module('docs').controller('DocumentDefault', function ($scope, $rootScop
   $scope.logsPageSize = 20;
   $scope.logsTotal = 0;
   $scope.logsType = '';
+  $scope.logsEntityClass = '';
   $scope.logsLoading = false;
-  $scope.loadAuditLogs = function (page, type) {
+  $scope.loadAuditLogs = function (page, type, entityClass) {
     $scope.logsPage = page || 1;
     $scope.logsType = angular.isDefined(type) ? type : $scope.logsType;
+    $scope.logsEntityClass = angular.isDefined(entityClass) ? entityClass : $scope.logsEntityClass;
     $scope.logsLoading = true;
     var params = {
       limit: $scope.logsPageSize,
@@ -64,6 +66,9 @@ angular.module('docs').controller('DocumentDefault', function ($scope, $rootScop
     };
     if ($scope.logsType) {
       params.type = $scope.logsType;
+    }
+    if ($scope.logsEntityClass) {
+      params.entity_class = $scope.logsEntityClass;
     }
     Restangular.one('auditlog').get(params).then(function (data) {
       $scope.logs = data.logs || [];
@@ -74,7 +79,7 @@ angular.module('docs').controller('DocumentDefault', function ($scope, $rootScop
       $scope.logsLoading = false;
     });
   };
-  $scope.loadAuditLogs(1, '');
+  $scope.loadAuditLogs(1, '', '');
 
   // Load unlinked files
   $scope.loadFiles = function () {

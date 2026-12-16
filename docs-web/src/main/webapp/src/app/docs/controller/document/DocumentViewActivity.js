@@ -9,11 +9,13 @@ angular.module('docs').controller('DocumentViewActivity', function ($scope, $sta
   $scope.logsPageSize = 20;
   $scope.logsTotal = 0;
   $scope.logsType = '';
+  $scope.logsEntityClass = '';
   $scope.logsLoading = false;
 
-  $scope.loadAuditLogs = function (page, type) {
+  $scope.loadAuditLogs = function (page, type, entityClass) {
     $scope.logsPage = page || 1;
     $scope.logsType = angular.isDefined(type) ? type : $scope.logsType;
+    $scope.logsEntityClass = angular.isDefined(entityClass) ? entityClass : $scope.logsEntityClass;
     $scope.logsLoading = true;
     var params = {
       document: $stateParams.id,
@@ -22,6 +24,9 @@ angular.module('docs').controller('DocumentViewActivity', function ($scope, $sta
     };
     if ($scope.logsType) {
       params.type = $scope.logsType;
+    }
+    if ($scope.logsEntityClass) {
+      params.entity_class = $scope.logsEntityClass;
     }
     Restangular.one('auditlog').get(params).then(function(data) {
       $scope.logs = data.logs || [];
@@ -32,5 +37,5 @@ angular.module('docs').controller('DocumentViewActivity', function ($scope, $sta
     });
   };
 
-  $scope.loadAuditLogs(1, '');
+  $scope.loadAuditLogs(1, '', '');
 });

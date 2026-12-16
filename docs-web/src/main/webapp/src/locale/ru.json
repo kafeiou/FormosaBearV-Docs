@@ -768,6 +768,7 @@
       "filter_active": "Активные",
       "filter_disabled": "Отключённые",
       "filter_all": "Все",
+      "filter_class_all": "Все категории",
       "disabled_badge": "Отключён",
       "no_matching_users": "Пользователи не найдены.",
       "filter_org_all": "Все компании / организации",
@@ -1289,6 +1290,7 @@
       "Webhook": "Webhook",
       "log_restored": "восстановлен",
       "filter_all": "Все действия",
+      "filter_class_all": "Все категории",
       "empty": "Нет подходящих записей активности."
     },
     "selectrelation": {

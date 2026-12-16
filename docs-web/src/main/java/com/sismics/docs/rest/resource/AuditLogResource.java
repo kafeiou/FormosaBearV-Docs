@@ -23,6 +23,12 @@ import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.Response;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 /**
  * Audit log REST resources.
@@ -31,6 +37,24 @@ import jakarta.ws.rs.core.Response;
  */
 @Path("/auditlog")
 public class AuditLogResource extends BaseResource {
+    private static final Map<String, List<String>> ALLOWED_ENTITY_CLASSES;
+    static {
+        Map<String, List<String>> m = new LinkedHashMap<>();
+        m.put("workflow", Arrays.asList("Route", "RouteModel"));
+        m.put("route", Collections.singletonList("Route"));
+        m.put("routemodel", Collections.singletonList("RouteModel"));
+        m.put("document", Collections.singletonList("Document"));
+        m.put("file", Collections.singletonList("File"));
+        m.put("comment", Collections.singletonList("Comment"));
+        m.put("tag", Collections.singletonList("Tag"));
+        m.put("user", Collections.singletonList("User"));
+        m.put("group", Collections.singletonList("Group"));
+        m.put("acl", Collections.singletonList("Acl"));
+        m.put("webhook", Collections.singletonList("Webhook"));
+        m.put("apikey", Collections.singletonList("ApiKey"));
+        m.put("metadata", Collections.singletonList("Metadata"));
+        ALLOWED_ENTITY_CLASSES = Collections.unmodifiableMap(m);
+    }
     /**
      * Returns the list of all logs for a document or user.
      *
@@ -60,7 +84,8 @@ public class AuditLogResource extends BaseResource {
             @QueryParam("document") String documentId,
             @QueryParam("limit") Integer limit,
             @QueryParam("offset") Integer offset,
-            @QueryParam("type") String type) {
+            @QueryParam("type") String type,
+            @QueryParam("entity_class") String entityClass) {
         if (!authenticate()) {
             throw new ForbiddenClientException();
         }
@@ -78,6 +103,13 @@ public class AuditLogResource extends BaseResource {
             } catch (IllegalArgumentException e) {
                 throw new ClientException("ValidationError", "Invalid audit log type: " + type);
             }
+        }
+        if (!Strings.isNullOrEmpty(entityClass)) {
+            List<String> resolved = ALLOWED_ENTITY_CLASSES.get(entityClass.trim().toLowerCase(Locale.ROOT));
+            if (resolved == null) {
+                throw new ClientException("ValidationError", "Invalid entity_class: " + entityClass);
+            }
+            criteria.setEntityClasses(resolved);
         }
         if (Strings.isNullOrEmpty(documentId)) {
             // Search logs for a user

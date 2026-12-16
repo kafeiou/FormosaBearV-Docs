@@ -38,7 +38,17 @@
       "type": "DATE",
       "label": "Date d’effet",
       "required": false,
-      "show_in_summary": true
+      "show_in_summary": true,
+      "editable_by": [
+        "INITIATOR",
+        "STEP:2"
+      ]
+    },
+    {
+      "key": "training_required",
+      "type": "CHECKBOX",
+      "label": "Formation requise",
+      "required": false
     },
     {
       "key": "change_summary",
@@ -77,12 +87,6 @@
           "key": "page_no",
           "type": "NUMBER",
           "label": "Page",
-          "required": false
-        },
-        {
-          "key": "training_required",
-          "type": "CHECKBOX",
-          "label": "Formation requise",
           "required": false
         }
       ]

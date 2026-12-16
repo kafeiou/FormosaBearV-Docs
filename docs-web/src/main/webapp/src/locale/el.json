@@ -768,6 +768,7 @@
       "filter_active": "Ενεργοί",
       "filter_disabled": "Απενεργοποιημένοι",
       "filter_all": "Όλοι",
+      "filter_class_all": "Όλες οι κατηγορίες",
       "disabled_badge": "Ανενεργός",
       "no_matching_users": "Δεν βρέθηκαν χρήστες.",
       "filter_org_all": "Όλες οι εταιρείες / οργανισμοί",
@@ -1289,6 +1290,7 @@
       "Webhook": "Διαδικτυακός σύνδεσμος",
       "log_restored": "αποκαταστάθηκε",
       "filter_all": "Όλες οι ενέργειες",
+      "filter_class_all": "Όλες οι κατηγορίες",
       "empty": "Δεν βρέθηκαν αντίστοιχες καταγραφές δραστηριότητας."
     },
     "selectrelation": {

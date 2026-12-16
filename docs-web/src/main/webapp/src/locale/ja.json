@@ -768,6 +768,7 @@
       "filter_active": "有効",
       "filter_disabled": "無効",
       "filter_all": "すべて",
+      "filter_class_all": "すべての種別",
       "disabled_badge": "無効",
       "no_matching_users": "一致するユーザーが見つかりません。",
       "filter_org_all": "すべての会社・組織",
@@ -1289,6 +1290,7 @@
       "Webhook": "Webhook",
       "log_restored": "復元",
       "filter_all": "すべての操作",
+      "filter_class_all": "すべての種別",
       "empty": "一致するアクティビティ履歴がありません。"
     },
     "selectrelation": {

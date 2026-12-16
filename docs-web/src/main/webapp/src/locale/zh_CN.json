@@ -768,6 +768,7 @@
       "filter_active": "启用中",
       "filter_disabled": "已停用",
       "filter_all": "全部",
+      "filter_class_all": "全部对象类型",
       "disabled_badge": "已停用",
       "no_matching_users": "未找到符合条件的用户。",
       "filter_org_all": "全部公司 / 组织",
@@ -1289,6 +1290,7 @@
       "Webhook": "Webhook",
       "log_restored": "还原",
       "filter_all": "全部操作类型",
+      "filter_class_all": "全部对象类型",
       "empty": "没有符合条件的活动记录。"
     },
     "selectrelation": {

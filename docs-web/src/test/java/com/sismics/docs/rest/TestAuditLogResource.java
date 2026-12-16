@@ -157,6 +157,39 @@ public class TestAuditLogResource extends BaseJerseyTest {
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, auditlog1Token)
                 .get().getStatus());
 
+        // Verify entity_class filter (Tag, Document, WORKFLOW, and combined with type)
+        json = target().path("/auditlog")
+                .queryParam("entity_class", "Tag")
+                .request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, auditlog1Token)
+                .get(JsonObject.class);
+        Assert.assertEquals(2, json.getJsonArray("logs").size());
+        Assert.assertEquals(2, countByClass(json.getJsonArray("logs"), "Tag"));
+
+        json = target().path("/auditlog")
+                .queryParam("entity_class", "Tag")
+                .queryParam("type", "CREATE")
+                .request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, auditlog1Token)
+                .get(JsonObject.class);
+        Assert.assertEquals(1, json.getJsonArray("logs").size());
+        Assert.assertEquals("Tag", json.getJsonArray("logs").getJsonObject(0).getString("class"));
+        Assert.assertEquals("CREATE", json.getJsonArray("logs").getJsonObject(0).getString("type"));
+
+        json = target().path("/auditlog")
+                .queryParam("entity_class", "WORKFLOW")
+                .request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, auditlog1Token)
+                .get(JsonObject.class);
+        Assert.assertEquals(0, json.getJsonArray("logs").size());
+
+        // Verify invalid entity_class returns 400
+        Assert.assertEquals(400, target().path("/auditlog")
+                .queryParam("entity_class", "InvalidClass")
+                .request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, auditlog1Token)
+                .get().getStatus());
+
         // Delete auditlog1
         String adminToken = adminToken();
         target().path("/user/auditlog1").request()

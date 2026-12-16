@@ -792,7 +792,7 @@ angular.module('docs')
       + '    </tbody>'
       + '  </table>'
       /* EDITABLE MODE */
-      + '  <div ng-if="!isReadonly()" ng-class="{ \'text-left\': isCompact() }">'
+      + '  <div ng-if="!isReadonly()" class="wf-form-renderer-box" ng-class="{ \'text-left wf-form-renderer-box-compact\': isCompact() }">'
       + '    <div class="form-group" ng-repeat="f in fields" ng-style="isCompact() ? { \'margin-bottom\': \'8px\' } : {}">'
       + '      <label ng-style="isCompact() ? { \'font-size\': \'12px\', \'margin-bottom\': \'3px\' } : {}">'
       + '        {{ f.label }} <span class="text-danger" ng-if="f.required">*</span>'

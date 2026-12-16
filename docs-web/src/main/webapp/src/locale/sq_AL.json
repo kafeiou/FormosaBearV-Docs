@@ -768,6 +768,7 @@
       "filter_active": "Aktivë",
       "filter_disabled": "Çaktivizuar",
       "filter_all": "Të gjithë",
+      "filter_class_all": "Të gjitha kategoritë",
       "disabled_badge": "Çaktivizuar",
       "no_matching_users": "Nuk u gjet asnjë përdorues.",
       "filter_org_all": "Të gjitha kompanitë / organizatat",
@@ -1289,6 +1290,7 @@
       "Webhook": "Uebhook",
       "log_restored": "rikthyer",
       "filter_all": "Të gjitha veprimet",
+      "filter_class_all": "Të gjitha kategoritë",
       "empty": "Nuk u gjetën regjistrime aktiviteti."
     },
     "selectrelation": {

@@ -14,12 +14,14 @@ angular.module('docs').directive('auditLog', function() {
       page: '=?',
       pageSize: '=?',
       typeFilter: '=?',
+      classFilter: '=?',
       loading: '=?',
       onQuery: '&?'
     },
     link: function(scope) {
       scope.ui = {
-        type: scope.typeFilter || ''
+        type: scope.typeFilter || '',
+        entityClass: scope.classFilter || ''
       };
       scope.hasServerPaging = angular.isFunction(scope.onQuery) && angular.isDefined(scope.total);
 
@@ -47,24 +49,27 @@ angular.module('docs').directive('auditLog', function() {
       scope.$watch('typeFilter', function(val) {
         scope.ui.type = val || '';
       });
+      scope.$watch('classFilter', function(val) {
+        scope.ui.entityClass = val || '';
+      });
 
-      scope.onTypeChange = function() {
+      scope.onFilterChange = function() {
         if (scope.onQuery) {
-          scope.onQuery({ page: 1, type: scope.ui.type || '' });
+          scope.onQuery({ page: 1, type: scope.ui.type || '', entityClass: scope.ui.entityClass || '' });
         }
       };
 
       scope.prevPage = function() {
         var currentPage = scope.page || 1;
         if (currentPage > 1 && scope.onQuery) {
-          scope.onQuery({ page: currentPage - 1, type: scope.ui.type || '' });
+          scope.onQuery({ page: currentPage - 1, type: scope.ui.type || '', entityClass: scope.ui.entityClass || '' });
         }
       };
 
       scope.nextPage = function() {
         var currentPage = scope.page || 1;
         if (currentPage < scope.totalPages && scope.onQuery) {
-          scope.onQuery({ page: currentPage + 1, type: scope.ui.type || '' });
+          scope.onQuery({ page: currentPage + 1, type: scope.ui.type || '', entityClass: scope.ui.entityClass || '' });
         }
       };
     }

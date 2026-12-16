@@ -768,6 +768,7 @@
       "filter_active": "Activos",
       "filter_disabled": "Deshabilitados",
       "filter_all": "Todos",
+      "filter_class_all": "Todas las categorías",
       "disabled_badge": "Deshabilitado",
       "no_matching_users": "No se encontraron usuarios.",
       "filter_org_all": "Todas las empresas / organizaciones",
@@ -1289,6 +1290,7 @@
       "Webhook": "Webhook",
       "log_restored": "restaurado",
       "filter_all": "Todas las acciones",
+      "filter_class_all": "Todas las categorías",
       "empty": "No hay registros de actividad coincidentes."
     },
     "selectrelation": {

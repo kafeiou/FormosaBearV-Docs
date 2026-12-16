@@ -1790,9 +1790,32 @@ body.dark-mode .document-highlight strong {
   }
 }
 
+.wf-section-panel {
+  border: 2px solid #3b82f6;
+
+  > .panel-heading {
+    background-color: #eff6ff;
+    border-bottom: 1px solid #93c5fd;
+    color: #1e3a8a;
+  }
+}
+
+.wf-form-renderer-box {
+  background: #f8fbff;
+  border: 2px solid #2563eb;
+  border-radius: 5px;
+  padding: 12px 14px 4px;
+  margin-bottom: 12px;
+
+  &.wf-form-renderer-box-compact {
+    padding: 8px 10px 2px;
+    margin-bottom: 10px;
+  }
+}
+
 .wf-builder-card {
-  background: #fafafa;
-  border: 1px solid #e2e8f0;
+  background: #f8fbff;
+  border: 2px solid #3b82f6;
   border-radius: 4px;
   padding: 8px 10px;
   margin-bottom: 8px;
@@ -1810,8 +1833,8 @@ body.dark-mode .document-highlight strong {
 .wf-grid-builder-box {
   margin-top: 6px;
   padding: 8px;
-  background: #f8fafc;
-  border: 1px solid #dbe2ea;
+  background: #f0fdfa;
+  border: 2px solid #0d9488;
   border-radius: 4px;
 }
 
@@ -1819,7 +1842,7 @@ body.dark-mode .document-highlight strong {
   margin-bottom: 6px;
   padding: 6px;
   background: #fff;
-  border: 1px solid #e2e8f0;
+  border: 1.5px solid #14b8a6;
   border-radius: 3px;
 }
 
@@ -2180,9 +2203,24 @@ body.dark-mode {
     }
   }
 
+  .wf-section-panel {
+    border: 2px solid #60a5fa;
+
+    > .panel-heading {
+      background-color: #172438;
+      border-bottom: 1px solid #3b82f6;
+      color: #bfdbfe;
+    }
+  }
+
+  .wf-form-renderer-box {
+    background: #141d2e;
+    border: 2px solid #60a5fa;
+  }
+
   .wf-builder-card {
-    background: #1a2130;
-    border-color: #334155;
+    background: #162033;
+    border: 2px solid #60a5fa;
   }
 
   .wf-readonly-table {
@@ -2196,14 +2234,14 @@ body.dark-mode {
   }
 
   .wf-grid-builder-box {
-    background: #141a24;
-    border-color: #334155;
+    background: #112227;
+    border: 2px solid #2dd4bf;
     color: #e2e8f0;
   }
 
   .wf-grid-builder-col {
-    background: #1e2532;
-    border-color: #334155;
+    background: #18272c;
+    border: 1.5px solid #2dd4bf;
   }
 
   .wf-grid-readonly-cell {

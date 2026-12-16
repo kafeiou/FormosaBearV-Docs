@@ -1,7 +1,17 @@
 <div>
   <div class="clearfix" ng-if="hasServerPaging" style="margin-bottom: 8px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;">
-    <div class="form-inline">
-      <select class="form-control input-sm" ng-model="ui.type" ng-change="onTypeChange()">
+    <div class="form-inline" style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
+      <select class="form-control input-sm" ng-model="ui.entityClass" ng-change="onFilterChange()">
+        <option value="">{{ 'directive.auditlog.filter_class_all' | translate }}</option>
+        <option value="WORKFLOW">{{ 'directive.auditlog.Route' | translate }}</option>
+        <option value="Document">{{ 'directive.auditlog.Document' | translate }}</option>
+        <option value="File">{{ 'directive.auditlog.File' | translate }}</option>
+        <option value="Comment">{{ 'directive.auditlog.Comment' | translate }}</option>
+        <option value="Tag">{{ 'directive.auditlog.Tag' | translate }}</option>
+        <option value="User">{{ 'directive.auditlog.User' | translate }}</option>
+        <option value="Group">{{ 'directive.auditlog.Group' | translate }}</option>
+      </select>
+      <select class="form-control input-sm" ng-model="ui.type" ng-change="onFilterChange()">
         <option value="">{{ 'directive.auditlog.filter_all' | translate }}</option>
         <option value="CREATE">{{ 'directive.auditlog.log_created' | translate }}</option>
         <option value="UPDATE">{{ 'directive.auditlog.log_updated' | translate }}</option>
