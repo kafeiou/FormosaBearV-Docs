@@ -1574,7 +1574,16 @@
     "grid_row_count": "{{ count }} строк",
     "grid_export_csv": "Экспорт CSV",
     "err_grid_max_rows": "Поле «{{ label }}» превышает максимум {{ max }} строк",
-    "err_grid_cell_required": "Поле «{{ label }}» строка #{{ row }} столбец «{{ col }}» обязательно"
+    "err_grid_cell_required": "Поле «{{ label }}» строка #{{ row }} столбец «{{ col }}» обязательно",
+    "editable_by": "Редактирование",
+    "visible_to": "Видимость",
+    "stage_initiator_only": "Только инициатор (по умолч.)",
+    "stage_initiator": "Инициатор",
+    "stage_all": "Все (инициатор и все этапы)",
+    "stage_custom": "Выбранные этапы...",
+    "vis_all": "Все (по умолч.)",
+    "vis_editable_only": "Только этапы редактирования (Конфиденциально)",
+    "grid_expand": "Развернуть таблицу"
   },
   "workflow_picker": {
     "search_placeholder": "Поиск процесса или категории...",

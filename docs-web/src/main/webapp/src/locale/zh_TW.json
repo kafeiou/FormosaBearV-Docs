@@ -1574,7 +1574,16 @@
     "grid_row_count": "共 {{ count }} 筆",
     "grid_export_csv": "匯出 CSV",
     "err_grid_max_rows": "欄位「{{ label }}」超過最大列數上限 {{ max }} 筆",
-    "err_grid_cell_required": "欄位「{{ label }}」第 {{ row }} 列「{{ col }}」為必填"
+    "err_grid_cell_required": "欄位「{{ label }}」第 {{ row }} 列「{{ col }}」為必填",
+    "editable_by": "可編輯對象",
+    "visible_to": "顯示範圍",
+    "stage_initiator_only": "僅發起人（預設）",
+    "stage_initiator": "發起人",
+    "stage_all": "全部皆可編輯（發起人＋所有關卡）",
+    "stage_custom": "指定關卡...",
+    "vis_all": "全部顯示（預設）",
+    "vis_editable_only": "僅可編輯對象顯示（嚴格機密）",
+    "grid_expand": "放大編輯表格"
   },
   "workflow_picker": {
     "search_placeholder": "搜尋工作流程或分類...",

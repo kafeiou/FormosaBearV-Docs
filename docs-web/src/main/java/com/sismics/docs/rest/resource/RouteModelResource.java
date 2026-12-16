@@ -1007,6 +1007,9 @@ public class RouteModelResource extends BaseResource {
 
         for (int i = 0; i < fieldsArr.size(); i++) {
             JsonObject f = fieldsArr.getJsonObject(i);
+            if (!com.sismics.docs.core.util.WorkflowFormUtil.isFieldEditableByStage(f, "INITIATOR")) {
+                continue;
+            }
             String key = f.getString("key", "");
             String type = f.getString("type", "TEXT");
             String label = f.getString("label", key);

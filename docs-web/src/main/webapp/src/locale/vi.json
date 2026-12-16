@@ -1574,7 +1574,16 @@
     "grid_row_count": "{{ count }} dòng",
     "grid_export_csv": "Xuất CSV",
     "err_grid_max_rows": "Trường \"{{ label }}\" vượt quá giới hạn tối đa {{ max }} dòng",
-    "err_grid_cell_required": "Trường \"{{ label }}\" dòng #{{ row }} cột \"{{ col }}\" là bắt buộc"
+    "err_grid_cell_required": "Trường \"{{ label }}\" dòng #{{ row }} cột \"{{ col }}\" là bắt buộc",
+    "editable_by": "Quyền chỉnh sửa",
+    "visible_to": "Phạm vi hiển thị",
+    "stage_initiator_only": "Chỉ người tạo (Mặc định)",
+    "stage_initiator": "Người tạo",
+    "stage_all": "Tất cả (Người tạo & mọi bước)",
+    "stage_custom": "Bước chỉ định...",
+    "vis_all": "Mọi người (Mặc định)",
+    "vis_editable_only": "Chỉ bước được sửa (Bảo mật)",
+    "grid_expand": "Phóng to bảng"
   },
   "workflow_picker": {
     "search_placeholder": "Tìm quy trình hoặc danh mục...",

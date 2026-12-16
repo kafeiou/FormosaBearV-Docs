@@ -1574,7 +1574,16 @@
     "grid_row_count": "{{ count }} redova",
     "grid_export_csv": "Izvezi CSV",
     "err_grid_max_rows": "Polje \"{{ label }}\" prelazi maksimum od {{ max }} redova",
-    "err_grid_cell_required": "Polje \"{{ label }}\" red #{{ row }} kolona \"{{ col }}\" je obavezno"
+    "err_grid_cell_required": "Polje \"{{ label }}\" red #{{ row }} kolona \"{{ col }}\" je obavezno",
+    "editable_by": "Može da menja",
+    "visible_to": "Vidljivo za",
+    "stage_initiator_only": "Samo pokretač (Podrazumevano)",
+    "stage_initiator": "Pokretač",
+    "stage_all": "Svi (Pokretač i svi koraci)",
+    "stage_custom": "Određeni koraci...",
+    "vis_all": "Svi (Podrazumevano)",
+    "vis_editable_only": "Samo koraci za izmenu (Poverljivo)",
+    "grid_expand": "Proširi tabelu"
   },
   "workflow_picker": {
     "search_placeholder": "Pretraži tok rada ili kategoriju...",

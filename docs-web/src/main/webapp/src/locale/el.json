@@ -1574,7 +1574,16 @@
     "grid_row_count": "{{ count }} γραμμές",
     "grid_export_csv": "Εξαγωγή CSV",
     "err_grid_max_rows": "Το πεδίο \"{{ label }}\" υπερβαίνει το όριο {{ max }} γραμμών",
-    "err_grid_cell_required": "Το πεδίο \"{{ label }}\" γραμμή #{{ row }} στήλη \"{{ col }}\" είναι υποχρεωτικό"
+    "err_grid_cell_required": "Το πεδίο \"{{ label }}\" γραμμή #{{ row }} στήλη \"{{ col }}\" είναι υποχρεωτικό",
+    "editable_by": "Επεξεργασία από",
+    "visible_to": "Ορατό σε",
+    "stage_initiator_only": "Μόνο αιτών (Προεπιλογή)",
+    "stage_initiator": "Αιτών",
+    "stage_all": "Όλοι (Αιτών & όλα τα βήματα)",
+    "stage_custom": "Συγκεκριμένα βήματα...",
+    "vis_all": "Όλοι (Προεπιλογή)",
+    "vis_editable_only": "Μόνο βήματα επεξεργασίας (Εμπιστευτικό)",
+    "grid_expand": "Ανάπτυξη πίνακα"
   },
   "workflow_picker": {
     "search_placeholder": "Αναζήτηση ροής ή κατηγορίας...",

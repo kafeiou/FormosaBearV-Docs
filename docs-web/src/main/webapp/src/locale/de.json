@@ -1574,7 +1574,16 @@
     "grid_row_count": "{{ count }} Zeilen",
     "grid_export_csv": "CSV exportieren",
     "err_grid_max_rows": "Feld \"{{ label }}\" überschreitet maximal {{ max }} Zeilen",
-    "err_grid_cell_required": "Feld \"{{ label }}\" Zeile #{{ row }} Spalte \"{{ col }}\" ist erforderlich"
+    "err_grid_cell_required": "Feld \"{{ label }}\" Zeile #{{ row }} Spalte \"{{ col }}\" ist erforderlich",
+    "editable_by": "Bearbeitbar von",
+    "visible_to": "Sichtbar für",
+    "stage_initiator_only": "Nur Antragsteller (Standard)",
+    "stage_initiator": "Antragsteller",
+    "stage_all": "Alle (Antragsteller & alle Schritte)",
+    "stage_custom": "Bestimmte Schritte...",
+    "vis_all": "Alle (Standard)",
+    "vis_editable_only": "Nur bearbeitende Schritte (Vertraulich)",
+    "grid_expand": "Tabelle vergrößern"
   },
   "workflow_picker": {
     "search_placeholder": "Workflow oder Kategorie suchen...",

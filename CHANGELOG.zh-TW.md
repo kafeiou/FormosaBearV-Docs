@@ -9,6 +9,10 @@
 ## [v3.03-SNAPSHOT]（未發布）
 
 ### 新增與優化 (Added & Improved)
+- **工作流程主表單欄位關卡填寫權限、嚴格機密遮蔽與設計器版面優化（`WorkflowFormUtil.java`、`RouteResource.java`、`DocumentResource.java`、`RouteModelResource.java`、`WorkflowForm.js`、`settings.workflow.edit.html`、`SettingsWorkflowEdit.js`、`Workflow.js`、`DocumentViewWorkflow.js`、`document.view.html`、`DocumentView.js`、`TestWorkflowFieldStagePermissions.java`、16 國語系）**：
+  - **主表單欄位關卡可編輯設定（`editable_by`）與簽核卡片即時編輯**：於流程設計器主表單欄位新增 `editable_by`（預設 `僅發起人`、`全部皆可編輯` 或 `指定關卡` 複選 `INITIATOR` / `STEP:k`）；發起畫面與外部 `/api-spec` 僅顯示發起人可填欄位；文件右側簽核卡片自動預填顯示該關卡可編輯的 `editable_route_fields`（遇 `GRID` 欄位提供一鍵 **「放大編輯表格」** Modal），僅在非駁回／非退回送出時針對當關可編輯之必填欄位檢核防呆，並由後端嚴格白名單合併寫入 `T_ROUTE.RTE_FORMDATA_C`（保留未改動欄位、過濾竄改欄位），供後續條件路由即時讀取最新值。
+  - **嚴格機密可見性控制（`visible_to`）涵蓋 API 與 PDF 匯出**：新增 `visible_to`（預設 `全部顯示`、`僅可編輯對象顯示（嚴格機密）` 或 `指定關卡`）；於 Java 後端對 `GET /api/route`、`GET /api/route/{id}/detail`、工作流程列表摘要 `summary_fields`、`GET /api/route/records` 及 PDF 匯出（含免登入 `shareToken` PDF）全面剔除無權檢視之欄位定義與值，僅 `ADMIN`、工作流程管理員與命中可見關卡之當事人可見。
+  - **流程設計器版面精簡**：將較少使用的 **「外部 API 觸發」** 與 **「Webhook 主動回呼」** 設定區移至流程設計器最下方發起權限（ACL）面板之下並附上獨立儲存鈕，讓表單與關卡設計更聚焦。
 - **首次系統初始化精靈（加密＋預設語系）與 16 國語系內建範例工作流程（`docs-core/src/main/resources/workflows/`、`BuiltInWorkflowTemplateLoader.java`、`ManualSeedService.java`、`AppResource.java`、`Navigation.js`、`TestInitialSetupResource.java`、16 國語系）**：
   - **3 個 16 國語系內建範例資料夾（共 48 支 JSON）**：將 3 支實用內建範例工作流程整理為獨立資料夾（`leave-request/`、`document-review/`、`internal-memo/`），各資料夾內建全部 16 國語系 JSON（缺檔自動回退 `en.json`），保留英文固定 `id`、`api_slug`、欄位 `key` 與群組代碼確保跨語系 API 相容；於 `document-review` 內建實用 **7 欄「修訂變更明細表（`revision_items`，選填 `GRID`）」** 涵蓋全 6 種 Grid 子欄型別並移除 `default-purchase-requisition`。
   - **強制首次初始化精靈（`POST /api/app/initial_setup`、`Navigation.js`）**：以單頁不可點背景／ESC 略過之初始化精靈取代原加密提示框，要求 `ADMIN` 首次登入時同時選擇 **「系統預設語系」**（支援即時預覽切換並自動對應寫入 ISO-639-3「新文件預設語言 `DEFAULT_LANGUAGE`」，如 `zh_TW → chi_tra`、`zh_CN → chi_sim`、`ja → jpn`、`vi → vie`）與 **「檔案儲存加密模式」**（不預選、須明確勾選）；一次原子鎖定加密、設定預設語言、播種內建外掛與手冊並匯入對應語系 3 支範例流程（自動保護已有單據之範本）；未完成前下次登入將再次強制跳出，老資料庫已鎖定加密者自動略過。

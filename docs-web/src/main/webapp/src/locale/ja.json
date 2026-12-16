@@ -1574,7 +1574,16 @@
     "grid_row_count": "{{ count }} 件",
     "grid_export_csv": "CSV 出力",
     "err_grid_max_rows": "項目「{{ label }}」は最大 {{ max }} 行までです",
-    "err_grid_cell_required": "項目「{{ label }}」{{ row }} 行目の「{{ col }}」は必須です"
+    "err_grid_cell_required": "項目「{{ label }}」{{ row }} 行目の「{{ col }}」は必須です",
+    "editable_by": "編集権限",
+    "visible_to": "表示範囲",
+    "stage_initiator_only": "申請者のみ（既定）",
+    "stage_initiator": "申請者",
+    "stage_all": "全員編集可（申請者＋全ステップ）",
+    "stage_custom": "指定ステップ...",
+    "vis_all": "全員表示（既定）",
+    "vis_editable_only": "編集権限者のみ表示（機密）",
+    "grid_expand": "テーブルを拡大編集"
   },
   "workflow_picker": {
     "search_placeholder": "ワークフローまたはカテゴリを検索...",
