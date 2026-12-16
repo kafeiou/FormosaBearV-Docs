@@ -3,7 +3,7 @@
 /**
  * Workflow Center controller (#/workflow).
  */
-angular.module('docs').controller('Workflow', function ($scope, $rootScope, $state, Restangular, $translate, $uibModal, Upload, WorkflowFormService, WorkflowPickerStorage) {
+angular.module('docs').controller('Workflow', function ($scope, $rootScope, $state, Restangular, $translate, $uibModal, Upload, WorkflowFormService, WorkflowPickerStorage, WorkflowMaintainService) {
   $scope.scope = 'pending';
   $scope.dateFrom = '';
   $scope.dateTo = '';
@@ -851,6 +851,29 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
     if (status === 'CANCELLED' || status === 'SKIPPED') return 'label-default';
     return 'label-warning';
   };
+
+  $scope.canMaintainRoute = function (it) {
+    return WorkflowMaintainService.canMaintain(it);
+  };
+
+  $scope.openMaintainModal = function (it, $event) {
+    if ($event) {
+      $event.stopPropagation();
+    }
+    WorkflowMaintainService.open(it.route_id).then(function () {
+      $scope.loadList();
+      $rootScope.$broadcast('workflow:updated');
+    });
+  };
+
+  // Refresh app flags on Workflow Center entry
+  Restangular.one('app').get().then(function (appData) {
+    if ($rootScope.app) {
+      $rootScope.app.file_swap = appData.file_swap;
+    } else {
+      $rootScope.app = appData;
+    }
+  });
 
   if ($scope.isAdmin() && $rootScope.pendingWorkflowCount === 0 && $rootScope.unassignedWorkflowCount > 0) {
     $scope.scope = 'all';

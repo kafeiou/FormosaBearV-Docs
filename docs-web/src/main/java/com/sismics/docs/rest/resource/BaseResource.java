@@ -155,6 +155,16 @@ public abstract class BaseResource {
     }
 
     /**
+     * Returns true only when authenticated as a direct (non-impersonating, non-API-key) ADMIN
+     * and server-side maintenance mode is enabled in server.properties.
+     */
+    protected boolean isDirectAdminMaintenanceEnabled() {
+        return hasBaseFunction(BaseFunction.ADMIN)
+                && !isApiKeyAuth()
+                && com.sismics.docs.core.util.ConfigUtil.isMaintenanceModeEnabled();
+    }
+
+    /**
      * Blocks security-sensitive account modifications when authenticated via a standalone API key.
      */
     protected void checkNotApiKeyForSensitiveAction() {

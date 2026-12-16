@@ -41,6 +41,7 @@ import org.glassfish.jersey.media.multipart.FormDataBodyPart;
 import org.glassfish.jersey.media.multipart.FormDataParam;
 
 import jakarta.json.*;
+import jakarta.persistence.EntityManager;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
@@ -2550,6 +2551,338 @@ public class RouteResource extends BaseResource {
                         dispType + "; filename=\"workflow.pdf\"; filename*=UTF-8''" + encodedFileName)
                 .header(HttpHeaders.CONTENT_LENGTH, pdfBytes.length)
                 .build();
+    }
+
+    private static final java.util.Set<String> ALLOWED_FINISHED_TRANSITIONS = java.util.Set.of(
+            "APPROVED", "VALIDATED", "REJECTED", "CANCELLED", "SKIPPED"
+    );
+
+    @GET
+    @Path("{routeId: [a-z0-9\\-]+}/maintain")
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response getMaintainSnapshot(@PathParam("routeId") String routeId) {
+        if (!authenticate() || !isDirectAdminMaintenanceEnabled()) {
+            throw new ForbiddenClientException();
+        }
+        EntityManager em = ThreadLocalContext.get().getEntityManager();
+        Route route = em.find(Route.class, routeId);
+        if (route == null || route.getDeleteDate() != null) {
+            throw new NotFoundException();
+        }
+        Document doc = em.find(Document.class, route.getDocumentId());
+        if (doc == null || doc.getDeleteDate() != null) {
+            throw new NotFoundException();
+        }
+
+        RouteStepDao routeStepDao = new RouteStepDao();
+        List<RouteStepDto> steps = routeStepDao.findByCriteria(new RouteStepCriteria().setRouteId(routeId), new SortCriteria(1, true));
+        if ("PENDING".equals(computeRouteStatus(steps))) {
+            throw new ClientException("ValidationError", "Only finished workflows can be maintained");
+        }
+
+        JsonArrayBuilder stepsArr = Json.createArrayBuilder();
+        for (RouteStepDto s : steps) {
+            JsonObjectBuilder sb = Json.createObjectBuilder()
+                    .add("id", s.getId())
+                    .add("name", Strings.nullToEmpty(s.getName()))
+                    .add("type", s.getType() != null ? s.getType().name() : "VALIDATE")
+                    .add("transition", Strings.nullToEmpty(s.getTransition()))
+                    .add("comment", Strings.nullToEmpty(s.getComment()))
+                    .add("validator_username", Strings.nullToEmpty(s.getValidatorUserName()))
+                    .add("form_fields", WorkflowFormUtil.parseArrayOrEmpty(s.getFormFields()))
+                    .add("form_data", WorkflowFormUtil.parseObjectOrEmpty(s.getFormData()));
+            if (s.getEndDateTimestamp() != null) {
+                sb.add("end_date", s.getEndDateTimestamp());
+            }
+            stepsArr.add(sb);
+        }
+
+        JsonArrayBuilder filesArr = Json.createArrayBuilder();
+        List<File> docFiles = new FileDao().getByDocumentId(null, doc.getId());
+        for (File f : docFiles) {
+            filesArr.add(Json.createObjectBuilder()
+                    .add("id", f.getId())
+                    .add("name", Strings.nullToEmpty(f.getName()))
+                    .add("mimetype", Strings.nullToEmpty(f.getMimeType()))
+                    .add("size", f.getSize() != null ? f.getSize() : 0L));
+        }
+
+        @SuppressWarnings("unchecked")
+        List<Object[]> logRows = em.createNativeQuery(
+                "select l.LOG_ID_C, l.LOG_CLASSENTITY_C, l.LOG_TYPE_C, l.LOG_CREATEDATE_D, u.USE_USERNAME_C, l.LOG_MESSAGE_C "
+                        + "from T_AUDIT_LOG l left join T_USER u on u.USE_ID_C = l.LOG_IDUSER_C "
+                        + "where (l.LOG_IDENTITY_C = :docId and l.LOG_CLASSENTITY_C = 'Document') "
+                        + "   or (l.LOG_IDENTITY_C = :routeId and l.LOG_CLASSENTITY_C = 'Route') "
+                        + "order by l.LOG_CREATEDATE_D desc")
+                .setParameter("docId", doc.getId())
+                .setParameter("routeId", route.getId())
+                .getResultList();
+        JsonArrayBuilder logsArr = Json.createArrayBuilder();
+        for (Object[] r : logRows) {
+            JsonObjectBuilder lb = Json.createObjectBuilder()
+                    .add("id", String.valueOf(r[0]))
+                    .add("class_entity", r[1] != null ? String.valueOf(r[1]) : "")
+                    .add("type", r[2] != null ? String.valueOf(r[2]) : "")
+                    .add("username", r[4] != null ? String.valueOf(r[4]) : "")
+                    .add("message", r[5] != null ? String.valueOf(r[5]) : "");
+            if (r[3] instanceof java.util.Date) {
+                lb.add("create_date", ((java.util.Date) r[3]).getTime());
+            }
+            logsArr.add(lb);
+        }
+
+        JsonObjectBuilder resp = Json.createObjectBuilder()
+                .add("route_id", route.getId())
+                .add("document_id", doc.getId())
+                .add("title", Strings.nullToEmpty(doc.getTitle()))
+                .add("description", Strings.nullToEmpty(route.getDescription()))
+                .add("create_date", route.getCreateDate() != null ? route.getCreateDate().getTime() : 0L)
+                .add("cancel_reason", Strings.nullToEmpty(route.getCancelReason()))
+                .add("form_fields", WorkflowFormUtil.parseArrayOrEmpty(route.getFormFields()))
+                .add("form_data", WorkflowFormUtil.parseObjectOrEmpty(route.getFormData()))
+                .add("steps", stepsArr)
+                .add("files", filesArr)
+                .add("audit_logs", logsArr);
+        return Response.ok().entity(resp.build()).build();
+    }
+
+    @POST
+    @Path("{routeId: [a-z0-9\\-]+}/maintain")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response applyMaintain(
+            @PathParam("routeId") String routeId,
+            String rawBody) {
+        if (!authenticate() || !isDirectAdminMaintenanceEnabled()) {
+            throw new ForbiddenClientException();
+        }
+        if (Strings.isNullOrEmpty(rawBody)) {
+            throw new ClientException("ValidationError", "Payload is required");
+        }
+        JsonObject payload;
+        try (JsonReader jr = Json.createReader(new StringReader(rawBody))) {
+            payload = jr.readObject();
+        } catch (Exception e) {
+            throw new ClientException("ValidationError", "Invalid JSON payload");
+        }
+
+        EntityManager em = ThreadLocalContext.get().getEntityManager();
+        Route route = em.find(Route.class, routeId);
+        if (route == null || route.getDeleteDate() != null) {
+            throw new NotFoundException();
+        }
+        Document doc = em.find(Document.class, route.getDocumentId());
+        if (doc == null || doc.getDeleteDate() != null) {
+            throw new NotFoundException();
+        }
+
+        RouteStepDao routeStepDao = new RouteStepDao();
+        List<RouteStepDto> existingStepDtos = routeStepDao.findByCriteria(new RouteStepCriteria().setRouteId(routeId), new SortCriteria(1, true));
+        if ("PENDING".equals(computeRouteStatus(existingStepDtos))) {
+            throw new ClientException("ValidationError", "Only finished workflows can be maintained");
+        }
+
+        boolean titleChanged = false;
+        if (payload.containsKey("title") && !payload.isNull("title")) {
+            String newTitle = ValidationUtil.validateLength(payload.getString("title").trim(), "title", 1, 100, false);
+            if (!newTitle.equals(doc.getTitle())) {
+                doc.setTitle(newTitle);
+                titleChanged = true;
+            }
+        }
+        if (payload.containsKey("description")) {
+            String desc = payload.isNull("description") ? null : payload.getString("description");
+            if (desc != null && desc.length() > 4000) {
+                throw new ClientException("ValidationError", "Description exceeds 4000 characters");
+            }
+            route.setDescription(Strings.isNullOrEmpty(desc) ? null : desc);
+        }
+        if (payload.containsKey("create_date") && !payload.isNull("create_date")) {
+            long ts = payload.getJsonNumber("create_date").longValue();
+            if (ts > 0) {
+                route.setCreateDate(new Date(ts));
+            }
+        }
+        if (payload.containsKey("form_data")) {
+            if (payload.isNull("form_data")) {
+                route.setFormData(null);
+            } else {
+                String fdStr = payload.get("form_data").getValueType() == JsonValue.ValueType.STRING
+                        ? payload.getString("form_data")
+                        : payload.getJsonObject("form_data").toString();
+                String normalized = WorkflowFormUtil.validateAndNormalizeFormData(route.getFormFields(), fdStr, false);
+                route.setFormData(normalized);
+            }
+        }
+
+        // Update steps (comment, validator, end_date, transition, step form_data)
+        if (payload.containsKey("steps") && !payload.isNull("steps")
+                && payload.get("steps").getValueType() == JsonValue.ValueType.ARRAY) {
+            JsonArray stepsPayload = payload.getJsonArray("steps");
+            for (int i = 0; i < stepsPayload.size(); i++) {
+                JsonObject sp = stepsPayload.getJsonObject(i);
+                String stepId = sp.getString("id", "").trim();
+                if (stepId.isEmpty()) {
+                    continue;
+                }
+                RouteStep step = em.find(RouteStep.class, stepId);
+                if (step == null || !routeId.equals(step.getRouteId()) || step.getDeleteDate() != null) {
+                    continue;
+                }
+                if (sp.containsKey("transition") && !sp.isNull("transition")) {
+                    String tr = sp.getString("transition").trim().toUpperCase(java.util.Locale.ROOT);
+                    if (!ALLOWED_FINISHED_TRANSITIONS.contains(tr)) {
+                        throw new ClientException("ValidationError", "Unsupported step transition: " + tr);
+                    }
+                    step.setTransition(RouteStepTransition.valueOf(tr));
+                }
+                if (sp.containsKey("comment")) {
+                    String cmt = sp.isNull("comment") ? null : sp.getString("comment");
+                    if (cmt != null && cmt.length() > 500) {
+                        throw new ClientException("ValidationError", "Step comment exceeds 500 characters");
+                    }
+                    step.setComment(Strings.isNullOrEmpty(cmt) ? null : cmt);
+                }
+                if (sp.containsKey("validator_username")) {
+                    String vu = sp.isNull("validator_username") ? "" : sp.getString("validator_username").trim();
+                    if (vu.isEmpty()) {
+                        step.setValidatorUserId(null);
+                    } else {
+                        List<String> uids = em.createQuery("select u.id from User u where lower(u.username) = :u", String.class)
+                                .setParameter("u", vu.toLowerCase(java.util.Locale.ROOT))
+                                .setMaxResults(1)
+                                .getResultList();
+                        if (uids.isEmpty()) {
+                            throw new ClientException("ValidationError", "Unknown validator username: " + vu);
+                        }
+                        step.setValidatorUserId(uids.get(0));
+                    }
+                }
+                if (sp.containsKey("end_date") && !sp.isNull("end_date")) {
+                    long endTs = sp.getJsonNumber("end_date").longValue();
+                    if (endTs > 0) {
+                        step.setEndDate(new Date(endTs));
+                    }
+                }
+                if (sp.containsKey("form_data")) {
+                    if (sp.isNull("form_data")) {
+                        step.setFormData(null);
+                    } else {
+                        String sfd = sp.get("form_data").getValueType() == JsonValue.ValueType.STRING
+                                ? sp.getString("form_data")
+                                : sp.getJsonObject("form_data").toString();
+                        String normalized = WorkflowFormUtil.validateAndNormalizeFormData(step.getFormFields(), sfd, false);
+                        step.setFormData(normalized);
+                    }
+                }
+                em.merge(step);
+            }
+        }
+
+        // Auto-clear cancel_reason & cancel_user_id when no step is CANCELLED
+        em.flush();
+        List<RouteStepDto> updatedSteps = routeStepDao.findByCriteria(new RouteStepCriteria().setRouteId(routeId), new SortCriteria(1, true));
+        boolean anyCancelled = false;
+        for (RouteStepDto s : updatedSteps) {
+            if ("CANCELLED".equalsIgnoreCase(s.getTransition())) {
+                anyCancelled = true;
+                break;
+            }
+        }
+        if (!anyCancelled) {
+            route.setCancelReason(null);
+            route.setCancelUserId(null);
+        } else if (payload.containsKey("cancel_reason")) {
+            String cr = payload.isNull("cancel_reason") ? null : payload.getString("cancel_reason");
+            route.setCancelReason(Strings.isNullOrEmpty(cr) ? null : ValidationUtil.validateLength(cr, "cancel_reason", 0, 500, true));
+        }
+
+        em.merge(doc);
+        em.merge(route);
+
+        // Sync or delete related T_AUDIT_LOG rows if provided
+        boolean docCreateLogTouched = false;
+        if (payload.containsKey("audit_logs") && !payload.isNull("audit_logs")
+                && payload.get("audit_logs").getValueType() == JsonValue.ValueType.ARRAY) {
+            JsonArray logsPayload = payload.getJsonArray("audit_logs");
+            for (int i = 0; i < logsPayload.size(); i++) {
+                JsonObject lp = logsPayload.getJsonObject(i);
+                String logId = lp.getString("id", "").trim();
+                if (logId.isEmpty()) {
+                    continue;
+                }
+                @SuppressWarnings("unchecked")
+                List<Object[]> check = em.createNativeQuery(
+                        "select LOG_CLASSENTITY_C, LOG_TYPE_C from T_AUDIT_LOG where LOG_ID_C = :lid and (LOG_IDENTITY_C = :docId or LOG_IDENTITY_C = :routeId)")
+                        .setParameter("lid", logId)
+                        .setParameter("docId", doc.getId())
+                        .setParameter("routeId", route.getId())
+                        .getResultList();
+                if (check.isEmpty()) {
+                    continue;
+                }
+                String cls = String.valueOf(check.get(0)[0]);
+                String tp = String.valueOf(check.get(0)[1]);
+                if ("Document".equals(cls) && "CREATE".equals(tp)) {
+                    docCreateLogTouched = true;
+                }
+                if (lp.getBoolean("delete", false)) {
+                    em.createNativeQuery("delete from T_AUDIT_LOG where LOG_ID_C = :lid")
+                            .setParameter("lid", logId)
+                            .executeUpdate();
+                    continue;
+                }
+                if (lp.containsKey("create_date") && !lp.isNull("create_date")) {
+                    long lts = lp.getJsonNumber("create_date").longValue();
+                    if (lts > 0) {
+                        em.createNativeQuery("update T_AUDIT_LOG set LOG_CREATEDATE_D = :dt where LOG_ID_C = :lid")
+                                .setParameter("dt", new Date(lts))
+                                .setParameter("lid", logId)
+                                .executeUpdate();
+                    }
+                }
+                if (lp.containsKey("message")) {
+                    String lm = lp.isNull("message") ? null : lp.getString("message");
+                    if (lm != null && lm.length() > 500) {
+                        lm = lm.substring(0, 500);
+                    }
+                    em.createNativeQuery("update T_AUDIT_LOG set LOG_MESSAGE_C = :msg where LOG_ID_C = :lid")
+                            .setParameter("msg", lm)
+                            .setParameter("lid", logId)
+                            .executeUpdate();
+                }
+                if (lp.containsKey("username") && !lp.isNull("username")) {
+                    String lu = lp.getString("username").trim();
+                    if (!lu.isEmpty()) {
+                        List<String> uids = em.createQuery("select u.id from User u where lower(u.username) = :u", String.class)
+                                .setParameter("u", lu.toLowerCase(java.util.Locale.ROOT))
+                                .setMaxResults(1)
+                                .getResultList();
+                        if (!uids.isEmpty()) {
+                            em.createNativeQuery("update T_AUDIT_LOG set LOG_IDUSER_C = :uid where LOG_ID_C = :lid")
+                                    .setParameter("uid", uids.get(0))
+                                    .setParameter("lid", logId)
+                                    .executeUpdate();
+                        }
+                    }
+                }
+            }
+        }
+        if (titleChanged && !docCreateLogTouched) {
+            em.createNativeQuery(
+                    "update T_AUDIT_LOG set LOG_MESSAGE_C = :msg where LOG_IDENTITY_C = :docId and LOG_CLASSENTITY_C = 'Document' and LOG_TYPE_C = 'CREATE'")
+                    .setParameter("msg", doc.getTitle())
+                    .setParameter("docId", doc.getId())
+                    .executeUpdate();
+        }
+        if (titleChanged) {
+            DocumentUpdatedAsyncEvent evt = new DocumentUpdatedAsyncEvent();
+            evt.setUserId(principal.getId());
+            evt.setDocumentId(doc.getId());
+            ThreadLocalContext.get().addAsyncEvent(evt);
+        }
+
+        return Response.ok().entity(Json.createObjectBuilder().add("status", "ok").build()).build();
     }
 
     private static LocalDate parseIsoDate(String raw, String fieldName) {

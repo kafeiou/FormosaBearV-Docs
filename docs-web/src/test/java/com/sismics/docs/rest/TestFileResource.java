@@ -660,7 +660,7 @@ public class TestFileResource extends BaseJerseyTest {
                         .request()
                         .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
                         .post(Entity.entity(multiPart.bodyPart(streamDataBodyPart), MediaType.MULTIPART_FORM_DATA_TYPE));
-                Assert.assertEquals(Status.BAD_REQUEST.getStatusCode(), disabledResp.getStatus());
+                Assert.assertEquals(Status.FORBIDDEN.getStatusCode(), disabledResp.getStatus());
             }
         }
         Response disabledRenameResp = target().path("/file/" + file1Id).request()
@@ -668,18 +668,18 @@ public class TestFileResource extends BaseJerseyTest {
                 .post(Entity.form(new Form()
                         .param("name", "renamed-v1.txt")
                         .param("from_versions", "true")));
-        Assert.assertEquals(Status.BAD_REQUEST.getStatusCode(), disabledRenameResp.getStatus());
+        Assert.assertEquals(Status.FORBIDDEN.getStatusCode(), disabledRenameResp.getStatus());
 
-        // Deleting a historical version while file_swap is disabled must fail with 400
+        // Deleting a historical version while maintenance mode is disabled must fail with 403
         Response disabledDeleteVerResp = target().path("/file/" + file1Id + "/version").request()
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
                 .delete();
-        Assert.assertEquals(Status.BAD_REQUEST.getStatusCode(), disabledDeleteVerResp.getStatus());
+        Assert.assertEquals(Status.FORBIDDEN.getStatusCode(), disabledDeleteVerResp.getStatus());
 
-        // Admin enables file swap & rename
-        target().path("/app/file_swap").request()
-                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
-                .post(Entity.form(new Form().param("enabled", "true")));
+        // Enable server.properties maintenance.mode=true
+        java.nio.file.Path srvProps = com.sismics.docs.core.util.ConfigUtil.getServerPropertiesPath();
+        java.nio.file.Files.writeString(srvProps, "maintenance.mode=true\n", java.nio.charset.StandardCharsets.UTF_8);
+        com.sismics.docs.core.util.ConfigUtil.resetCache();
         adminVersionsJson = target().path("/file/" + file2Id + "/versions")
                 .request()
                 .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
@@ -800,9 +800,8 @@ public class TestFileResource extends BaseJerseyTest {
         Assert.assertEquals("spec-doc.jpg", versionsJson.getJsonArray("files").getJsonObject(1).getString("name"));
 
         // Restore default (disabled)
-        target().path("/app/file_swap").request()
-                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
-                .post(Entity.form(new Form().param("enabled", "false")));
+        java.nio.file.Files.writeString(srvProps, "# Server configuration\nmaintenance.mode=false\n", java.nio.charset.StandardCharsets.UTF_8);
+        com.sismics.docs.core.util.ConfigUtil.resetCache();
     }
 
     /**

@@ -135,6 +135,9 @@ public class AppContext {
         webhookDeliveryService.startAsync();
         webhookDeliveryService.awaitRunning();
 
+        // Ensure external server.properties exists with safe defaults
+        com.sismics.docs.core.util.ConfigUtil.ensureServerPropertiesFile();
+
         // Register fonts
         PdfUtil.registerFonts();
 

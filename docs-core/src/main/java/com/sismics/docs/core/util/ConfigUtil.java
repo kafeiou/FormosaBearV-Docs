@@ -1,6 +1,11 @@
 package com.sismics.docs.core.util;
 
+import java.io.InputStream;
 import java.io.StringReader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Properties;
 import java.util.ResourceBundle;
 
 import com.google.common.base.Strings;
@@ -28,6 +33,8 @@ public class ConfigUtil {
     public static void resetCache() {
         cachedFileEncrypt = null;
         cachedOcrConfig = null;
+        cachedServerPropsMtime = -1L;
+        cachedMaintenanceMode = false;
     }
 
     private static boolean hasActiveEntityManager() {
@@ -167,21 +174,67 @@ public class ConfigUtil {
         return getBundleBoolean("file.download", true);
     }
 
+    private static final String SERVER_PROPERTIES_FILE = "server.properties";
+    private static final String MAINTENANCE_MODE_KEY = "maintenance.mode";
+
+    private static volatile long cachedServerPropsMtime = -1L;
+    private static volatile boolean cachedMaintenanceMode = false;
+
     /**
-     * Returns true if silent file version swap is allowed for privileged users. Default is false.
+     * Ensures {@code <docs.home>/server.properties} exists with default {@code maintenance.mode=false}.
+     */
+    public static void ensureServerPropertiesFile() {
+        try {
+            Path propsFile = getServerPropertiesPath();
+            if (!Files.exists(propsFile)) {
+                Path parent = propsFile.getParent();
+                if (parent != null && !Files.exists(parent)) {
+                    Files.createDirectories(parent);
+                }
+                String defaultContent = "# Server configuration\nmaintenance.mode=false\n";
+                Files.writeString(propsFile, defaultContent, StandardCharsets.UTF_8);
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    public static Path getServerPropertiesPath() {
+        return DirectoryUtil.getBaseDataDirectory().resolve(SERVER_PROPERTIES_FILE);
+    }
+
+    /**
+     * Reads {@code maintenance.mode} from {@code <docs.home>/server.properties}.
+     * Reloads automatically when the file modification timestamp changes. Default is false.
+     */
+    public static boolean isMaintenanceModeEnabled() {
+        try {
+            Path propsFile = getServerPropertiesPath();
+            if (!Files.exists(propsFile)) {
+                cachedServerPropsMtime = -1L;
+                cachedMaintenanceMode = false;
+                return false;
+            }
+            long mtime = Files.getLastModifiedTime(propsFile).toMillis();
+            if (mtime != cachedServerPropsMtime) {
+                Properties props = new Properties();
+                try (InputStream is = Files.newInputStream(propsFile)) {
+                    props.load(is);
+                }
+                String val = props.getProperty(MAINTENANCE_MODE_KEY, "false").trim();
+                cachedMaintenanceMode = "true".equalsIgnoreCase(val) || "1".equals(val);
+                cachedServerPropsMtime = mtime;
+            }
+            return cachedMaintenanceMode;
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    /**
+     * Returns true if server maintenance mode is enabled in {@code <docs.home>/server.properties}.
      */
     public static boolean isFileSwapEnabled() {
-        if (hasActiveEntityManager()) {
-            try {
-                ConfigDao configDao = new ConfigDao();
-                Config config = configDao.getById(ConfigType.FILE_SWAP);
-                if (config != null && config.getValue() != null) {
-                    return "1".equals(config.getValue().trim()) || Boolean.parseBoolean(config.getValue().trim());
-                }
-            } catch (Exception ignored) {
-            }
-        }
-        return false;
+        return isMaintenanceModeEnabled();
     }
 
     /**
