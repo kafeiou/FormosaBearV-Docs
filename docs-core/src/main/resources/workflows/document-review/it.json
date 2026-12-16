@@ -22,6 +22,25 @@
       "placeholder": "es. Rev 2.0"
     },
     {
+      "key": "change_type",
+      "type": "SELECT",
+      "label": "Tipo modifica",
+      "required": true,
+      "show_in_summary": true,
+      "options": [
+        "Modifica maggiore",
+        "Revisione minore",
+        "Correzione editoriale"
+      ]
+    },
+    {
+      "key": "effective_date",
+      "type": "DATE",
+      "label": "Data efficacia",
+      "required": false,
+      "show_in_summary": true
+    },
+    {
       "key": "change_summary",
       "type": "TEXTAREA",
       "label": "Riepilogo modifiche",
@@ -53,23 +72,6 @@
           "type": "TEXTAREA",
           "label": "Contenuto revisionato",
           "required": true
-        },
-        {
-          "key": "change_type",
-          "type": "SELECT",
-          "label": "Tipo modifica",
-          "required": true,
-          "options": [
-            "Modifica maggiore",
-            "Revisione minore",
-            "Correzione editoriale"
-          ]
-        },
-        {
-          "key": "effective_date",
-          "type": "DATE",
-          "label": "Data efficacia",
-          "required": false
         },
         {
           "key": "page_no",

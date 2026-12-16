@@ -22,6 +22,25 @@
       "placeholder": "例如 Rev 2.0"
     },
     {
+      "key": "change_type",
+      "type": "SELECT",
+      "label": "变更类型",
+      "required": true,
+      "show_in_summary": true,
+      "options": [
+        "重大变更",
+        "一般修订",
+        "文字修正"
+      ]
+    },
+    {
+      "key": "effective_date",
+      "type": "DATE",
+      "label": "预计生效日",
+      "required": false,
+      "show_in_summary": true
+    },
+    {
       "key": "change_summary",
       "type": "TEXTAREA",
       "label": "修订摘要",
@@ -53,23 +72,6 @@
           "type": "TEXTAREA",
           "label": "修订后内容",
           "required": true
-        },
-        {
-          "key": "change_type",
-          "type": "SELECT",
-          "label": "变更类型",
-          "required": true,
-          "options": [
-            "重大变更",
-            "一般修订",
-            "文字修正"
-          ]
-        },
-        {
-          "key": "effective_date",
-          "type": "DATE",
-          "label": "预计生效日",
-          "required": false
         },
         {
           "key": "page_no",

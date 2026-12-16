@@ -22,6 +22,25 @@
       "placeholder": "ex. Rev 2.0"
     },
     {
+      "key": "change_type",
+      "type": "SELECT",
+      "label": "Type de changement",
+      "required": true,
+      "show_in_summary": true,
+      "options": [
+        "Changement majeur",
+        "Révision mineure",
+        "Correction éditoriale"
+      ]
+    },
+    {
+      "key": "effective_date",
+      "type": "DATE",
+      "label": "Date d’effet",
+      "required": false,
+      "show_in_summary": true
+    },
+    {
       "key": "change_summary",
       "type": "TEXTAREA",
       "label": "Résumé des modifications",
@@ -53,23 +72,6 @@
           "type": "TEXTAREA",
           "label": "Contenu révisé",
           "required": true
-        },
-        {
-          "key": "change_type",
-          "type": "SELECT",
-          "label": "Type de changement",
-          "required": true,
-          "options": [
-            "Changement majeur",
-            "Révision mineure",
-            "Correction éditoriale"
-          ]
-        },
-        {
-          "key": "effective_date",
-          "type": "DATE",
-          "label": "Date d’effet",
-          "required": false
         },
         {
           "key": "page_no",

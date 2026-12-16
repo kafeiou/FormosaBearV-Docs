@@ -22,6 +22,25 @@
       "placeholder": "e.g. Rev 2.0"
     },
     {
+      "key": "change_type",
+      "type": "SELECT",
+      "label": "Change Type",
+      "required": true,
+      "show_in_summary": true,
+      "options": [
+        "Major Change",
+        "Minor Revision",
+        "Editorial Fix"
+      ]
+    },
+    {
+      "key": "effective_date",
+      "type": "DATE",
+      "label": "Effective Date",
+      "required": false,
+      "show_in_summary": true
+    },
+    {
       "key": "change_summary",
       "type": "TEXTAREA",
       "label": "Change Summary",
@@ -53,23 +72,6 @@
           "type": "TEXTAREA",
           "label": "Revised Content",
           "required": true
-        },
-        {
-          "key": "change_type",
-          "type": "SELECT",
-          "label": "Change Type",
-          "required": true,
-          "options": [
-            "Major Change",
-            "Minor Revision",
-            "Editorial Fix"
-          ]
-        },
-        {
-          "key": "effective_date",
-          "type": "DATE",
-          "label": "Effective Date",
-          "required": false
         },
         {
           "key": "page_no",

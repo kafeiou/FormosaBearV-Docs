@@ -22,6 +22,25 @@
       "placeholder": "p.sh. Rev 2.0"
     },
     {
+      "key": "change_type",
+      "type": "SELECT",
+      "label": "Lloji i ndryshimit",
+      "required": true,
+      "show_in_summary": true,
+      "options": [
+        "Ndryshim i madh",
+        "Rishikim i vogël",
+        "Korrigjim tekstual"
+      ]
+    },
+    {
+      "key": "effective_date",
+      "type": "DATE",
+      "label": "Data e hyrjes në fuqi",
+      "required": false,
+      "show_in_summary": true
+    },
+    {
       "key": "change_summary",
       "type": "TEXTAREA",
       "label": "Përmbledhje ndryshimesh",
@@ -53,23 +72,6 @@
           "type": "TEXTAREA",
           "label": "Përmbajtja e rishikuar",
           "required": true
-        },
-        {
-          "key": "change_type",
-          "type": "SELECT",
-          "label": "Lloji i ndryshimit",
-          "required": true,
-          "options": [
-            "Ndryshim i madh",
-            "Rishikim i vogël",
-            "Korrigjim tekstual"
-          ]
-        },
-        {
-          "key": "effective_date",
-          "type": "DATE",
-          "label": "Data e hyrjes në fuqi",
-          "required": false
         },
         {
           "key": "page_no",

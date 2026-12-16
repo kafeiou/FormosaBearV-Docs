@@ -22,6 +22,25 @@
       "placeholder": "np. Rev 2.0"
     },
     {
+      "key": "change_type",
+      "type": "SELECT",
+      "label": "Typ zmiany",
+      "required": true,
+      "show_in_summary": true,
+      "options": [
+        "Zmiana istotna",
+        "Drobna rewizja",
+        "Korekta redakcyjna"
+      ]
+    },
+    {
+      "key": "effective_date",
+      "type": "DATE",
+      "label": "Data wejścia w życie",
+      "required": false,
+      "show_in_summary": true
+    },
+    {
       "key": "change_summary",
       "type": "TEXTAREA",
       "label": "Podsumowanie zmian",
@@ -53,23 +72,6 @@
           "type": "TEXTAREA",
           "label": "Treść po zmianie",
           "required": true
-        },
-        {
-          "key": "change_type",
-          "type": "SELECT",
-          "label": "Typ zmiany",
-          "required": true,
-          "options": [
-            "Zmiana istotna",
-            "Drobna rewizja",
-            "Korekta redakcyjna"
-          ]
-        },
-        {
-          "key": "effective_date",
-          "type": "DATE",
-          "label": "Data wejścia w życie",
-          "required": false
         },
         {
           "key": "page_no",

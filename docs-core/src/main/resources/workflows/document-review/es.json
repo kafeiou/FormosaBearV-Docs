@@ -22,6 +22,25 @@
       "placeholder": "ej. Rev 2.0"
     },
     {
+      "key": "change_type",
+      "type": "SELECT",
+      "label": "Tipo de cambio",
+      "required": true,
+      "show_in_summary": true,
+      "options": [
+        "Cambio mayor",
+        "Revisión menor",
+        "Corrección editorial"
+      ]
+    },
+    {
+      "key": "effective_date",
+      "type": "DATE",
+      "label": "Fecha efectiva",
+      "required": false,
+      "show_in_summary": true
+    },
+    {
       "key": "change_summary",
       "type": "TEXTAREA",
       "label": "Resumen de cambios",
@@ -53,23 +72,6 @@
           "type": "TEXTAREA",
           "label": "Contenido revisado",
           "required": true
-        },
-        {
-          "key": "change_type",
-          "type": "SELECT",
-          "label": "Tipo de cambio",
-          "required": true,
-          "options": [
-            "Cambio mayor",
-            "Revisión menor",
-            "Corrección editorial"
-          ]
-        },
-        {
-          "key": "effective_date",
-          "type": "DATE",
-          "label": "Fecha efectiva",
-          "required": false
         },
         {
           "key": "page_no",

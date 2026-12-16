@@ -22,6 +22,25 @@
       "placeholder": "VD: Rev 2.0"
     },
     {
+      "key": "change_type",
+      "type": "SELECT",
+      "label": "Loại thay đổi",
+      "required": true,
+      "show_in_summary": true,
+      "options": [
+        "Thay đổi lớn",
+        "Sửa đổi nhỏ",
+        "Chỉnh sửa câu chữ"
+      ]
+    },
+    {
+      "key": "effective_date",
+      "type": "DATE",
+      "label": "Ngày hiệu lực",
+      "required": false,
+      "show_in_summary": true
+    },
+    {
       "key": "change_summary",
       "type": "TEXTAREA",
       "label": "Tóm tắt sửa đổi",
@@ -53,23 +72,6 @@
           "type": "TEXTAREA",
           "label": "Nội dung mới",
           "required": true
-        },
-        {
-          "key": "change_type",
-          "type": "SELECT",
-          "label": "Loại thay đổi",
-          "required": true,
-          "options": [
-            "Thay đổi lớn",
-            "Sửa đổi nhỏ",
-            "Chỉnh sửa câu chữ"
-          ]
-        },
-        {
-          "key": "effective_date",
-          "type": "DATE",
-          "label": "Ngày hiệu lực",
-          "required": false
         },
         {
           "key": "page_no",

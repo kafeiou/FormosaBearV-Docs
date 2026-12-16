@@ -22,6 +22,25 @@
       "placeholder": "z. B. Rev 2.0"
     },
     {
+      "key": "change_type",
+      "type": "SELECT",
+      "label": "Änderungstyp",
+      "required": true,
+      "show_in_summary": true,
+      "options": [
+        "Wesentliche Änderung",
+        "Kleinere Revision",
+        "Redaktionell"
+      ]
+    },
+    {
+      "key": "effective_date",
+      "type": "DATE",
+      "label": "Gültig ab",
+      "required": false,
+      "show_in_summary": true
+    },
+    {
       "key": "change_summary",
       "type": "TEXTAREA",
       "label": "Änderungszusammenfassung",
@@ -53,23 +72,6 @@
           "type": "TEXTAREA",
           "label": "Geänderter Inhalt",
           "required": true
-        },
-        {
-          "key": "change_type",
-          "type": "SELECT",
-          "label": "Änderungstyp",
-          "required": true,
-          "options": [
-            "Wesentliche Änderung",
-            "Kleinere Revision",
-            "Redaktionell"
-          ]
-        },
-        {
-          "key": "effective_date",
-          "type": "DATE",
-          "label": "Gültig ab",
-          "required": false
         },
         {
           "key": "page_no",

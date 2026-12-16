@@ -29,16 +29,26 @@ public class TestInitialSetupResource extends BaseJerseyTest {
                 JsonArray validated = WorkflowFormUtil.validateAndNormalizeFieldsArray(tpl.getJsonArray("form_fields"));
                 Assert.assertTrue("Expected form_fields in " + folder + "/" + locale, validated.size() >= 2);
                 if ("document-review".equals(folder)) {
-                    boolean found7ColGrid = false;
+                    boolean found5ColGrid = false;
+                    boolean foundChangeType = false;
+                    boolean foundEffectiveDateOptional = false;
                     for (int i = 0; i < validated.size(); i++) {
                         JsonObject f = validated.getJsonObject(i);
+                        String k = f.getString("key", "");
                         if ("GRID".equals(f.getString("type", ""))
-                                && "revision_items".equals(f.getString("key", ""))
-                                && f.getJsonArray("columns").size() == 7) {
-                            found7ColGrid = true;
+                                && "revision_items".equals(k)
+                                && f.getJsonArray("columns").size() == 5) {
+                            found5ColGrid = true;
+                        } else if ("change_type".equals(k) && "SELECT".equals(f.getString("type", ""))) {
+                            foundChangeType = true;
+                        } else if ("effective_date".equals(k) && "DATE".equals(f.getString("type", ""))
+                                && !f.getBoolean("required", false)) {
+                            foundEffectiveDateOptional = true;
                         }
                     }
-                    Assert.assertTrue("document-review/" + locale + " must include 7-column revision_items GRID", found7ColGrid);
+                    Assert.assertTrue("document-review/" + locale + " must include 5-column revision_items GRID", found5ColGrid);
+                    Assert.assertTrue("document-review/" + locale + " must include top-level change_type SELECT", foundChangeType);
+                    Assert.assertTrue("document-review/" + locale + " must include optional top-level effective_date DATE", foundEffectiveDateOptional);
                 }
             }
         }

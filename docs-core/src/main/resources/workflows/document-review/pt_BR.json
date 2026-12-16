@@ -22,6 +22,25 @@
       "placeholder": "ex. Rev 2.0"
     },
     {
+      "key": "change_type",
+      "type": "SELECT",
+      "label": "Tipo de alteração",
+      "required": true,
+      "show_in_summary": true,
+      "options": [
+        "Alteração maior",
+        "Revisão menor",
+        "Correção editorial"
+      ]
+    },
+    {
+      "key": "effective_date",
+      "type": "DATE",
+      "label": "Data de vigência",
+      "required": false,
+      "show_in_summary": true
+    },
+    {
       "key": "change_summary",
       "type": "TEXTAREA",
       "label": "Resumo das alterações",
@@ -53,23 +72,6 @@
           "type": "TEXTAREA",
           "label": "Conteúdo revisado",
           "required": true
-        },
-        {
-          "key": "change_type",
-          "type": "SELECT",
-          "label": "Tipo de alteração",
-          "required": true,
-          "options": [
-            "Alteração maior",
-            "Revisão menor",
-            "Correção editorial"
-          ]
-        },
-        {
-          "key": "effective_date",
-          "type": "DATE",
-          "label": "Data de vigência",
-          "required": false
         },
         {
           "key": "page_no",

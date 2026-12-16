@@ -22,6 +22,25 @@
       "placeholder": "npr. Rev 2.0"
     },
     {
+      "key": "change_type",
+      "type": "SELECT",
+      "label": "Tip izmene",
+      "required": true,
+      "show_in_summary": true,
+      "options": [
+        "Velika izmena",
+        "Manja revizija",
+        "Redakcijska ispravka"
+      ]
+    },
+    {
+      "key": "effective_date",
+      "type": "DATE",
+      "label": "Datum primene",
+      "required": false,
+      "show_in_summary": true
+    },
+    {
       "key": "change_summary",
       "type": "TEXTAREA",
       "label": "Sažetak izmena",
@@ -53,23 +72,6 @@
           "type": "TEXTAREA",
           "label": "Izmenjeni sadržaj",
           "required": true
-        },
-        {
-          "key": "change_type",
-          "type": "SELECT",
-          "label": "Tip izmene",
-          "required": true,
-          "options": [
-            "Velika izmena",
-            "Manja revizija",
-            "Redakcijska ispravka"
-          ]
-        },
-        {
-          "key": "effective_date",
-          "type": "DATE",
-          "label": "Datum primene",
-          "required": false
         },
         {
           "key": "page_no",

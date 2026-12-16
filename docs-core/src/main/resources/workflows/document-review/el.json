@@ -22,6 +22,25 @@
       "placeholder": "π.χ. Rev 2.0"
     },
     {
+      "key": "change_type",
+      "type": "SELECT",
+      "label": "Τύπος αλλαγής",
+      "required": true,
+      "show_in_summary": true,
+      "options": [
+        "Σημαντική αλλαγή",
+        "Μικρή αναθεώρηση",
+        "Συντακτική διόρθωση"
+      ]
+    },
+    {
+      "key": "effective_date",
+      "type": "DATE",
+      "label": "Ημερομηνία ισχύος",
+      "required": false,
+      "show_in_summary": true
+    },
+    {
       "key": "change_summary",
       "type": "TEXTAREA",
       "label": "Σύνοψη αλλαγών",
@@ -53,23 +72,6 @@
           "type": "TEXTAREA",
           "label": "Αναθεωρημένο περιεχόμενο",
           "required": true
-        },
-        {
-          "key": "change_type",
-          "type": "SELECT",
-          "label": "Τύπος αλλαγής",
-          "required": true,
-          "options": [
-            "Σημαντική αλλαγή",
-            "Μικρή αναθεώρηση",
-            "Συντακτική διόρθωση"
-          ]
-        },
-        {
-          "key": "effective_date",
-          "type": "DATE",
-          "label": "Ημερομηνία ισχύος",
-          "required": false
         },
         {
           "key": "page_no",

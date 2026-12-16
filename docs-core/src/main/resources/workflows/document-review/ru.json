@@ -22,6 +22,25 @@
       "placeholder": "напр. Rev 2.0"
     },
     {
+      "key": "change_type",
+      "type": "SELECT",
+      "label": "Тип изменения",
+      "required": true,
+      "show_in_summary": true,
+      "options": [
+        "Крупное изменение",
+        "Незначительное",
+        "Редакционная правка"
+      ]
+    },
+    {
+      "key": "effective_date",
+      "type": "DATE",
+      "label": "Дата вступления",
+      "required": false,
+      "show_in_summary": true
+    },
+    {
       "key": "change_summary",
       "type": "TEXTAREA",
       "label": "Описание изменений",
@@ -53,23 +72,6 @@
           "type": "TEXTAREA",
           "label": "Стало",
           "required": true
-        },
-        {
-          "key": "change_type",
-          "type": "SELECT",
-          "label": "Тип изменения",
-          "required": true,
-          "options": [
-            "Крупное изменение",
-            "Незначительное",
-            "Редакционная правка"
-          ]
-        },
-        {
-          "key": "effective_date",
-          "type": "DATE",
-          "label": "Дата вступления",
-          "required": false
         },
         {
           "key": "page_no",
