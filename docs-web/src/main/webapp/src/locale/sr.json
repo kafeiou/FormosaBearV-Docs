@@ -632,7 +632,12 @@
       "org_labels_col_rank_name": "Naziv ranga",
       "org_labels_col_default_title": "Podrazumevano zvanje",
       "webhook_allow_loopback": "Allow Loopback Workflow Webhooks (localhost / 127.0.0.1 / ::1)",
-      "webhook_allow_loopback_help": "Disabled by default for SSRF security. Enable only when testing or forwarding workflow webhooks to a service on the same host. Cloud metadata (169.254.169.254) is always blocked."
+      "webhook_allow_loopback_help": "Disabled by default for SSRF security. Enable only when testing or forwarding workflow webhooks to a service on the same host. Cloud metadata (169.254.169.254) is always blocked.",
+      "initial_setup_title": "Početno podešavanje sistema",
+      "initial_setup_desc": "Dovršite oba obavezna podešavanja pre korišćenja sistema. Ako se ne dovrše, čarobnjak će se ponovo pojaviti pri sledećoj prijavi.",
+      "initial_setup_lang_title": "Podrazumevani jezik sistema (Jezik novih dokumenata)",
+      "initial_setup_lang_hint": "Postavlja podrazumevani jezik za nove dokumente i automatski uvozi 3 ugrađena primera toka posla na ovom jeziku.",
+      "initial_setup_submit": "Potvrdi i završi podešavanje"
     },
     "menu_personal_settings": "Лична подешавања",
     "menu_user_account": "Кориснички налог",

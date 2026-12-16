@@ -1,0 +1,55 @@
+{
+  "id": "default-internal-memo",
+  "api_slug": "internal-memo",
+  "name": "Note interne",
+  "category": "Général",
+  "require_files": false,
+  "form_fields": [
+    {
+      "key": "priority",
+      "type": "SELECT",
+      "label": "Priorité",
+      "required": true,
+      "show_in_summary": true,
+      "options": [
+        "Normal",
+        "Urgent"
+      ]
+    },
+    {
+      "key": "recipients",
+      "type": "TARGET_PICKER",
+      "label": "Unités / Destinataires en visa",
+      "required": true,
+      "show_in_summary": true
+    }
+  ],
+  "steps": [
+    {
+      "type": "APPROVE",
+      "name": "Visa / Contresignature",
+      "allow_upload": true,
+      "require_upload": false,
+      "allow_reject": true,
+      "allow_reassign": true,
+      "multi_mode": "PARALLEL",
+      "parallel_mode": "ALL",
+      "group_expand_mode": "GROUP_MANAGER",
+      "form_fields": [],
+      "transitions": [
+        {
+          "name": "APPROVED",
+          "actions": []
+        },
+        {
+          "name": "REJECTED",
+          "actions": []
+        }
+      ],
+      "target": {
+        "type": "FORM_TARGETS",
+        "name": "recipients"
+      }
+    }
+  ]
+}

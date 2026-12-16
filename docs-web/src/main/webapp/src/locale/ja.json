@@ -632,7 +632,12 @@
       "org_labels_col_rank_name": "等級表示名",
       "org_labels_col_default_title": "デフォルト役職",
       "webhook_allow_loopback": "ループバック Webhook を許可 (localhost / 127.0.0.1 / ::1)",
-      "webhook_allow_loopback_help": "SSRF対策のため既定で無効です。開発テストや同一ホスト連携時のみ有効化してください。クラウドメタデータ (169.254.169.254) は常にブロックされます。"
+      "webhook_allow_loopback_help": "SSRF対策のため既定で無効です。開発テストや同一ホスト連携時のみ有効化してください。クラウドメタデータ (169.254.169.254) は常にブロックされます。",
+      "initial_setup_title": "初期システムセットアップ",
+      "initial_setup_desc": "システムを使用する前に以下の2つの必須設定を完了してください。未完了の場合、次回ログイン時に再度表示されます。",
+      "initial_setup_lang_title": "システム既定言語（新規文書の既定言語）",
+      "initial_setup_lang_hint": "新規文書の既定言語を設定し、選択した言語の3つの標準ワークフロー例を自動インポートします。",
+      "initial_setup_submit": "確認してセットアップを完了"
     },
     "menu_personal_settings": "個人設定",
     "menu_user_account": "アカウント",

@@ -632,7 +632,12 @@
       "org_labels_col_rank_name": "Название ранга",
       "org_labels_col_default_title": "Должность по умолчанию",
       "webhook_allow_loopback": "Allow Loopback Workflow Webhooks (localhost / 127.0.0.1 / ::1)",
-      "webhook_allow_loopback_help": "Disabled by default for SSRF security. Enable only when testing or forwarding workflow webhooks to a service on the same host. Cloud metadata (169.254.169.254) is always blocked."
+      "webhook_allow_loopback_help": "Disabled by default for SSRF security. Enable only when testing or forwarding workflow webhooks to a service on the same host. Cloud metadata (169.254.169.254) is always blocked.",
+      "initial_setup_title": "Первоначальная настройка системы",
+      "initial_setup_desc": "Завершите оба обязательных параметра перед использованием системы. В противном случае мастер появится снова при следующем входе.",
+      "initial_setup_lang_title": "Язык системы по умолчанию (Язык новых документов)",
+      "initial_setup_lang_hint": "Задаёт язык по умолчанию для новых документов и автоматически импортирует 3 встроенных примера маршрутов на этом языке.",
+      "initial_setup_submit": "Подтвердить и завершить настройку"
     },
     "menu_personal_settings": "Персональные настройки",
     "menu_user_account": "Учетная запись пользователя",

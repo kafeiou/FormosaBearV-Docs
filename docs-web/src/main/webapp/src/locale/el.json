@@ -632,7 +632,12 @@
       "org_labels_col_rank_name": "Ετικέτα βαθμού",
       "org_labels_col_default_title": "Προεπιλεγμένος τίτλος",
       "webhook_allow_loopback": "Allow Loopback Workflow Webhooks (localhost / 127.0.0.1 / ::1)",
-      "webhook_allow_loopback_help": "Disabled by default for SSRF security. Enable only when testing or forwarding workflow webhooks to a service on the same host. Cloud metadata (169.254.169.254) is always blocked."
+      "webhook_allow_loopback_help": "Disabled by default for SSRF security. Enable only when testing or forwarding workflow webhooks to a service on the same host. Cloud metadata (169.254.169.254) is always blocked.",
+      "initial_setup_title": "Αρχική ρύθμιση συστήματος",
+      "initial_setup_desc": "Ολοκληρώστε και τις δύο υποχρεωτικές ρυθμίσεις πριν χρησιμοποιήσετε το σύστημα. Διαφορετικά, ο οδηγός θα εμφανιστεί ξανά στην επόμενη σύνδεση.",
+      "initial_setup_lang_title": "Προεπιλεγμένη γλώσσα συστήματος (Γλώσσα νέων εγγράφων)",
+      "initial_setup_lang_hint": "Ορίζει την προεπιλεγμένη γλώσσα νέων εγγράφων και εισάγει αυτόματα τις 3 ενσωματωμένες ροές εργασίας σε αυτή τη γλώσσα.",
+      "initial_setup_submit": "Επιβεβαίωση και ολοκλήρωση"
     },
     "menu_personal_settings": "Προσωπικές ρυθμίσεις",
     "menu_user_account": "Λογαριασμός χρήστη",

@@ -632,7 +632,12 @@
       "org_labels_col_rank_name": "Nome da faixa",
       "org_labels_col_default_title": "Cargo padrão",
       "webhook_allow_loopback": "Allow Loopback Workflow Webhooks (localhost / 127.0.0.1 / ::1)",
-      "webhook_allow_loopback_help": "Disabled by default for SSRF security. Enable only when testing or forwarding workflow webhooks to a service on the same host. Cloud metadata (169.254.169.254) is always blocked."
+      "webhook_allow_loopback_help": "Disabled by default for SSRF security. Enable only when testing or forwarding workflow webhooks to a service on the same host. Cloud metadata (169.254.169.254) is always blocked.",
+      "initial_setup_title": "Configuração inicial do sistema",
+      "initial_setup_desc": "Conclua as duas configurações obrigatórias antes de usar o sistema. Caso contrário, este assistente aparecerá novamente no próximo login.",
+      "initial_setup_lang_title": "Idioma padrão do sistema (Idioma padrão de novos documentos)",
+      "initial_setup_lang_hint": "Define o idioma padrão para novos documentos e importa automaticamente os 3 fluxos de trabalho de exemplo neste idioma.",
+      "initial_setup_submit": "Confirmar e concluir configuração"
     },
     "menu_personal_settings": "Configurações pessoais",
     "menu_user_account": "Conta de usuário",

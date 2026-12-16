@@ -1,0 +1,133 @@
+{
+  "id": "default-leave-request",
+  "api_slug": "leave-request",
+  "name": "Demande de congé",
+  "category": "RH",
+  "require_files": false,
+  "form_fields": [
+    {
+      "key": "leave_type",
+      "type": "SELECT",
+      "label": "Type de congé",
+      "required": true,
+      "show_in_summary": true,
+      "options": [
+        "Congé annuel",
+        "Congé maladie",
+        "Congé personnel",
+        "Congé officiel",
+        "Congé mariage",
+        "Congé deuil"
+      ]
+    },
+    {
+      "key": "leave_period",
+      "type": "DATETIME_RANGE",
+      "label": "Période de congé",
+      "required": true,
+      "show_in_summary": true
+    },
+    {
+      "key": "deputy",
+      "type": "USER_PICKER",
+      "label": "Remplaçant",
+      "required": true
+    }
+  ],
+  "steps": [
+    {
+      "type": "VALIDATE",
+      "name": "Confirmation du remplaçant",
+      "allow_upload": false,
+      "require_upload": false,
+      "skip_if_same_as_previous": false,
+      "form_fields": [],
+      "transitions": [
+        {
+          "name": "VALIDATED",
+          "actions": []
+        }
+      ],
+      "target": {
+        "type": "FORM_USER",
+        "name": "deputy"
+      }
+    },
+    {
+      "type": "APPROVE",
+      "name": "Approbation responsable direct",
+      "allow_upload": true,
+      "require_upload": false,
+      "skip_if_same_as_previous": false,
+      "form_fields": [],
+      "transitions": [
+        {
+          "name": "APPROVED",
+          "actions": []
+        },
+        {
+          "name": "REJECTED",
+          "actions": []
+        }
+      ],
+      "target": {
+        "type": "DIRECT_MANAGER",
+        "name": "DIRECT_MANAGER"
+      }
+    },
+    {
+      "type": "APPROVE",
+      "name": "Approbation chef de département",
+      "allow_upload": true,
+      "require_upload": false,
+      "skip_if_same_as_previous": true,
+      "form_fields": [],
+      "transitions": [
+        {
+          "name": "APPROVED",
+          "actions": []
+        },
+        {
+          "name": "REJECTED",
+          "actions": []
+        }
+      ],
+      "target": {
+        "type": "DEPARTMENT_MANAGER",
+        "name": "DEPARTMENT_MANAGER"
+      }
+    },
+    {
+      "type": "VALIDATE",
+      "name": "Confirmation RH",
+      "allow_upload": false,
+      "require_upload": false,
+      "skip_if_same_as_previous": false,
+      "form_fields": [
+        {
+          "key": "hr_verified",
+          "type": "CHECKBOX",
+          "label": "Vérifié par les RH",
+          "required": true
+        },
+        {
+          "key": "hr_note",
+          "type": "TEXT",
+          "label": "Note RH",
+          "required": false,
+          "placeholder": "Remarques RH facultatives"
+        }
+      ],
+      "transitions": [
+        {
+          "name": "VALIDATED",
+          "actions": []
+        }
+      ],
+      "target": {
+        "type": "GROUP",
+        "name": "HR"
+      }
+    }
+  ]
+}

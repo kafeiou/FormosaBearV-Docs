@@ -1,0 +1,103 @@
+package com.sismics.docs.rest;
+
+import com.sismics.docs.core.util.BuiltInWorkflowTemplateLoader;
+import com.sismics.docs.core.util.WorkflowFormUtil;
+import com.sismics.util.filter.TokenBasedSecurityFilter;
+import jakarta.json.JsonArray;
+import jakarta.json.JsonObject;
+import jakarta.ws.rs.client.Entity;
+import jakarta.ws.rs.core.Form;
+import jakarta.ws.rs.core.Response;
+import org.junit.Assert;
+import org.junit.Test;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * Tests for the 48 localized built-in workflow JSON templates and POST /api/app/initial_setup.
+ */
+public class TestInitialSetupResource extends BaseJerseyTest {
+
+    @Test
+    public void testAll48TemplatesValidAndInitialSetupEndpoint() throws Exception {
+        // 1. Validate all 48 JSON files (3 folders x 16 locales)
+        for (String folder : BuiltInWorkflowTemplateLoader.TEMPLATE_FOLDERS) {
+            for (String locale : BuiltInWorkflowTemplateLoader.LOCALE_TO_DOC_LANG.keySet()) {
+                JsonObject tpl = BuiltInWorkflowTemplateLoader.loadTemplate(folder, locale);
+                Assert.assertNotNull("Template missing for " + folder + "/" + locale, tpl);
+                JsonArray validated = WorkflowFormUtil.validateAndNormalizeFieldsArray(tpl.getJsonArray("form_fields"));
+                Assert.assertTrue("Expected form_fields in " + folder + "/" + locale, validated.size() >= 2);
+                if ("document-review".equals(folder)) {
+                    boolean found7ColGrid = false;
+                    for (int i = 0; i < validated.size(); i++) {
+                        JsonObject f = validated.getJsonObject(i);
+                        if ("GRID".equals(f.getString("type", ""))
+                                && "revision_items".equals(f.getString("key", ""))
+                                && f.getJsonArray("columns").size() == 7) {
+                            found7ColGrid = true;
+                        }
+                    }
+                    Assert.assertTrue("document-review/" + locale + " must include 7-column revision_items GRID", found7ColGrid);
+                }
+            }
+        }
+
+        String adminToken = adminToken();
+        clientUtil.createUser("setup_user");
+        String userToken = clientUtil.login("setup_user");
+
+        // 2. Non-admin gets 403
+        Response nonAdminResp = target().path("/app/initial_setup").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, userToken)
+                .post(Entity.form(new Form().param("locale", "zh_TW").param("file_encrypt", "false")));
+        Assert.assertEquals(403, nonAdminResp.getStatus());
+
+        // 3. Invalid locale gets 400
+        Response badLocaleResp = target().path("/app/initial_setup").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .post(Entity.form(new Form().param("locale", "xx_INVALID").param("file_encrypt", "false")));
+        Assert.assertEquals(400, badLocaleResp.getStatus());
+
+        // 4. Valid initial setup (zh_TW + unencrypted)
+        Response okResp = target().path("/app/initial_setup").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .post(Entity.form(new Form().param("locale", "zh_TW").param("file_encrypt", "false")));
+        Assert.assertEquals(200, okResp.getStatus());
+        JsonObject okJson = okResp.readEntity(JsonObject.class);
+        Assert.assertEquals("chi_tra", okJson.getString("default_language"));
+        Assert.assertTrue(okJson.getBoolean("file_encrypt_locked"));
+        Assert.assertFalse(okJson.getBoolean("initial_setup_required"));
+        Assert.assertEquals(3, okJson.getInt("imported_workflows"));
+
+        // Verify /api/app reflects locked state and default_language=chi_tra
+        JsonObject appJson = target().path("/app").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .get(JsonObject.class);
+        Assert.assertTrue(appJson.getBoolean("file_encrypt_locked"));
+        Assert.assertFalse(appJson.getBoolean("initial_setup_required"));
+        Assert.assertEquals("chi_tra", appJson.getString("default_language"));
+
+        // Verify the 3 built-in models are now localized to zh_TW and purchase-requisition is absent
+        JsonObject modelsResp = target().path("/routemodel").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .get(JsonObject.class);
+        Map<String, String> idToName = new HashMap<>();
+        JsonArray rms = modelsResp.getJsonArray("routemodels");
+        for (int i = 0; i < rms.size(); i++) {
+            JsonObject rm = rms.getJsonObject(i);
+            idToName.put(rm.getString("id"), rm.getString("name"));
+        }
+        Assert.assertEquals("請假申請單", idToName.get("default-leave-request"));
+        Assert.assertEquals("文件審查流程", idToName.get("default-document-review"));
+        Assert.assertEquals("內部聯絡單", idToName.get("default-internal-memo"));
+        Assert.assertFalse("default-purchase-requisition should not exist", idToName.containsKey("default-purchase-requisition"));
+
+        // 5. Second call must be rejected with 400 FileEncryptLocked
+        Response repeatResp = target().path("/app/initial_setup").request()
+                .cookie(TokenBasedSecurityFilter.COOKIE_NAME, adminToken)
+                .post(Entity.form(new Form().param("locale", "ja").param("file_encrypt", "false")));
+        Assert.assertEquals(400, repeatResp.getStatus());
+        Assert.assertEquals("FileEncryptLocked", repeatResp.readEntity(JsonObject.class).getString("type"));
+    }
+}

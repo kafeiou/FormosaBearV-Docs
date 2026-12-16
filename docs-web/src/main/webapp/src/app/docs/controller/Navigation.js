@@ -47,6 +47,43 @@ angular.module('docs').controller('Navigation', function($scope, $state, $stateP
     }
   });
 
+  var SUPPORTED_SETUP_LOCALES = [
+    { code: 'zh_TW', label: '繁體中文 (Traditional Chinese)' },
+    { code: 'zh_CN', label: '简体中文 (Simplified Chinese)' },
+    { code: 'en', label: 'English' },
+    { code: 'ja', label: '日本語 (Japanese)' },
+    { code: 'vi', label: 'Tiếng Việt (Vietnamese)' },
+    { code: 'de', label: 'Deutsch (German)' },
+    { code: 'fr', label: 'Français (French)' },
+    { code: 'es', label: 'Español (Spanish)' },
+    { code: 'it', label: 'Italiano (Italian)' },
+    { code: 'pt', label: 'Português (Portuguese)' },
+    { code: 'pt_BR', label: 'Português do Brasil (Brazilian Portuguese)' },
+    { code: 'pl', label: 'Polski (Polish)' },
+    { code: 'ru', label: 'Русский (Russian)' },
+    { code: 'el', label: 'Ελληνικά (Greek)' },
+    { code: 'sq_AL', label: 'Shqip (Albanian)' },
+    { code: 'sr', label: 'Srpski (Serbian)' }
+  ];
+
+  var detectInitialLocale = function() {
+    var cur = ($translate.use() || navigator.language || 'en').replace('-', '_');
+    var exact = _.findWhere(SUPPORTED_SETUP_LOCALES, { code: cur });
+    if (exact) return exact.code;
+    var low = cur.toLowerCase();
+    for (var i = 0; i < SUPPORTED_SETUP_LOCALES.length; i++) {
+      if (SUPPORTED_SETUP_LOCALES[i].code.toLowerCase() === low) {
+        return SUPPORTED_SETUP_LOCALES[i].code;
+      }
+    }
+    if (low.indexOf('zh') === 0) {
+      return (low.indexOf('cn') !== -1 || low.indexOf('hans') !== -1) ? 'zh_CN' : 'zh_TW';
+    }
+    var prefix = low.split('_')[0];
+    var byPrefix = _.findWhere(SUPPORTED_SETUP_LOCALES, { code: prefix });
+    return byPrefix ? byPrefix.code : 'en';
+  };
+
   var checkFirstTimeFileEncrypt = function(userData) {
     if (encryptPromptShown || !userData || userData.anonymous) {
       return;
@@ -59,49 +96,116 @@ angular.module('docs').controller('Navigation', function($scope, $state, $stateP
       if (appData && appData.file_encrypt_locked === false && !encryptPromptShown) {
         encryptPromptShown = true;
         $rootScope._encryptPromptActive = true;
-        $translate('settings.config.first_time_encrypt_title').then(function() {
-          var title = $translate.instant('settings.config.first_time_encrypt_title');
-          var msg = $translate.instant('settings.config.first_time_encrypt_message');
-          var btns = [
-            { result: false, label: $translate.instant('settings.config.lock_unencrypted_btn'), cssClass: 'btn-primary' },
-            { result: true, label: $translate.instant('settings.config.lock_encrypted_btn'), cssClass: 'btn-warning' }
-          ];
-          $dialog.messageBox(title, msg, btns, function(encryptChoice) {
-            if (encryptChoice === true || encryptChoice === false) {
-              var processingModal = $uibModal.open({
-                template: '<div class="modal-body text-center" style="padding: 25px;">'
-                  + '<span class="fas fa-circle-notch fa-spin fa-2x text-primary"></span>'
-                  + '<p style="margin-top: 12px; margin-bottom: 0;">'
-                  + $translate.instant('settings.config.file_encrypt_processing')
-                  + '</p></div>',
-                backdrop: 'static',
-                keyboard: false,
-                size: 'sm'
+        var wizardModal = $uibModal.open({
+          backdrop: 'static',
+          keyboard: false,
+          size: 'md',
+          template:
+            '<div class="modal-header">'
+            + '  <h4 class="modal-title"><span class="fas fa-cogs text-primary"></span> {{ \'settings.config.initial_setup_title\' | translate }}</h4>'
+            + '</div>'
+            + '<div class="modal-body">'
+            + '  <p class="text-muted" style="margin-bottom: 14px;">{{ \'settings.config.initial_setup_desc\' | translate }}</p>'
+            + '  <div class="alert alert-danger" ng-if="w.error">{{ w.error }}</div>'
+            + '  <div class="panel panel-default" style="margin-bottom: 14px;">'
+            + '    <div class="panel-heading"><strong>1. {{ \'settings.config.initial_setup_lang_title\' | translate }}</strong></div>'
+            + '    <div class="panel-body">'
+            + '      <p class="small text-muted" style="margin-bottom: 8px;">{{ \'settings.config.initial_setup_lang_hint\' | translate }}</p>'
+            + '      <select class="form-control" ng-model="w.locale" ng-change="onLocaleChange()" ng-disabled="w.submitting">'
+            + '        <option ng-repeat="loc in locales" value="{{ loc.code }}">{{ loc.label }}</option>'
+            + '      </select>'
+            + '    </div>'
+            + '  </div>'
+            + '  <div class="panel panel-default" style="margin-bottom: 0;">'
+            + '    <div class="panel-heading"><strong>2. {{ \'settings.config.first_time_encrypt_title\' | translate }}</strong></div>'
+            + '    <div class="panel-body">'
+            + '      <p class="small text-muted" style="margin-bottom: 10px;" ng-bind-html="\'settings.config.first_time_encrypt_message\' | translate"></p>'
+            + '      <div class="radio" style="margin-top: 0;">'
+            + '        <label style="font-weight: 600;">'
+            + '          <input type="radio" name="initFileEncrypt" ng-model="w.fileEncrypt" ng-value="false" ng-disabled="w.submitting" /> '
+            + '          {{ \'settings.config.lock_unencrypted_btn\' | translate }}'
+            + '        </label>'
+            + '      </div>'
+            + '      <div class="radio" style="margin-bottom: 0;">'
+            + '        <label style="font-weight: 600;">'
+            + '          <input type="radio" name="initFileEncrypt" ng-model="w.fileEncrypt" ng-value="true" ng-disabled="w.submitting" /> '
+            + '          {{ \'settings.config.lock_encrypted_btn\' | translate }}'
+            + '        </label>'
+            + '      </div>'
+            + '    </div>'
+            + '  </div>'
+            + '  <div ng-if="w.submitting" class="text-center text-primary" style="margin-top: 12px;">'
+            + '    <span class="fas fa-circle-notch fa-spin"></span> {{ \'settings.config.file_encrypt_processing\' | translate }}'
+            + '  </div>'
+            + '</div>'
+            + '<div class="modal-footer">'
+            + '  <button type="button" class="btn btn-link pull-left text-muted" ng-click="logoutFromWizard()" ng-disabled="w.submitting">'
+            + '    <span class="fas fa-power-off"></span> {{ \'index.logout\' | translate }}'
+            + '  </button>'
+            + '  <button type="button" class="btn btn-primary" ng-click="submitSetup()" ng-disabled="w.submitting || !w.locale || (w.fileEncrypt !== true && w.fileEncrypt !== false)">'
+            + '    <span class="fas fa-check"></span> {{ \'settings.config.initial_setup_submit\' | translate }}'
+            + '  </button>'
+            + '</div>',
+          controller: ['$scope', '$uibModalInstance', function($mScope, $uibModalInstance) {
+            $mScope.locales = SUPPORTED_SETUP_LOCALES;
+            $mScope.w = {
+              locale: detectInitialLocale(),
+              fileEncrypt: null,
+              submitting: false,
+              error: ''
+            };
+
+            $mScope.onLocaleChange = function() {
+              if ($mScope.w.locale) {
+                $translate.use($mScope.w.locale);
+              }
+            };
+
+            $mScope.logoutFromWizard = function() {
+              $uibModalInstance.dismiss('logout');
+              User.logout().then(function() {
+                $rootScope.userInfo = { anonymous: true };
+                $rootScope._encryptPromptActive = false;
+                encryptPromptShown = false;
+                $state.go('login');
               });
-              Restangular.one('app').post('file_encrypt', {
-                enabled: encryptChoice
-              }).then(function() {
+            };
+
+            $mScope.submitSetup = function() {
+              if ($mScope.w.submitting || !$mScope.w.locale || ($mScope.w.fileEncrypt !== true && $mScope.w.fileEncrypt !== false)) {
+                return;
+              }
+              $mScope.w.submitting = true;
+              $mScope.w.error = '';
+              Restangular.one('app').post('initial_setup', {
+                locale: $mScope.w.locale,
+                file_encrypt: $mScope.w.fileEncrypt
+              }).then(function(res) {
                 if ($rootScope.app) {
-                  $rootScope.app.file_encrypt = encryptChoice;
+                  $rootScope.app.file_encrypt = $mScope.w.fileEncrypt;
                   $rootScope.app.file_encrypt_locked = true;
+                  $rootScope.app.initial_setup_required = false;
+                  if (res && res.default_language) {
+                    $rootScope.app.default_language = res.default_language;
+                  }
                 }
+                $translate.use($mScope.w.locale);
                 $rootScope._encryptPromptActive = false;
                 $rootScope._encryptPromptDone = true;
-                processingModal.close();
+                $mScope.w.submitting = false;
+                $uibModalInstance.close(res);
                 $rootScope.$broadcast('encryptPrompt:closed');
                 $state.reload();
-              }, function() {
-                $rootScope._encryptPromptActive = false;
-                processingModal.close();
-                encryptPromptShown = false;
+              }, function(err) {
+                $mScope.w.submitting = false;
+                $mScope.w.error = (err && err.data && err.data.message) || 'Setup failed';
               });
-            } else {
-              $rootScope._encryptPromptActive = false;
-              $rootScope._encryptPromptDone = true;
-              encryptPromptShown = false;
-              $rootScope.$broadcast('encryptPrompt:closed');
-            }
-          });
+            };
+          }]
+        });
+        wizardModal.result.catch(function() {
+          $rootScope._encryptPromptActive = false;
+          encryptPromptShown = false;
         });
       }
     });

@@ -1,0 +1,133 @@
+{
+  "id": "default-document-review",
+  "api_slug": "document-review",
+  "name": "Przegląd dokumentu",
+  "category": "DCC",
+  "require_files": true,
+  "form_fields": [
+    {
+      "key": "doc_code",
+      "type": "TEXT",
+      "label": "Kod dokumentu",
+      "required": true,
+      "show_in_summary": true,
+      "placeholder": "np. SOP-QA-001"
+    },
+    {
+      "key": "doc_version",
+      "type": "TEXT",
+      "label": "Wersja / Rewizja",
+      "required": true,
+      "show_in_summary": true,
+      "placeholder": "np. Rev 2.0"
+    },
+    {
+      "key": "change_summary",
+      "type": "TEXTAREA",
+      "label": "Podsumowanie zmian",
+      "required": true,
+      "placeholder": "Krótko opisz cel wprowadzanej rewizji"
+    },
+    {
+      "key": "revision_items",
+      "type": "GRID",
+      "label": "Wykaz zmian",
+      "required": false,
+      "show_in_summary": true,
+      "max_rows": 200,
+      "columns": [
+        {
+          "key": "section",
+          "type": "TEXT",
+          "label": "Sekcja / Punkt",
+          "required": true
+        },
+        {
+          "key": "before_text",
+          "type": "TEXTAREA",
+          "label": "Treść przed zmianą",
+          "required": true
+        },
+        {
+          "key": "after_text",
+          "type": "TEXTAREA",
+          "label": "Treść po zmianie",
+          "required": true
+        },
+        {
+          "key": "change_type",
+          "type": "SELECT",
+          "label": "Typ zmiany",
+          "required": true,
+          "options": [
+            "Zmiana istotna",
+            "Drobna rewizja",
+            "Korekta redakcyjna"
+          ]
+        },
+        {
+          "key": "effective_date",
+          "type": "DATE",
+          "label": "Data wejścia w życie",
+          "required": false
+        },
+        {
+          "key": "page_no",
+          "type": "NUMBER",
+          "label": "Strona",
+          "required": false
+        },
+        {
+          "key": "training_required",
+          "type": "CHECKBOX",
+          "label": "Wymagane szkolenie",
+          "required": false
+        }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "type": "VALIDATE",
+      "name": "Przegląd przełożonego",
+      "allow_upload": true,
+      "require_upload": false,
+      "skip_if_same_as_previous": false,
+      "form_fields": [],
+      "transitions": [
+        {
+          "name": "VALIDATED",
+          "actions": []
+        }
+      ],
+      "target": {
+        "type": "DIRECT_MANAGER",
+        "name": "DIRECT_MANAGER"
+      }
+    },
+    {
+      "type": "APPROVE",
+      "name": "Zatwierdzenie końcowe DCC",
+      "allow_upload": true,
+      "require_upload": false,
+      "skip_if_same_as_previous": false,
+      "allow_reject": true,
+      "allow_reassign": true,
+      "form_fields": [],
+      "transitions": [
+        {
+          "name": "APPROVED",
+          "actions": []
+        },
+        {
+          "name": "REJECTED",
+          "actions": []
+        }
+      ],
+      "target": {
+        "type": "GROUP",
+        "name": "DCC"
+      }
+    }
+  ]
+}

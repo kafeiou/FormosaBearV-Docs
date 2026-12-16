@@ -1,0 +1,133 @@
+{
+  "id": "default-document-review",
+  "api_slug": "document-review",
+  "name": "文件审查流程",
+  "category": "文控",
+  "require_files": true,
+  "form_fields": [
+    {
+      "key": "doc_code",
+      "type": "TEXT",
+      "label": "文件编号",
+      "required": true,
+      "show_in_summary": true,
+      "placeholder": "例如 SOP-QA-001"
+    },
+    {
+      "key": "doc_version",
+      "type": "TEXT",
+      "label": "修订版本",
+      "required": true,
+      "show_in_summary": true,
+      "placeholder": "例如 Rev 2.0"
+    },
+    {
+      "key": "change_summary",
+      "type": "TEXTAREA",
+      "label": "修订摘要",
+      "required": true,
+      "placeholder": "简述本次文件修订目的与重点"
+    },
+    {
+      "key": "revision_items",
+      "type": "GRID",
+      "label": "修订变更明细表",
+      "required": false,
+      "show_in_summary": true,
+      "max_rows": 200,
+      "columns": [
+        {
+          "key": "section",
+          "type": "TEXT",
+          "label": "章节／条款",
+          "required": true
+        },
+        {
+          "key": "before_text",
+          "type": "TEXTAREA",
+          "label": "原条款内容",
+          "required": true
+        },
+        {
+          "key": "after_text",
+          "type": "TEXTAREA",
+          "label": "修订后内容",
+          "required": true
+        },
+        {
+          "key": "change_type",
+          "type": "SELECT",
+          "label": "变更类型",
+          "required": true,
+          "options": [
+            "重大变更",
+            "一般修订",
+            "文字修正"
+          ]
+        },
+        {
+          "key": "effective_date",
+          "type": "DATE",
+          "label": "预计生效日",
+          "required": false
+        },
+        {
+          "key": "page_no",
+          "type": "NUMBER",
+          "label": "页码",
+          "required": false
+        },
+        {
+          "key": "training_required",
+          "type": "CHECKBOX",
+          "label": "需培训",
+          "required": false
+        }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "type": "VALIDATE",
+      "name": "部门主管审查",
+      "allow_upload": true,
+      "require_upload": false,
+      "skip_if_same_as_previous": false,
+      "form_fields": [],
+      "transitions": [
+        {
+          "name": "VALIDATED",
+          "actions": []
+        }
+      ],
+      "target": {
+        "type": "DIRECT_MANAGER",
+        "name": "DIRECT_MANAGER"
+      }
+    },
+    {
+      "type": "APPROVE",
+      "name": "文控中心批准发布",
+      "allow_upload": true,
+      "require_upload": false,
+      "skip_if_same_as_previous": false,
+      "allow_reject": true,
+      "allow_reassign": true,
+      "form_fields": [],
+      "transitions": [
+        {
+          "name": "APPROVED",
+          "actions": []
+        },
+        {
+          "name": "REJECTED",
+          "actions": []
+        }
+      ],
+      "target": {
+        "type": "GROUP",
+        "name": "DCC"
+      }
+    }
+  ]
+}

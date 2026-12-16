@@ -1,0 +1,133 @@
+{
+  "id": "default-document-review",
+  "api_slug": "document-review",
+  "name": "Document Review",
+  "category": "DCC",
+  "require_files": true,
+  "form_fields": [
+    {
+      "key": "doc_code",
+      "type": "TEXT",
+      "label": "Document Code",
+      "required": true,
+      "show_in_summary": true,
+      "placeholder": "e.g. SOP-QA-001"
+    },
+    {
+      "key": "doc_version",
+      "type": "TEXT",
+      "label": "Revision / Version",
+      "required": true,
+      "show_in_summary": true,
+      "placeholder": "e.g. Rev 2.0"
+    },
+    {
+      "key": "change_summary",
+      "type": "TEXTAREA",
+      "label": "Change Summary",
+      "required": true,
+      "placeholder": "Briefly describe the purpose of this revision"
+    },
+    {
+      "key": "revision_items",
+      "type": "GRID",
+      "label": "Revision Change Log",
+      "required": false,
+      "show_in_summary": true,
+      "max_rows": 200,
+      "columns": [
+        {
+          "key": "section",
+          "type": "TEXT",
+          "label": "Section / Clause",
+          "required": true
+        },
+        {
+          "key": "before_text",
+          "type": "TEXTAREA",
+          "label": "Original Content",
+          "required": true
+        },
+        {
+          "key": "after_text",
+          "type": "TEXTAREA",
+          "label": "Revised Content",
+          "required": true
+        },
+        {
+          "key": "change_type",
+          "type": "SELECT",
+          "label": "Change Type",
+          "required": true,
+          "options": [
+            "Major Change",
+            "Minor Revision",
+            "Editorial Fix"
+          ]
+        },
+        {
+          "key": "effective_date",
+          "type": "DATE",
+          "label": "Effective Date",
+          "required": false
+        },
+        {
+          "key": "page_no",
+          "type": "NUMBER",
+          "label": "Page No.",
+          "required": false
+        },
+        {
+          "key": "training_required",
+          "type": "CHECKBOX",
+          "label": "Training Required",
+          "required": false
+        }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "type": "VALIDATE",
+      "name": "Manager Review",
+      "allow_upload": true,
+      "require_upload": false,
+      "skip_if_same_as_previous": false,
+      "form_fields": [],
+      "transitions": [
+        {
+          "name": "VALIDATED",
+          "actions": []
+        }
+      ],
+      "target": {
+        "type": "DIRECT_MANAGER",
+        "name": "DIRECT_MANAGER"
+      }
+    },
+    {
+      "type": "APPROVE",
+      "name": "DCC Final Approval",
+      "allow_upload": true,
+      "require_upload": false,
+      "skip_if_same_as_previous": false,
+      "allow_reject": true,
+      "allow_reassign": true,
+      "form_fields": [],
+      "transitions": [
+        {
+          "name": "APPROVED",
+          "actions": []
+        },
+        {
+          "name": "REJECTED",
+          "actions": []
+        }
+      ],
+      "target": {
+        "type": "GROUP",
+        "name": "DCC"
+      }
+    }
+  ]
+}

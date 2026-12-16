@@ -632,7 +632,12 @@
       "org_labels_col_rank_name": "Tên cấp bậc",
       "org_labels_col_default_title": "Chức danh mặc định",
       "webhook_allow_loopback": "Cho phép Webhook Loopback (localhost / 127.0.0.1 / ::1)",
-      "webhook_allow_loopback_help": "Mặc định tắt để chống SSRF. Chỉ bật khi kiểm thử cục bộ. Metadata đám mây (169.254.169.254) luôn bị chặn."
+      "webhook_allow_loopback_help": "Mặc định tắt để chống SSRF. Chỉ bật khi kiểm thử cục bộ. Metadata đám mây (169.254.169.254) luôn bị chặn.",
+      "initial_setup_title": "Thiết lập hệ thống ban đầu",
+      "initial_setup_desc": "Vui lòng hoàn tất cả hai cài đặt bắt buộc dưới đây trước khi sử dụng hệ thống. Nếu chưa hoàn tất, cửa sổ này sẽ xuất hiện lại ở lần đăng nhập tiếp theo.",
+      "initial_setup_lang_title": "Ngôn ngữ mặc định của hệ thống (Ngôn ngữ mặc định tài liệu mới)",
+      "initial_setup_lang_hint": "Thiết lập ngôn ngữ mặc định cho tài liệu mới và tự động nhập 3 quy trình mẫu theo ngôn ngữ này.",
+      "initial_setup_submit": "Xác nhận & Hoàn tất thiết lập"
     },
     "menu_personal_settings": "Cài đặt cá nhân",
     "menu_user_account": "Tài khoản người dùng",

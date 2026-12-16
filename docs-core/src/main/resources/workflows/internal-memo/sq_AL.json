@@ -1,0 +1,55 @@
+{
+  "id": "default-internal-memo",
+  "api_slug": "internal-memo",
+  "name": "Memo e brendshme",
+  "category": "Të përgjithshme",
+  "require_files": false,
+  "form_fields": [
+    {
+      "key": "priority",
+      "type": "SELECT",
+      "label": "Prioriteti",
+      "required": true,
+      "show_in_summary": true,
+      "options": [
+        "Normale",
+        "Urgjente"
+      ]
+    },
+    {
+      "key": "recipients",
+      "type": "TARGET_PICKER",
+      "label": "Njësitë / Marrësit",
+      "required": true,
+      "show_in_summary": true
+    }
+  ],
+  "steps": [
+    {
+      "type": "APPROVE",
+      "name": "Rishikim i përbashkët",
+      "allow_upload": true,
+      "require_upload": false,
+      "allow_reject": true,
+      "allow_reassign": true,
+      "multi_mode": "PARALLEL",
+      "parallel_mode": "ALL",
+      "group_expand_mode": "GROUP_MANAGER",
+      "form_fields": [],
+      "transitions": [
+        {
+          "name": "APPROVED",
+          "actions": []
+        },
+        {
+          "name": "REJECTED",
+          "actions": []
+        }
+      ],
+      "target": {
+        "type": "FORM_TARGETS",
+        "name": "recipients"
+      }
+    }
+  ]
+}

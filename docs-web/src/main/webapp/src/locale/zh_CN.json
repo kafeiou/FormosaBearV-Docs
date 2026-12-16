@@ -632,7 +632,12 @@
       "org_labels_col_rank_name": "职等显示名称",
       "org_labels_col_default_title": "默认职称",
       "webhook_allow_loopback": "允许本机（Loopback）工作流 Webhook（localhost / 127.0.0.1 / ::1）",
-      "webhook_allow_loopback_help": "为防范 SSRF 默认关闭；仅在开发测试或需回调同主机服务时启用。云端 Metadata（169.254.169.254）始终拦截。"
+      "webhook_allow_loopback_help": "为防范 SSRF 默认关闭；仅在开发测试或需回调同主机服务时启用。云端 Metadata（169.254.169.254）始终拦截。",
+      "initial_setup_title": "首次系统初始化设置",
+      "initial_setup_desc": "开始使用系统前，请先完成以下两项必要设置；若未完成，下次登录将再次提示。",
+      "initial_setup_lang_title": "系统默认语言（新文档默认语言）",
+      "initial_setup_lang_hint": "将同步设为“新文档默认语言”，并自动导入对应语言的 3 个内置示例工作流。",
+      "initial_setup_submit": "确认并完成初始化"
     },
     "menu_personal_settings": "个人设置",
     "menu_user_account": "用户帐号",

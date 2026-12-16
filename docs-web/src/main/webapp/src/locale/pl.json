@@ -632,7 +632,12 @@
       "org_labels_col_rank_name": "Nazwa stopnia",
       "org_labels_col_default_title": "Domyślne stanowisko",
       "webhook_allow_loopback": "Allow Loopback Workflow Webhooks (localhost / 127.0.0.1 / ::1)",
-      "webhook_allow_loopback_help": "Disabled by default for SSRF security. Enable only when testing or forwarding workflow webhooks to a service on the same host. Cloud metadata (169.254.169.254) is always blocked."
+      "webhook_allow_loopback_help": "Disabled by default for SSRF security. Enable only when testing or forwarding workflow webhooks to a service on the same host. Cloud metadata (169.254.169.254) is always blocked.",
+      "initial_setup_title": "Początkowa konfiguracja systemu",
+      "initial_setup_desc": "Wypełnij oba wymagane ustawienia przed rozpoczęciem pracy. W przeciwnym razie kreator pojawi się ponownie przy kolejnym logowaniu.",
+      "initial_setup_lang_title": "Domyślny język systemu (Domyślny język nowych dokumentów)",
+      "initial_setup_lang_hint": "Ustawia domyślny język nowych dokumentów i automatycznie importuje 3 przykładowe obiegi pracy w tym języku.",
+      "initial_setup_submit": "Potwierdź i zakończ konfigurację"
     },
     "menu_personal_settings": "Ustawienia prywatności",
     "menu_user_account": "Konto użytkownika",

@@ -146,6 +146,7 @@ public class AppResource extends BaseResource {
                 .add("file_download", ConfigUtil.canFileDownload())
                 .add("file_encrypt", ConfigUtil.isFileEncrypt())
                 .add("file_encrypt_locked", ConfigUtil.isFileEncryptLocked())
+                .add("initial_setup_required", !ConfigUtil.isFileEncryptLocked())
                 .add("file_swap", maintenanceAvailable)
                 .add("group_view_all", ConfigUtil.canGroupViewAll())
                 .add("robots_indexing_enabled", ConfigUtil.isRobotsIndexingEnabled())
@@ -518,6 +519,55 @@ public class AppResource extends BaseResource {
         com.sismics.docs.core.util.plugin.PluginSeedService.seedBundledPlugins();
         com.sismics.docs.core.util.ManualSeedService.seedBundledManuals();
         return Response.ok().build();
+    }
+
+    /**
+     * One-time mandatory initial setup wizard: locks file encryption mode, sets the default document
+     * language (mapped from the chosen UI locale), seeds bundled plugins/manuals, and imports the
+     * 3 built-in example workflows in the selected locale.
+     */
+    @POST
+    @Path("initial_setup")
+    public Response initialSetup(
+            @FormParam("file_encrypt") Boolean fileEncrypt,
+            @FormParam("locale") String locale) {
+        if (!authenticate()) {
+            throw new ForbiddenClientException();
+        }
+        checkBaseFunction(BaseFunction.ADMIN);
+        ValidationUtil.validateRequired(fileEncrypt, "file_encrypt");
+        ValidationUtil.validateRequired(locale, "locale");
+
+        if (!com.sismics.docs.core.util.BuiltInWorkflowTemplateLoader.isSupportedLocale(locale)) {
+            throw new ClientException("ValidationError", "Unsupported locale: " + locale);
+        }
+        if (ConfigUtil.isFileEncryptLocked()) {
+            throw new ClientException("FileEncryptLocked", "Initial setup has already been completed and cannot be modified.");
+        }
+
+        String normLocale = com.sismics.docs.core.util.BuiltInWorkflowTemplateLoader.normalizeLocale(locale);
+        String docLang = com.sismics.docs.core.util.BuiltInWorkflowTemplateLoader.toDocumentLanguage(normLocale);
+
+        ConfigUtil.lockFileEncrypt(fileEncrypt);
+        new ConfigDao().update(ConfigType.DEFAULT_LANGUAGE, docLang);
+
+        com.sismics.docs.core.util.plugin.PluginSeedService.seedBundledPlugins();
+        com.sismics.docs.core.util.ManualSeedService.seedBundledManuals();
+
+        int imported = com.sismics.docs.core.util.BuiltInWorkflowTemplateLoader.applyBuiltInTemplatesInTx(
+                com.sismics.util.context.ThreadLocalContext.get().getEntityManager(),
+                normLocale,
+                principal.getId());
+
+        JsonObjectBuilder response = Json.createObjectBuilder()
+                .add("status", "ok")
+                .add("file_encrypt", fileEncrypt)
+                .add("file_encrypt_locked", true)
+                .add("initial_setup_required", false)
+                .add("locale", normLocale)
+                .add("default_language", docLang)
+                .add("imported_workflows", imported);
+        return Response.ok().entity(response.build()).build();
     }
 
     /**
