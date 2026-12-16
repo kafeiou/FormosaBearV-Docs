@@ -42,6 +42,53 @@ angular.module('docs')
       'TEXT', 'TEXTAREA', 'NUMBER', 'DATE', 'SELECT', 'CHECKBOX'
     ],
 
+    isFieldEditableByInitiator: function (f) {
+      if (!f || !angular.isArray(f.editable_by) || f.editable_by.length === 0) {
+        return true;
+      }
+      return f.editable_by.indexOf('ALL') !== -1 || f.editable_by.indexOf('INITIATOR') !== -1;
+    },
+
+    filterInitiatorFields: function (fields) {
+      var self = this;
+      return _.filter(fields || [], function (f) {
+        return self.isFieldEditableByInitiator(f);
+      });
+    },
+
+    hydrateFormData: function (fields, raw) {
+      var parseIsoDate = function (s) {
+        if (!s || typeof s !== 'string') return s;
+        var p = s.split('-');
+        if (p.length === 3) {
+          return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+        }
+        return s;
+      };
+      var data = angular.copy(raw || {});
+      _.each(fields || [], function (f) {
+        var v = data[f.key];
+        if (f.type === 'DATE' && typeof v === 'string') {
+          data[f.key] = parseIsoDate(v);
+        } else if (f.type === 'DATE_RANGE' && v && angular.isObject(v)) {
+          data[f.key] = { start: parseIsoDate(v.start), end: parseIsoDate(v.end) };
+        } else if (f.type === 'CHECKBOX_GROUP' && angular.isArray(v)) {
+          var map = {};
+          _.each(v, function (opt) { map[opt] = true; });
+          data[f.key] = map;
+        } else if (f.type === 'GRID' && angular.isArray(v)) {
+          _.each(v, function (row) {
+            _.each(f.columns || [], function (col) {
+              if (col.type === 'DATE' && row && typeof row[col.key] === 'string') {
+                row[col.key] = parseIsoDate(row[col.key]);
+              }
+            });
+          });
+        }
+      });
+      return data;
+    },
+
     serializeData: function (fields, rawData) {
       if (!fields || !fields.length) return null;
       var data = rawData || {};
@@ -367,7 +414,9 @@ angular.module('docs')
     scope: {
       fields: '=',
       titleKey: '@',
-      allowSummary: '@'
+      allowSummary: '@',
+      allowStagePermissions: '@',
+      steps: '='
     },
     template:
       '<div class="workflow-form-builder">'
@@ -471,6 +520,46 @@ angular.module('docs')
       + '        <span class="fas fa-eye text-muted" style="margin-right: 3px;"></span>{{ \'workflow_form.show_in_summary\' | translate }}'
       + '      </label>'
       + '    </div>'
+      + '    <div ng-if="allowStagePermissions === \'true\'" style="margin-top: 6px; padding-top: 6px; border-top: 1px dashed #d5dce4;">'
+      + '      <div class="row" style="margin-left: -4px; margin-right: -4px;">'
+      + '        <div class="col-sm-6" style="padding: 0 4px; margin-bottom: 4px;">'
+      + '          <label style="font-size: 11px; font-weight: 600; margin-bottom: 2px; display: block;">'
+      + '            <span class="fas fa-edit text-primary"></span> {{ \'workflow_form.editable_by\' | translate }}'
+      + '          </label>'
+      + '          <select class="form-control input-sm" ng-model="f._editMode" ng-change="syncStagePerms(f)">'
+      + '            <option value="INITIATOR">{{ \'workflow_form.stage_initiator_only\' | translate }}</option>'
+      + '            <option value="ALL">{{ \'workflow_form.stage_all\' | translate }}</option>'
+      + '            <option value="CUSTOM">{{ \'workflow_form.stage_custom\' | translate }}</option>'
+      + '          </select>'
+      + '          <div ng-if="f._editMode === \'CUSTOM\'" style="margin-top: 4px; display: flex; flex-wrap: wrap; gap: 6px;">'
+      + '            <label class="checkbox-inline" style="margin: 0; font-size: 11px; font-weight: normal;">'
+      + '              <input type="checkbox" ng-model="f._editMap.INITIATOR" ng-change="syncStagePerms(f)" /> {{ \'workflow_form.stage_initiator\' | translate }}'
+      + '            </label>'
+      + '            <label class="checkbox-inline" ng-repeat="st in steps track by $index" style="margin: 0; font-size: 11px; font-weight: normal;">'
+      + '              <input type="checkbox" ng-model="f._editMap[\'STEP:\' + ($index + 1)]" ng-change="syncStagePerms(f)" /> #{{ $index + 1 }} {{ st.name || (\'Step \' + ($index + 1)) }}'
+      + '            </label>'
+      + '          </div>'
+      + '        </div>'
+      + '        <div class="col-sm-6" style="padding: 0 4px; margin-bottom: 4px;">'
+      + '          <label style="font-size: 11px; font-weight: 600; margin-bottom: 2px; display: block;">'
+      + '            <span class="fas fa-eye-slash text-warning"></span> {{ \'workflow_form.visible_to\' | translate }}'
+      + '          </label>'
+      + '          <select class="form-control input-sm" ng-model="f._visMode" ng-change="syncStagePerms(f)">'
+      + '            <option value="ALL">{{ \'workflow_form.vis_all\' | translate }}</option>'
+      + '            <option value="EDITABLE_ONLY">{{ \'workflow_form.vis_editable_only\' | translate }}</option>'
+      + '            <option value="CUSTOM">{{ \'workflow_form.stage_custom\' | translate }}</option>'
+      + '          </select>'
+      + '          <div ng-if="f._visMode === \'CUSTOM\'" style="margin-top: 4px; display: flex; flex-wrap: wrap; gap: 6px;">'
+      + '            <label class="checkbox-inline" style="margin: 0; font-size: 11px; font-weight: normal;">'
+      + '              <input type="checkbox" ng-model="f._visMap.INITIATOR" ng-change="syncStagePerms(f)" /> {{ \'workflow_form.stage_initiator\' | translate }}'
+      + '            </label>'
+      + '            <label class="checkbox-inline" ng-repeat="st in steps track by $index" style="margin: 0; font-size: 11px; font-weight: normal;">'
+      + '              <input type="checkbox" ng-model="f._visMap[\'STEP:\' + ($index + 1)]" ng-change="syncStagePerms(f)" /> #{{ $index + 1 }} {{ st.name || (\'Step \' + ($index + 1)) }}'
+      + '            </label>'
+      + '          </div>'
+      + '        </div>'
+      + '      </div>'
+      + '    </div>'
       + '  </div>'
       + '  <button type="button" class="btn btn-xs btn-default" ng-click="addField()">'
       + '    <span class="fas fa-plus text-primary"></span> {{ \'workflow_form.add_field\' | translate }}'
@@ -501,7 +590,58 @@ angular.module('docs')
               }
             });
           }
+          if ($scope.allowStagePermissions === 'true') {
+            if (!f._editMode) {
+              f._editMap = {};
+              if (!angular.isArray(f.editable_by) || f.editable_by.length === 0) {
+                f._editMode = 'INITIATOR';
+              } else if (f.editable_by.indexOf('ALL') !== -1) {
+                f._editMode = 'ALL';
+              } else if (f.editable_by.length === 1 && f.editable_by[0] === 'INITIATOR') {
+                f._editMode = 'INITIATOR';
+              } else {
+                f._editMode = 'CUSTOM';
+                _.each(f.editable_by, function (tok) { f._editMap[tok] = true; });
+              }
+            }
+            if (!f._visMode) {
+              f._visMap = {};
+              if (!angular.isArray(f.visible_to) || f.visible_to.length === 0 || f.visible_to.indexOf('ALL') !== -1) {
+                f._visMode = 'ALL';
+              } else if (f.visible_to.indexOf('EDITABLE_ONLY') !== -1) {
+                f._visMode = 'EDITABLE_ONLY';
+              } else {
+                f._visMode = 'CUSTOM';
+                _.each(f.visible_to, function (tok) { f._visMap[tok] = true; });
+              }
+            }
+          }
         });
+      };
+
+      $scope.syncStagePerms = function (f) {
+        if (f._editMode === 'ALL') {
+          f.editable_by = ['ALL'];
+        } else if (f._editMode === 'CUSTOM') {
+          var eArr = [];
+          _.each(f._editMap || {}, function (checked, tok) { if (checked) eArr.push(tok); });
+          f.editable_by = eArr.length > 0 ? eArr : ['INITIATOR'];
+        } else {
+          delete f.editable_by;
+        }
+        if (f._visMode === 'EDITABLE_ONLY') {
+          f.visible_to = ['EDITABLE_ONLY'];
+        } else if (f._visMode === 'CUSTOM') {
+          var vArr = [];
+          _.each(f._visMap || {}, function (checked, tok) { if (checked) vArr.push(tok); });
+          if (vArr.length > 0) {
+            f.visible_to = vArr;
+          } else {
+            delete f.visible_to;
+          }
+        } else {
+          delete f.visible_to;
+        }
       };
       initOptionsText();
       $scope.$watchCollection('fields', initOptionsText);
@@ -603,7 +743,7 @@ angular.module('docs')
   };
 })
 
-.directive('workflowFormRenderer', function ($rootScope, Restangular, $translate) {
+.directive('workflowFormRenderer', function ($rootScope, Restangular, $translate, $uibModal) {
   return {
     restrict: 'E',
     scope: {
@@ -787,10 +927,15 @@ angular.module('docs')
       + '            </tbody>'
       + '          </table>'
       + '        </div>'
-      + '        <div style="display: flex; align-items: center; justify-content: space-between;">'
-      + '          <button type="button" class="btn btn-xs btn-default" ng-click="addGridRow(f)" ng-disabled="(data[f.key] || []).length >= (f.max_rows || 200)">'
-      + '            <span class="fas fa-plus text-primary"></span> {{ \'workflow_form.grid_add_row\' | translate }}'
-      + '          </button>'
+      + '        <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;">'
+      + '          <div>'
+      + '            <button type="button" class="btn btn-xs btn-default" ng-click="addGridRow(f)" ng-disabled="(data[f.key] || []).length >= (f.max_rows || 200)">'
+      + '              <span class="fas fa-plus text-primary"></span> {{ \'workflow_form.grid_add_row\' | translate }}'
+      + '            </button>'
+      + '            <button type="button" class="btn btn-xs btn-default" ng-if="isCompact()" ng-click="openGridExpandModal(f)" style="margin-left: 4px;">'
+      + '              <span class="fas fa-expand-arrows-alt text-info"></span> {{ \'workflow_form.grid_expand\' | translate }}'
+      + '            </button>'
+      + '          </div>'
       + '          <small class="text-muted">{{ (data[f.key] || []).length }} / {{ f.max_rows || 200 }}</small>'
       + '        </div>'
       + '      </div>'
@@ -941,6 +1086,28 @@ angular.module('docs')
         if ($scope.data && angular.isArray($scope.data[fieldKey])) {
           $scope.data[fieldKey].splice(index, 1);
         }
+      };
+
+      $scope.openGridExpandModal = function (gridField) {
+        $uibModal.open({
+          size: 'lg',
+          template:
+            '<div class="modal-header">'
+            + '  <button type="button" class="close" ng-click="close()">&times;</button>'
+            + '  <h4 class="modal-title"><span class="fas fa-table text-primary"></span> {{ field.label }}</h4>'
+            + '</div>'
+            + '<div class="modal-body">'
+            + '  <workflow-form-renderer fields="[field]" data="sharedData" readonly="false" compact="false"></workflow-form-renderer>'
+            + '</div>'
+            + '<div class="modal-footer">'
+            + '  <button type="button" class="btn btn-primary" ng-click="close()">{{ \'ok\' | translate }}</button>'
+            + '</div>',
+          controller: ['$scope', '$uibModalInstance', function ($mScope, $uibModalInstance) {
+            $mScope.field = gridField;
+            $mScope.sharedData = $scope.data;
+            $mScope.close = function () { $uibModalInstance.close(); };
+          }]
+        });
       };
 
       $scope.formatGridCell = function (col, row) {

@@ -136,7 +136,7 @@ public class RouteResource extends BaseResource {
         }
         String normalizedFormData;
         try {
-            normalizedFormData = WorkflowFormUtil.validateAndNormalizeFormData(routeModel.getFormFields(), formData, true);
+            normalizedFormData = WorkflowFormUtil.validateAndNormalizeForInitiation(routeModel.getFormFields(), formData, true);
         } catch (IllegalArgumentException e) {
             throw new ClientException("ValidationError", e.getMessage());
         }
@@ -208,7 +208,7 @@ public class RouteResource extends BaseResource {
         }
         String normalizedFormData;
         try {
-            normalizedFormData = WorkflowFormUtil.validateAndNormalizeFormData(routeModel.getFormFields(), formData, true);
+            normalizedFormData = WorkflowFormUtil.validateAndNormalizeForInitiation(routeModel.getFormFields(), formData, true);
         } catch (IllegalArgumentException e) {
             throw new ClientException("ValidationError", e.getMessage());
         }
@@ -486,7 +486,7 @@ public class RouteResource extends BaseResource {
         }
         String normalizedFormData;
         try {
-            normalizedFormData = WorkflowFormUtil.validateAndNormalizeFormData(routeModel.getFormFields(), rawFormData, true);
+            normalizedFormData = WorkflowFormUtil.validateAndNormalizeForInitiation(routeModel.getFormFields(), rawFormData, true);
         } catch (IllegalArgumentException e) {
             throw new ClientException("ValidationError", e.getMessage());
         }
@@ -1238,6 +1238,7 @@ public class RouteResource extends BaseResource {
                              @FormParam("transition") String transitionStr,
                              @FormParam("comment") String comment,
                              @FormParam("formData") String formData,
+                             @FormParam("routeFormData") String routeFormData,
                              @FormParam("returnToStepId") String returnToStepId,
                              @FormParam("stepId") String stepId) {
         if (!authenticate()) {
@@ -1349,6 +1350,30 @@ public class RouteResource extends BaseResource {
                     routeStepDto.getFormFields(), formData, routeStepTransition != RouteStepTransition.REJECTED);
         } catch (IllegalArgumentException e) {
             throw new ClientException("ValidationError", e.getMessage());
+        }
+
+        // Validate & whitelist-merge stage-editable main route form fields (non-REJECTED only)
+        if (routeStepTransition != RouteStepTransition.REJECTED) {
+            EntityManager em = ThreadLocalContext.get().getEntityManager();
+            Route routeEntity = em.find(Route.class, routeStepDto.getRouteId());
+            if (routeEntity != null && WorkflowFormUtil.hasFormFields(routeEntity.getFormFields())) {
+                List<RouteStepDto> allRouteSteps = routeStepDao.findByCriteria(
+                        new RouteStepCriteria().setRouteId(routeStepDto.getRouteId()), new SortCriteria(6, true));
+                String stepToken = WorkflowFormUtil.buildLogicalStepTokenMap(allRouteSteps).get(routeStepDto.getId());
+                if (stepToken != null) {
+                    try {
+                        String mergedRouteFormData = WorkflowFormUtil.mergeStageFormData(
+                                routeEntity.getFormFields(), routeEntity.getFormData(), routeFormData, stepToken, true);
+                        if (mergedRouteFormData != null && !mergedRouteFormData.equals(routeEntity.getFormData())) {
+                            routeEntity.setFormData(mergedRouteFormData);
+                            em.merge(routeEntity);
+                            em.flush();
+                        }
+                    } catch (IllegalArgumentException e) {
+                        throw new ClientException("ValidationError", e.getMessage());
+                    }
+                }
+            }
         }
 
         // Execute actions
@@ -1718,6 +1743,12 @@ public class RouteResource extends BaseResource {
             boolean canManageShare = !"PENDING".equals(routeStatus)
                     && (isWfMgr || docWritable || isCreator);
             boolean canCancel = "PENDING".equals(routeStatus) && (isWfMgr || isCreator);
+            Set<String> viewerStages = WorkflowFormUtil.resolveViewerStageTokens(
+                    principal.getId(), principal.getName(), principal.getGroupIdSet(), routeDto.getCreatorUserId(), routeStepDtoList);
+            JsonArray rawFields = WorkflowFormUtil.parseArrayOrEmpty(routeDto.getFormFields());
+            JsonObject rawData = WorkflowFormUtil.parseObjectOrEmpty(routeDto.getFormData());
+            JsonArray visFields = WorkflowFormUtil.filterVisibleFields(rawFields, viewerStages, isWfMgr);
+            JsonObject visData = WorkflowFormUtil.filterVisibleData(rawFields, rawData, viewerStages, isWfMgr);
             routes.add(Json.createObjectBuilder()
                     .add("id", routeDto.getId())
                     .add("route_model_id", Strings.nullToEmpty(routeDto.getRouteModelId()))
@@ -1732,9 +1763,9 @@ public class RouteResource extends BaseResource {
                     .add("can_cancel", canCancel)
                     .add("cancel_reason", Strings.nullToEmpty(routeDto.getCancelReason()))
                     .add("cancel_username", Strings.nullToEmpty(routeDto.getCancelUsername()))
-                    .add("form_fields", WorkflowFormUtil.parseArrayOrEmpty(routeDto.getFormFields()))
-                    .add("form_data", WorkflowFormUtil.parseObjectOrEmpty(routeDto.getFormData()))
-                    .add("summary_fields", WorkflowFormUtil.buildSummaryFields(routeDto.getFormFields(), routeDto.getFormData(), null, 4))
+                    .add("form_fields", visFields)
+                    .add("form_data", visData)
+                    .add("summary_fields", WorkflowFormUtil.buildSummaryFields(visFields.toString(), visData.toString(), null, 4))
                     .add("status", routeStatus)
                     .add("creator_username", Strings.nullToEmpty(routeDto.getCreatorUsername()))
                     .add("creator_name", Strings.nullToEmpty(routeDto.getCreatorName()))
@@ -1886,6 +1917,23 @@ public class RouteResource extends BaseResource {
         List<Map<String, Object>> items = (List<Map<String, Object>>) result.get("items");
         JsonArrayBuilder arr = Json.createArrayBuilder();
         for (Map<String, Object> it : items) {
+            String itFieldsStr = (String) it.get("form_fields");
+            String itDataStr = (String) it.get("form_data");
+            JsonArray itSummary;
+            if (!canManageWorkflows() && itFieldsStr != null && itFieldsStr.contains("\"visible_to\"")) {
+                List<RouteStepDto> itSteps = new RouteStepDao().findByCriteria(
+                        new RouteStepCriteria().setRouteId(String.valueOf(it.get("route_id"))), new SortCriteria(6, true));
+                String itCreatorId = it.get("creator_user_id") != null ? String.valueOf(it.get("creator_user_id")) : null;
+                Set<String> itStages = WorkflowFormUtil.resolveViewerStageTokens(
+                        principal.getId(), principal.getName(), principal.getGroupIdSet(), itCreatorId, itSteps);
+                JsonArray rawItF = WorkflowFormUtil.parseArrayOrEmpty(itFieldsStr);
+                JsonObject rawItD = WorkflowFormUtil.parseObjectOrEmpty(itDataStr);
+                JsonArray visItF = WorkflowFormUtil.filterVisibleFields(rawItF, itStages, false);
+                JsonObject visItD = WorkflowFormUtil.filterVisibleData(rawItF, rawItD, itStages, false);
+                itSummary = WorkflowFormUtil.buildSummaryFields(visItF.toString(), visItD.toString(), null, 4);
+            } else {
+                itSummary = WorkflowFormUtil.buildSummaryFields(itFieldsStr, itDataStr, null, 4);
+            }
             arr.add(Json.createObjectBuilder()
                     .add("route_id", String.valueOf(it.get("route_id")))
                     .add("document_id", String.valueOf(it.get("document_id")))
@@ -1904,8 +1952,7 @@ public class RouteResource extends BaseResource {
                     .add("create_date", ((Number) it.get("create_date")).longValue())
                     .add("creator_username", String.valueOf(it.get("creator_username")))
                     .add("creator_name", String.valueOf(it.get("creator_name")))
-                    .add("summary_fields", WorkflowFormUtil.buildSummaryFields(
-                            (String) it.get("form_fields"), (String) it.get("form_data"), null, 4)));
+                    .add("summary_fields", itSummary));
         }
 
         return Response.ok().entity(Json.createObjectBuilder()
@@ -1969,6 +2016,13 @@ public class RouteResource extends BaseResource {
                 && (isWfMgr || docWritable || isCreator);
         boolean canCancel = "PENDING".equals(status) && (isWfMgr || isCreator);
 
+        Set<String> detailViewerStages = WorkflowFormUtil.resolveViewerStageTokens(
+                principal.getId(), principal.getName(), principal.getGroupIdSet(), creatorUserId, stepList);
+        JsonArray detailRawFields = WorkflowFormUtil.parseArrayOrEmpty((String) header.get("form_fields"));
+        JsonObject detailRawData = WorkflowFormUtil.parseObjectOrEmpty((String) header.get("form_data"));
+        JsonArray detailVisFields = WorkflowFormUtil.filterVisibleFields(detailRawFields, detailViewerStages, isWfMgr);
+        JsonObject detailVisData = WorkflowFormUtil.filterVisibleData(detailRawFields, detailRawData, detailViewerStages, isWfMgr);
+
         return Response.ok().entity(Json.createObjectBuilder()
                 .add("route_id", String.valueOf(header.get("route_id")))
                 .add("route_model_id", String.valueOf(header.get("route_model_id")))
@@ -1988,8 +2042,8 @@ public class RouteResource extends BaseResource {
                 .add("can_cancel", canCancel)
                 .add("cancel_reason", String.valueOf(header.get("cancel_reason")))
                 .add("cancel_username", String.valueOf(header.get("cancel_username")))
-                .add("form_fields", WorkflowFormUtil.parseArrayOrEmpty((String) header.get("form_fields")))
-                .add("form_data", WorkflowFormUtil.parseObjectOrEmpty((String) header.get("form_data")))
+                .add("form_fields", detailVisFields)
+                .add("form_data", detailVisData)
                 .add("status", status)
                 .add("create_date", ((Number) header.get("create_date")).longValue())
                 .add("creator_username", String.valueOf(header.get("creator_username")))
@@ -2061,8 +2115,15 @@ public class RouteResource extends BaseResource {
                 continue;
             }
 
-            JsonArray formFields = WorkflowFormUtil.parseArrayOrEmpty((String) rec.get("form_fields"));
-            JsonObject formData = WorkflowFormUtil.parseObjectOrEmpty((String) rec.get("form_data"));
+            JsonArray rawFormFields = WorkflowFormUtil.parseArrayOrEmpty((String) rec.get("form_fields"));
+            JsonObject rawFormData = WorkflowFormUtil.parseObjectOrEmpty((String) rec.get("form_data"));
+            boolean recIsWfMgr = canManageWorkflows();
+            Set<String> recViewerStages = WorkflowFormUtil.resolveViewerStageTokens(
+                    principal.getId(), principal.getName(), principal.getGroupIdSet(),
+                    rec.get("creator_user_id") != null ? String.valueOf(rec.get("creator_user_id")) : null,
+                    stepList);
+            JsonArray formFields = WorkflowFormUtil.filterVisibleFields(rawFormFields, recViewerStages, recIsWfMgr);
+            JsonObject formData = WorkflowFormUtil.filterVisibleData(rawFormFields, rawFormData, recViewerStages, recIsWfMgr);
 
             // Filter by fieldKey + fieldValue across initiation form_data and step form_data
             if (!fk.isEmpty()) {
@@ -2518,9 +2579,21 @@ public class RouteResource extends BaseResource {
 
         List<WorkflowPdfExportService.RoundRecord> rounds = new ArrayList<>();
         int roundNum = 1;
+        boolean pdfIsPublicShare = !Strings.isNullOrEmpty(shareToken);
+        boolean pdfIsWfMgr = !pdfIsPublicShare && canManageWorkflows();
         for (RouteDto routeDto : routeDtoList) {
             List<RouteStepDto> steps = routeStepDao.findByCriteria(new RouteStepCriteria()
                     .setRouteId(routeDto.getId()), new SortCriteria(6, true));
+            Set<String> pdfViewerStages = pdfIsPublicShare
+                    ? java.util.Collections.emptySet()
+                    : WorkflowFormUtil.resolveViewerStageTokens(
+                            principal.getId(), principal.getName(), principal.getGroupIdSet(), routeDto.getCreatorUserId(), steps);
+            JsonArray rawPdfFields = WorkflowFormUtil.parseArrayOrEmpty(routeDto.getFormFields());
+            JsonObject rawPdfData = WorkflowFormUtil.parseObjectOrEmpty(routeDto.getFormData());
+            JsonArray visPdfFields = WorkflowFormUtil.filterVisibleFields(rawPdfFields, pdfViewerStages, pdfIsWfMgr);
+            JsonObject visPdfData = WorkflowFormUtil.filterVisibleData(rawPdfFields, rawPdfData, pdfViewerStages, pdfIsWfMgr);
+            routeDto.setFormFields(visPdfFields.toString());
+            routeDto.setFormData(visPdfData.toString());
             rounds.add(new WorkflowPdfExportService.RoundRecord(
                     roundNum++, routeDto, computeRouteStatus(steps), steps));
         }

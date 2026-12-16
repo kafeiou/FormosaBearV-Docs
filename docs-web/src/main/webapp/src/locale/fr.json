@@ -1574,7 +1574,16 @@
     "grid_row_count": "{{ count }} lignes",
     "grid_export_csv": "Exporter CSV",
     "err_grid_max_rows": "Le champ « {{ label }} » dépasse le maximum de {{ max }} lignes",
-    "err_grid_cell_required": "Le champ « {{ label }} » ligne #{{ row }} colonne « {{ col }} » est requis"
+    "err_grid_cell_required": "Le champ « {{ label }} » ligne #{{ row }} colonne « {{ col }} » est requis",
+    "editable_by": "Modifiable par",
+    "visible_to": "Visible par",
+    "stage_initiator_only": "Initiateur uniquement (Défaut)",
+    "stage_initiator": "Initiateur",
+    "stage_all": "Tous (Initiateur et toutes étapes)",
+    "stage_custom": "Étapes spécifiques...",
+    "vis_all": "Tous (Défaut)",
+    "vis_editable_only": "Étapes autorisées uniquement (Confidentiel)",
+    "grid_expand": "Agrandir le tableau"
   },
   "workflow_picker": {
     "search_placeholder": "Rechercher un workflow ou une catégorie...",

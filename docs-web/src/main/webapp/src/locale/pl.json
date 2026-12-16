@@ -1574,7 +1574,16 @@
     "grid_row_count": "{{ count }} wierszy",
     "grid_export_csv": "Eksportuj CSV",
     "err_grid_max_rows": "Pole „{{ label }}” przekracza limit {{ max }} wierszy",
-    "err_grid_cell_required": "Pole „{{ label }}” wiersz #{{ row }} kolumna „{{ col }}” jest wymagane"
+    "err_grid_cell_required": "Pole „{{ label }}” wiersz #{{ row }} kolumna „{{ col }}” jest wymagane",
+    "editable_by": "Edytowalne przez",
+    "visible_to": "Widoczne dla",
+    "stage_initiator_only": "Tylko inicjator (Domyślnie)",
+    "stage_initiator": "Inicjator",
+    "stage_all": "Wszyscy (Inicjator i wszystkie etapy)",
+    "stage_custom": "Wybrane etapy...",
+    "vis_all": "Wszyscy (Domyślnie)",
+    "vis_editable_only": "Tylko etapy edycji (Poufne)",
+    "grid_expand": "Powiększ tabelę"
   },
   "workflow_picker": {
     "search_placeholder": "Szukaj przepływu lub kategorii...",

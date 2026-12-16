@@ -1574,7 +1574,16 @@
     "grid_row_count": "{{ count }} rreshta",
     "grid_export_csv": "Eksporto CSV",
     "err_grid_max_rows": "Fusha \"{{ label }}\" tejkalon maksimumin prej {{ max }} rreshtash",
-    "err_grid_cell_required": "Fusha \"{{ label }}\" rreshti #{{ row }} kolona \"{{ col }}\" është e detyrueshme"
+    "err_grid_cell_required": "Fusha \"{{ label }}\" rreshti #{{ row }} kolona \"{{ col }}\" është e detyrueshme",
+    "editable_by": "Ndryshueshëm nga",
+    "visible_to": "I dukshëm për",
+    "stage_initiator_only": "Vetëm nismëtari (Parazgjedhur)",
+    "stage_initiator": "Nismëtari",
+    "stage_all": "Të gjithë (Nismëtari & të gjitha hapat)",
+    "stage_custom": "Hapa specifikë...",
+    "vis_all": "Të gjithë (Parazgjedhur)",
+    "vis_editable_only": "Vetëm hapat me leje (Konfidenciale)",
+    "grid_expand": "Zgjero tabelën"
   },
   "workflow_picker": {
     "search_placeholder": "Kërko rrjedhë pune ose kategori...",

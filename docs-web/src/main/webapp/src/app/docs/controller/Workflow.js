@@ -410,7 +410,9 @@ angular.module('docs').controller('Workflow', function ($scope, $rootScope, $sta
 
         $mScope.$watch('form.routeModelId', function (newId) {
           var found = _.findWhere($mScope.routeModels, { id: newId });
-          $mScope.selectedModelFields = (found && found.form_fields) ? angular.copy(found.form_fields) : [];
+          $mScope.selectedModelFields = (found && found.form_fields)
+            ? WorkflowFormService.filterInitiatorFields(angular.copy(found.form_fields))
+            : [];
           $mScope.selectedModelHeader = (found && found.header) || '';
           $mScope.selectedModelFooter = (found && found.footer) || '';
           $mScope.selectedModelUsesDeptManager = !!(found && found.uses_department_manager);

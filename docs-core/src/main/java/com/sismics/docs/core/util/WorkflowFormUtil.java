@@ -138,6 +138,15 @@ public final class WorkflowFormUtil {
                 fb.add("placeholder", placeholder);
             }
 
+            JsonArray cleanEditableBy = normalizeStageTokenArray(f, "editable_by", false);
+            if (cleanEditableBy != null) {
+                fb.add("editable_by", cleanEditableBy);
+            }
+            JsonArray cleanVisibleTo = normalizeStageTokenArray(f, "visible_to", true);
+            if (cleanVisibleTo != null) {
+                fb.add("visible_to", cleanVisibleTo);
+            }
+
             if ("SELECT".equals(type) || "CHECKBOX_GROUP".equals(type)) {
                 if (!f.containsKey("options") || f.get("options").getValueType() != JsonValue.ValueType.ARRAY) {
                     throw new IllegalArgumentException(type + " field '" + label + "' requires an options array");
@@ -850,6 +859,310 @@ public final class WorkflowFormUtil {
             count++;
         }
         return arr.build();
+    }
+
+    private static JsonArray normalizeStageTokenArray(JsonObject field, String propName, boolean isVisibleProp) {
+        if (!field.containsKey(propName) || field.get(propName).getValueType() != JsonValue.ValueType.ARRAY) {
+            return null;
+        }
+        JsonArray raw = field.getJsonArray(propName);
+        if (raw.isEmpty()) {
+            return null;
+        }
+        Set<String> tokens = new LinkedHashSet<>();
+        for (int i = 0; i < raw.size(); i++) {
+            if (raw.get(i).getValueType() != JsonValue.ValueType.STRING) {
+                continue;
+            }
+            String t = raw.getString(i).trim().toUpperCase(Locale.ROOT);
+            if (t.isEmpty()) {
+                continue;
+            }
+            if ("ALL".equals(t)) {
+                if (isVisibleProp) {
+                    return null; // ALL is default for visible_to
+                }
+                return Json.createArrayBuilder().add("ALL").build();
+            }
+            if (isVisibleProp && "EDITABLE_ONLY".equals(t)) {
+                return Json.createArrayBuilder().add("EDITABLE_ONLY").build();
+            }
+            if ("INITIATOR".equals(t) || t.matches("STEP:[1-9][0-9]*")) {
+                tokens.add(t);
+            } else {
+                throw new IllegalArgumentException("Invalid stage token in " + propName + ": " + t);
+            }
+        }
+        if (tokens.isEmpty()) {
+            return null;
+        }
+        if (!isVisibleProp && tokens.size() == 1 && tokens.contains("INITIATOR")) {
+            return null; // INITIATOR-only is default for editable_by
+        }
+        JsonArrayBuilder ab = Json.createArrayBuilder();
+        for (String t : tokens) {
+            ab.add(t);
+        }
+        return ab.build();
+    }
+
+    public static boolean isFieldEditableByStage(JsonObject field, String stageToken) {
+        if (field == null || Strings.isNullOrEmpty(stageToken)) {
+            return false;
+        }
+        if (!field.containsKey("editable_by") || field.get("editable_by").getValueType() != JsonValue.ValueType.ARRAY) {
+            return "INITIATOR".equals(stageToken);
+        }
+        JsonArray arr = field.getJsonArray("editable_by");
+        if (arr.isEmpty()) {
+            return "INITIATOR".equals(stageToken);
+        }
+        for (int i = 0; i < arr.size(); i++) {
+            if (arr.get(i).getValueType() == JsonValue.ValueType.STRING) {
+                String t = arr.getString(i).trim().toUpperCase(Locale.ROOT);
+                if ("ALL".equals(t) || stageToken.equalsIgnoreCase(t)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    public static boolean isFieldVisibleToStages(JsonObject field, Set<String> viewerStages, boolean isManagerOrAdmin) {
+        if (field == null) {
+            return false;
+        }
+        if (isManagerOrAdmin) {
+            return true;
+        }
+        if (!field.containsKey("visible_to") || field.get("visible_to").getValueType() != JsonValue.ValueType.ARRAY) {
+            return true; // default ALL
+        }
+        JsonArray arr = field.getJsonArray("visible_to");
+        if (arr.isEmpty()) {
+            return true;
+        }
+        boolean editableOnly = false;
+        Set<String> allowed = new HashSet<>();
+        for (int i = 0; i < arr.size(); i++) {
+            if (arr.get(i).getValueType() == JsonValue.ValueType.STRING) {
+                String t = arr.getString(i).trim().toUpperCase(Locale.ROOT);
+                if ("ALL".equals(t)) {
+                    return true;
+                }
+                if ("EDITABLE_ONLY".equals(t)) {
+                    editableOnly = true;
+                } else {
+                    allowed.add(t);
+                }
+            }
+        }
+        if (viewerStages == null || viewerStages.isEmpty()) {
+            return false;
+        }
+        if (editableOnly) {
+            for (String vs : viewerStages) {
+                if (isFieldEditableByStage(field, vs)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        for (String vs : viewerStages) {
+            if (allowed.contains(vs.toUpperCase(Locale.ROOT))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static JsonArray filterEditableFields(JsonArray allFields, String stageToken) {
+        JsonArrayBuilder out = Json.createArrayBuilder();
+        if (allFields != null) {
+            for (int i = 0; i < allFields.size(); i++) {
+                JsonObject f = allFields.getJsonObject(i);
+                if (isFieldEditableByStage(f, stageToken)) {
+                    out.add(f);
+                }
+            }
+        }
+        return out.build();
+    }
+
+    public static JsonArray filterVisibleFields(JsonArray allFields, Set<String> viewerStages, boolean isManagerOrAdmin) {
+        JsonArrayBuilder out = Json.createArrayBuilder();
+        if (allFields != null) {
+            for (int i = 0; i < allFields.size(); i++) {
+                JsonObject f = allFields.getJsonObject(i);
+                if (isFieldVisibleToStages(f, viewerStages, isManagerOrAdmin)) {
+                    out.add(f);
+                }
+            }
+        }
+        return out.build();
+    }
+
+    public static JsonObject filterVisibleData(JsonArray allFields, JsonObject allData, Set<String> viewerStages, boolean isManagerOrAdmin) {
+        if (isManagerOrAdmin || allData == null || allData.isEmpty()) {
+            return allData != null ? allData : Json.createObjectBuilder().build();
+        }
+        Set<String> visibleKeys = new HashSet<>();
+        if (allFields != null) {
+            for (int i = 0; i < allFields.size(); i++) {
+                JsonObject f = allFields.getJsonObject(i);
+                if (isFieldVisibleToStages(f, viewerStages, false)) {
+                    visibleKeys.add(f.getString("key", ""));
+                }
+            }
+        }
+        JsonObjectBuilder out = Json.createObjectBuilder();
+        for (Map.Entry<String, JsonValue> entry : allData.entrySet()) {
+            if (visibleKeys.contains(entry.getKey())) {
+                out.add(entry.getKey(), entry.getValue());
+            }
+        }
+        return out.build();
+    }
+
+    /**
+     * Validates and normalizes initiation form data strictly for fields editable by INITIATOR.
+     */
+    public static String validateAndNormalizeForInitiation(String fieldsJson, String rawDataJson, boolean enforceRequired) {
+        if (!hasFormFields(fieldsJson)) {
+            return null;
+        }
+        JsonArray allFields = parseArrayOrEmpty(fieldsJson);
+        JsonArray initEditable = filterEditableFields(allFields, "INITIATOR");
+        if (initEditable.isEmpty()) {
+            return "{}";
+        }
+        return validateAndNormalizeFormData(initEditable.toString(), rawDataJson, enforceRequired);
+    }
+
+    /**
+     * Whitelist-merges stage-submitted main form updates into existing route form_data JSON.
+     * Unauthorized keys are ignored; required checks apply only to fields editable by stageToken when enforceRequired=true.
+     */
+    public static String mergeStageFormData(String fieldsJson, String existingDataJson, String stageSubmittedJson,
+                                            String stageToken, boolean enforceRequired) {
+        if (!hasFormFields(fieldsJson)) {
+            return existingDataJson;
+        }
+        JsonArray allFields = parseArrayOrEmpty(fieldsJson);
+        JsonArray editableFields = filterEditableFields(allFields, stageToken);
+        if (editableFields.isEmpty()) {
+            return existingDataJson;
+        }
+        // Only validate & merge when submitted or when required enforcement applies
+        boolean hasSubmission = !Strings.isNullOrEmpty(stageSubmittedJson) && !stageSubmittedJson.trim().isEmpty();
+        if (!hasSubmission && !enforceRequired) {
+            return existingDataJson;
+        }
+        JsonObject existing = parseObjectOrEmpty(existingDataJson);
+        JsonObject submitted = hasSubmission ? parseObjectOrEmpty(stageSubmittedJson) : Json.createObjectBuilder().build();
+        JsonObjectBuilder toValidateBuilder = Json.createObjectBuilder();
+        for (int i = 0; i < editableFields.size(); i++) {
+            String k = editableFields.getJsonObject(i).getString("key");
+            if (submitted.containsKey(k)) {
+                toValidateBuilder.add(k, submitted.get(k));
+            } else if (existing.containsKey(k)) {
+                toValidateBuilder.add(k, existing.get(k));
+            }
+        }
+        String normalizedStage = validateAndNormalizeFormData(editableFields.toString(), toValidateBuilder.build().toString(), enforceRequired);
+        JsonObject stageClean = parseObjectOrEmpty(normalizedStage);
+
+        Set<String> editableKeys = new HashSet<>();
+        for (int i = 0; i < editableFields.size(); i++) {
+            editableKeys.add(editableFields.getJsonObject(i).getString("key"));
+        }
+
+        JsonObjectBuilder merged = Json.createObjectBuilder();
+        for (Map.Entry<String, JsonValue> e : existing.entrySet()) {
+            if (!editableKeys.contains(e.getKey())) {
+                merged.add(e.getKey(), e.getValue());
+            }
+        }
+        for (Map.Entry<String, JsonValue> e : stageClean.entrySet()) {
+            merged.add(e.getKey(), e.getValue());
+        }
+        return merged.build().toString();
+    }
+
+    /**
+     * Maps each RouteStepDto ID to its 1-based logical step token (STEP:1, STEP:2, ...).
+     * Parallel countersign siblings sharing the same parallelGroupId share the same token,
+     * and steps recreated after a RETURNED transition reuse their original step token.
+     */
+    public static Map<String, String> buildLogicalStepTokenMap(List<com.sismics.docs.core.dao.dto.RouteStepDto> steps) {
+        Map<String, String> idToToken = new LinkedHashMap<>();
+        if (steps == null || steps.isEmpty()) {
+            return idToToken;
+        }
+        Map<String, String> parallelGroupToToken = new HashMap<>();
+        Map<String, String> nameToToken = new HashMap<>();
+        boolean sawReturn = false;
+        int nextIdx = 1;
+        for (com.sismics.docs.core.dao.dto.RouteStepDto s : steps) {
+            String token = null;
+            String pg = s.getParallelGroup();
+            if (!Strings.isNullOrEmpty(pg) && parallelGroupToToken.containsKey(pg)) {
+                token = parallelGroupToToken.get(pg);
+            } else if (sawReturn && !Strings.isNullOrEmpty(s.getName()) && nameToToken.containsKey(s.getName())) {
+                token = nameToToken.get(s.getName());
+            } else {
+                token = "STEP:" + (nextIdx++);
+            }
+            if (!Strings.isNullOrEmpty(pg)) {
+                parallelGroupToToken.putIfAbsent(pg, token);
+            }
+            if (!Strings.isNullOrEmpty(s.getName())) {
+                nameToToken.putIfAbsent(s.getName(), token);
+            }
+            idToToken.put(s.getId(), token);
+            if ("RETURNED".equalsIgnoreCase(s.getTransition())) {
+                sawReturn = true;
+            }
+        }
+        return idToToken;
+    }
+
+    /**
+     * Computes all stage tokens (INITIATOR, STEP:k) that a viewer belongs to on a given route.
+     */
+    public static Set<String> resolveViewerStageTokens(String viewerUserId, Set<String> viewerGroupIds,
+                                                       String creatorUserId,
+                                                       List<com.sismics.docs.core.dao.dto.RouteStepDto> steps) {
+        return resolveViewerStageTokens(viewerUserId, null, viewerGroupIds, creatorUserId, steps);
+    }
+
+    public static Set<String> resolveViewerStageTokens(String viewerUserId, String viewerUsername,
+                                                       Set<String> viewerGroupIds,
+                                                       String creatorUserId,
+                                                       List<com.sismics.docs.core.dao.dto.RouteStepDto> steps) {
+        Set<String> tokens = new HashSet<>();
+        if (Strings.isNullOrEmpty(viewerUserId)) {
+            return tokens;
+        }
+        if (viewerUserId.equals(creatorUserId)) {
+            tokens.add("INITIATOR");
+        }
+        Map<String, String> stepMap = buildLogicalStepTokenMap(steps);
+        if (steps != null) {
+            for (com.sismics.docs.core.dao.dto.RouteStepDto s : steps) {
+                String tok = stepMap.get(s.getId());
+                if (tok == null) {
+                    continue;
+                }
+                boolean match = (!Strings.isNullOrEmpty(viewerUsername) && viewerUsername.equalsIgnoreCase(s.getValidatorUserName()))
+                        || viewerUserId.equals(s.getTargetId())
+                        || (viewerGroupIds != null && s.getTargetId() != null && viewerGroupIds.contains(s.getTargetId()));
+                if (match) {
+                    tokens.add(tok);
+                }
+            }
+        }
+        return tokens;
     }
 
     private static Set<String> extractOptions(JsonObject field) {

@@ -311,6 +311,10 @@ angular.module('docs').controller('SettingsWorkflowEdit', function($scope, $root
       _.each(list || [], function (f) {
         var copy = angular.copy(f);
         delete copy._optionsText;
+        delete copy._editMode;
+        delete copy._visMode;
+        delete copy._editMap;
+        delete copy._visMap;
         if (copy.type === 'GRID') {
           if (angular.isArray(copy.columns)) {
             _.each(copy.columns, function (col) {

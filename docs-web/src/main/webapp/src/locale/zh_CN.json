@@ -1574,7 +1574,16 @@
     "grid_row_count": "共 {{ count }} 条",
     "grid_export_csv": "导出 CSV",
     "err_grid_max_rows": "字段“{{ label }}”超过最大行数上限 {{ max }} 条",
-    "err_grid_cell_required": "字段“{{ label }}”第 {{ row }} 行“{{ col }}”为必填"
+    "err_grid_cell_required": "字段“{{ label }}”第 {{ row }} 行“{{ col }}”为必填",
+    "editable_by": "可编辑对象",
+    "visible_to": "显示范围",
+    "stage_initiator_only": "仅发起人（默认）",
+    "stage_initiator": "发起人",
+    "stage_all": "全部皆可编辑（发起人＋所有关卡）",
+    "stage_custom": "指定关卡...",
+    "vis_all": "全部显示（默认）",
+    "vis_editable_only": "仅可编辑对象显示（严格机密）",
+    "grid_expand": "放大编辑表格"
   },
   "workflow_picker": {
     "search_placeholder": "搜索工作流程或分类...",

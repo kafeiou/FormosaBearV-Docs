@@ -1574,7 +1574,16 @@
     "grid_row_count": "{{ count }} filas",
     "grid_export_csv": "Exportar CSV",
     "err_grid_max_rows": "El campo \"{{ label }}\" excede el máximo de {{ max }} filas",
-    "err_grid_cell_required": "El campo \"{{ label }}\" fila #{{ row }} columna \"{{ col }}\" es obligatorio"
+    "err_grid_cell_required": "El campo \"{{ label }}\" fila #{{ row }} columna \"{{ col }}\" es obligatorio",
+    "editable_by": "Editable por",
+    "visible_to": "Visible para",
+    "stage_initiator_only": "Solo iniciador (Predeterminado)",
+    "stage_initiator": "Iniciador",
+    "stage_all": "Todos (Iniciador y todos los pasos)",
+    "stage_custom": "Pasos específicos...",
+    "vis_all": "Todos (Predeterminado)",
+    "vis_editable_only": "Solo etapas editables (Confidencial)",
+    "grid_expand": "Ampliar tabla"
   },
   "workflow_picker": {
     "search_placeholder": "Buscar flujo o categoría...",

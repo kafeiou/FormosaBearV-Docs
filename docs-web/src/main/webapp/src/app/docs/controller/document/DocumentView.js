@@ -212,12 +212,26 @@ angular.module('docs').controller('DocumentView', function ($scope, $rootScope, 
   };
 
   $scope.stepFormData = {};
+  $scope.routeFormData = {};
+
+  var syncRouteFormDataFromStep = function (step) {
+    if (step && step.editable_route_fields && step.editable_route_fields.length > 0) {
+      $scope.routeFormData = WorkflowFormService.hydrateFormData(step.editable_route_fields, step.route_form_data || {});
+    } else {
+      $scope.routeFormData = {};
+    }
+  };
+
+  $scope.$watch('document.route_step', function (newStep) {
+    syncRouteFormDataFromStep(newStep);
+  });
 
   $scope.selectActiveRouteStep = function (step) {
     if (!step || !$scope.document) return;
     $scope.document.route_step = step;
     $scope.workflowComment = '';
     $scope.stepFormData = {};
+    syncRouteFormDataFromStep(step);
     $scope.stepUploadError = '';
   };
 
@@ -232,10 +246,18 @@ angular.module('docs').controller('DocumentView', function ($scope, $rootScope, 
       return;
     }
     var stepFields = ($scope.document && $scope.document.route_step && $scope.document.route_step.form_fields) || [];
+    var routeEditFields = ($scope.document && $scope.document.route_step && $scope.document.route_step.editable_route_fields) || [];
     if (transition !== 'REJECTED' && stepFields.length > 0) {
       var formErr = WorkflowFormService.validateClient(stepFields, $scope.stepFormData);
       if (formErr) {
         $scope.stepUploadError = formErr;
+        return;
+      }
+    }
+    if (transition !== 'REJECTED' && routeEditFields.length > 0) {
+      var routeFormErr = WorkflowFormService.validateClient(routeEditFields, $scope.routeFormData);
+      if (routeFormErr) {
+        $scope.stepUploadError = routeFormErr;
         return;
       }
     }
@@ -253,9 +275,13 @@ angular.module('docs').controller('DocumentView', function ($scope, $rootScope, 
     if (stepFields.length > 0) {
       payload.formData = WorkflowFormService.serializeData(stepFields, $scope.stepFormData);
     }
+    if (transition !== 'REJECTED' && routeEditFields.length > 0) {
+      payload.routeFormData = WorkflowFormService.serializeData(routeEditFields, $scope.routeFormData);
+    }
     Restangular.one('route').post('validate', payload).then(function (data) {
       $scope.workflowComment = '';
       $scope.stepFormData = {};
+      $scope.routeFormData = {};
       $rootScope.$broadcast('workflow:updated');
       var title = $translate.instant('document.view.workflow_validated_title');
       var msg = $translate.instant('document.view.workflow_validated_message');

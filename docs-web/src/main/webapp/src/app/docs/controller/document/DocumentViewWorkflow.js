@@ -145,7 +145,9 @@ angular.module('docs').controller('DocumentViewWorkflow', function ($scope, $roo
 
   $scope.$watch('routemodel', function (newId) {
     var found = _.findWhere($scope.routemodels || [], { id: newId });
-    $scope.selectedModelFields = (found && found.form_fields) ? angular.copy(found.form_fields) : [];
+    $scope.selectedModelFields = (found && found.form_fields)
+      ? WorkflowFormService.filterInitiatorFields(angular.copy(found.form_fields))
+      : [];
     $scope.selectedModelHeader = (found && found.header) || '';
     $scope.selectedModelFooter = (found && found.footer) || '';
     $scope.selectedModelUsesDeptManager = !!(found && found.uses_department_manager);

@@ -79,7 +79,9 @@ import com.sismics.util.context.ThreadLocalContext;
 import com.sismics.util.mime.MimeType;
 
 import jakarta.json.Json;
+import jakarta.json.JsonArray;
 import jakarta.json.JsonArrayBuilder;
+import jakarta.json.JsonObject;
 import jakarta.json.JsonObjectBuilder;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
@@ -288,6 +290,24 @@ public class DocumentResource extends BaseResource {
             List<String> targetIdList = getTargetIdList(null);
             boolean isWfMgr = canManageWorkflows();
             RouteStepDto primaryStep = activeSteps.get(0);
+            String activeRouteId = primaryStep.getRouteId();
+            com.sismics.docs.core.model.jpa.Route activeRouteEntity = activeRouteId != null
+                    ? com.sismics.util.context.ThreadLocalContext.get().getEntityManager()
+                            .find(com.sismics.docs.core.model.jpa.Route.class, activeRouteId)
+                    : null;
+            List<RouteStepDto> allActiveRouteSteps = activeRouteId != null
+                    ? new RouteStepDao().findByCriteria(
+                            new com.sismics.docs.core.dao.criteria.RouteStepCriteria().setRouteId(activeRouteId),
+                            new SortCriteria(6, true))
+                    : Collections.emptyList();
+            Map<String, String> stepTokenMap = com.sismics.docs.core.util.WorkflowFormUtil.buildLogicalStepTokenMap(allActiveRouteSteps);
+            JsonArray routeAllFields = activeRouteEntity != null
+                    ? com.sismics.docs.core.util.WorkflowFormUtil.parseArrayOrEmpty(activeRouteEntity.getFormFields())
+                    : Json.createArrayBuilder().build();
+            JsonObject routeAllData = activeRouteEntity != null
+                    ? com.sismics.docs.core.util.WorkflowFormUtil.parseObjectOrEmpty(activeRouteEntity.getFormData())
+                    : Json.createObjectBuilder().build();
+
             JsonArrayBuilder activeStepsArr = Json.createArrayBuilder();
             for (RouteStepDto s : activeSteps) {
                 boolean isDirect = !com.sismics.docs.core.util.RoutingUtil.UNASSIGNED_TARGET_ID.equals(s.getTargetId())
@@ -297,17 +317,35 @@ public class DocumentResource extends BaseResource {
                         && targetIdList.contains(primaryStep.getTargetId()))) {
                     primaryStep = s;
                 }
+                String sToken = stepTokenMap.get(s.getId());
+                JsonArray sEditableRouteFields = sToken != null
+                        ? com.sismics.docs.core.util.WorkflowFormUtil.filterEditableFields(routeAllFields, sToken)
+                        : Json.createArrayBuilder().build();
                 JsonObjectBuilder sb = s.toJson();
                 sb.add("transitionable", isDirect || isProxy);
                 sb.add("is_proxy", isProxy);
+                sb.add("editable_route_fields", sEditableRouteFields);
+                if (!sEditableRouteFields.isEmpty()) {
+                    sb.add("route_form_data", com.sismics.docs.core.util.WorkflowFormUtil.filterVisibleData(
+                            sEditableRouteFields, routeAllData, Collections.singleton(sToken), true));
+                }
                 activeStepsArr.add(sb);
             }
             boolean primaryDirect = !com.sismics.docs.core.util.RoutingUtil.UNASSIGNED_TARGET_ID.equals(primaryStep.getTargetId())
                     && targetIdList.contains(primaryStep.getTargetId());
             boolean primaryProxy = !primaryDirect && isWfMgr;
+            String pToken = stepTokenMap.get(primaryStep.getId());
+            JsonArray pEditableRouteFields = pToken != null
+                    ? com.sismics.docs.core.util.WorkflowFormUtil.filterEditableFields(routeAllFields, pToken)
+                    : Json.createArrayBuilder().build();
             JsonObjectBuilder step = primaryStep.toJson();
             step.add("transitionable", primaryDirect || primaryProxy);
             step.add("is_proxy", primaryProxy);
+            step.add("editable_route_fields", pEditableRouteFields);
+            if (!pEditableRouteFields.isEmpty()) {
+                step.add("route_form_data", com.sismics.docs.core.util.WorkflowFormUtil.filterVisibleData(
+                        pEditableRouteFields, routeAllData, Collections.singleton(pToken), true));
+            }
             document.add("route_step", step);
             document.add("route_steps", activeStepsArr);
         }
