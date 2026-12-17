@@ -145,7 +145,7 @@
     </resources>
 
     <plugins>
-      <!-- Automatically download portable Node.js/npm and run Grunt build -->
+      <!-- Automatically download portable Node.js/npm and run Vite build -->
       <plugin>
         <groupId>com.github.eirslett</groupId>
         <artifactId>frontend-maven-plugin</artifactId>
@@ -162,7 +162,7 @@
             </goals>
             <phase>generate-sources</phase>
             <configuration>
-              <nodeVersion>v20.18.0</nodeVersion>
+              <nodeVersion>v22.17.0</nodeVersion>
             </configuration>
           </execution>
           <execution>
@@ -176,13 +176,13 @@
             </configuration>
           </execution>
           <execution>
-            <id>grunt build</id>
+            <id>vite build</id>
             <goals>
-              <goal>npx</goal>
+              <goal>npm</goal>
             </goals>
             <phase>generate-sources</phase>
             <configuration>
-              <arguments>grunt --apiurl=api</arguments>
+              <arguments>run build</arguments>
             </configuration>
           </execution>
         </executions>

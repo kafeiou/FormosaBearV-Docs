@@ -1,0 +1,65 @@
+import api, { toFormBody } from './client'
+
+export interface ReindexingStatus {
+  running: boolean
+  startup_maintenance?: boolean
+  processed?: number
+  total?: number
+}
+
+export interface AppInfo {
+  current_version: string
+  min_version?: string
+  total_memory?: number
+  free_memory?: number
+  global_storage_quota?: number
+  global_storage_current?: number
+  guest_login?: boolean
+  default_language: string
+  file_encrypt?: boolean
+  file_encrypt_locked?: boolean
+  initial_setup_required?: boolean
+  smtp_hostname?: string
+  workflow_email_enabled?: boolean
+  webhook_allow_loopback?: boolean
+  reindexing?: ReindexingStatus
+  org_levels?: Record<string, Record<string, string>>
+  job_ranks?: Record<string, Record<string, string>>
+  job_rank_titles?: Record<string, Record<string, string>>
+  file_swap?: boolean
+  [key: string]: unknown
+}
+
+export interface ThemeInfo {
+  name?: string
+  color?: string
+  css?: string
+}
+
+export interface InitialSetupResult {
+  status: string
+  file_encrypt: boolean
+  file_encrypt_locked: boolean
+  initial_setup_required: boolean
+  locale: string
+  default_language: string
+  imported_workflows: number
+}
+
+export async function fetchAppInfo(): Promise<AppInfo> {
+  const { data } = await api.get<AppInfo>('/app')
+  return data
+}
+
+export async function submitInitialSetup(locale: string, fileEncrypt: boolean): Promise<InitialSetupResult> {
+  const { data } = await api.post<InitialSetupResult>(
+    '/app/initial_setup',
+    toFormBody({ locale, file_encrypt: fileEncrypt }),
+  )
+  return data
+}
+
+export async function fetchThemeInfo(): Promise<ThemeInfo> {
+  const { data } = await api.get<ThemeInfo>('/theme')
+  return data
+}

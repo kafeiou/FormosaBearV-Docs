@@ -1,0 +1,54 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { RouterView } from 'vue-router'
+import { useI18n } from 'vue-i18n'
+import Toast from 'primevue/toast'
+import ConfirmDialog from 'primevue/confirmdialog'
+import ProgressBar from 'primevue/progressbar'
+import { useAppStore } from '@/stores/app'
+
+const { t } = useI18n()
+const appStore = useAppStore()
+
+const showGlobalOverlay = computed(
+  () => appStore.isReindexing && !appStore.isStartupMaintenance,
+)
+
+const reindexPercent = computed(() => {
+  const r = appStore.info?.reindexing
+  if (!r || !r.total || r.total <= 0) return 0
+  return Math.min(100, Math.round(((r.processed ?? 0) / r.total) * 100))
+})
+</script>
+
+<template>
+  <Toast position="top-right" />
+  <ConfirmDialog />
+  <RouterView />
+
+  <div v-if="showGlobalOverlay" class="fbv-maintenance-overlay" role="alertdialog" aria-modal="true">
+    <div class="fbv-maintenance-card">
+      <i class="pi pi-spin pi-cog" style="font-size: 2.5rem; color: var(--p-primary-color); margin-bottom: 12px;" />
+      <h2 style="margin: 0 0 8px; font-size: 1.25rem;">{{ t('maintenance.reindex_title') }}</h2>
+      <p style="margin: 0 0 16px; color: var(--fbv-text-muted); font-size: 0.92rem;">
+        {{ t('maintenance.reindex_message') }}
+      </p>
+      <ProgressBar
+        v-if="appStore.info?.reindexing?.total"
+        :value="reindexPercent"
+        style="height: 18px; margin-bottom: 8px;"
+      />
+      <div style="font-size: 0.85rem; color: var(--fbv-text-muted);">
+        <template v-if="appStore.info?.reindexing?.total">
+          {{ t('maintenance.reindex_progress_count', {
+            processed: appStore.info.reindexing.processed ?? 0,
+            total: appStore.info.reindexing.total,
+          }) }}
+        </template>
+        <template v-else>
+          {{ t('maintenance.reindex_preparing') }}
+        </template>
+      </div>
+    </div>
+  </div>
+</template>
