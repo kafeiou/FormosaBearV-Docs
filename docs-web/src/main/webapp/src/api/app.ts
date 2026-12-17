@@ -18,6 +18,9 @@ export interface AppInfo {
   default_language: string
   file_encrypt?: boolean
   file_encrypt_locked?: boolean
+  file_download?: boolean
+  preview_watermark_enabled?: boolean
+  preview_watermark_date_format?: string
   initial_setup_required?: boolean
   smtp_hostname?: string
   workflow_email_enabled?: boolean

@@ -61,8 +61,7 @@ const router = createRouter({
     {
       path: '/share/:documentId/:shareId',
       name: 'share',
-      component: () => import('@/views/PhasePlaceholderView.vue'),
-      props: { moduleKey: 'share', phase: 'Phase 1' },
+      component: () => import('@/views/ShareView.vue'),
       meta: { public: true },
     },
     {
@@ -84,16 +83,43 @@ const router = createRouter({
           props: { moduleKey: 'index.nav_tag_management', phase: 'Phase 2' },
         },
         {
-          path: 'document',
-          name: 'document',
-          component: () => import('@/views/PhasePlaceholderView.vue'),
-          props: { moduleKey: 'index.nav_documents', phase: 'Phase 1' },
+          path: 'document/trash',
+          redirect: { name: 'settings-trash' },
         },
         {
-          path: 'document/trash',
-          name: 'trash',
-          component: () => import('@/views/PhasePlaceholderView.vue'),
-          props: { moduleKey: 'index.nav_trash', phase: 'Phase 1' },
+          path: 'trash',
+          redirect: { name: 'settings-trash' },
+        },
+        {
+          path: 'document',
+          component: () => import('@/views/document/DocumentLayout.vue'),
+          children: [
+            {
+              path: '',
+              name: 'document-default',
+              component: () => import('@/views/document/DocumentDefaultView.vue'),
+            },
+            {
+              path: 'add',
+              name: 'document-add',
+              component: () => import('@/views/document/DocumentEditView.vue'),
+            },
+            {
+              path: 'edit/:id',
+              name: 'document-edit',
+              component: () => import('@/views/document/DocumentEditView.vue'),
+            },
+            {
+              path: 'view/:id',
+              name: 'document-view',
+              component: () => import('@/views/document/DocumentView.vue'),
+            },
+            {
+              path: 'view/:id/:tab(content|workflow|permissions|activity)',
+              name: 'document-view-tab',
+              component: () => import('@/views/document/DocumentView.vue'),
+            },
+          ],
         },
         {
           path: 'workflow',
@@ -127,8 +153,60 @@ const router = createRouter({
         {
           path: 'settings',
           name: 'settings',
-          component: () => import('@/views/PhasePlaceholderView.vue'),
-          props: { moduleKey: 'index.nav_settings', phase: 'Phase 4' },
+          component: () => import('@/views/settings/SettingsLayout.vue'),
+          redirect: { name: 'settings-trash' },
+          children: [
+            {
+              path: 'trash',
+              name: 'settings-trash',
+              component: () => import('@/views/TrashView.vue'),
+            },
+            {
+              path: 'account',
+              name: 'settings-account',
+              component: () => import('@/views/PhasePlaceholderView.vue'),
+              props: { moduleKey: 'settings.menu_user_account', phase: 'Phase 4' },
+            },
+            {
+              path: 'security',
+              name: 'settings-security',
+              component: () => import('@/views/PhasePlaceholderView.vue'),
+              props: { moduleKey: 'settings.menu_two_factor_auth', phase: 'Phase 4' },
+            },
+            {
+              path: 'session',
+              name: 'settings-session',
+              component: () => import('@/views/PhasePlaceholderView.vue'),
+              props: { moduleKey: 'settings.menu_opened_sessions', phase: 'Phase 4' },
+            },
+            {
+              path: 'share',
+              name: 'settings-share',
+              component: () => import('@/views/PhasePlaceholderView.vue'),
+              props: { moduleKey: 'settings.menu_shares', phase: 'Phase 4' },
+            },
+            {
+              path: 'user',
+              name: 'settings-user',
+              component: () => import('@/views/PhasePlaceholderView.vue'),
+              props: { moduleKey: 'settings.menu_users', phase: 'Phase 3' },
+              meta: { requiresAdmin: true },
+            },
+            {
+              path: 'group',
+              name: 'settings-group',
+              component: () => import('@/views/PhasePlaceholderView.vue'),
+              props: { moduleKey: 'settings.menu_groups', phase: 'Phase 3' },
+              meta: { requiresAdmin: true },
+            },
+            {
+              path: ':section(vocabulary|config|metadata|inbox|ldap|monitoring|backup|plugins|sbom)',
+              name: 'settings-general-placeholder',
+              component: () => import('@/views/PhasePlaceholderView.vue'),
+              props: { moduleKey: 'settings.menu_general_settings', phase: 'Phase 4' },
+              meta: { requiresAdmin: true },
+            },
+          ],
         },
       ],
     },

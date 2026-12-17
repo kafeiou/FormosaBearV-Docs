@@ -1,0 +1,801 @@
+<script setup lang="ts">
+import { computed, inject, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
+import { useToast } from 'primevue/usetoast'
+import { useConfirm } from 'primevue/useconfirm'
+import Button from 'primevue/button'
+import Dialog from 'primevue/dialog'
+import InputText from 'primevue/inputtext'
+import InputNumber from 'primevue/inputnumber'
+import Checkbox from 'primevue/checkbox'
+import Message from 'primevue/message'
+import Tag from 'primevue/tag'
+import DocumentViewContent from './DocumentViewContent.vue'
+import DocumentViewPermissions from './DocumentViewPermissions.vue'
+import DocumentViewActivity from './DocumentViewActivity.vue'
+import {
+  buildDocumentPdfUrl,
+  deleteDocument,
+  getDocument,
+  type DocumentAclItem,
+  type DocumentDetail,
+} from '@/api/document'
+import { createShare } from '@/api/acl'
+import { addComment, deleteComment, listComments, type CommentItem } from '@/api/comment'
+import { fileZipUrl } from '@/api/file'
+import { extractApiError } from '@/api/client'
+import { canDownloadFile, formatDateTime } from '@/utils/format'
+import { getLanguageLabel } from '@/constants/locales'
+import { useAppStore } from '@/stores/app'
+import { useAuthStore } from '@/stores/auth'
+import { useDirectoryStore } from '@/stores/directory'
+
+const { t } = useI18n()
+const route = useRoute()
+const router = useRouter()
+const toast = useToast()
+const confirm = useConfirm()
+const appStore = useAppStore()
+const authStore = useAuthStore()
+const directory = useDirectoryStore()
+const refreshList = inject<(() => void) | null>('documentListRefresh', null)
+
+const docId = computed(() => String(route.params.id || ''))
+const doc = ref<DocumentDetail | null>(null)
+const loading = ref(false)
+const loadError = ref<'not_found' | 'forbidden' | 'error' | null>(null)
+const activeTab = ref<'content' | 'workflow' | 'permissions' | 'activity'>('content')
+const fileCount = ref(0)
+
+// Comments
+const comments = ref<CommentItem[]>([])
+const newCommentText = ref('')
+const sendingComment = ref(false)
+
+// Share dialog
+const shareDialogOpen = ref(false)
+const shareForm = reactive({ name: '', allow_export: false })
+const shareSaving = ref(false)
+const createdShareUrl = ref('')
+
+// PDF Export dialog
+const pdfDialogOpen = ref(false)
+const pdfForm = reactive({
+  metadata: false,
+  comments: false,
+  fitimagetopage: true,
+  margin: 10,
+})
+
+const canDownload = computed(() =>
+  doc.value ? canDownloadFile(appStore.info, authStore.user, null, doc.value) : false,
+)
+
+function syncTabFromRoute() {
+  const tab = typeof route.params.tab === 'string' ? route.params.tab : ''
+  if (tab === 'workflow' || tab === 'permissions' || tab === 'activity' || tab === 'content') {
+    activeTab.value = tab
+  } else {
+    activeTab.value = 'content'
+  }
+}
+
+async function loadDocument() {
+  if (!docId.value) return
+  loading.value = true
+  loadError.value = null
+  try {
+    const data = await getDocument(docId.value)
+    doc.value = data
+    fileCount.value = data.file_count ?? 0
+    syncTabFromRoute()
+  } catch (err) {
+    doc.value = null
+    const status = (err as { response?: { status?: number } })?.response?.status
+    if (status === 404) loadError.value = 'not_found'
+    else if (status === 403) loadError.value = 'forbidden'
+    else loadError.value = 'error'
+  } finally {
+    loading.value = false
+  }
+}
+
+async function loadComments() {
+  if (!docId.value) return
+  try {
+    comments.value = await listComments(docId.value)
+  } catch {
+    comments.value = []
+  }
+}
+
+watch(docId, () => {
+  loadDocument()
+  loadComments()
+})
+
+watch(
+  () => route.params.tab,
+  () => {
+    syncTabFromRoute()
+  },
+)
+
+onMounted(() => {
+  directory.ensureLoaded()
+  loadDocument()
+  loadComments()
+})
+
+function switchTab(tab: 'content' | 'workflow' | 'permissions' | 'activity') {
+  activeTab.value = tab
+  router.replace({ name: 'document-view-tab', params: { id: docId.value, tab } })
+}
+
+function goEdit() {
+  router.push({ name: 'document-edit', params: { id: docId.value } })
+}
+
+function confirmDelete() {
+  if (!doc.value) return
+  confirm.require({
+    header: t('document.view.delete_document_title'),
+    message: t('document.view.delete_document_message'),
+    icon: 'pi pi-exclamation-triangle',
+    acceptLabel: t('delete'),
+    rejectLabel: t('cancel'),
+    acceptClass: 'p-button-danger',
+    accept: async () => {
+      try {
+        await deleteDocument(doc.value!.id)
+        refreshList?.()
+        router.push({ name: 'document-default' })
+      } catch (err) {
+        toast.add({
+          severity: 'error',
+          summary: t('delete'),
+          detail: extractApiError(err).message,
+          life: 4000,
+        })
+      }
+    },
+  })
+}
+
+function openShareModal() {
+  shareForm.name = ''
+  shareForm.allow_export = false
+  createdShareUrl.value = ''
+  shareDialogOpen.value = true
+}
+
+async function submitShare() {
+  if (!doc.value) return
+  shareSaving.value = true
+  try {
+    const acl = await createShare({
+      id: doc.value.id,
+      name: shareForm.name.trim() || undefined,
+      allow_export: shareForm.allow_export,
+    })
+    doc.value.acls = [...(doc.value.acls || []), acl]
+    const base = `${window.location.origin}${window.location.pathname}`
+    createdShareUrl.value = `${base}#/share/${doc.value.id}/${acl.id}`
+    refreshList?.()
+  } catch (err) {
+    toast.add({
+      severity: 'error',
+      summary: t('share'),
+      detail: extractApiError(err).message,
+      life: 4000,
+    })
+  } finally {
+    shareSaving.value = false
+  }
+}
+
+async function copyCreatedShare() {
+  if (!createdShareUrl.value) return
+  try {
+    await navigator.clipboard.writeText(createdShareUrl.value)
+    toast.add({
+      severity: 'success',
+      summary: t('document.view.shared_document_title'),
+      detail: createdShareUrl.value,
+      life: 3000,
+    })
+  } catch {
+    // Ignore clipboard rejection
+  }
+}
+
+function submitPdfExport() {
+  if (!doc.value) return
+  const url = buildDocumentPdfUrl(doc.value.id, {
+    metadata: pdfForm.metadata,
+    comments: pdfForm.comments,
+    fitimagetopage: pdfForm.fitimagetopage,
+    margin: pdfForm.margin,
+  })
+  window.open(url, '_blank', 'noopener')
+  pdfDialogOpen.value = false
+}
+
+function onAclsUpdated(nextAcls: DocumentAclItem[]) {
+  if (doc.value) {
+    doc.value.acls = nextAcls
+  }
+}
+
+async function submitComment() {
+  if (!doc.value || !newCommentText.value.trim()) return
+  sendingComment.value = true
+  try {
+    const item = await addComment(doc.value.id, newCommentText.value.trim())
+    comments.value.push(item)
+    newCommentText.value = ''
+  } catch (err) {
+    toast.add({
+      severity: 'error',
+      summary: t('document.view.comments'),
+      detail: extractApiError(err).message,
+      life: 4000,
+    })
+  } finally {
+    sendingComment.value = false
+  }
+}
+
+function confirmDeleteComment(c: CommentItem) {
+  confirm.require({
+    header: t('document.view.delete_comment_title'),
+    message: t('document.view.delete_comment_message'),
+    icon: 'pi pi-exclamation-triangle',
+    acceptLabel: t('delete'),
+    rejectLabel: t('cancel'),
+    acceptClass: 'p-button-danger',
+    accept: async () => {
+      try {
+        await deleteComment(c.id)
+        comments.value = comments.value.filter((x) => x.id !== c.id)
+      } catch (err) {
+        toast.add({
+          severity: 'error',
+          summary: t('delete'),
+          detail: extractApiError(err).message,
+          life: 4000,
+        })
+      }
+    },
+  })
+}
+</script>
+
+<template>
+  <div class="view-wrapper" data-testid="document-view">
+    <div v-if="loading" class="state-card">
+      <i class="pi pi-spin pi-spinner" /> {{ t('loading') }}
+    </div>
+
+    <div v-else-if="loadError" class="state-card">
+      <Message severity="error" :closable="false">
+        {{
+          loadError === 'not_found'
+            ? t('document.view.not_found')
+            : loadError === 'forbidden'
+              ? t('document.view.forbidden')
+              : t('document.view.not_found')
+        }}
+      </Message>
+    </div>
+
+    <div v-else-if="doc" class="view-grid">
+      <!-- Center Document Area -->
+      <div class="doc-card">
+        <div class="doc-header">
+          <div class="doc-title-block">
+            <h2 class="doc-title" data-testid="doc-view-title">{{ doc.title }}</h2>
+            <div class="doc-subtitle">
+              <span>{{ formatDateTime(doc.create_date) }}</span>
+              <span>·</span>
+              <span>
+                {{ t('document.view.by_creator') }} {{ directory.formatUserDisplay(doc.creator, doc.creator_name) }}
+              </span>
+              <span v-if="doc.language">· {{ getLanguageLabel(doc.language) }}</span>
+            </div>
+            <div v-if="doc.tags?.length" class="doc-tags">
+              <span
+                v-for="tg in doc.tags"
+                :key="tg.id"
+                class="tag-pill"
+                :style="{ backgroundColor: tg.color || '#64748b' }"
+              >
+                {{ tg.name }}
+              </span>
+            </div>
+          </div>
+
+          <div class="doc-actions">
+            <Button
+              v-if="doc.writable"
+              :label="t('edit')"
+              icon="pi pi-pencil"
+              severity="secondary"
+              outlined
+              size="small"
+              data-testid="doc-edit-btn"
+              @click="goEdit"
+            />
+            <a
+              v-if="canDownload && fileCount > 0"
+              :href="fileZipUrl(doc.id)"
+              target="_blank"
+              rel="noopener"
+              class="btn-link"
+            >
+              <Button
+                :label="t('document.view.download_files')"
+                icon="pi pi-download"
+                severity="secondary"
+                outlined
+                size="small"
+              />
+            </a>
+            <Button
+              v-if="canDownload"
+              :label="t('document.view.export_pdf')"
+              icon="pi pi-file-pdf"
+              severity="secondary"
+              outlined
+              size="small"
+              @click="pdfDialogOpen = true"
+            />
+            <Button
+              v-if="doc.writable"
+              :label="t('share')"
+              icon="pi pi-share-alt"
+              severity="secondary"
+              outlined
+              size="small"
+              data-testid="doc-share-btn"
+              @click="openShareModal"
+            />
+            <Button
+              v-if="doc.writable"
+              :label="t('delete')"
+              icon="pi pi-trash"
+              severity="danger"
+              outlined
+              size="small"
+              data-testid="doc-delete-btn"
+              @click="confirmDelete"
+            />
+          </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tab-bar">
+          <button
+            type="button"
+            class="tab-btn"
+            :class="{ active: activeTab === 'content' }"
+            data-testid="doc-tab-content"
+            @click="switchTab('content')"
+          >
+            <i class="pi pi-file" />
+            {{ t('document.view.content.content') }}
+            <Tag v-if="fileCount > 0" severity="secondary" :value="String(fileCount)" class="tab-badge" />
+          </button>
+          <button
+            type="button"
+            class="tab-btn"
+            :class="{ active: activeTab === 'workflow' }"
+            data-testid="doc-tab-workflow"
+            @click="switchTab('workflow')"
+          >
+            <i class="pi pi-sitemap" />
+            {{ t('document.view.workflow.workflow') }}
+            <Tag v-if="doc.route_step" severity="warn" value="!" class="tab-badge" />
+          </button>
+          <button
+            type="button"
+            class="tab-btn"
+            :class="{ active: activeTab === 'permissions' }"
+            data-testid="doc-tab-permissions"
+            @click="switchTab('permissions')"
+          >
+            <i class="pi pi-lock" />
+            {{ t('document.view.permissions.permissions') }}
+          </button>
+          <button
+            type="button"
+            class="tab-btn"
+            :class="{ active: activeTab === 'activity' }"
+            data-testid="doc-tab-activity"
+            @click="switchTab('activity')"
+          >
+            <i class="pi pi-history" />
+            {{ t('document.view.activity.activity') }}
+          </button>
+        </div>
+
+        <!-- Tab Panels -->
+        <div class="tab-body">
+          <DocumentViewContent
+            v-if="activeTab === 'content'"
+            :document="doc"
+            @files-updated="(cnt) => (fileCount = cnt)"
+          />
+          <div v-else-if="activeTab === 'workflow'" class="wf-placeholder">
+            <Message severity="info" :closable="false">
+              {{ t('document.view.workflow.workflow') }} — Phase 5
+            </Message>
+          </div>
+          <DocumentViewPermissions
+            v-else-if="activeTab === 'permissions'"
+            :document="doc"
+            @updated="onAclsUpdated"
+          />
+          <DocumentViewActivity
+            v-else-if="activeTab === 'activity'"
+            :document-id="doc.id"
+          />
+        </div>
+      </div>
+
+      <!-- Right Sidebar: Comments -->
+      <aside class="comments-card">
+        <div class="comments-header">
+          <i class="pi pi-comments" />
+          <span>{{ t('document.view.comments') }}</span>
+          <Tag v-if="comments.length > 0" severity="secondary" :value="String(comments.length)" />
+        </div>
+
+        <div v-if="comments.length === 0" class="comments-empty">
+          {{ t('document.view.no_comments') }}
+        </div>
+
+        <div v-else class="comments-list">
+          <div v-for="c in comments" :key="c.id" class="comment-item" data-testid="doc-comment-item">
+            <div class="comment-top">
+              <strong>{{ directory.formatUserDisplay(c.creator, c.creator_name) }}</strong>
+              <Button
+                v-if="doc.writable || authStore.user?.username === c.creator"
+                icon="pi pi-times"
+                severity="secondary"
+                text
+                rounded
+                size="small"
+                @click="confirmDeleteComment(c)"
+              />
+            </div>
+            <div class="comment-body">{{ c.content }}</div>
+            <div class="comment-date">{{ formatDateTime(c.create_date) }}</div>
+          </div>
+        </div>
+
+        <form class="comment-form" @submit.prevent="submitComment">
+          <InputText
+            v-model="newCommentText"
+            :placeholder="t('document.view.add_comment')"
+            :disabled="sendingComment"
+            size="small"
+            style="width: 100%;"
+            data-testid="doc-comment-input"
+          />
+          <Button
+            type="submit"
+            icon="pi pi-send"
+            size="small"
+            :loading="sendingComment"
+            :disabled="!newCommentText.trim()"
+            data-testid="doc-comment-submit"
+          />
+        </form>
+      </aside>
+    </div>
+
+    <!-- Share Dialog -->
+    <Dialog
+      v-model:visible="shareDialogOpen"
+      modal
+      :header="t('document.share.title')"
+      :style="{ width: '32rem', maxWidth: '95vw' }"
+      data-testid="doc-share-dialog"
+    >
+      <div v-if="!createdShareUrl" class="dialog-stack">
+        <p class="dialog-hint">{{ t('document.share.message') }}</p>
+        <InputText v-model="shareForm.name" :placeholder="t('document.share.title')" />
+        <label class="check-row">
+          <Checkbox v-model="shareForm.allow_export" binary />
+          <div>
+            <div>{{ t('document.share.allow_export') }}</div>
+            <div class="dialog-sub">{{ t('document.share.allow_export_help') }}</div>
+          </div>
+        </label>
+        <div class="dialog-footer">
+          <Button :label="t('cancel')" severity="secondary" outlined @click="shareDialogOpen = false" />
+          <Button
+            :label="t('document.share.submit')"
+            icon="pi pi-share-alt"
+            :loading="shareSaving"
+            data-testid="doc-share-create-btn"
+            @click="submitShare"
+          />
+        </div>
+      </div>
+
+      <div v-else class="dialog-stack">
+        <Message severity="success" :closable="false">
+          {{ t('document.view.shared_document_title') }}
+        </Message>
+        <div class="share-result-row">
+          <InputText :model-value="createdShareUrl" readonly style="flex: 1;" data-testid="doc-share-url-input" />
+          <Button icon="pi pi-copy" severity="secondary" outlined @click="copyCreatedShare" />
+          <a :href="createdShareUrl" target="_blank" rel="noopener">
+            <Button icon="pi pi-external-link" severity="secondary" outlined />
+          </a>
+        </div>
+        <div class="dialog-footer">
+          <Button :label="t('close')" @click="shareDialogOpen = false" />
+        </div>
+      </div>
+    </Dialog>
+
+    <!-- PDF Export Dialog -->
+    <Dialog
+      v-model:visible="pdfDialogOpen"
+      modal
+      :header="t('document.pdf.export_title')"
+      :style="{ width: '28rem', maxWidth: '95vw' }"
+    >
+      <div class="dialog-stack">
+        <label class="check-row">
+          <Checkbox v-model="pdfForm.metadata" binary />
+          <span>{{ t('document.pdf.export_metadata') }}</span>
+        </label>
+        <label class="check-row">
+          <Checkbox v-model="pdfForm.comments" binary />
+          <span>{{ t('document.pdf.export_comments') }}</span>
+        </label>
+        <label class="check-row">
+          <Checkbox v-model="pdfForm.fitimagetopage" binary />
+          <span>{{ t('document.pdf.fit_to_page') }}</span>
+        </label>
+        <div class="margin-row">
+          <label>{{ t('document.pdf.margin') }} ({{ t('document.pdf.millimeter') }})</label>
+          <InputNumber v-model="pdfForm.margin" :min="0" :max="50" show-buttons />
+        </div>
+        <div class="dialog-footer">
+          <Button :label="t('cancel')" severity="secondary" outlined @click="pdfDialogOpen = false" />
+          <Button :label="t('document.view.export_pdf')" icon="pi pi-file-pdf" @click="submitPdfExport" />
+        </div>
+      </div>
+    </Dialog>
+  </div>
+</template>
+
+<style scoped>
+.state-card {
+  background: var(--fbv-surface-card);
+  border: 1px solid var(--fbv-border-color);
+  border-radius: 10px;
+  padding: 28px;
+  text-align: center;
+  color: var(--fbv-text-muted);
+}
+
+.view-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 16px;
+  align-items: start;
+}
+
+.doc-card,
+.comments-card {
+  background: var(--fbv-surface-card);
+  border: 1px solid var(--fbv-border-color);
+  border-radius: 10px;
+  padding: 18px;
+}
+
+.doc-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.doc-title {
+  margin: 0;
+  font-size: 1.35rem;
+}
+
+.doc-subtitle {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 0.84rem;
+  color: var(--fbv-text-muted);
+  margin-top: 4px;
+}
+
+.doc-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.tag-pill {
+  color: #fff;
+  font-size: 0.76rem;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-weight: 500;
+}
+
+.doc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.btn-link {
+  text-decoration: none;
+}
+
+.tab-bar {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--fbv-border-color);
+  margin-bottom: 14px;
+  overflow-x: auto;
+}
+
+.tab-btn {
+  border: none;
+  background: transparent;
+  color: var(--fbv-text-muted);
+  padding: 8px 14px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+  font-size: 0.9rem;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+}
+
+.tab-btn:hover {
+  color: var(--fbv-text-color);
+}
+
+.tab-btn.active {
+  color: var(--p-primary-color);
+  border-bottom-color: var(--p-primary-color);
+}
+
+.tab-badge {
+  font-size: 0.72rem;
+  padding: 1px 6px;
+}
+
+.wf-placeholder {
+  padding: 16px 0;
+}
+
+.comments-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.comments-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--fbv-border-color);
+}
+
+.comments-empty {
+  font-size: 0.86rem;
+  color: var(--fbv-text-muted);
+  text-align: center;
+  padding: 16px 0;
+}
+
+.comments-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+.comment-item {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--fbv-surface-subtle);
+}
+
+.comment-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.85rem;
+}
+
+.comment-body {
+  font-size: 0.88rem;
+  margin: 4px 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.comment-date {
+  font-size: 0.74rem;
+  color: var(--fbv-text-muted);
+}
+
+.comment-form {
+  display: flex;
+  gap: 6px;
+}
+
+.dialog-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dialog-hint {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--fbv-text-muted);
+}
+
+.dialog-sub {
+  font-size: 0.78rem;
+  color: var(--fbv-text-muted);
+}
+
+.check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.share-result-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.margin-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+@media (max-width: 1120px) {
+  .view-grid {
+    grid-template-columns: 1fr;
+  }
+}
+</style>

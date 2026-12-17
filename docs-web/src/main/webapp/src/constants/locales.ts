@@ -25,6 +25,50 @@ export const SUPPORTED_LOCALES: SupportedLocale[] = [
 
 export const SUPPORTED_LOCALE_CODES = SUPPORTED_LOCALES.map((l) => l.code)
 
+export interface DocumentLanguageOption {
+  key: string
+  label: string
+}
+
+export const ACCEPTED_LANGUAGES: DocumentLanguageOption[] = [
+  { key: 'chi_tra', label: '繁體中文' },
+  { key: 'chi_sim', label: '简体中文' },
+  { key: 'eng', label: 'English' },
+  { key: 'jpn', label: '日本語' },
+  { key: 'vie', label: 'Tiếng Việt' },
+  { key: 'fra', label: 'Français' },
+  { key: 'ita', label: 'Italiano' },
+  { key: 'deu', label: 'Deutsch' },
+  { key: 'spa', label: 'Español' },
+  { key: 'por', label: 'Português' },
+  { key: 'pol', label: 'Polski' },
+  { key: 'rus', label: 'русский' },
+  { key: 'ukr', label: 'українська' },
+  { key: 'ara', label: 'العربية' },
+  { key: 'hin', label: 'हिन्दी' },
+  { key: 'tha', label: 'ภาษาไทย' },
+  { key: 'kor', label: '한국어' },
+  { key: 'nld', label: 'Nederlands' },
+  { key: 'tur', label: 'Türkçe' },
+  { key: 'heb', label: 'עברית' },
+  { key: 'hun', label: 'Magyar' },
+  { key: 'fin', label: 'Suomi' },
+  { key: 'swe', label: 'Svenska' },
+  { key: 'lav', label: 'Latviešu' },
+  { key: 'dan', label: 'Dansk' },
+  { key: 'nor', label: 'Norsk' },
+  { key: 'ces', label: 'Czech' },
+  { key: 'sqi', label: 'Shqip' },
+  { key: 'srp', label: 'Српски' },
+  { key: 'srp_latn', label: 'Srpski (Latin)' },
+]
+
+export function getLanguageLabel(key?: string | null): string {
+  if (!key) return ''
+  const matched = ACCEPTED_LANGUAGES.find((l) => l.key === key)
+  return matched ? matched.label : key
+}
+
 export function normalizeLocale(raw?: string | null): string {
   if (!raw || !raw.trim()) return 'en'
   const cleaned = raw.trim().replace(/-/g, '_')

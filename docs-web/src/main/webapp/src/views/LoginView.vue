@@ -94,7 +94,7 @@ async function handlePasswordLost() {
     toast.add({
       severity: 'success',
       summary: t('login.password_lost_sent_title'),
-      detail: t('login.password_lost_sent_message', { username: lostUsername.value.trim() }),
+      detail: t('login.password_lost_sent_message', { username: lostUsername.value.trim() }).replace(/<[^>]+>/g, ''),
       life: 5000,
     })
   } catch (err) {

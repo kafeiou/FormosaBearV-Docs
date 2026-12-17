@@ -56,9 +56,32 @@ for (const file of files) {
   }
 }
 
+// Verify every static t('...') key referenced in src/**/*.{vue,ts} resolves to a string in en.json
+const srcRoot = path.resolve(__dirname, '..', 'src')
+function walkSource(dir, out = []) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, entry.name)
+    if (entry.isDirectory()) walkSource(p, out)
+    else if (p.endsWith('.vue') || p.endsWith('.ts')) out.push(p)
+  }
+  return out
+}
+const keyPattern = /\bt\(\s*'([a-zA-Z0-9_.-]+)'/g
+for (const srcFile of walkSource(srcRoot)) {
+  const txt = fs.readFileSync(srcFile, 'utf8')
+  let match
+  while ((match = keyPattern.exec(txt)) !== null) {
+    const k = match[1]
+    if (typeof baseFlat[k] !== 'string') {
+      console.error(`[${path.relative(srcRoot, srcFile)}] Invalid or non-string i18n key: "${k}"`)
+      errors++
+    }
+  }
+}
+
 if (errors > 0) {
   console.error(`i18n parity check failed with ${errors} error(s).`)
   process.exit(1)
 }
 
-console.log(`i18n check PASSED: ${files.length} locales, ${baseKeys.length} keys each, 0 syntax errors.`)
+console.log(`i18n check PASSED: ${files.length} locales, ${baseKeys.length} keys each, 0 syntax or missing-key errors.`)

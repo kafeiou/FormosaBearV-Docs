@@ -2,10 +2,15 @@
 
 :root {
   --fbv-bg: #f4f6f9;
+  --fbv-bg-page: #f4f6f9;
   --fbv-surface: #ffffff;
+  --fbv-surface-card: #ffffff;
   --fbv-surface-alt: #f8fafc;
+  --fbv-surface-subtle: #f8fafc;
   --fbv-border: #dce3ec;
+  --fbv-border-color: #dce3ec;
   --fbv-text: #1e293b;
+  --fbv-text-color: #1e293b;
   --fbv-text-muted: #64748b;
   --fbv-navbar-bg: #ffffff;
   --fbv-navbar-border: #e2e8f0;
@@ -17,10 +22,15 @@
 
 html.dark-mode {
   --fbv-bg: #0f172a;
+  --fbv-bg-page: #0f172a;
   --fbv-surface: #1e293b;
+  --fbv-surface-card: #1e293b;
   --fbv-surface-alt: #162033;
+  --fbv-surface-subtle: #162033;
   --fbv-border: #334155;
+  --fbv-border-color: #334155;
   --fbv-text: #f1f5f9;
+  --fbv-text-color: #f1f5f9;
   --fbv-text-muted: #94a3b8;
   --fbv-navbar-bg: #111827;
   --fbv-navbar-border: #1f2937;
