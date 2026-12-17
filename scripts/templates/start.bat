@@ -92,4 +92,4 @@ rem Launch browser in background after 4 seconds
 start "" cmd /c "timeout /t 4 /nobreak >nul & start http://localhost:%PORT%/"
 
 rem Start Jetty Server
-"%JAVA_CMD%" -Ddocs.home="%DOCS_HOME%" -Djetty.http.port=%PORT% -DSTOP.PORT=%STOP_PORT% -DSTOP.KEY=%STOP_KEY% -jar jetty-home\start.jar --module=ee10-deploy,http
+"%JAVA_CMD%" -Djava.awt.headless=true -Dfile.encoding=UTF-8 -Ddocs.home="%DOCS_HOME%" -Djetty.http.port=%PORT% -DSTOP.PORT=%STOP_PORT% -DSTOP.KEY=%STOP_KEY% -jar jetty-home\start.jar --module=ee10-deploy,http

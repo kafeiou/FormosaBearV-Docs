@@ -85,7 +85,7 @@ if not exist "%BACKUP_DIR%" (
         echo           Starting server normally using "data" ^(will check again at the next interval^)...
         if not exist "%DOCS_HOME%" mkdir "%DOCS_HOME%"
         echo [%date% %time%] Starting FormosaBearV Demo Server on port %PORT%...
-        start /b "" "%JAVA_CMD%" -Ddocs.home="%DOCS_HOME%" -Djetty.http.port=%PORT% -DSTOP.PORT=%STOP_PORT% -DSTOP.KEY=%STOP_KEY% -jar jetty-home\start.jar --module=ee10-deploy,http
+        start /b "" "%JAVA_CMD%" -Djava.awt.headless=true -Dfile.encoding=UTF-8 -Ddocs.home="%DOCS_HOME%" -Djetty.http.port=%PORT% -DSTOP.PORT=%STOP_PORT% -DSTOP.KEY=%STOP_KEY% -jar jetty-home\start.jar --module=ee10-deploy,http
         set "SERVER_RUNNING=1"
     ) else (
         echo           Keeping current server running without resetting "data" ^(will check again at the next interval^)...
@@ -136,7 +136,7 @@ if errorlevel 1 (
 echo [%date% %time%] Demo data restored successfully.
 
 echo [%date% %time%] Starting FormosaBearV Demo Server on port %PORT%...
-start /b "" "%JAVA_CMD%" -Ddocs.home="%DOCS_HOME%" -Djetty.http.port=%PORT% -DSTOP.PORT=%STOP_PORT% -DSTOP.KEY=%STOP_KEY% -jar jetty-home\start.jar --module=ee10-deploy,http
+start /b "" "%JAVA_CMD%" -Djava.awt.headless=true -Dfile.encoding=UTF-8 -Ddocs.home="%DOCS_HOME%" -Djetty.http.port=%PORT% -DSTOP.PORT=%STOP_PORT% -DSTOP.KEY=%STOP_KEY% -jar jetty-home\start.jar --module=ee10-deploy,http
 set "SERVER_RUNNING=1"
 
 echo [%date% %time%] Server running. Next automatic reset in %RESET_SECONDS% seconds...

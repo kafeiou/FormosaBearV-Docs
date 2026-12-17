@@ -106,7 +106,7 @@ while true; do
             echo "          Starting server normally using 'data' (will check again at the next interval)..."
             mkdir -p "$DOCS_HOME"
             echo "[$(date '+%Y-%m-%d %H:%M:%S')] Starting FormosaBearV Demo Server on port $PORT..."
-            "$JAVA_CMD" -Ddocs.home="$DOCS_HOME" -Djetty.http.port="$PORT" -DSTOP.PORT="$STOP_PORT" -DSTOP.KEY="$STOP_KEY" -jar jetty-home/start.jar --module=ee10-deploy,http &
+            "$JAVA_CMD" -Djava.awt.headless=true -Dfile.encoding=UTF-8 -Ddocs.home="$DOCS_HOME" -Djetty.http.port="$PORT" -DSTOP.PORT="$STOP_PORT" -DSTOP.KEY="$STOP_KEY" -jar jetty-home/start.jar --module=ee10-deploy,http &
             JETTY_PID=$!
         else
             echo "          Keeping current server running without resetting 'data' (will check again at the next interval)..."
@@ -136,7 +136,7 @@ while true; do
     echo "[$(date '+%Y-%m-%d %H:%M:%S')] Demo data restored successfully."
 
     echo "[$(date '+%Y-%m-%d %H:%M:%S')] Starting FormosaBearV Demo Server on port $PORT..."
-    "$JAVA_CMD" -Ddocs.home="$DOCS_HOME" -Djetty.http.port="$PORT" -DSTOP.PORT="$STOP_PORT" -DSTOP.KEY="$STOP_KEY" -jar jetty-home/start.jar --module=ee10-deploy,http &
+    "$JAVA_CMD" -Djava.awt.headless=true -Dfile.encoding=UTF-8 -Ddocs.home="$DOCS_HOME" -Djetty.http.port="$PORT" -DSTOP.PORT="$STOP_PORT" -DSTOP.KEY="$STOP_KEY" -jar jetty-home/start.jar --module=ee10-deploy,http &
     JETTY_PID=$!
 
     echo "[$(date '+%Y-%m-%d %H:%M:%S')] Server running (PID $JETTY_PID). Next automatic reset in ${RESET_SECONDS}s..."

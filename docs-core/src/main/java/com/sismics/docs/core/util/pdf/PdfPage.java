@@ -102,6 +102,43 @@ public class PdfPage implements Closeable {
         if (text == null) {
             return;
         }
+        // Draw each source line separately (control characters such as \n have no glyph)
+        String[] lines = text.split("\\r\\n|\\r|\\n", -1);
+        for (String rawLine : lines) {
+            drawSingleLine(paragraphWidth, font, fontSize, sanitize(font, rawLine), centered);
+        }
+    }
+
+    /**
+     * Replaces characters that the font cannot encode (or control characters) with a space,
+     * so that embedded fonts never throw "No glyph for U+XXXX".
+     *
+     * @param font Font
+     * @param text Text
+     * @return Sanitized text
+     */
+    private String sanitize(PDFont font, String text) {
+        StringBuilder sb = new StringBuilder(text.length());
+        text.codePoints().forEach(cp -> {
+            if (Character.isISOControl(cp)) {
+                sb.append(' ');
+                return;
+            }
+            String ch = new String(Character.toChars(cp));
+            try {
+                font.encode(ch);
+                sb.append(ch);
+            } catch (IllegalArgumentException | IOException e) {
+                sb.append(' ');
+            }
+        });
+        return sb.toString();
+    }
+
+    private void drawSingleLine(float paragraphWidth, PDFont font, int fontSize, String text, boolean centered) throws IOException {
+        if (text.isEmpty()) {
+            text = " ";
+        }
 
         pdContent.setFont(font, fontSize);
         int start = 0;

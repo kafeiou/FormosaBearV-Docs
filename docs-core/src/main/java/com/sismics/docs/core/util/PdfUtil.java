@@ -18,6 +18,8 @@ import fr.opensagres.xdocreport.itext.extension.font.IFontProvider;
 import org.apache.pdfbox.io.MemoryUsageSetting;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.font.PDFont;
+import org.apache.pdfbox.pdmodel.font.PDType0Font;
 import org.apache.pdfbox.pdmodel.font.DocsPDType1Font;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -52,6 +54,18 @@ public class PdfUtil {
     public static final String BUNDLED_CJK_FONT_FAMILY = "Noto Sans CJK TC";
 
     /**
+     * Classpath resource of the bundled TrueType-outline Pan-CJK font.
+     * TrueType (glyf) outlines are required so that iText 2.1.7 subsets the font as
+     * CIDFontType2/FontFile2 (fully compatible with Adobe Acrobat) and PDFBox can embed it.
+     */
+    public static final String BUNDLED_CJK_FONT_RESOURCE = "fonts/NotoSansCJKtc-Regular.ttf";
+
+    /**
+     * Extracted on-disk path of the bundled Pan-CJK font (for PDFBox embedding).
+     */
+    private static volatile Path bundledCjkFontFile = null;
+
+    /**
      * Flag to ensure fonts are registered only once.
      */
     private static volatile boolean fontsRegistered = false;
@@ -79,9 +93,12 @@ public class PdfUtil {
             if (metadata) {
                 PDPage page = new PDPage();
                 doc.addPage(page);
-                try (PdfPage pdfPage = new PdfPage(doc, page, margin * Constants.MM_PER_INCH, DocsPDType1Font.HELVETICA, 12)) {
+                PDFont cjkFont = loadBundledCjkFont(doc);
+                PDFont regularFont = cjkFont != null ? cjkFont : DocsPDType1Font.HELVETICA;
+                PDFont boldFont = cjkFont != null ? cjkFont : DocsPDType1Font.HELVETICA_BOLD;
+                try (PdfPage pdfPage = new PdfPage(doc, page, margin * Constants.MM_PER_INCH, regularFont, 12)) {
                     SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd");
-                    pdfPage.addText(documentDto.getTitle(), true, DocsPDType1Font.HELVETICA_BOLD, 16)
+                    pdfPage.addText(documentDto.getTitle(), true, boldFont, 16)
                         .newLine()
                         .addText("Created by " + documentDto.getCreator()
                             + " on " + dateFormat.format(new Date(documentDto.getCreateTimestamp())), true)
@@ -114,7 +131,7 @@ public class PdfUtil {
                     }
                     pdfPage.addText("Language: " + documentDto.getLanguage())
                         .newLine()
-                        .addText("Files in this document : " + fileList.size(), false, DocsPDType1Font.HELVETICA_BOLD, 12);
+                        .addText("Files in this document : " + fileList.size(), false, boldFont, 12);
                 }
             }
             
@@ -144,7 +161,7 @@ public class PdfUtil {
         }
         try {
             registerBundledFont("fonts/LiberationMono-Regular.ttf", "sismics_docs_font_mono", ".ttf", "LiberationMono-Regular");
-            registerBundledFont("fonts/NotoSansCJKtc-Regular.otf", "teedy_ng_font_cjk", ".otf", BUNDLED_CJK_FONT_FAMILY);
+            bundledCjkFontFile = registerBundledFont(BUNDLED_CJK_FONT_RESOURCE, "teedy_ng_font_cjk", ".ttf", BUNDLED_CJK_FONT_FAMILY);
             FontFactory.registerDirectories();
             fontsRegistered = true;
         } catch (Exception e) {
@@ -152,7 +169,27 @@ public class PdfUtil {
         }
     }
 
-    private static void registerBundledFont(String resourcePath, String tempPrefix, String tempSuffix, String alias) throws Exception {
+    /**
+     * Loads the bundled Pan-CJK TrueType font as an embedded (subsetted) PDFBox Type0 font.
+     *
+     * @param doc Target PDF document
+     * @return Embedded font, or null if unavailable
+     */
+    public static PDFont loadBundledCjkFont(PDDocument doc) {
+        registerFonts();
+        Path fontFile = bundledCjkFontFile;
+        if (fontFile == null || !Files.exists(fontFile)) {
+            return null;
+        }
+        try {
+            return PDType0Font.load(doc, fontFile.toFile());
+        } catch (Exception e) {
+            log.warn("Unable to embed bundled CJK font in PDF", e);
+            return null;
+        }
+    }
+
+    private static Path registerBundledFont(String resourcePath, String tempPrefix, String tempSuffix, String alias) throws Exception {
         URL url = Resources.getResource(resourcePath);
         try (InputStream is = url.openStream()) {
             Path file = Files.createTempFile(tempPrefix, tempSuffix);
@@ -160,9 +197,16 @@ public class PdfUtil {
             try (OutputStream os = Files.newOutputStream(file)) {
                 ByteStreams.copy(is, os);
             }
-            Font awtFont = Font.createFont(Font.TRUETYPE_FONT, file.toFile());
-            GraphicsEnvironment.getLocalGraphicsEnvironment().registerFont(awtFont);
+            try {
+                Font awtFont = Font.createFont(Font.TRUETYPE_FONT, file.toFile());
+                GraphicsEnvironment.getLocalGraphicsEnvironment().registerFont(awtFont);
+            } catch (Throwable t) {
+                // AWT may be unavailable on minimal headless Linux/Docker images (e.g. missing fontconfig);
+                // PDF generation through iText/PDFBox must keep working regardless.
+                log.warn("Unable to register font " + alias + " with Java 2D: " + t.getMessage());
+            }
             FontFactory.register(file.toAbsolutePath().toString(), alias);
+            return file;
         }
     }
 

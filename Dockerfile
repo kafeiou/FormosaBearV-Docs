@@ -14,7 +14,7 @@ ENV JETTY_HOME=/opt/jetty
 # Install packages
 RUN apt-get update && apt-get upgrade libgnutls30 -y -q && \
     apt-get -y -q --no-install-recommends install \
-    vim less procps unzip wget tzdata openjdk-21-jdk fonts-dejavu-core \
+    vim less procps unzip wget tzdata openjdk-21-jdk fontconfig fonts-dejavu-core \
     ffmpeg \
     mediainfo \
     tesseract-ocr \
@@ -48,7 +48,8 @@ RUN apt-get update && apt-get upgrade libgnutls30 -y -q && \
     tesseract-ocr-srp \
     tesseract-ocr-srp-latn \
     && apt-get clean && \
-    rm -rf /var/lib/apt/lists/*
+    rm -rf /var/lib/apt/lists/* && \
+    fc-cache -f
 RUN dpkg-reconfigure -f noninteractive tzdata
 
 # Install Jetty (resolves latest Jetty 12.x stable release when JETTY_VERSION=latest)
@@ -87,4 +88,6 @@ ADD tools/moodle-exporter/README.md /app/tools/moodle-exporter/README.md
 
 WORKDIR /app
 
-CMD ["java", "-jar", "/opt/jetty/start.jar"]
+# JAVA_OPTIONS (heap size, UTF-8 encoding) and headless AWT are applied to the Jetty JVM;
+# headless mode keeps PPTX/Office preview rendering working without an X11 display.
+CMD ["sh", "-c", "exec java $JAVA_OPTIONS -Djava.awt.headless=true -jar /opt/jetty/start.jar"]
