@@ -223,7 +223,7 @@ async function handleSubmit() {
     emit('started', resp?.document_id)
     if (resp?.document_id) {
       await router.push({
-        name: 'document-view-tab',
+        name: 'workflow-document-view-tab',
         params: { id: resp.document_id, tab: 'workflow' },
       })
     }
