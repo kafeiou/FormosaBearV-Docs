@@ -429,7 +429,7 @@
     "profile": {
       "groups": "Групе",
       "quota_used": "Искоришћена квота",
-      "percent_used": "{'{'}{'{'} percent | number: 0 {'}'}{'}'}% искоришћено",
+      "percent_used": "{percent}% искоришћено",
       "unlimited": "Неограничено",
       "used": "искоришћено",
       "related_links": "Повезане везе",

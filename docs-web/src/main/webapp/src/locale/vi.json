@@ -429,7 +429,7 @@
     "profile": {
       "groups": "Nhóm",
       "quota_used": "Dung lượng đã dùng",
-      "percent_used": "Đã dùng {'{'}{'{'} percent | number: 0 {'}'}{'}'}%",
+      "percent_used": "Đã dùng {percent}%",
       "unlimited": "Không giới hạn",
       "used": "đã dùng",
       "related_links": "Liên kết liên quan",

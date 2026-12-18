@@ -429,7 +429,7 @@
     "profile": {
       "groups": "Группы",
       "quota_used": "Используемая квота",
-      "percent_used": "{'{'}{'{'} percent | number: 0 {'}'}{'}'}% Используется",
+      "percent_used": "{percent}% Используется",
       "unlimited": "Без ограничений",
       "used": "использовано",
       "related_links": "Ссылки по теме",

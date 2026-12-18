@@ -429,7 +429,7 @@
     "profile": {
       "groups": "Grupet",
       "quota_used": "Kuota e përdorur",
-      "percent_used": "{'{'}{'{'} percent | number: 0 {'}'}{'}'}% e përdorur",
+      "percent_used": "{percent}% e përdorur",
       "unlimited": "Pa kufizim",
       "used": "e përdorur",
       "related_links": "Lidhje të ngjashme",

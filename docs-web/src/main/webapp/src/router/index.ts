@@ -196,9 +196,30 @@ const router = createRouter({
         },
         {
           path: 'user',
-          name: 'user',
-          component: () => import('@/views/PhasePlaceholderView.vue'),
-          props: { moduleKey: 'index.nav_users_groups', phase: 'Phase 3' },
+          component: () => import('@/views/usergroup/UserGroupLayout.vue'),
+          children: [
+            {
+              path: '',
+              name: 'user',
+              component: () => import('@/views/usergroup/UserGroupDefaultView.vue'),
+            },
+            {
+              path: ':username',
+              name: 'user-profile',
+              component: () => import('@/views/usergroup/UserProfileView.vue'),
+            },
+          ],
+        },
+        {
+          path: 'group',
+          component: () => import('@/views/usergroup/UserGroupLayout.vue'),
+          children: [
+            {
+              path: ':name',
+              name: 'group-profile',
+              component: () => import('@/views/usergroup/GroupProfileView.vue'),
+            },
+          ],
         },
         {
           path: 'plugin/:id',
@@ -244,16 +265,42 @@ const router = createRouter({
             {
               path: 'user',
               name: 'settings-user',
-              component: () => import('@/views/PhasePlaceholderView.vue'),
-              props: { moduleKey: 'settings.menu_users', phase: 'Phase 3' },
+              component: () => import('@/views/settings/SettingsUsersView.vue'),
               meta: { requiresAdmin: true },
+              children: [
+                {
+                  path: 'add',
+                  name: 'settings-user-add',
+                  component: () => import('@/views/settings/SettingsUserEditView.vue'),
+                  meta: { requiresAdmin: true },
+                },
+                {
+                  path: 'edit/:username',
+                  name: 'settings-user-edit',
+                  component: () => import('@/views/settings/SettingsUserEditView.vue'),
+                  meta: { requiresAdmin: true },
+                },
+              ],
             },
             {
               path: 'group',
               name: 'settings-group',
-              component: () => import('@/views/PhasePlaceholderView.vue'),
-              props: { moduleKey: 'settings.menu_groups', phase: 'Phase 3' },
+              component: () => import('@/views/settings/SettingsGroupsView.vue'),
               meta: { requiresAdmin: true },
+              children: [
+                {
+                  path: 'add',
+                  name: 'settings-group-add',
+                  component: () => import('@/views/settings/SettingsGroupEditView.vue'),
+                  meta: { requiresAdmin: true },
+                },
+                {
+                  path: 'edit/:name',
+                  name: 'settings-group-edit',
+                  component: () => import('@/views/settings/SettingsGroupEditView.vue'),
+                  meta: { requiresAdmin: true },
+                },
+              ],
             },
             {
               path: ':section(vocabulary|config|metadata|inbox|ldap|monitoring|backup|plugins|sbom)',

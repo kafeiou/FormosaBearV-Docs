@@ -114,7 +114,7 @@ async function handleRevertImpersonation() {
       workspaceStore.refreshWorkflowBadge(),
       workspaceStore.refreshEnabledPlugins(),
     ])
-    await router.replace({ name: 'settings' })
+    await router.replace({ name: 'settings-user' })
   } finally {
     revertingImpersonation.value = false
   }
@@ -156,7 +156,7 @@ async function handleRevertImpersonation() {
             />
           </RouterLink>
 
-          <RouterLink to="/user" class="nav-item" :class="{ active: isNavActive('/user') }">
+          <RouterLink to="/user" class="nav-item" :class="{ active: isNavActive('/user') || isNavActive('/group') }">
             <i class="pi pi-users" />
             <span>{{ t('index.nav_users_groups') }}</span>
           </RouterLink>

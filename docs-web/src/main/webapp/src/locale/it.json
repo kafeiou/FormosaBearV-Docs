@@ -429,7 +429,7 @@
     "profile": {
       "groups": "Gruppi",
       "quota_used": "Quota usata",
-      "percent_used": "{'{'}{'{'} percent | number: 0 {'}'}{'}'}% Usata",
+      "percent_used": "{percent}% Usata",
       "unlimited": "Illimitato",
       "used": "usato",
       "related_links": "Link collegati",

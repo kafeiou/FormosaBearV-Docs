@@ -429,7 +429,7 @@
     "profile": {
       "groups": "群组",
       "quota_used": "已使用配额",
-      "percent_used": "{'{'}{'{'} percent | number: 0 {'}'}{'}'}% 已使用",
+      "percent_used": "{percent}% 已使用",
       "unlimited": "无限制",
       "used": "已使用",
       "related_links": "相关链接",

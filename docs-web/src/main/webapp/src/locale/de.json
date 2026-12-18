@@ -429,7 +429,7 @@
     "profile": {
       "groups": "Gruppen",
       "quota_used": "Benutzter Speicherplatz",
-      "percent_used": "{'{'}{'{'} percent | number: 0 {'}'}{'}'} % genutzt",
+      "percent_used": "{percent} % genutzt",
       "unlimited": "Unbegrenzt",
       "used": "verwendet",
       "related_links": "Weiterführende Links",

@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import AutoComplete from 'primevue/autocomplete'
 import { searchAclTargets, type AclTarget } from '@/api/acl'
+import { listUsers, type UserListItem } from '@/api/user'
 import { useDirectoryStore } from '@/stores/directory'
 
 export interface SelectedTarget {
@@ -72,13 +73,47 @@ function formatOption(item: AclTarget): SelectedTarget {
   }
 }
 
+function formatUserListOption(u: UserListItem): SelectedTarget {
+  const label = u.name?.trim() ? `${u.name.trim()} (${u.username})` : u.username
+  const subParts: string[] = []
+  if (u.job_title) subParts.push(u.job_title)
+  if (u.email) subParts.push(u.email)
+  return {
+    type: 'USER',
+    name: u.username,
+    label,
+    sublabel: subParts.join(' · '),
+  }
+}
+
 async function onComplete(event: { query: string }) {
   try {
+    const excluded = new Set(props.excludeNames)
+    const q = (event.query || '').trim().toLowerCase()
+
+    if (props.mode === 'user') {
+      // Use /api/user/list so all active users (including admin) are selectable as managers/assignees
+      const users = await listUsers(1, true)
+      suggestions.value = users
+        .filter((u) => {
+          if (u.disabled || excluded.has(u.username)) return false
+          if (!q) return true
+          return (
+            u.username.toLowerCase().includes(q)
+            || (u.name && u.name.toLowerCase().includes(q))
+            || (u.email && u.email.toLowerCase().includes(q))
+            || (u.job_title && u.job_title.toLowerCase().includes(q))
+          )
+        })
+        .slice(0, 50)
+        .map(formatUserListOption)
+      return
+    }
+
     await directory.ensureLoaded()
     const res = await searchAclTargets(event.query || '')
-    const excluded = new Set(props.excludeNames)
     const out: SelectedTarget[] = []
-    if (props.mode === 'both' || props.mode === 'user') {
+    if (props.mode === 'both') {
       for (const u of res.users) {
         if (!excluded.has(u.name)) {
           out.push(formatOption(u))
@@ -117,6 +152,7 @@ function onItemSelect(event: { value: SelectedTarget }) {
     class="fbv-target-picker"
     @complete="onComplete"
     @item-select="onItemSelect"
+    @keydown.enter.prevent
   >
     <template #option="{ option }">
       <div class="fbv-picker-option">

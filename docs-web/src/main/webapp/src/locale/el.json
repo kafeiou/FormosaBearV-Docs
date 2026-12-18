@@ -429,7 +429,7 @@
     "profile": {
       "groups": "Ομάδες",
       "quota_used": "Χρησημοποιημένο ποσοστό",
-      "percent_used": "{'{'}{'{'} percent | number: 0 {'}'}{'}'}% Χρησιμοποιημένο",
+      "percent_used": "{percent}% Χρησιμοποιημένο",
       "unlimited": "Απεριόριστο",
       "used": "σε χρήση",
       "related_links": "Σχετικοί συνδέσμοι",

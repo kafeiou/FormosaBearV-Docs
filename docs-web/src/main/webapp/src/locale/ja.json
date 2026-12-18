@@ -429,7 +429,7 @@
     "profile": {
       "groups": "所属グループ",
       "quota_used": "使用容量",
-      "percent_used": "{'{'}{'{'} percent | number: 0 {'}'}{'}'}% 使用中",
+      "percent_used": "{percent}% 使用中",
       "unlimited": "無制限",
       "used": "使用済み",
       "related_links": "関連リンク",
