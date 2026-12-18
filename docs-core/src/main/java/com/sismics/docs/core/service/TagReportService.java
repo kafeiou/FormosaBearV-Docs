@@ -1214,10 +1214,14 @@ public class TagReportService {
             docRowStyle.setVerticalAlignment(VerticalAlignment.CENTER);
             docRowStyle.setWrapText(true);
             setThinBorder(docRowStyle);
+            // Medium top border visually separates consecutive documents (including 0-file docs) without breaking AutoFilter
+            docRowStyle.setBorderTop(BorderStyle.MEDIUM);
+            docRowStyle.setTopBorderColor(new XSSFColor(new byte[]{(byte) 100, (byte) 116, (byte) 139}, null));
 
             XSSFCellStyle fileRowStyle = wb.createCellStyle();
             fileRowStyle.setFont(normalFont);
             fileRowStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+            fileRowStyle.setWrapText(true);
             setThinBorder(fileRowStyle);
 
             XSSFCellStyle linkCellStyle = wb.createCellStyle();
@@ -1287,21 +1291,31 @@ public class TagReportService {
             // =========================================================================
             XSSFSheet detailSheet = wb.createSheet(labels.get("sheetDetails"));
             List<String> detailHeaders = new ArrayList<>();
+            List<String> detailColRoles = new ArrayList<>();
             detailHeaders.add(labels.get("colItemType"));
+            detailColRoles.add("type");
             detailHeaders.add(labels.get("colHierarchyOrder"));
+            detailColRoles.add("order");
             detailHeaders.add(labels.get("colEntityName"));
+            detailColRoles.add("name");
             detailHeaders.add(labels.get("colVersion"));
+            detailColRoles.add("version");
             detailHeaders.add(labels.get("colCountSummary"));
+            detailColRoles.add("summary");
             if (data.getOptions().isIncludeSize()) {
                 detailHeaders.add(labels.get("colFileSize"));
+                detailColRoles.add("size");
             }
             if (data.getOptions().isIncludeDate()) {
                 detailHeaders.add(labels.get("colCreateUpdateDate"));
+                detailColRoles.add("date");
             }
             if (data.getOptions().isIncludeDescription()) {
                 detailHeaders.add(labels.get("colDescription"));
+                detailColRoles.add("desc");
             }
             detailHeaders.add(labels.get("colFileLink"));
+            detailColRoles.add("link");
 
             int totalCols = detailHeaders.size();
             int linkColIdx = totalCols - 1;
@@ -1396,18 +1410,121 @@ public class TagReportService {
                 detailSheet.setAutoFilter(new CellRangeAddress(0, dRowIdx - 1, 0, totalCols - 1));
             }
 
-            detailSheet.setColumnWidth(0, 14 * 256);
-            detailSheet.setColumnWidth(1, 18 * 256);
-            detailSheet.setColumnWidth(2, 38 * 256);
-            detailSheet.setColumnWidth(3, 16 * 256);
-            detailSheet.setColumnWidth(4, 24 * 256);
-            detailSheet.setColumnWidth(5, 16 * 256);
-            for (int c = 6; c < totalCols; c++) {
-                detailSheet.setColumnWidth(c, 26 * 256);
+            // Compute semantic CJK-aware column widths (never misaligned when optional columns are toggled)
+            int[] colCharWidths = new int[totalCols];
+            for (int c = 0; c < totalCols; c++) {
+                String role = detailColRoles.get(c);
+                int minW = 12;
+                int maxW = 40;
+                switch (role) {
+                    case "type":
+                        minW = 12;
+                        maxW = 18;
+                        break;
+                    case "order":
+                        minW = 16;
+                        maxW = 24;
+                        break;
+                    case "name":
+                        minW = 26;
+                        maxW = 60;
+                        break;
+                    case "version":
+                        minW = 12;
+                        maxW = 18;
+                        break;
+                    case "summary":
+                        minW = 18;
+                        maxW = 28;
+                        break;
+                    case "size":
+                        minW = 14;
+                        maxW = 18;
+                        break;
+                    case "date":
+                        minW = 18;
+                        maxW = 36;
+                        break;
+                    case "desc":
+                        minW = 24;
+                        maxW = 54;
+                        break;
+                    case "link":
+                        minW = 14;
+                        maxW = 18;
+                        break;
+                    default:
+                        break;
+                }
+                int observedMax = estimateDisplayWidth(detailHeaders.get(c)) + 4;
+                for (int r = 1; r < dRowIdx; r++) {
+                    Row row = detailSheet.getRow(r);
+                    if (row == null) continue;
+                    Cell cell = row.getCell(c);
+                    if (cell == null) continue;
+                    String text = cell.getStringCellValue();
+                    if (text != null && !text.isEmpty()) {
+                        for (String line : text.split("\\r?\\n")) {
+                            observedMax = Math.max(observedMax, estimateDisplayWidth(line) + 3);
+                        }
+                    }
+                }
+                int finalW = Math.max(minW, Math.min(maxW, observedMax));
+                colCharWidths[c] = finalW;
+                detailSheet.setColumnWidth(c, finalW * 256);
+            }
+
+            // Compute exact wrapped row heights so multi-line descriptions & long filenames never clip
+            for (int r = 1; r < dRowIdx; r++) {
+                Row row = detailSheet.getRow(r);
+                if (row == null) continue;
+                int maxLines = 1;
+                for (int c = 0; c < totalCols; c++) {
+                    Cell cell = row.getCell(c);
+                    if (cell == null) continue;
+                    String text = cell.getStringCellValue();
+                    if (text != null && !text.isEmpty()) {
+                        int lines = estimateWrappedLines(text, Math.max(8, colCharWidths[c] - 2));
+                        if (lines > maxLines) {
+                            maxLines = lines;
+                        }
+                    }
+                }
+                float minRowPt = row.getHeightInPoints() > 20f ? row.getHeightInPoints() : 20f;
+                row.setHeightInPoints(Math.max(minRowPt, maxLines * 15.5f + 6f));
             }
 
             wb.write(out);
         }
+    }
+
+    private static int estimateDisplayWidth(String text) {
+        if (text == null || text.isEmpty()) {
+            return 0;
+        }
+        int width = 0;
+        for (int i = 0; i < text.length(); i++) {
+            char ch = text.charAt(i);
+            width += (ch > 0xFF) ? 2 : 1;
+        }
+        return width;
+    }
+
+    private static int estimateWrappedLines(String text, int maxColsPerLine) {
+        if (text == null || text.isEmpty()) {
+            return 1;
+        }
+        int totalLines = 0;
+        String[] hardLines = text.split("\\r?\\n", -1);
+        for (String line : hardLines) {
+            int w = estimateDisplayWidth(line);
+            if (w <= 0) {
+                totalLines += 1;
+            } else {
+                totalLines += (int) Math.ceil((double) w / Math.max(1, maxColsPerLine));
+            }
+        }
+        return Math.max(1, totalLines);
     }
 
     /**
@@ -1519,28 +1636,58 @@ public class TagReportService {
                 continue;
             }
 
+            int docIdx = 0;
             for (ReportDocumentNode doc : tag.getDocuments()) {
-                StringBuilder docHeaderSb = new StringBuilder();
-                docHeaderSb.append(labels.get("typeDocument")).append("-")
-                        .append(doc.getTitle() != null ? doc.getTitle() : labels.get("untitledDocument"));
-                if (data.getOptions().isIncludeDate() && !Strings.isNullOrEmpty(doc.getFormattedCreateDate())) {
-                    docHeaderSb.append("   ").append(labels.get("createDatePrefix")).append(doc.getFormattedCreateDate());
-                }
+                docIdx++;
 
-                Paragraph docPara = new Paragraph(docHeaderSb.toString(), docTitleFont);
-                docPara.setIndentationLeft(0f);
-                docPara.setSpacingBefore(4f);
-                docPara.setSpacingAfter(3f);
-                pdfDoc.add(docPara);
+                // Document header strip with left accent bar, sequence number, date, and file count
+                PdfPTable docHeaderTable = new PdfPTable(new float[]{0.012f, 0.658f, 0.33f});
+                docHeaderTable.setWidthPercentage(100f);
+                docHeaderTable.setSpacingBefore(docIdx > 1 ? 10f : 5f);
+                docHeaderTable.setSpacingAfter(3f);
+
+                PdfPCell docAccentCell = new PdfPCell(new Phrase(""));
+                docAccentCell.setBackgroundColor(new Color(100, 116, 139));
+                docAccentCell.setBorderColor(new Color(203, 213, 225));
+                docAccentCell.setPadding(0f);
+                docHeaderTable.addCell(docAccentCell);
+
+                String docTitleText = docIdx + ". " + labels.get("typeDocument") + " - "
+                        + (doc.getTitle() != null ? doc.getTitle() : labels.get("untitledDocument"));
+                PdfPCell docTitleCell = new PdfPCell(new Phrase(docTitleText, docTitleFont));
+                docTitleCell.setBackgroundColor(new Color(241, 245, 249));
+                docTitleCell.setBorderColor(new Color(203, 213, 225));
+                docTitleCell.setPadding(5.5f);
+                docHeaderTable.addCell(docTitleCell);
+
+                StringBuilder docMetaSb = new StringBuilder();
+                if (data.getOptions().isIncludeDate() && !Strings.isNullOrEmpty(doc.getFormattedCreateDate())) {
+                    docMetaSb.append(labels.get("createDatePrefix")).append(doc.getFormattedCreateDate()).append(" ｜ ");
+                }
+                docMetaSb.append(labels.get("pdfTagFilePrefix")).append(doc.getFiles().size());
+                PdfPCell docMetaCell = new PdfPCell(new Phrase(docMetaSb.toString(), metaFont));
+                docMetaCell.setBackgroundColor(new Color(241, 245, 249));
+                docMetaCell.setBorderColor(new Color(203, 213, 225));
+                docMetaCell.setHorizontalAlignment(Element.ALIGN_RIGHT);
+                docMetaCell.setVerticalAlignment(Element.ALIGN_MIDDLE);
+                docMetaCell.setPadding(5.5f);
+                docHeaderTable.addCell(docMetaCell);
+
+                pdfDoc.add(docHeaderTable);
 
                 if (data.getOptions().isIncludeDescription() && !Strings.isNullOrEmpty(doc.getPlainDescription())) {
                     Paragraph descPara = new Paragraph(labels.get("descPrefix") + doc.getPlainDescription(), bodyFont);
-                    descPara.setIndentationLeft(0f);
+                    descPara.setIndentationLeft(6f);
                     descPara.setSpacingAfter(4f);
                     pdfDoc.add(descPara);
                 }
 
-                if (!doc.getFiles().isEmpty()) {
+                if (doc.getFiles().isEmpty()) {
+                    Paragraph emptyFilesPara = new Paragraph(labels.get("emptyDocFiles"), metaFont);
+                    emptyFilesPara.setIndentationLeft(8f);
+                    emptyFilesPara.setSpacingAfter(6f);
+                    pdfDoc.add(emptyFilesPara);
+                } else {
                     boolean showSize = data.getOptions().isIncludeSize();
                     boolean showDate = data.getOptions().isIncludeDate();
                     float[] colWidths;

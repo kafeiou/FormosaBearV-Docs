@@ -127,7 +127,7 @@
     }
     .doc-card {
       padding: 12px 14px;
-      border-bottom: 1px solid #e2e8f0;
+      border-bottom: 1px solid #cbd5e1;
       background-color: #ffffff;
     }
     .doc-card:last-child {

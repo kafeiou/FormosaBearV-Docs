@@ -672,3 +672,134 @@ input[type="text"], input[type="number"], input[type="date"], select, textarea {
   color: #ffffff;
   border-color: var(--primary, #2563eb);
 }
+
+
+/* Dark mode theme synchronization with FormosaBearV host */
+html.dark-mode {
+  --bg: #0f172a;
+  --card: #1e293b;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --border: #334155;
+  --primary: #3b82f6;
+  --primary-hover: #2563eb;
+  --success: #22c55e;
+  --danger: #ef4444;
+}
+
+html.dark-mode input,
+html.dark-mode select,
+html.dark-mode textarea {
+  background: #0f172a;
+  color: var(--text);
+  border-color: var(--border);
+}
+
+html.dark-mode .btn-outline,
+html.dark-mode .btn-secondary,
+html.dark-mode .view-toggle-btn {
+  background: #1e293b;
+  color: var(--text);
+  border-color: var(--border);
+}
+
+html.dark-mode .btn-outline:hover,
+html.dark-mode .btn-secondary:hover {
+  background: #334155;
+}
+
+html.dark-mode .btn-danger-outline,
+html.dark-mode .btn-danger {
+  background: #1e293b;
+  color: #f87171;
+  border-color: rgba(239, 68, 68, 0.45);
+}
+
+html.dark-mode .view-toggle-group .btn.active {
+  background: var(--primary);
+  color: #ffffff;
+  border-color: var(--primary);
+}
+
+html.dark-mode .alert {
+  background: rgba(37, 99, 235, 0.16);
+  border-color: rgba(96, 165, 250, 0.4);
+  color: #bfdbfe;
+}
+
+html.dark-mode .alert.error {
+  background: rgba(220, 38, 38, 0.18);
+  border-color: rgba(248, 113, 113, 0.45);
+  color: #fecaca;
+}
+
+html.dark-mode .alert.success {
+  background: rgba(22, 163, 74, 0.18);
+  border-color: rgba(74, 222, 128, 0.45);
+  color: #bbf7d0;
+}
+
+html.dark-mode .badge {
+  background: #334155;
+  color: #e2e8f0;
+}
+
+html.dark-mode .badge.info {
+  background: rgba(37, 99, 235, 0.28);
+  color: #93c5fd;
+}
+
+html.dark-mode .badge.success {
+  background: rgba(22, 163, 74, 0.25);
+  color: #86efac;
+}
+
+html.dark-mode .badge.danger {
+  background: rgba(220, 38, 38, 0.25);
+  color: #fca5a5;
+}
+
+html.dark-mode .badge.warning {
+  background: rgba(217, 119, 6, 0.25);
+  color: #fcd34d;
+}
+
+html.dark-mode .data-table th,
+html.dark-mode .question-card,
+html.dark-mode .option-item,
+html.dark-mode .ref-docs-box,
+html.dark-mode .filter-bar,
+html.dark-mode .summary-bar {
+  background: #162033;
+  border-color: var(--border);
+  color: var(--text);
+}
+
+html.dark-mode .data-table td,
+html.dark-mode .data-table th {
+  border-color: var(--border);
+}
+
+html.dark-mode .data-table tbody tr:hover {
+  background: rgba(148, 163, 184, 0.08);
+}
+
+html.dark-mode .option-item.correct,
+html.dark-mode .score-banner {
+  background: rgba(22, 163, 74, 0.16);
+  border-color: rgba(74, 222, 128, 0.4);
+}
+
+html.dark-mode .ref-doc-link {
+  background: rgba(37, 99, 235, 0.2);
+  border-color: rgba(96, 165, 250, 0.45);
+  color: #93c5fd;
+}
+
+html.dark-mode .ref-doc-link:hover {
+  background: rgba(37, 99, 235, 0.32);
+}
+
+html.dark-mode .modal-backdrop {
+  background: rgba(2, 6, 23, 0.72);
+}

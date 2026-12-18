@@ -323,3 +323,62 @@ input[type="text"], input[type="url"], input[type="password"], input[type="numbe
 @keyframes op-spin {
   to { transform: rotate(360deg); }
 }
+
+
+/* Dark mode theme synchronization with FormosaBearV host */
+html.dark-mode {
+  --bg: #0f172a;
+  --card: #1e293b;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --border: #334155;
+  --primary: #38bdf8;
+  --primary-hover: #0ea5e9;
+  --success: #22c55e;
+  --danger: #ef4444;
+}
+
+html.dark-mode input,
+html.dark-mode select,
+html.dark-mode textarea {
+  background: #0f172a;
+  color: var(--text);
+  border-color: var(--border);
+}
+
+html.dark-mode .btn-outline,
+html.dark-mode .btn-secondary {
+  background: #1e293b;
+  color: var(--text);
+  border-color: var(--border);
+}
+
+html.dark-mode .btn-outline:hover,
+html.dark-mode .btn-secondary:hover {
+  background: #334155;
+}
+
+html.dark-mode table th,
+html.dark-mode .card-subtle,
+html.dark-mode .section-box {
+  background: #162033;
+  border-color: var(--border);
+  color: var(--text);
+}
+
+html.dark-mode table td,
+html.dark-mode table th {
+  border-color: var(--border);
+}
+
+html.dark-mode .alert,
+html.dark-mode .notice {
+  background: rgba(14, 165, 233, 0.16);
+  border-color: rgba(56, 189, 248, 0.4);
+  color: #bae6fd;
+}
+
+html.dark-mode .badge {
+  background: #334155;
+  color: #e2e8f0;
+}

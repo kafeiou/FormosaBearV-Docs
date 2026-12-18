@@ -6,6 +6,37 @@
   const urlParams = new URLSearchParams(window.location.search);
   const currentLang = urlParams.get('lang') || 'zh_TW';
 
+  function applyTheme(isDark) {
+    document.documentElement.classList.toggle('dark-mode', Boolean(isDark));
+    document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+  }
+  function detectInitialTheme() {
+    if (urlParams.get('theme') === 'dark') return true;
+    if (urlParams.get('theme') === 'light') return false;
+    try {
+      if (window.parent && window.parent !== window && window.parent.document) {
+        return window.parent.document.documentElement.classList.contains('dark-mode');
+      }
+    } catch (e) {}
+    try {
+      return localStorage.getItem('fbv-dark-mode') === 'true';
+    } catch (e) {
+      return false;
+    }
+  }
+  applyTheme(detectInitialTheme());
+  window.addEventListener('message', (ev) => {
+    if (ev.origin !== window.location.origin) return;
+    if (ev.data && ev.data.type === 'fbv-theme') {
+      applyTheme(Boolean(ev.data.dark));
+    }
+  });
+  window.addEventListener('storage', (ev) => {
+    if (ev.key === 'fbv-dark-mode') {
+      applyTheme(ev.newValue === 'true');
+    }
+  });
+
   function buildDocumentViewUrl(docId) {
     return `${APP_ROOT}/#/document/view/${encodeURIComponent(docId)}`;
   }
