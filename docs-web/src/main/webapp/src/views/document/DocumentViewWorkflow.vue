@@ -27,7 +27,7 @@ import {
   type RouteStepDetail,
   type WorkflowFormField,
 } from '@/api/workflow'
-import { formatDateTime } from '@/utils/format'
+import { formatCompactDateTime, formatDateTime } from '@/utils/format'
 import {
   filterInitiatorFields,
   formatStepComment,
@@ -182,6 +182,12 @@ function renderFullNameHtml(route: RouteDetail): string {
       create_date: formatDateTime(route.create_date),
     }),
   )
+}
+
+function resolveReassignTargetName(type?: string, name?: string): string {
+  if (!name || name === 'UNASSIGNED') return t('workflow_center.unassigned_badge')
+  if (type === 'GROUP') return directory.formatGroupDisplay(name)
+  return directory.formatUserDisplay(name)
 }
 
 function renderComment(comment?: string): string {
@@ -725,7 +731,7 @@ onMounted(async () => {
                       {{ directory.formatUserDisplay(step.validator_username) }}
                     </RouterLink>
                   </div>
-                  <div v-if="step.comment" class="doc-wf-comment">{{ renderComment(step.comment) }}</div>
+                  <div v-if="step.comment" class="doc-wf-comment wf-step-comment-text">{{ renderComment(step.comment) }}</div>
                   <WorkflowFormRenderer
                     v-if="step.end_date && step.form_fields && step.form_fields.length > 0"
                     :fields="step.form_fields"
@@ -734,14 +740,23 @@ onMounted(async () => {
                     :compact="true"
                     style="margin-top: 6px;"
                   />
-                  <div v-for="(rl, rIdx) in step.reassign_logs || []" :key="rIdx" class="wf-reassign-log">
-                    <i class="pi pi-arrow-right-arrow-left" />
-                    <strong> {{ t('workflow_reassign.log_badge') }}</strong>:
-                    {{ rl.from_name === 'UNASSIGNED' ? t('workflow_center.unassigned_badge') : rl.from_name }}
-                    → {{ rl.to_name }}
-                    <span class="doc-wf-muted">({{ rl.by }}, {{ formatDateTime(rl.at) }})</span>
-                    <div v-if="rl.reason">{{ rl.reason }}</div>
-                  </div>
+                  <template v-for="(rl, rIdx) in step.reassign_logs || []" :key="rIdx">
+                    <div
+                      v-if="rIdx > 0 || step.comment || (step.end_date && step.form_fields && step.form_fields.length > 0)"
+                      class="wf-comment-divider"
+                    >
+                      --
+                    </div>
+                    <div class="wf-reassign-log" data-testid="wf-reassign-log-item">
+                      <div class="wf-reassign-header">
+                        [{{ t('workflow_reassign.log_badge') }}] {{ formatCompactDateTime(rl.at) }}
+                      </div>
+                      <div class="wf-reassign-route">
+                        {{ resolveReassignTargetName(rl.from_type, rl.from_name) }} -> {{ resolveReassignTargetName(rl.to_type, rl.to_name) }}
+                      </div>
+                      <div v-if="rl.reason" class="wf-reassign-reason">{{ rl.reason }}</div>
+                    </div>
+                  </template>
                 </td>
               </tr>
             </tbody>

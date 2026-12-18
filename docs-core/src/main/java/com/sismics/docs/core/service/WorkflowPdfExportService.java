@@ -325,26 +325,36 @@ public class WorkflowPdfExportService {
                 }
                 JsonArray reassignLogs = WorkflowFormUtil.parseArrayOrEmpty(step.getReassignLog());
                 if (!reassignLogs.isEmpty()) {
+                    SimpleDateFormat compactSdf = new SimpleDateFormat("yyyyMMdd HH:mm");
                     for (int ri = 0; ri < reassignLogs.size(); ri++) {
                         JsonObject rl = reassignLogs.getJsonObject(ri);
                         if (commentAndForm.length() > 0) {
-                            commentAndForm.append("\n");
+                            commentAndForm.append("\n--\n");
                         }
-                        String atStr = rl.containsKey("at") ? sdf.format(new Date(rl.getJsonNumber("at").longValue())) : "";
-                        String by = rl.getString("by", "");
+                        String atStr = rl.containsKey("at") ? compactSdf.format(new Date(rl.getJsonNumber("at").longValue())) : "";
+                        String rawFromType = rl.getString("from_type", "");
                         String rawFromName = rl.getString("from_name", "");
-                        String fromName = "UNASSIGNED".equals(rawFromName) ? l.get("unassigned") : rawFromName;
-                        String toName = rl.getString("to_name", "");
-                        String rReason = rl.getString("reason", "");
-                        String prefix = (lang != null && lang.toLowerCase(Locale.ROOT).startsWith("zh"))
-                                ? "[改派] " : "[Reassigned] ";
-                        commentAndForm.append(prefix)
-                                .append(fromName).append(" -> ").append(toName)
-                                .append(" (").append(by);
-                        if (!atStr.isEmpty()) {
-                            commentAndForm.append(", ").append(atStr);
+                        String fromName;
+                        if ("UNASSIGNED".equals(rawFromName)) {
+                            fromName = l.get("unassigned");
+                        } else if ("GROUP".equalsIgnoreCase(rawFromType)) {
+                            fromName = resolveLocalizedGroupName(rawFromName, lang, groupDao, localizedGroupCache);
+                        } else {
+                            fromName = formatUserWithTitle(null, rawFromName, userDao, userJobTitleCache);
                         }
-                        commentAndForm.append(")");
+                        String rawToType = rl.getString("to_type", "");
+                        String rawToName = rl.getString("to_name", "");
+                        String toName = "GROUP".equalsIgnoreCase(rawToType)
+                                ? resolveLocalizedGroupName(rawToName, lang, groupDao, localizedGroupCache)
+                                : formatUserWithTitle(null, rawToName, userDao, userJobTitleCache);
+                        String rReason = rl.getString("reason", "").trim();
+                        String prefix = (lang != null && lang.toLowerCase(Locale.ROOT).startsWith("zh"))
+                                ? "[改派]" : "[Reassigned]";
+                        commentAndForm.append(prefix);
+                        if (!atStr.isEmpty()) {
+                            commentAndForm.append(" ").append(atStr);
+                        }
+                        commentAndForm.append("\n").append(fromName).append(" -> ").append(toName);
                         if (!rReason.isEmpty()) {
                             commentAndForm.append("\n").append(rReason);
                         }
@@ -729,7 +739,7 @@ public class WorkflowPdfExportService {
                             : formatUserWithTitle(null, origTarget, userDao, userNameCache);
                     prefix = "[" + proxyLabel + ": " + localizedTarget + "]";
                 }
-                return rest.isEmpty() ? prefix : (prefix + "\n" + rest);
+                return rest.isEmpty() ? prefix : (prefix + "\n\n" + rest);
             }
         }
         return rawComment;

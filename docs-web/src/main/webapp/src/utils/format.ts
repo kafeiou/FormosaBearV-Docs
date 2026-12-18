@@ -25,6 +25,14 @@ export function formatDateTime(ts?: number | null): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
+export function formatCompactDateTime(ts?: number | null): string {
+  if (!ts) return '-'
+  const d = new Date(ts)
+  if (Number.isNaN(d.getTime())) return '-'
+  const pad = (n: number) => (n < 10 ? `0${n}` : String(n))
+  return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
 export function formatDate(ts?: number | null): string {
   if (!ts) return '-'
   const d = new Date(ts)

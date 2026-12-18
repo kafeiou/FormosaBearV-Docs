@@ -1,3 +1,5 @@
+[ English ](README.md) | [ 繁體中文 ](README.zh-TW.md)
+
 # FormosaBearV Standalone Workflow API Client (Java 21)
 
 Zero-dependency Java 21 CLI and embeddable SDK (`java.net.http.HttpClient`) for discovering API-enabled workflows, inspecting live dynamic form schemas, triggering workflows (pure JSON or multipart with file attachments, self or on-behalf-of), and running end-to-end API verification.

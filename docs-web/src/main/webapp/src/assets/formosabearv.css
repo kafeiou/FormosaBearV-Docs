@@ -387,12 +387,41 @@ html.dark-mode .wf-current-step-row {
 }
 
 .wf-reassign-log {
-  margin-top: 4px;
-  padding: 4px 8px;
-  border-radius: 4px;
-  font-size: 0.78rem;
+  margin-top: 6px;
+  padding: 6px 10px;
+  border-radius: 5px;
+  font-size: 0.82rem;
+  line-height: 1.45;
   background: rgba(245, 158, 11, 0.1);
   border-left: 3px solid #f59e0b;
+}
+
+.wf-reassign-header {
+  font-weight: 600;
+  color: var(--fbv-text-color);
+}
+
+.wf-reassign-route {
+  margin-top: 2px;
+  color: var(--fbv-text-color);
+}
+
+.wf-reassign-reason {
+  margin-top: 2px;
+  white-space: pre-line;
+  color: var(--fbv-text-muted);
+}
+
+.wf-comment-divider {
+  margin: 6px 0;
+  font-size: 0.75rem;
+  color: var(--fbv-text-muted);
+  letter-spacing: 0.08em;
+  user-select: none;
+}
+
+.wf-step-comment-text {
+  white-space: pre-line;
 }
 
 .wf-share-bar {

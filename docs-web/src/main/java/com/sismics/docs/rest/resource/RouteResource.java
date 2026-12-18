@@ -2663,7 +2663,8 @@ public class RouteResource extends BaseResource {
                     .add("comment", Strings.nullToEmpty(s.getComment()))
                     .add("validator_username", Strings.nullToEmpty(s.getValidatorUserName()))
                     .add("form_fields", WorkflowFormUtil.parseArrayOrEmpty(s.getFormFields()))
-                    .add("form_data", WorkflowFormUtil.parseObjectOrEmpty(s.getFormData()));
+                    .add("form_data", WorkflowFormUtil.parseObjectOrEmpty(s.getFormData()))
+                    .add("reassign_logs", WorkflowFormUtil.parseArrayOrEmpty(s.getReassignLog()));
             if (s.getEndDateTimestamp() != null) {
                 sb.add("end_date", s.getEndDateTimestamp());
             }
@@ -2828,7 +2829,54 @@ public class RouteResource extends BaseResource {
                         if (uids.isEmpty()) {
                             throw new ClientException("ValidationError", "Unknown validator username: " + vu);
                         }
-                        step.setValidatorUserId(uids.get(0));
+                        String newValidatorId = uids.get(0);
+                        step.setValidatorUserId(newValidatorId);
+                        // Keep step target in sync when step target is not an active group
+                        if (step.getTargetId() == null
+                                || RoutingUtil.UNASSIGNED_TARGET_ID.equals(step.getTargetId())
+                                || new GroupDao().getActiveById(step.getTargetId()) == null) {
+                            step.setTargetId(newValidatorId);
+                        }
+                    }
+                }
+                if (sp.containsKey("reassign_logs")) {
+                    if (sp.isNull("reassign_logs")
+                            || sp.get("reassign_logs").getValueType() != JsonValue.ValueType.ARRAY) {
+                        step.setReassignLog(null);
+                    } else {
+                        JsonArray rlArr = sp.getJsonArray("reassign_logs");
+                        List<JsonObject> normalizedLogs = new ArrayList<>();
+                        for (int ri = 0; ri < rlArr.size(); ri++) {
+                            if (rlArr.get(ri).getValueType() != JsonValue.ValueType.OBJECT) {
+                                continue;
+                            }
+                            JsonObject rl = rlArr.getJsonObject(ri);
+                            long atTs = rl.containsKey("at") && !rl.isNull("at")
+                                    ? rl.getJsonNumber("at").longValue()
+                                    : System.currentTimeMillis();
+                            String by = rl.getString("by", principal.getName()).trim();
+                            String fromType = rl.getString("from_type", "USER").trim();
+                            String fromName = rl.getString("from_name", "").trim();
+                            String toType = rl.getString("to_type", "USER").trim();
+                            String toName = rl.getString("to_name", "").trim();
+                            String rReason = rl.getString("reason", "").trim();
+                            if (fromName.isEmpty() && toName.isEmpty()) {
+                                continue;
+                            }
+                            if (rReason.length() > 500) {
+                                rReason = rReason.substring(0, 500);
+                            }
+                            normalizedLogs.add(Json.createObjectBuilder()
+                                    .add("at", atTs)
+                                    .add("by", by.isEmpty() ? principal.getName() : by)
+                                    .add("from_type", fromType.isEmpty() ? "USER" : fromType)
+                                    .add("from_name", fromName)
+                                    .add("to_type", toType.isEmpty() ? "USER" : toType)
+                                    .add("to_name", toName)
+                                    .add("reason", rReason)
+                                    .build());
+                        }
+                        step.setReassignLog(normalizedLogs.isEmpty() ? null : buildCappedJsonArray(normalizedLogs, 3950));
                     }
                 }
                 if (sp.containsKey("end_date") && !sp.isNull("end_date")) {

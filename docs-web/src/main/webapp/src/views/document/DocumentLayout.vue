@@ -9,7 +9,6 @@ import Select from 'primevue/select'
 import Checkbox from 'primevue/checkbox'
 import DatePicker from 'primevue/datepicker'
 import Paginator from 'primevue/paginator'
-import Tag from 'primevue/tag'
 import { listDocuments, type DocumentListItem } from '@/api/document'
 import { listTags, type TagItem } from '@/api/tag'
 import { fileDataUrl } from '@/api/file'
@@ -31,7 +30,6 @@ const adv = reactive({
   beforeDate: null as Date | null,
   tagName: '',
   shared: false,
-  workflow: false,
 })
 
 const sortColumn = ref<number>(3)
@@ -60,6 +58,14 @@ const sanitizedSearchEmpty = computed(() => {
     .replace(/>/g, '&gt;')
   return DOMPurify.sanitize(t('document.search_empty', { search: escaped }))
 })
+
+function sanitizeHighlight(html?: string): string {
+  if (!html) return ''
+  return DOMPurify.sanitize(html, {
+    ALLOWED_TAGS: ['strong', 'em', 'b', 'mark'],
+    ALLOWED_ATTR: [],
+  })
+}
 
 const pageSizeOptions = [10, 20, 30, 50, 100].map((n) => ({
   label: String(n),
@@ -147,7 +153,6 @@ function applyAdvancedSearch() {
     parts.push(`tag:${tName}`)
   }
   if (adv.shared) parts.push('shared:yes')
-  if (adv.workflow) parts.push('workflow:me')
   search.value = parts.join(' ')
   advOpen.value = false
 }
@@ -161,7 +166,6 @@ function clearSearch() {
   adv.beforeDate = null
   adv.tagName = ''
   adv.shared = false
-  adv.workflow = false
   search.value = ''
 }
 
@@ -173,12 +177,6 @@ function onPageChange(event: { first: number; rows: number }) {
 
 function openDocument(doc: DocumentListItem) {
   router.push({ name: 'document-view', params: { id: doc.id } })
-}
-
-function filterByTag(tagName: string, ev: MouseEvent) {
-  ev.stopPropagation()
-  const quoted = tagName.includes(' ') ? `"${tagName}"` : tagName
-  search.value = `tag:${quoted}`
 }
 
 onMounted(async () => {
@@ -273,10 +271,6 @@ onMounted(async () => {
               <Checkbox v-model="adv.shared" binary />
               <span>{{ t('document.search_shared') }}</span>
             </label>
-            <label class="adv-check-label">
-              <Checkbox v-model="adv.workflow" binary />
-              <span>{{ t('document.search_workflow') }}</span>
-            </label>
           </div>
           <div class="adv-actions">
             <Button :label="t('document.search_clear')" severity="secondary" text size="small" @click="clearSearch" />
@@ -335,34 +329,23 @@ onMounted(async () => {
             @click="openDocument(doc)"
           >
             <div class="doc-item-header">
-              <span class="doc-item-title">{{ doc.title }}</span>
+              <span class="doc-item-title">
+                {{ doc.title }}
+                <span class="doc-item-count">({{ doc.file_count }})</span>
+                <i
+                  v-if="doc.shared"
+                  class="pi pi-share-alt meta-shared"
+                  :title="t('document.shared')"
+                />
+              </span>
               <span class="doc-item-date">{{ formatDate(doc.create_date) }}</span>
             </div>
-            <div class="doc-item-meta">
-              <span v-if="doc.file_count > 0" class="meta-chip">
-                <i class="pi pi-paperclip" /> {{ doc.file_count }}
-              </span>
-              <span v-if="doc.shared" class="meta-chip meta-shared" :title="t('document.shared')">
-                <i class="pi pi-share-alt" />
-              </span>
-              <Tag
-                v-if="doc.active_route"
-                severity="warn"
-                :value="doc.current_step_name || t('document.view.workflow.workflow')"
-                class="wf-tag"
-              />
-            </div>
-            <div v-if="doc.tags?.length" class="doc-item-tags">
-              <span
-                v-for="tag in doc.tags"
-                :key="tag.id"
-                class="tag-pill"
-                :style="{ backgroundColor: tag.color || '#64748b' }"
-                @click="filterByTag(tag.name, $event)"
-              >
-                {{ tag.name }}
-              </span>
-            </div>
+            <div
+              v-if="doc.highlight"
+              class="doc-item-highlight"
+              data-testid="document-list-highlight"
+              v-html="sanitizeHighlight(doc.highlight)"
+            />
           </div>
         </div>
 
@@ -605,44 +588,39 @@ onMounted(async () => {
   flex-shrink: 0;
 }
 
-.doc-item-meta {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 4px;
-  flex-wrap: wrap;
-}
-
-.meta-chip {
-  font-size: 0.76rem;
+.doc-item-count {
+  font-weight: 400;
   color: var(--fbv-text-muted);
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
+  margin-left: 3px;
 }
 
 .meta-shared {
   color: var(--p-primary-color);
+  font-size: 0.78rem;
+  margin-left: 5px;
 }
 
-.wf-tag {
-  font-size: 0.72rem;
-  padding: 1px 6px;
-}
-
-.doc-item-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
+.doc-item-highlight {
   margin-top: 6px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--fbv-surface-subtle);
+  border: 1px solid color-mix(in srgb, var(--fbv-border-color) 70%, transparent);
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--fbv-text-muted);
+  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
-.tag-pill {
-  color: #fff;
-  font-size: 0.72rem;
-  padding: 1px 7px;
-  border-radius: 999px;
-  font-weight: 500;
+.doc-item-highlight :deep(strong),
+.doc-item-highlight :deep(b),
+.doc-item-highlight :deep(mark) {
+  color: var(--fbv-text-color);
+  font-weight: 700;
+  background: color-mix(in srgb, var(--p-primary-color) 16%, transparent);
+  padding: 0 2px;
+  border-radius: 3px;
 }
 
 .doc-grid {

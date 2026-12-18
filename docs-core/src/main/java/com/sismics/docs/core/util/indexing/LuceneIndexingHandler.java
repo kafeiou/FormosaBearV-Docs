@@ -108,6 +108,14 @@ public class LuceneIndexingHandler implements IndexingHandler {
     public void startUp() throws Exception {
         try {
             initLucene();
+            if (directory instanceof ByteBuffersDirectory && !com.sismics.util.EnvironmentUtil.isUnitTest()) {
+                // RAM directory starts empty after each server restart; rebuild index in background without OCR
+                if (ReindexProgress.tryQueue(RebuildIndexAsyncEvent.OcrMode.NONE, false)) {
+                    log.info("Scheduling automatic RAM Lucene index rebuild on startup");
+                    AppContext.getInstance().getAsyncEventBus().post(
+                            new RebuildIndexAsyncEvent(RebuildIndexAsyncEvent.OcrMode.NONE, false));
+                }
+            }
         } catch (Exception e) {
             // An error occurred initializing Lucene, the index is out of date or broken, delete everything
             log.info("Unable to initialize Lucene, cleaning up the index: " + e.getMessage());
@@ -512,7 +520,9 @@ public class LuceneIndexingHandler implements IndexingHandler {
             }
 
             if (documentId != null) {
-                documentMap.put(documentId, highlight);
+                if (highlight != null || !documentMap.containsKey(documentId)) {
+                    documentMap.put(documentId, highlight);
+                }
             }
         }
 

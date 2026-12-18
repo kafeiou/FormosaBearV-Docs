@@ -39,6 +39,15 @@ interface EditableMaintainModel {
     comment: string
     form_fields: NonNullable<RouteMaintainSnapshot['form_fields']>
     form_data: Record<string, unknown>
+    reassign_logs: Array<{
+      _atStr: string
+      by: string
+      from_type: string
+      from_name: string
+      to_type: string
+      to_name: string
+      reason: string
+    }>
   }>
   files: Array<{ id: string; name: string; size: number }>
   audit_logs: Array<{
@@ -103,6 +112,35 @@ function getValidatorTarget(uname: string): SelectedTarget | null {
   }
 }
 
+function getReassignTarget(type: string, name: string): SelectedTarget | null {
+  if (!name || name === 'UNASSIGNED') return null
+  if (type === 'GROUP') {
+    const disp = directory.formatGroupDisplay(name)
+    return {
+      type: 'GROUP',
+      name,
+      label: disp !== name ? `${disp} (${name})` : name,
+    }
+  }
+  return getValidatorTarget(name)
+}
+
+function onValidatorChanged(
+  s: EditableMaintainModel['steps'][number],
+  sel: SelectedTarget | null,
+) {
+  const prevUsername = s.validator_username
+  const nextUsername = sel?.name || ''
+  s.validator_username = nextUsername
+  if (nextUsername && s.reassign_logs.length > 0) {
+    const last = s.reassign_logs[s.reassign_logs.length - 1]
+    if (last && last.to_type !== 'GROUP' && (!prevUsername || last.to_name === prevUsername)) {
+      last.to_type = 'USER'
+      last.to_name = nextUsername
+    }
+  }
+}
+
 async function loadSnapshot() {
   if (!props.routeId) return
   loading.value = true
@@ -130,6 +168,15 @@ async function loadSnapshot() {
         comment: s.comment || '',
         form_fields: s.form_fields || [],
         form_data: hydrateFormData(s.form_fields, s.form_data),
+        reassign_logs: (s.reassign_logs || []).map((rl) => ({
+          _atStr: toDateTimeLocalStr(rl.at),
+          by: rl.by || '',
+          from_type: rl.from_type || 'USER',
+          from_name: rl.from_name || '',
+          to_type: rl.to_type || 'USER',
+          to_name: rl.to_name || '',
+          reason: rl.reason || '',
+        })),
       })),
       files: (snap.files || []).map((f) => ({ ...f })),
       audit_logs: (snap.audit_logs || []).map((l) => ({
@@ -201,6 +248,15 @@ async function handleSave() {
         comment: s.comment || '',
         form_data:
           s.form_fields.length > 0 ? serializeFormData(s.form_fields, s.form_data) : null,
+        reassign_logs: s.reassign_logs.map((rl) => ({
+          at: fromDateTimeLocalStr(rl._atStr) ?? Date.now(),
+          by: rl.by || '',
+          from_type: rl.from_type || 'USER',
+          from_name: rl.from_name || '',
+          to_type: rl.to_type || 'USER',
+          to_name: rl.to_name || '',
+          reason: rl.reason || '',
+        })),
       })),
       audit_logs: m.audit_logs.map((l) => ({
         id: l.id,
@@ -302,7 +358,7 @@ watch(
               <UserTargetPicker
                 mode="user"
                 :model-value="getValidatorTarget(s.validator_username)"
-                @update:model-value="(sel) => (s.validator_username = sel?.name || '')"
+                @update:model-value="(sel) => onValidatorChanged(s, sel)"
               />
             </div>
             <div class="mt-field">
@@ -321,6 +377,61 @@ watch(
               :readonly="false"
               :compact="true"
             />
+          </div>
+          <div v-if="s.reassign_logs.length > 0" class="mt-reassign-section" data-testid="mt-reassign-section">
+            <div class="mt-reassign-head">
+              <strong>[{{ t('workflow_reassign.log_badge') }}] ({{ s.reassign_logs.length }})</strong>
+              <Button
+                type="button"
+                icon="pi pi-trash"
+                :label="t('delete')"
+                severity="danger"
+                text
+                size="small"
+                @click="s.reassign_logs = []"
+              />
+            </div>
+            <div
+              v-for="(rl, rIdx) in s.reassign_logs"
+              :key="rIdx"
+              class="mt-reassign-card"
+            >
+              <div class="mt-grid3">
+                <div class="mt-field">
+                  <label>From</label>
+                  <UserTargetPicker
+                    mode="both"
+                    :model-value="getReassignTarget(rl.from_type, rl.from_name)"
+                    @update:model-value="(sel) => { rl.from_type = sel?.type || 'USER'; rl.from_name = sel?.name || '' }"
+                  />
+                </div>
+                <div class="mt-field">
+                  <label>To</label>
+                  <UserTargetPicker
+                    mode="both"
+                    :model-value="getReassignTarget(rl.to_type, rl.to_name)"
+                    @update:model-value="(sel) => { rl.to_type = sel?.type || 'USER'; rl.to_name = sel?.name || '' }"
+                  />
+                </div>
+                <div class="mt-field">
+                  <label>Date</label>
+                  <div style="display: flex; gap: 4px; align-items: center;">
+                    <input v-model="rl._atStr" type="datetime-local" class="mt-native-input" style="flex: 1;" />
+                    <Button
+                      type="button"
+                      icon="pi pi-times"
+                      severity="danger"
+                      text
+                      size="small"
+                      @click="s.reassign_logs.splice(rIdx, 1)"
+                    />
+                  </div>
+                </div>
+              </div>
+              <div class="mt-field" style="margin-top: 6px;">
+                <InputText v-model="rl.reason" maxlength="500" size="small" />
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -508,5 +619,30 @@ watch(
 
 .mt-muted {
   color: var(--fbv-text-muted);
+}
+
+.mt-reassign-section {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px dashed #f59e0b;
+  background: rgba(245, 158, 11, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mt-reassign-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.82rem;
+}
+
+.mt-reassign-card {
+  padding: 8px;
+  border-radius: 5px;
+  border: 1px solid var(--fbv-border);
+  background: var(--fbv-surface);
 }
 </style>

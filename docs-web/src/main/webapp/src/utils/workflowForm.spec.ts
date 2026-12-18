@@ -217,7 +217,7 @@ describe('workflowForm utilities', () => {
         (u) => (u === 'alice' ? 'Alice Wang' : u),
         (g) => g,
       ),
-    ).toBe('[workflow_center.proxy_label: Alice Wang]\nApproved urgently')
+    ).toBe('[workflow_center.proxy_label: Alice Wang]\n\nApproved urgently')
   })
 
   it('translates workflow error codes including ReturnToSelfNotAllowed, RouteFilesRequired, RejectNotAllowed', () => {

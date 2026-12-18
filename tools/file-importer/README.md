@@ -1,91 +1,93 @@
-# FormosaBearV-Docs 資料夾批次匯入工具 (`FileImporter.java`)
+[ English ](README.md) | [ 繁體中文 ](README.zh-TW.md)
 
-零外部相依的單檔 Java 21 CLI 工具，直接呼叫 FormosaBearV-Docs 現有 REST API，將本機資料夾階層批次匯入為「標籤階層 + 文件 + 檔案」。
+# FormosaBearV-Docs Batch Folder Importer (`FileImporter.java`)
 
-## 功能特色
+Zero-dependency single-file Java 21 CLI tool that calls the FormosaBearV-Docs REST API to batch-import a local directory hierarchy into **Tag Hierarchy + Documents + Files**.
 
-- **16 國語系自動偵測（內建英文保底）**：啟動時自動偵測執行環境語系（`Locale.getDefault()`），對應載入 `i18n/messages_<locale>.properties`（支援 `en`、`zh_TW`、`zh_CN`、`ja`、`vi`、`de`、`fr`、`es`、`pt`、`pt_BR`、`it`、`pl`、`ru`、`el`、`sq_AL`、`sr`），不在清單內或單檔執行時自動回退英文；並可透過 `--ui-lang` 手動覆寫。
-- **權限控管**：登入後自動檢核帳號是否屬於 `tag_editor`、`administrators` 群組或具備 `ADMIN` 權限；不符立即中止。
-- **預設副檔名白名單**：預設僅匯入常見壓縮、文件與圖片格式（不分大小寫），不在清單內的檔案自動跳過並記錄於 Log：
-  - 壓縮檔：`zip`, `rar`, `7z`
-  - 文件檔：`pdf`, `doc`, `docx`, `xls`, `xlsx`
-  - 圖片檔：`png`, `jpg`, `jpeg`, `gif`, `webp`, `heic`, `svg`, `bmp`, `tif`, `tiff`
-  - 可透過 `--ext` 自訂清單，或 `--ext all` 不限制副檔名。
-- **目錄 → 標籤階層**：指定目錄本身建立為根標籤（支援 `--parent-tag` 掛載在既有父標籤下），多層子目錄建立父子標籤階層；同父層已有同名標籤則沿用；空資料夾仍建立對應標籤。
-- **特殊字元自動轉換（`--sanitize-tags`）**：加上 `--sanitize-tags` 會自動將資料夾名稱中的空白、冒號（`:`、`：`）等特殊字元轉為 `_` 並截斷至 36 字元，同時於 Log 記錄原始目錄名與轉換後的標籤名；未加時則採嚴格預檢中止。
-- **文件命名與重複檔名處理**：文件標題不含副檔名（例：`SOP.pdf` → 文件 `SOP`、檔案 `SOP.pdf`）；重複檔名以最早建立的文件為主並補掛目前目錄的標籤（無寫入權限時印出警告略過）。
-- **全程 UTF-8 Log 紀錄**：每次執行（含 `--dry-run`）皆自動寫出 `import-yyyyMMdd-HHmmss.log`（或由 `--log` 指定），清楚紀錄每個目錄對應的標籤名、每個檔案匯入或跳過原因（`[IMPORT]`、`[DUP_TAG]`、`[SKIP_EXT]`、`[SKIP_HIDDEN]`、`[WARN_READONLY]`）與總計摘要。
-- **自動還原（Rollback）**：實際上傳中途若發生任何 API／網路錯誤，立即終止並自動還原本次新建的文件、修改過標籤的既有文件與新建的標籤。
+## Features
 
-## 系統需求
+- **Consistent English CLI & Log Output**: Console messages and log labels are always output in English (`en`) to avoid terminal code-page garbling across Windows CMD, PowerShell, Linux, and macOS (file/folder names in UTF-8 logs are preserved verbatim).
+- **Permission Verification**: Automatically verifies after login that the account belongs to `tag_editor`, `administrators`, or holds `ADMIN` permission; aborts immediately otherwise.
+- **Default File Extension Allowlist**: Imports common archive, document, and image formats (case-insensitive) by default; unlisted files are skipped and logged:
+  - Archives: `zip`, `rar`, `7z`
+  - Documents: `pdf`, `doc`, `docx`, `xls`, `xlsx`
+  - Images: `png`, `jpg`, `jpeg`, `gif`, `webp`, `heic`, `svg`, `bmp`, `tif`, `tiff`
+  - Customize with `--ext`, or pass `--ext all` to allow all extensions.
+- **Directory → Tag Hierarchy**: Creates the target directory as the root tag (supports mounting under an existing parent tag via `--parent-tag`) and maps nested subdirectories to parent-child tags. Existing same-name sibling tags are reused; empty directories still create their corresponding tags.
+- **Automatic Tag Sanitization (`--sanitize-tags`)**: Replaces spaces, colons (`:`, `：`), and special characters in folder names with `_` and truncates to 36 characters, logging both original and sanitized names. Without this flag, strict preflight validation aborts on invalid names.
+- **Document Naming & Duplicate Handling**: Document titles omit file extensions (e.g., `SOP.pdf` → document `SOP`, file `SOP.pdf`). Duplicate filenames attach the current directory's tag to the earliest matching document (or log a warning and skip if read-only).
+- **Full UTF-8 Logging**: Every run (including `--dry-run`) writes `import-yyyyMMdd-HHmmss.log` (or the path given by `--log`), recording directory-to-tag mappings, per-file statuses (`[IMPORT]`, `[DUP_TAG]`, `[SKIP_EXT]`, `[SKIP_HIDDEN]`, `[WARN_READONLY]`), and a summary.
+- **Automatic Rollback**: If any API or network error occurs mid-import, execution halts immediately and automatically rolls back newly created documents, tag modifications on existing documents, and newly created tags.
 
-- **JDK 21**（或 JDK 11+，內建 `java.net.http.HttpClient`，免編譯、免安裝任何 JAR）
+## Requirements
 
-## 使用方式
+- **JDK 21** (or JDK 11+, built-in `java.net.http.HttpClient`, no external JARs required)
 
-### 方式 A：Docker 容器／Jetty 可攜版（使用隨附的 `tools/file-importer.jar`，推薦）
+## Usage
 
-Docker 映像檔（`/app/tools/file-importer.jar`）與 Jetty 可攜版（`tools/file-importer.jar`）皆已內建編譯完成且包含全部 16 國語系的單一可執行 JAR：
+### Option A: Docker Container / Portable Jetty (Prebuilt `tools/file-importer.jar`, Recommended)
+
+Both the Docker image (`/app/tools/file-importer.jar`) and Portable Jetty package (`tools/file-importer.jar`) bundle a precompiled executable JAR containing all 16 language packs:
 
 ```bash
-# 1. 先試跑 --dry-run 預檢與檢視 Log 結論（可匯入 / 不可匯入）
-java -jar tools/file-importer.jar --dir "/data/import/資訊部" --sanitize-tags --dry-run
+# 1. Run --dry-run preflight first and inspect the log summary
+java -jar tools/file-importer.jar --dir "/data/import/IT_Dept" --sanitize-tags --dry-run
 
-# 2. 正式匯入（Docker 容器內直接連本機 http://localhost:8080）
-java -jar tools/file-importer.jar --url http://localhost:8080 --user editor --dir "/data/import/資訊部" --sanitize-tags
+# 2. Run actual import (inside Docker, connect directly to http://localhost:8080)
+java -jar tools/file-importer.jar --url http://localhost:8080 --user editor --dir "/data/import/IT_Dept" --sanitize-tags
 ```
 
-### 方式 B：直接執行單一原始碼（開發環境）
+### Option B: Run Single Source File Directly (Development Environment)
 
-#### 1. 先執行 `--dry-run` 預檢並檢視 Log（推薦）
+#### 1. Run `--dry-run` Preflight First (Recommended)
 
 ```bash
-# 啟用 --sanitize-tags 自動將目錄空白／冒號轉為 _，並輸出預覽 Log
-java tools/file-importer/FileImporter.java --dir "D:\Import\資訊部" --sanitize-tags --dry-run
+# Enable --sanitize-tags to convert spaces/colons to _ and output a preview log
+java tools/file-importer/FileImporter.java --dir "D:\Import\IT_Dept" --sanitize-tags --dry-run
 ```
 
-### 2. 正式匯入
+#### 2. Run Actual Import
 
 ```bash
-# Windows / Linux — 密碼由終端機安全隱藏輸入，自動產生 import-yyyyMMdd-HHmmss.log
+# Windows / Linux — prompts securely for password and writes import-yyyyMMdd-HHmmss.log
 java tools/file-importer/FileImporter.java \
   --url http://localhost:8080 \
   --user editor \
-  --dir "D:\Import\資訊部" \
+  --dir "D:\Import\IT_Dept" \
   --sanitize-tags
 
-# 掛載於既有父標籤「文件中心」之下，並自訂 Log 檔名
+# Mount under an existing parent tag and specify a custom log file
 java tools/file-importer/FileImporter.java \
   --url http://localhost:8080 \
   --user editor \
-  --dir "D:\Import\資訊部" \
-  --parent-tag "文件中心" \
+  --dir "D:\Import\IT_Dept" \
+  --parent-tag "DocumentCenter" \
   --sanitize-tags \
   --log "D:\Import\result.log"
 
-# 若要額外允許其他副檔名（或不限副檔名）
+# Override allowed extensions (or pass --ext all)
 java tools/file-importer/FileImporter.java \
   --url http://localhost:8080 \
   --user editor \
-  --dir "D:\Import\資訊部" \
+  --dir "D:\Import\IT_Dept" \
   --ext "pdf,docx,xlsx,pptx,txt"
 ```
 
-## 參數一覽
+## CLI Options
 
-| 參數 | 必要 | 說明 |
+| Option | Required | Description |
 | --- | :---: | --- |
-| `--url <URL>` | 正式匯入必填 | 系統網址（例如 `http://localhost:8080` 或 `https://docs.example.com`） |
-| `--user, -u <帳號>` | 正式匯入必填 | 具備 `tag_editor` 或 `administrators` 權限的帳號 |
-| `--dir, -d <路徑>` | 必填 | 要匯入的本機目錄路徑 |
-| `--password, -p <密碼>` | 選填 | 登入密碼（未填時由終端機安全隱藏輸入） |
-| `--totp <驗證碼>` | 選填 | 2FA 一次性驗證碼 |
-| `--parent-tag <名稱或ID>` | 選填 | 將根目錄標籤掛載在系統既有父標籤之下 |
-| `--lang <語系>` | 選填 | 新建文件語系（預設依環境語系自動帶入，例 `zh_TW`→`chi_tra`、`ja`→`jpn`、`vi`→`vie`、其他→`eng`） |
-| `--ui-lang <語系>` | 選填 | 指定終端機與 Log 輸出語系（預設依系統環境自動偵測，支援 16 國語系，不支援則回退 `en`） |
-| `--ext <清單或all>` | 選填 | 覆寫允許的副檔名清單（逗號分隔，或 `all` 不限） |
-| `--sanitize-tags` | 選填 | 將資料夾名稱中的空白、冒號等特殊字元自動轉為 `_` |
-| `--log <路徑>` | 選填 | 指定 UTF-8 Log 檔輸出路徑（預設 `import-yyyyMMdd-HHmmss.log`） |
-| `--dry-run` | 選填 | 僅預檢與預覽並輸出 Log，不對伺服器進行任何寫入 |
-| `--include-hidden` | 選填 | 一併匯入隱藏檔與系統暫存檔（預設自動忽略 `.` 開頭、`Thumbs.db`、`desktop.ini`、`~$*`） |
-| `-h, --help` | 選填 | 顯示使用說明 |
+| `--url <URL>` | Required for import | Server URL (e.g., `http://localhost:8080` or `https://docs.example.com`) |
+| `--user, -u <username>` | Required for import | Account with `tag_editor` or `administrators` permission |
+| `--dir, -d <path>` | Required | Local directory path to import |
+| `--password, -p <password>` | Optional | Login password (prompted securely in terminal if omitted) |
+| `--totp <code>` | Optional | 2FA TOTP verification code |
+| `--parent-tag <name or ID>` | Optional | Mount the root folder tag under an existing parent tag |
+| `--lang <locale>` | Optional | Document language code (auto-mapped from system locale, e.g., `zh_TW`→`chi_tra`, `ja`→`jpn`, `vi`→`vie`, default `eng`) |
+| `--ui-lang <locale>` | Optional | Deprecated (CLI and log output is always English) |
+| `--ext <list or all>` | Optional | Override allowed extensions (comma-separated, or `all`) |
+| `--sanitize-tags` | Optional | Automatically replace spaces, colons, and invalid characters in folder names with `_` |
+| `--log <path>` | Optional | Custom UTF-8 log output path (default `import-yyyyMMdd-HHmmss.log`) |
+| `--dry-run` | Optional | Preflight and preview only; writes log without modifying the server |
+| `--include-hidden` | Optional | Include hidden and temporary files (by default skips dotfiles, `Thumbs.db`, `desktop.ini`, `~$*`) |
+| `-h, --help` | Optional | Show usage help |

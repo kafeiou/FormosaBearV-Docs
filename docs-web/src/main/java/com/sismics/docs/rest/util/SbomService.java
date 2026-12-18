@@ -562,7 +562,8 @@ public final class SbomService {
                         String name = obj.getString("name", "");
                         String version = obj.getString("version", "unknown");
                         String group = obj.getString("group", "frontend");
-                        result.add(new ComponentItem("frontend", group, name, version, "BUNDLED", ""));
+                        String purl = obj.getString("purl", "");
+                        result.add(new ComponentItem("frontend", group, name, version, "BUNDLED", purl));
                     }
                 }
             }

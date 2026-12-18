@@ -204,7 +204,9 @@ export interface RouteListItem {
 }
 
 export interface RouteStepReassignLog {
+  from_type?: string
   from_name: string
+  to_type?: string
   to_name: string
   by: string
   at: number
@@ -352,6 +354,7 @@ export interface RouteMaintainSnapshot {
     comment?: string
     form_fields?: WorkflowFormField[]
     form_data?: Record<string, unknown>
+    reassign_logs?: RouteStepReassignLog[]
   }>
   files: Array<{
     id: string

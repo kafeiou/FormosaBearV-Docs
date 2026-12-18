@@ -1115,25 +1115,8 @@ public class FileImporter implements AutoCloseable {
         }
 
         static I18n load(String overrideLocale) {
-            Map<String, String> merged = new LinkedHashMap<>(builtInEnglish());
-            String resolved = resolveSupportedLocale(overrideLocale);
-            String fileName = "messages_" + resolved + ".properties";
-            // 1. Try bundled classpath resource (when packaged inside file-importer.jar)
-            try (InputStream is = FileImporter.class.getResourceAsStream("/i18n/" + fileName)) {
-                if (is != null) {
-                    merged.putAll(readSimpleProperties(is));
-                    return new I18n(resolved, merged);
-                }
-            } catch (IOException ignored) {
-            }
-            // 2. Try external i18n/ directory next to FileImporter.java or working dir
-            Path propFile = locatePropertiesFile(resolved);
-            if (propFile != null && Files.isRegularFile(propFile)) {
-                merged.putAll(readSimpleProperties(propFile));
-                return new I18n(resolved, merged);
-            }
-            // 3. Fallback to built-in English
-            return new I18n("en", merged);
+            // Always use English CLI & log output for consistent cross-platform terminal display
+            return new I18n("en", builtInEnglish());
         }
 
         String tr(String key, Object... args) {
@@ -1360,7 +1343,7 @@ public class FileImporter implements AutoCloseable {
             m.put("usage.opt_totp", "  --totp <code>           2FA one-time code (if TOTP is enabled)");
             m.put("usage.opt_parent_tag", "  --parent-tag <name/ID>  Attach imported root tag under an existing parent tag");
             m.put("usage.opt_lang", "  --lang <code>           Document language code (default: auto-detected from locale, e.g. eng, chi_tra)");
-            m.put("usage.opt_ui_lang", "  --ui-lang <locale>      CLI & Log language (default: OS locale; fallback: en; 16 locales supported)");
+            m.put("usage.opt_ui_lang", "  --ui-lang <locale>      (Deprecated; CLI & Log output is always English)");
             m.put("usage.opt_ext", "  --ext <list|all>        Override allowed extensions (comma-separated, or \"all\" for no limit)");
             m.put("usage.opt_ext_default", "                          Default: zip,rar,7z,pdf,doc,docx,xls,xlsx,png,jpg,jpeg,gif,webp,heic,svg,bmp,tif,tiff");
             m.put("usage.opt_sanitize", "  --sanitize-tags         Replace spaces, colons, and special chars in folder names with _ (max 36 chars)");

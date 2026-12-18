@@ -46,6 +46,7 @@ const directory = useDirectoryStore()
 const refreshList = inject<(() => void) | null>('documentListRefresh', null)
 const tagCtx = inject(TAG_ADMIN_CONTEXT_KEY, null)
 const isTagAdminContext = computed(() => String(route.name || '').startsWith('tagadmin-'))
+const isWorkflowContext = computed(() => String(route.name || '').startsWith('workflow-document'))
 
 const docId = computed(() => String(route.params.id || ''))
 const doc = ref<DocumentDetail | null>(null)
@@ -155,6 +156,12 @@ function switchTab(tab: 'content' | 'workflow' | 'permissions' | 'activity') {
       params: { id: docId.value, tab },
       query: route.query,
     })
+  } else if (isWorkflowContext.value) {
+    router.replace({
+      name: 'workflow-document-view-tab',
+      params: { id: docId.value, tab },
+      query: route.query,
+    })
   } else {
     router.replace({ name: 'document-view-tab', params: { id: docId.value, tab } })
   }
@@ -188,6 +195,8 @@ function confirmDelete() {
         await tagCtx?.notifyDocumentDeleted()
         if (isTagAdminContext.value) {
           router.push({ name: 'tagadmin', query: route.query })
+        } else if (isWorkflowContext.value) {
+          router.push({ name: 'workflow' })
         } else {
           router.push({ name: 'document-default' })
         }
@@ -291,6 +300,8 @@ async function onReviewerValidated(payload: {
     refreshList?.()
     if (isTagAdminContext.value) {
       await router.push({ name: 'tagadmin', query: route.query })
+    } else if (isWorkflowContext.value) {
+      await router.push({ name: 'workflow' })
     } else {
       await router.push({ name: 'document-default' })
     }

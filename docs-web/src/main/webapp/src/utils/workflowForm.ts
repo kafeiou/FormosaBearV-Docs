@@ -576,7 +576,7 @@ export function formatStepComment(
               : origTarget
         prefix = `[${proxyLabel}: ${localizedTarget}]`
       }
-      return rest ? `${prefix}\n${rest}` : prefix
+      return rest ? `${prefix}\n\n${rest}` : prefix
     }
   }
   return comment

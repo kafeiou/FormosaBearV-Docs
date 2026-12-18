@@ -178,6 +178,16 @@ const router = createRouter({
           ],
         },
         {
+          path: 'workflow/document/:id',
+          name: 'workflow-document-view',
+          component: () => import('@/views/workflow/WorkflowDocumentView.vue'),
+        },
+        {
+          path: 'workflow/document/:id/:tab(content|workflow|permissions|activity)',
+          name: 'workflow-document-view-tab',
+          component: () => import('@/views/workflow/WorkflowDocumentView.vue'),
+        },
+        {
           path: 'workflow',
           component: () => import('@/views/workflow/WorkflowCenterView.vue'),
           children: [

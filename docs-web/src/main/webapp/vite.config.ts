@@ -1,9 +1,50 @@
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import vue from '@vitejs/plugin-vue'
+import { readFileSync } from 'fs'
 import { resolve } from 'path'
 
+function generateFrontendSbomPlugin(): Plugin {
+  return {
+    name: 'generate-frontend-sbom',
+    generateBundle() {
+      const pkgPath = resolve(__dirname, 'package.json')
+      const pkg = JSON.parse(readFileSync(pkgPath, 'utf-8')) as {
+        dependencies?: Record<string, string>
+      }
+      const deps = pkg.dependencies ?? {}
+      const items = Object.entries(deps)
+        .map(([name, range]) => {
+          let version = range.replace(/^[~^>=<\s]+/, '')
+          try {
+            const depPkgPath = resolve(__dirname, 'node_modules', ...name.split('/'), 'package.json')
+            const depPkg = JSON.parse(readFileSync(depPkgPath, 'utf-8')) as { version?: string }
+            if (depPkg.version) {
+              version = depPkg.version
+            }
+          } catch {
+            // Fallback to cleaned package.json range if node_modules entry is unavailable
+          }
+          const purlName = name.startsWith('@') ? name.replace('@', '%40') : name
+          return {
+            group: 'npm',
+            name,
+            version,
+            purl: `pkg:npm/${purlName}@${version}`,
+          }
+        })
+        .sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()))
+
+      this.emitFile({
+        type: 'asset',
+        fileName: 'sbom-frontend.json',
+        source: JSON.stringify(items, null, 2),
+      })
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [vue()],
+  plugins: [vue(), generateFrontendSbomPlugin()],
   base: './',
   resolve: {
     alias: {

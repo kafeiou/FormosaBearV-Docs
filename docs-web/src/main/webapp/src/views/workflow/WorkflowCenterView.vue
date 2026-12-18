@@ -273,7 +273,7 @@ function onRowClick(it: RouteListItem) {
 function openDocument(it: RouteListItem) {
   if (!it.document_id) return
   void router.push({
-    name: 'document-view-tab',
+    name: 'workflow-document-view-tab',
     params: { id: it.document_id, tab: 'workflow' },
   })
 }
@@ -638,7 +638,7 @@ onMounted(async () => {
                   <td>
                     <a
                       v-if="d.document_id"
-                      :href="`#/document/view/${d.document_id}/workflow`"
+                      :href="`#/workflow/document/${d.document_id}/workflow`"
                       target="_blank"
                       rel="noopener"
                     >
