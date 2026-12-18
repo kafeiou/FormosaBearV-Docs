@@ -1,0 +1,1713 @@
+<script setup lang="ts">
+import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import DOMPurify from 'dompurify'
+import { useConfirm } from 'primevue/useconfirm'
+import { useToast } from 'primevue/usetoast'
+import Button from 'primevue/button'
+import InputText from 'primevue/inputtext'
+import InputNumber from 'primevue/inputnumber'
+import Password from 'primevue/password'
+import Textarea from 'primevue/textarea'
+import Select from 'primevue/select'
+import Checkbox from 'primevue/checkbox'
+import Tag from 'primevue/tag'
+import Message from 'primevue/message'
+import Divider from 'primevue/divider'
+import { fetchThemeInfo } from '@/api/app'
+import { listGroups, type GroupItem } from '@/api/group'
+import {
+  createSystemWebhook,
+  deleteSystemWebhook,
+  getOcrConfig,
+  getSmtpConfig,
+  getWorkflowManagerGroups,
+  listSystemWebhooks,
+  lockFileEncryptMode,
+  saveOcrConfig,
+  saveSmtpConfig,
+  saveWatermarkConfig,
+  saveWorkflowManagerGroups,
+  setFileDeleteMode,
+  setFileDownloadMode,
+  setFileDuplicateMode,
+  setGroupViewAllMode,
+  setOcrEnabled,
+  setRobotsIndexing,
+  setWebhookAllowLoopback,
+  testAiOcrConnection,
+  testSmtpConfig,
+  testTesseract,
+  updateGeneralConfig,
+  updateThemeConfig,
+  uploadThemeImage,
+  type AiOcrTestResult,
+  type OcrConfigData,
+  type SmtpConfigData,
+  type SystemWebhookItem,
+  type TesseractTestResult,
+} from '@/api/settings'
+import { extractApiError } from '@/api/client'
+import { ACCEPTED_LANGUAGES } from '@/constants/locales'
+import { useAppStore } from '@/stores/app'
+import { useAuthStore } from '@/stores/auth'
+import { useThemeStore } from '@/stores/theme'
+import { useDirectoryStore } from '@/stores/directory'
+import { formatDate } from '@/utils/format'
+import OrgLabelsDialog from './OrgLabelsDialog.vue'
+
+const { t } = useI18n()
+const confirm = useConfirm()
+const toast = useToast()
+const appStore = useAppStore()
+const authStore = useAuthStore()
+const themeStore = useThemeStore()
+const directory = useDirectoryStore()
+
+const app = computed(() => appStore.info)
+const appName = computed(() => themeStore.appName || 'FormosaBearV')
+
+// General
+const general = reactive({
+  default_language: 'chi_tra',
+  base_url: 'http://localhost:8080',
+})
+const savingGeneral = ref(false)
+
+// Workflow Manager Groups
+const allGroups = ref<GroupItem[]>([])
+const wfManagerGroupIds = ref<string[]>([])
+const wfManagerQuery = ref('')
+const wfManagerDropdownOpen = ref(false)
+const wfPickerRef = ref<HTMLElement | null>(null)
+const wfManagerSaving = ref(false)
+const wfManagerSaved = ref(false)
+
+function onDocumentClick(ev: MouseEvent) {
+  if (!wfManagerDropdownOpen.value) return
+  const target = ev.target as Node | null
+  if (wfPickerRef.value && target && wfPickerRef.value.contains(target)) return
+  wfManagerDropdownOpen.value = false
+}
+
+const wfManagerSelectedGroups = computed(() => {
+  const byId = new Map(allGroups.value.map((g) => [g.id, g]))
+  return wfManagerGroupIds.value.map((id) => byId.get(id)).filter((g): g is GroupItem => Boolean(g))
+})
+
+const wfManagerCandidates = computed(() => {
+  const selected = new Set(wfManagerGroupIds.value)
+  const q = wfManagerQuery.value.trim().toLowerCase()
+  return allGroups.value
+    .filter((g) => {
+      if (g.name === 'administrators' || selected.has(g.id)) return false
+      if (!q) return true
+      const disp = directory.formatGroupDisplay(g.name, g.display_names).toLowerCase()
+      return disp.includes(q) || g.name.toLowerCase().includes(q) || (g.parent || '').toLowerCase().includes(q)
+    })
+    .slice(0, 25)
+})
+
+// Org Labels Modal
+const orgLabelsOpen = ref(false)
+
+// OCR
+const ocrConfig = ref<OcrConfigData | null>(null)
+const ocrEngineOptions = computed(() => [
+  { label: t('settings.config.ocr_engine_tesseract'), value: 'tesseract' },
+  { label: t('settings.config.ocr_engine_ollama'), value: 'ollama' },
+  { label: t('settings.config.ocr_engine_openai'), value: 'openai' },
+])
+const ocrAvailableModels = ref<string[]>([])
+const ocrTesting = ref(false)
+const ocrTestResult = ref<AiOcrTestResult | null>(null)
+const tesseractTesting = ref(false)
+const tesseractTestResult = ref<TesseractTestResult | null>(null)
+const ocrSaving = ref(false)
+
+// Watermark
+const watermark = reactive({
+  enabled: false,
+  date_format: 'dd MMM yyyy',
+})
+const watermarkSaved = ref(false)
+
+const EN_MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const EN_MONTHS_FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+const EN_DAYS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const EN_DAYS_FULL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+
+function formatEnglishDate(date: Date, pattern: string): string {
+  const fmt = pattern.trim() || 'dd MMM yyyy'
+  const pad2 = (n: number) => (n < 10 ? `0${n}` : String(n))
+  return fmt.replace(/yyyy|YYYY|yy|YY|MMMM|MMM|MM|M|dddd|ddd|EEEE|EEE|dd|DD|d|D/g, (tok) => {
+    switch (tok) {
+      case 'yyyy':
+      case 'YYYY':
+        return String(date.getFullYear())
+      case 'yy':
+      case 'YY':
+        return pad2(date.getFullYear() % 100)
+      case 'MMMM':
+        return EN_MONTHS_FULL[date.getMonth()]
+      case 'MMM':
+        return EN_MONTHS_SHORT[date.getMonth()]
+      case 'MM':
+        return pad2(date.getMonth() + 1)
+      case 'M':
+        return String(date.getMonth() + 1)
+      case 'dddd':
+      case 'EEEE':
+        return EN_DAYS_FULL[date.getDay()]
+      case 'ddd':
+      case 'EEE':
+        return EN_DAYS_SHORT[date.getDay()]
+      case 'dd':
+      case 'DD':
+        return pad2(date.getDate())
+      case 'd':
+      case 'D':
+        return String(date.getDate())
+      default:
+        return tok
+    }
+  })
+}
+
+const watermarkPreview = computed(() => {
+  const u = authStore.user
+  const label = u.username && !authStore.isAnonymous
+    ? (u.name?.trim() ? `${u.name.trim()} (${u.username})` : u.username)
+    : 'admin'
+  return `${label} · ${formatEnglishDate(new Date(), watermark.date_format)}`
+})
+
+// Theme
+const themeForm = reactive({
+  name: '',
+  color: '#0f766e',
+  css: '',
+})
+const logoFile = ref<File | null>(null)
+const bgFile = ref<File | null>(null)
+const sendingImage = ref(false)
+
+// SMTP
+const smtp = reactive<SmtpConfigData>({
+  hostname: '',
+  port: null,
+  security: 'AUTO',
+  username: '',
+  password: '',
+  from_name: 'FormosaBearV',
+  from: '',
+  workflow_email_enabled: false,
+  test_to: '',
+})
+const smtpSecurityOptions = computed(() => [
+  { label: t('settings.config.smtp_security_auto'), value: 'AUTO' },
+  { label: 'STARTTLS (Port 587 / 25)', value: 'STARTTLS' },
+  { label: 'SSL / TLS (Port 465)', value: 'SSL' },
+  { label: t('settings.config.smtp_security_none'), value: 'NONE' },
+])
+const testingSmtp = ref(false)
+const smtpTestError = ref('')
+
+// Webhooks
+const webhooks = ref<SystemWebhookItem[]>([])
+const newWebhook = reactive({
+  event: 'DOCUMENT_CREATED',
+  url: '',
+})
+const webhookEvents = [
+  'DOCUMENT_CREATED',
+  'DOCUMENT_UPDATED',
+  'DOCUMENT_DELETED',
+  'FILE_CREATED',
+  'FILE_UPDATED',
+  'FILE_DELETED',
+]
+
+function showSavedToast(detail?: string) {
+  toast.add({
+    severity: 'success',
+    summary: t('ok'),
+    detail: detail || t('save'),
+    life: 2500,
+  })
+}
+
+function showErrorToast(err: unknown) {
+  toast.add({
+    severity: 'error',
+    summary: t('settings.monitoring.reindex_phase_ERROR'),
+    detail: extractApiError(err).message,
+    life: 4500,
+  })
+}
+
+async function toggleRobots(enabled: boolean) {
+  try {
+    await setRobotsIndexing(enabled)
+    await appStore.refresh()
+    showSavedToast()
+  } catch (err) {
+    showErrorToast(err)
+  }
+}
+
+async function handleSaveGeneral() {
+  savingGeneral.value = true
+  try {
+    await updateGeneralConfig({
+      default_language: general.default_language,
+      base_url: general.base_url,
+    })
+    await appStore.refresh()
+    showSavedToast()
+  } catch (err) {
+    showErrorToast(err)
+  } finally {
+    savingGeneral.value = false
+  }
+}
+
+function addWfManagerGroup(g: GroupItem) {
+  if (!wfManagerGroupIds.value.includes(g.id)) {
+    wfManagerGroupIds.value.push(g.id)
+    wfManagerSaved.value = false
+  }
+  wfManagerQuery.value = ''
+  wfManagerDropdownOpen.value = false
+}
+
+function removeWfManagerGroup(gid: string) {
+  wfManagerGroupIds.value = wfManagerGroupIds.value.filter((id) => id !== gid)
+  wfManagerSaved.value = false
+}
+
+async function handleSaveWfManagers() {
+  wfManagerSaving.value = true
+  wfManagerSaved.value = false
+  try {
+    wfManagerGroupIds.value = await saveWorkflowManagerGroups(wfManagerGroupIds.value)
+    wfManagerSaved.value = true
+    wfManagerDropdownOpen.value = false
+    setTimeout(() => {
+      wfManagerSaved.value = false
+    }, 3000)
+  } catch (err) {
+    showErrorToast(err)
+  } finally {
+    wfManagerSaving.value = false
+  }
+}
+
+async function verifyOcrEngine(): Promise<{ ok: boolean; error?: string }> {
+  if (!ocrConfig.value) return { ok: false, error: 'OCR config not loaded' }
+  if (ocrConfig.value.engine === 'tesseract') {
+    tesseractTesting.value = true
+    tesseractTestResult.value = null
+    try {
+      const res = await testTesseract(ocrConfig.value.tesseract_path || '')
+      tesseractTestResult.value = res
+      return { ok: Boolean(res.ok), error: res.error }
+    } catch (err) {
+      const msg = extractApiError(err).message
+      tesseractTestResult.value = { ok: false, error: msg }
+      return { ok: false, error: msg }
+    } finally {
+      tesseractTesting.value = false
+    }
+  }
+
+  ocrTesting.value = true
+  ocrTestResult.value = null
+  try {
+    const res = await testAiOcrConnection({
+      engine: ocrConfig.value.engine,
+      ai_base_url: ocrConfig.value.ai_base_url,
+      ai_api_key: ocrConfig.value.ai_api_key,
+      clear_api_key: ocrConfig.value.clear_api_key,
+      ai_model: ocrConfig.value.ai_model,
+      ai_timeout_seconds: ocrConfig.value.ai_timeout_seconds,
+    })
+    ocrTestResult.value = res
+    ocrAvailableModels.value = res.models || []
+    if (!res.ok) {
+      return { ok: false, error: res.error }
+    }
+    if (ocrConfig.value.ai_model && res.model_found === false) {
+      return {
+        ok: false,
+        error: t('settings.config.ocr_test_model_missing', { model: ocrConfig.value.ai_model }),
+      }
+    }
+    return { ok: true }
+  } catch (err) {
+    const msg = extractApiError(err).message
+    ocrTestResult.value = { ok: false, models: [], error: msg }
+    return { ok: false, error: msg }
+  } finally {
+    ocrTesting.value = false
+  }
+}
+
+async function toggleOcr(enabled: boolean) {
+  try {
+    if (enabled && ocrConfig.value) {
+      const check = await verifyOcrEngine()
+      if (!check.ok) {
+        toast.add({
+          severity: 'error',
+          summary: t('settings.config.ocr_test_failed'),
+          detail: check.error || t('settings.config.ocr_tesseract_test_failed'),
+          life: 5000,
+        })
+        return
+      }
+    }
+    await setOcrEnabled(enabled)
+    await appStore.refresh()
+    showSavedToast()
+  } catch (err) {
+    showErrorToast(err)
+  }
+}
+
+function onOcrEngineChange() {
+  ocrTestResult.value = null
+  tesseractTestResult.value = null
+  ocrAvailableModels.value = []
+  if (ocrConfig.value && ocrConfig.value.engine === 'ollama' && !ocrConfig.value.ai_base_url) {
+    ocrConfig.value.ai_base_url = 'http://localhost:11434'
+  }
+}
+
+async function handleTestTesseract() {
+  if (!ocrConfig.value || tesseractTesting.value) return
+  tesseractTesting.value = true
+  tesseractTestResult.value = null
+  try {
+    tesseractTestResult.value = await testTesseract(ocrConfig.value.tesseract_path || '')
+  } catch (err) {
+    tesseractTestResult.value = { ok: false, error: extractApiError(err).message }
+  } finally {
+    tesseractTesting.value = false
+  }
+}
+
+async function handleTestAiOcr() {
+  if (!ocrConfig.value || ocrTesting.value) return
+  ocrTesting.value = true
+  ocrTestResult.value = null
+  try {
+    const res = await testAiOcrConnection({
+      engine: ocrConfig.value.engine,
+      ai_base_url: ocrConfig.value.ai_base_url,
+      ai_api_key: ocrConfig.value.ai_api_key,
+      clear_api_key: ocrConfig.value.clear_api_key,
+      ai_model: ocrConfig.value.ai_model,
+      ai_timeout_seconds: ocrConfig.value.ai_timeout_seconds,
+    })
+    ocrTestResult.value = res
+    ocrAvailableModels.value = res.models || []
+  } catch (err) {
+    ocrTestResult.value = { ok: false, models: [], error: extractApiError(err).message }
+  } finally {
+    ocrTesting.value = false
+  }
+}
+
+async function handleSaveOcr() {
+  if (!ocrConfig.value || ocrSaving.value) return
+  ocrSaving.value = true
+  try {
+    // Always verify selected OCR engine before saving; auto-disable OCR if check fails
+    const check = await verifyOcrEngine()
+    if (!check.ok) {
+      if (app.value?.ocr_enabled) {
+        try {
+          await setOcrEnabled(false)
+          await appStore.refresh()
+        } catch {
+          // Best-effort disable
+        }
+      }
+      toast.add({
+        severity: 'error',
+        summary: t('settings.config.ocr_test_failed'),
+        detail: `${check.error || t('settings.config.ocr_tesseract_test_failed')} (${t('disabled')})`,
+        life: 6000,
+      })
+      return
+    }
+
+    await saveOcrConfig(ocrConfig.value)
+    if (ocrConfig.value.clear_api_key) {
+      ocrConfig.value.ai_api_key_set = false
+      ocrConfig.value.clear_api_key = false
+    } else if (ocrConfig.value.ai_api_key) {
+      ocrConfig.value.ai_api_key_set = true
+      ocrConfig.value.ai_api_key = ''
+    }
+    await appStore.refresh()
+    showSavedToast(t('settings.config.ocr_saved'))
+  } catch (err) {
+    showErrorToast(err)
+  } finally {
+    ocrSaving.value = false
+  }
+}
+
+function handleLockFileEncrypt(enabled: boolean) {
+  const modeText = enabled
+    ? t('settings.config.file_encrypt_mode_encrypted')
+    : t('settings.config.file_encrypt_mode_unencrypted')
+  confirm.require({
+    header: t('settings.config.file_encrypt_confirm_title'),
+    message: t('settings.config.file_encrypt_confirm_message', { mode: modeText }),
+    icon: 'pi pi-lock',
+    acceptLabel: t('ok'),
+    rejectLabel: t('cancel'),
+    accept: async () => {
+      try {
+        await lockFileEncryptMode(enabled)
+        await appStore.refresh()
+        showSavedToast()
+      } catch (err) {
+        showErrorToast(err)
+      }
+    },
+  })
+}
+
+async function toggleStorageSetting(
+  fn: (enabled: boolean) => Promise<void>,
+  enabled: boolean,
+) {
+  try {
+    await fn(enabled)
+    await appStore.refresh()
+    showSavedToast()
+  } catch (err) {
+    showErrorToast(err)
+  }
+}
+
+async function toggleWatermark(enabled: boolean) {
+  watermark.enabled = enabled
+  const fmt = watermark.date_format.trim() || 'dd MMM yyyy'
+  try {
+    await saveWatermarkConfig(enabled, fmt)
+    watermark.date_format = fmt
+    await appStore.refresh()
+    showSavedToast(t('settings.config.watermark_saved'))
+  } catch (err) {
+    showErrorToast(err)
+  }
+}
+
+async function handleSaveWatermark() {
+  const fmt = watermark.date_format.trim() || 'dd MMM yyyy'
+  try {
+    await saveWatermarkConfig(watermark.enabled, fmt)
+    watermark.date_format = fmt
+    await appStore.refresh()
+    watermarkSaved.value = true
+    setTimeout(() => {
+      watermarkSaved.value = false
+    }, 3000)
+  } catch (err) {
+    showErrorToast(err)
+  }
+}
+
+async function handleSaveTheme() {
+  try {
+    if (!themeForm.name.trim()) themeForm.name = 'FormosaBearV'
+    await updateThemeConfig({
+      name: themeForm.name,
+      color: themeForm.color,
+      css: themeForm.css,
+    })
+    await themeStore.loadBranding()
+    showSavedToast()
+  } catch (err) {
+    showErrorToast(err)
+  }
+}
+
+function onFilePick(type: 'logo' | 'background', ev: Event) {
+  const input = ev.target as HTMLInputElement
+  const f = input.files?.[0] || null
+  if (type === 'logo') logoFile.value = f
+  else bgFile.value = f
+}
+
+async function handleUploadImage(type: 'logo' | 'background') {
+  const f = type === 'logo' ? logoFile.value : bgFile.value
+  if (!f || sendingImage.value) return
+  sendingImage.value = true
+  try {
+    await uploadThemeImage(type, f)
+    if (type === 'logo') logoFile.value = null
+    else bgFile.value = null
+    showSavedToast()
+  } catch (err) {
+    showErrorToast(err)
+  } finally {
+    sendingImage.value = false
+  }
+}
+
+async function handleSaveSmtp() {
+  try {
+    await saveSmtpConfig(smtp)
+    showSavedToast(t('settings.config.smtp_updated'))
+  } catch (err) {
+    showErrorToast(err)
+  }
+}
+
+async function handleTestSmtp() {
+  if (!smtp.test_to?.trim()) {
+    toast.add({
+      severity: 'warn',
+      summary: t('settings.config.smtp_test_failed_title'),
+      detail: t('validation.email'),
+      life: 3500,
+    })
+    return
+  }
+  testingSmtp.value = true
+  smtpTestError.value = ''
+  try {
+    await testSmtpConfig({
+      to: smtp.test_to.trim(),
+      hostname: smtp.hostname,
+      port: smtp.port,
+      security: smtp.security,
+      username: smtp.username,
+      password: smtp.password,
+      from: smtp.from,
+      from_name: smtp.from_name,
+    })
+    toast.add({
+      severity: 'success',
+      summary: t('settings.config.smtp_test_success_title'),
+      detail: t('settings.config.smtp_test_success_msg', { to: smtp.test_to }),
+      life: 4000,
+    })
+  } catch (err) {
+    smtpTestError.value = extractApiError(err).message
+    toast.add({
+      severity: 'error',
+      summary: t('settings.config.smtp_test_failed_title'),
+      detail: smtpTestError.value,
+      life: 5000,
+    })
+  } finally {
+    testingSmtp.value = false
+  }
+}
+
+async function handleToggleLoopback(val: boolean) {
+  try {
+    await setWebhookAllowLoopback(val)
+    await appStore.refresh()
+    showSavedToast()
+  } catch (err) {
+    showErrorToast(err)
+  }
+}
+
+async function handleAddWebhook() {
+  if (!newWebhook.url.trim()) return
+  try {
+    await createSystemWebhook({ event: newWebhook.event, url: newWebhook.url.trim() })
+    newWebhook.url = ''
+    webhooks.value = await listSystemWebhooks()
+    showSavedToast()
+  } catch (err) {
+    showErrorToast(err)
+  }
+}
+
+async function handleDeleteWebhook(w: SystemWebhookItem) {
+  try {
+    await deleteSystemWebhook(w.id)
+    webhooks.value = await listSystemWebhooks()
+  } catch (err) {
+    showErrorToast(err)
+  }
+}
+
+onMounted(async () => {
+  document.addEventListener('click', onDocumentClick)
+  await Promise.all([
+    appStore.refresh(),
+    directory.ensureLoaded(),
+    listGroups().then((res) => { allGroups.value = res }).catch(() => {}),
+    getWorkflowManagerGroups().then((ids) => { wfManagerGroupIds.value = ids }).catch(() => {}),
+    getOcrConfig().then((cfg) => { ocrConfig.value = cfg }).catch(() => {}),
+    fetchThemeInfo().then((th) => {
+      themeForm.name = th.name || 'FormosaBearV'
+      themeForm.color = th.color || '#0f766e'
+      themeForm.css = th.css || ''
+    }).catch(() => {}),
+    getSmtpConfig().then((s) => {
+      Object.assign(smtp, s)
+      if (!smtp.test_to && authStore.user.email) {
+        smtp.test_to = authStore.user.email
+      }
+    }).catch(() => {}),
+    listSystemWebhooks().then((list) => { webhooks.value = list }).catch(() => {}),
+  ])
+  if (appStore.info) {
+    general.default_language = appStore.info.default_language || 'chi_tra'
+    general.base_url = (appStore.info.base_url as string) || 'http://localhost:8080'
+    watermark.enabled = Boolean(appStore.info.preview_watermark_enabled)
+    watermark.date_format = (appStore.info.preview_watermark_date_format as string) || 'dd MMM yyyy'
+  }
+})
+
+onUnmounted(() => {
+  document.removeEventListener('click', onDocumentClick)
+})
+</script>
+
+<template>
+  <div class="settings-config" data-testid="settings-config-view">
+    <!-- 1. Search Engine Indexing (robots.txt) -->
+    <section class="cfg-card">
+      <div class="section-head">
+        <h2 v-html="DOMPurify.sanitize(t('settings.config.title_robots'))" />
+        <Tag
+          v-if="app"
+          :value="app.robots_indexing_enabled ? t('settings.config.robots_public') : t('settings.config.robots_private')"
+          :severity="app.robots_indexing_enabled ? 'success' : 'secondary'"
+        />
+      </div>
+      <p class="desc-text">{{ t('settings.config.message_robots') }}</p>
+      <div v-if="app" class="btn-row">
+        <Button
+          v-if="!app.robots_indexing_enabled"
+          :label="t('settings.config.enable_robots')"
+          icon="pi pi-globe"
+          size="small"
+          @click="toggleRobots(true)"
+        />
+        <Button
+          v-else
+          :label="t('settings.config.disable_robots')"
+          icon="pi pi-eye-slash"
+          severity="danger"
+          size="small"
+          @click="toggleRobots(false)"
+        />
+        <a href="robots.txt" target="_blank" rel="noopener noreferrer" class="ext-link-btn">
+          <i class="pi pi-external-link" /> {{ t('settings.config.view_robots_txt') }}
+        </a>
+      </div>
+    </section>
+
+    <!-- 2. General Configuration -->
+    <section class="cfg-card">
+      <h2 v-html="DOMPurify.sanitize(t('settings.config.title_general'))" />
+      <form class="cfg-form" @submit.prevent="handleSaveGeneral">
+        <div class="form-row">
+          <label for="cfg-default-lang" class="form-label">{{ t('settings.config.default_language') }}</label>
+          <div class="form-col">
+            <Select
+              input-id="cfg-default-lang"
+              v-model="general.default_language"
+              :options="ACCEPTED_LANGUAGES"
+              option-label="label"
+              option-value="key"
+              filter
+              fluid
+            />
+          </div>
+        </div>
+        <div class="form-row">
+          <label for="cfg-base-url" class="form-label">{{ t('settings.config.base_url') }}</label>
+          <div class="form-col">
+            <InputText id="cfg-base-url" v-model="general.base_url" fluid placeholder="http://localhost:8080" />
+            <small class="help-text">{{ t('settings.config.base_url_help') }}</small>
+          </div>
+        </div>
+        <div class="form-actions">
+          <Button type="submit" :label="t('save')" icon="pi pi-check" size="small" :loading="savingGeneral" />
+        </div>
+      </form>
+    </section>
+
+    <!-- 3. Delegated Workflow Manager Groups -->
+    <section class="cfg-card" data-testid="config-workflow-managers">
+      <h2 v-html="DOMPurify.sanitize(t('settings.config.title_workflow_managers'))" />
+      <p class="desc-text">{{ t('settings.config.message_workflow_managers') }}</p>
+      <div class="wf-mgr-box">
+        <small class="help-text">
+          {{ t('settings.config.workflow_managers_selected_count', { count: wfManagerGroupIds.length }) }}
+        </small>
+        <div class="chip-list">
+          <span v-if="wfManagerSelectedGroups.length === 0" class="help-text">
+            {{ t('settings.config.workflow_managers_none_selected') }}
+          </span>
+          <span v-for="g in wfManagerSelectedGroups" :key="g.id" class="mgr-chip">
+            <i :class="g.org_level ? 'pi pi-building' : 'pi pi-users'" />
+            <span>{{ directory.formatGroupDisplay(g.name, g.display_names) }}</span>
+            <button type="button" class="chip-x" @click="removeWfManagerGroup(g.id)">
+              <i class="pi pi-times" />
+            </button>
+          </span>
+        </div>
+
+        <div ref="wfPickerRef" class="picker-wrap" @click.stop>
+          <InputText
+            v-model="wfManagerQuery"
+            size="small"
+            fluid
+            :placeholder="t('settings.config.workflow_managers_search_placeholder')"
+            @focus="wfManagerDropdownOpen = true"
+            @keydown.escape="wfManagerDropdownOpen = false"
+          />
+          <div v-if="wfManagerDropdownOpen" class="picker-dropdown">
+            <div v-if="wfManagerCandidates.length === 0" class="picker-empty">
+              {{ t('user_picker.no_match') }}
+            </div>
+            <button
+              v-for="g in wfManagerCandidates"
+              :key="g.id"
+              type="button"
+              class="picker-item"
+              @click="addWfManagerGroup(g)"
+            >
+              <i :class="g.org_level ? 'pi pi-building' : 'pi pi-users'" />
+              <strong>{{ directory.formatGroupDisplay(g.name, g.display_names) }}</strong>
+              <span v-if="directory.formatGroupDisplay(g.name, g.display_names) !== g.name" class="help-text">
+                [{{ g.name }}]
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <Button
+            :label="t('save')"
+            icon="pi pi-save"
+            size="small"
+            :loading="wfManagerSaving"
+            @click="handleSaveWfManagers"
+          />
+          <span v-if="wfManagerSaved" class="saved-ok">
+            <i class="pi pi-check" /> {{ t('settings.config.workflow_managers_saved') }}
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Custom Org Level & Job Rank Labels -->
+    <section class="cfg-card" data-testid="config-org-labels">
+      <h2 v-html="DOMPurify.sanitize(t('settings.config.title_org_labels'))" />
+      <p class="desc-text">{{ t('settings.config.message_org_labels') }}</p>
+      <div>
+        <Button
+          :label="t('settings.config.org_labels_open_btn')"
+          icon="pi pi-sitemap"
+          severity="secondary"
+          outlined
+          size="small"
+          data-testid="open-org-labels-btn"
+          @click="orgLabelsOpen = true"
+        />
+      </div>
+    </section>
+
+    <!-- 5. OCR Engine & Provider Config -->
+    <section class="cfg-card">
+      <div class="section-head">
+        <h2 v-html="DOMPurify.sanitize(t('settings.config.title_ocr'))" />
+        <Tag
+          v-if="app"
+          :value="app.ocr_enabled ? t('enabled') : t('disabled')"
+          :severity="app.ocr_enabled ? 'success' : 'danger'"
+        />
+      </div>
+      <p class="desc-text" v-html="DOMPurify.sanitize(t('settings.config.message_ocr', { appName }))" />
+      <div v-if="app" class="btn-row">
+        <Button v-if="!app.ocr_enabled" :label="t('settings.config.enable_ocr')" size="small" @click="toggleOcr(true)" />
+        <Button v-else :label="t('settings.config.disable_ocr')" severity="danger" size="small" @click="toggleOcr(false)" />
+      </div>
+
+      <form v-if="ocrConfig" class="cfg-form sub-panel" @submit.prevent="handleSaveOcr">
+        <div class="form-row">
+          <label class="form-label">{{ t('settings.config.ocr_engine') }}</label>
+          <div class="form-col">
+            <Select
+              v-model="ocrConfig.engine"
+              :options="ocrEngineOptions"
+              option-label="label"
+              option-value="value"
+              fluid
+              @change="onOcrEngineChange"
+            />
+          </div>
+        </div>
+
+        <template v-if="ocrConfig.engine !== 'tesseract'">
+          <div class="form-row">
+            <label class="form-label">{{ t('settings.config.ocr_ai_base_url') }}</label>
+            <div class="form-col">
+              <div class="inline-pair">
+                <InputText v-model="ocrConfig.ai_base_url" fluid placeholder="http://localhost:11434" />
+                <Button
+                  type="button"
+                  :label="t('settings.config.ocr_test_connection')"
+                  icon="pi pi-bolt"
+                  severity="secondary"
+                  outlined
+                  size="small"
+                  :loading="ocrTesting"
+                  @click="handleTestAiOcr"
+                />
+              </div>
+              <small class="help-text">{{ t('settings.config.ocr_ai_base_url_help') }}</small>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <label class="form-label">{{ t('settings.config.ocr_ai_model') }}</label>
+            <div class="form-col">
+              <InputText v-model="ocrConfig.ai_model" fluid placeholder="qwen2.5vl:7b / gpt-4o-mini" />
+              <Select
+                v-if="ocrAvailableModels.length > 0"
+                v-model="ocrConfig.ai_model"
+                :options="ocrAvailableModels"
+                size="small"
+                :placeholder="t('settings.config.ocr_select_detected_model')"
+              />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <label class="form-label">{{ t('settings.config.ocr_ai_api_key') }}</label>
+            <div class="form-col">
+              <div class="inline-pair">
+                <Password
+                  v-model="ocrConfig.ai_api_key"
+                  :feedback="false"
+                  toggle-mask
+                  fluid
+                  :input-props="{ autocomplete: 'new-password' }"
+                  :placeholder="ocrConfig.ai_api_key_set && !ocrConfig.clear_api_key ? t('settings.config.ocr_ai_api_key_saved') : t('settings.config.ocr_ai_api_key_placeholder')"
+                />
+                <Button
+                  v-if="ocrConfig.ai_api_key_set"
+                  type="button"
+                  :label="t('settings.config.ocr_clear_api_key')"
+                  severity="secondary"
+                  outlined
+                  size="small"
+                  @click="ocrConfig.clear_api_key = true; ocrConfig.ai_api_key = ''"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <label class="form-label">{{ t('settings.config.ocr_ai_timeout') }}</label>
+            <div class="form-col short-col">
+              <InputNumber v-model="ocrConfig.ai_timeout_seconds" :min="10" :max="600" fluid />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <label class="form-label">{{ t('settings.config.ocr_ai_prompt') }}</label>
+            <div class="form-col">
+              <Textarea v-model="ocrConfig.ai_prompt" rows="3" fluid />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <span class="form-label" />
+            <div class="form-col">
+              <label class="check-label">
+                <Checkbox v-model="ocrConfig.fallback_tesseract" binary />
+                <span>{{ t('settings.config.ocr_fallback_tesseract') }}</span>
+              </label>
+              <label class="check-label">
+                <Checkbox v-model="ocrConfig.pdf_force_ai" binary />
+                <span>{{ t('settings.config.ocr_pdf_force_ai') }}</span>
+              </label>
+            </div>
+          </div>
+        </template>
+
+        <div v-if="ocrConfig.engine === 'tesseract' || ocrConfig.fallback_tesseract" class="form-row">
+          <label class="form-label">{{ t('settings.config.ocr_tesseract_path') }}</label>
+          <div class="form-col">
+            <div class="inline-pair">
+              <InputText
+                v-model="ocrConfig.tesseract_path"
+                fluid
+                :placeholder="t('settings.config.ocr_tesseract_path_placeholder')"
+              />
+              <Button
+                type="button"
+                :label="t('settings.config.ocr_tesseract_test')"
+                icon="pi pi-check-circle"
+                severity="secondary"
+                outlined
+                size="small"
+                :loading="tesseractTesting"
+                @click="handleTestTesseract"
+              />
+            </div>
+            <small class="help-text">{{ t('settings.config.ocr_tesseract_path_help') }}</small>
+            <Message
+              v-if="tesseractTestResult"
+              :severity="tesseractTestResult.ok ? 'success' : 'error'"
+              :closable="false"
+            >
+              <div v-if="tesseractTestResult.ok">
+                <strong>{{ t('settings.config.ocr_tesseract_test_success') }}</strong>
+                <div class="help-text">{{ t('settings.config.ocr_tesseract_version') }}: <code>{{ tesseractTestResult.version }}</code></div>
+                <div class="help-text">{{ t('settings.config.ocr_tesseract_resolved_path') }}: <code>{{ tesseractTestResult.resolved_path }}</code></div>
+                <div v-if="tesseractTestResult.languages?.length" class="help-text">
+                  {{ t('settings.config.ocr_tesseract_languages') }} ({{ tesseractTestResult.languages.length }}): {{ tesseractTestResult.languages.join(', ') }}
+                </div>
+              </div>
+              <div v-else>
+                <strong>{{ t('settings.config.ocr_tesseract_test_failed') }}:</strong> {{ tesseractTestResult.error }}
+              </div>
+            </Message>
+          </div>
+        </div>
+
+        <Message
+          v-if="ocrTestResult"
+          :severity="ocrTestResult.ok ? 'success' : 'error'"
+          :closable="false"
+        >
+          <span v-if="ocrTestResult.ok">
+            {{ t('settings.config.ocr_test_success', { count: ocrTestResult.models?.length || 0 }) }}
+          </span>
+          <span v-else>{{ t('settings.config.ocr_test_failed') }}: {{ ocrTestResult.error }}</span>
+        </Message>
+
+        <div class="form-actions">
+          <Button type="submit" :label="t('save')" icon="pi pi-save" size="small" :loading="ocrSaving" />
+        </div>
+      </form>
+    </section>
+
+    <!-- 6. Storage, Security & Watermark Toggles -->
+    <section class="cfg-card">
+      <h2 v-html="DOMPurify.sanitize(t('settings.config.title_storage'))" />
+      <div v-if="app?.storage_path" class="path-banner">
+        <i class="pi pi-server" />
+        <strong>{{ t('settings.config.storage_path_label') }}:</strong>
+        <code>{{ app.storage_path }}</code>
+      </div>
+
+      <!-- File Encryption -->
+      <div class="toggle-block">
+        <div class="section-head">
+          <h3>{{ t('settings.config.title_file_encrypt') }}</h3>
+          <Tag
+            v-if="app"
+            :value="app.file_encrypt ? t('settings.config.file_encrypt_mode_encrypted') : t('settings.config.file_encrypt_mode_unencrypted')"
+            :severity="app.file_encrypt ? 'warn' : 'info'"
+          />
+          <Tag
+            v-if="app?.file_encrypt_locked"
+            :value="t('settings.config.file_encrypt_locked_badge')"
+            icon="pi pi-lock"
+            severity="secondary"
+          />
+        </div>
+        <p class="desc-text">{{ t('settings.config.message_file_encrypt') }}</p>
+        <div v-if="app && !app.file_encrypt_locked" class="btn-row">
+          <Button :label="t('settings.config.lock_unencrypted_btn')" icon="pi pi-lock" size="small" @click="handleLockFileEncrypt(false)" />
+          <Button :label="t('settings.config.lock_encrypted_btn')" icon="pi pi-lock" severity="warn" size="small" @click="handleLockFileEncrypt(true)" />
+        </div>
+      </div>
+
+      <Divider />
+
+      <!-- Permanent Delete -->
+      <div class="toggle-block">
+        <div class="section-head">
+          <h3>{{ t('settings.config.title_file_delete') }}</h3>
+          <Tag
+            v-if="app"
+            :value="app.file_delete ? t('settings.config.file_delete_permanent') : t('settings.config.file_delete_recycle')"
+            :severity="app.file_delete ? 'danger' : 'success'"
+          />
+        </div>
+        <p class="desc-text">{{ t('settings.config.message_file_delete') }}</p>
+        <div v-if="app">
+          <Button
+            v-if="!app.file_delete"
+            :label="t('settings.config.enable_file_delete')"
+            severity="danger"
+            size="small"
+            @click="toggleStorageSetting(setFileDeleteMode, true)"
+          />
+          <Button
+            v-else
+            :label="t('settings.config.disable_file_delete')"
+            size="small"
+            @click="toggleStorageSetting(setFileDeleteMode, false)"
+          />
+        </div>
+      </div>
+
+      <Divider />
+
+      <!-- Duplicate Filenames -->
+      <div class="toggle-block">
+        <div class="section-head">
+          <h3>{{ t('settings.config.title_file_duplicate') }}</h3>
+          <Tag
+            v-if="app"
+            :value="app.file_duplicate ? t('settings.config.status_allowed') : t('settings.config.status_not_allowed')"
+            :severity="app.file_duplicate ? 'success' : 'danger'"
+          />
+        </div>
+        <p class="desc-text">{{ t('settings.config.message_file_duplicate') }}</p>
+        <div v-if="app">
+          <Button
+            v-if="!app.file_duplicate"
+            :label="t('settings.config.enable_file_duplicate')"
+            size="small"
+            @click="toggleStorageSetting(setFileDuplicateMode, true)"
+          />
+          <Button
+            v-else
+            :label="t('settings.config.disable_file_duplicate')"
+            severity="danger"
+            size="small"
+            @click="toggleStorageSetting(setFileDuplicateMode, false)"
+          />
+        </div>
+      </div>
+
+      <Divider />
+
+      <!-- File Download -->
+      <div class="toggle-block">
+        <div class="section-head">
+          <h3>{{ t('settings.config.title_file_download') }}</h3>
+          <Tag
+            v-if="app"
+            :value="app.file_download ? t('settings.config.file_download_enabled') : t('settings.config.file_download_disabled')"
+            :severity="app.file_download ? 'success' : 'danger'"
+          />
+        </div>
+        <p class="desc-text">{{ t('settings.config.message_file_download') }}</p>
+        <div v-if="app">
+          <Button
+            v-if="!app.file_download"
+            :label="t('settings.config.enable_file_download')"
+            size="small"
+            @click="toggleStorageSetting(setFileDownloadMode, true)"
+          />
+          <Button
+            v-else
+            :label="t('settings.config.disable_file_download')"
+            severity="danger"
+            size="small"
+            @click="toggleStorageSetting(setFileDownloadMode, false)"
+          />
+        </div>
+      </div>
+
+      <Divider />
+
+      <!-- Group View All -->
+      <div class="toggle-block">
+        <div class="section-head">
+          <h3>{{ t('settings.config.title_group_view_all') }}</h3>
+          <Tag
+            v-if="app"
+            :value="app.group_view_all ? t('settings.config.status_allowed') : t('settings.config.status_not_allowed')"
+            :severity="app.group_view_all ? 'success' : 'danger'"
+          />
+        </div>
+        <p class="desc-text">{{ t('settings.config.message_group_view_all') }}</p>
+        <div v-if="app">
+          <Button
+            v-if="!app.group_view_all"
+            :label="t('settings.config.enable_group_view_all')"
+            size="small"
+            @click="toggleStorageSetting(setGroupViewAllMode, true)"
+          />
+          <Button
+            v-else
+            :label="t('settings.config.disable_group_view_all')"
+            severity="danger"
+            size="small"
+            @click="toggleStorageSetting(setGroupViewAllMode, false)"
+          />
+        </div>
+      </div>
+
+      <Divider />
+
+      <!-- Preview Watermark -->
+      <div class="toggle-block">
+        <div class="section-head">
+          <h3>{{ t('settings.config.title_preview_watermark') }}</h3>
+          <Tag
+            v-if="app"
+            :value="app.preview_watermark_enabled ? t('enabled') : t('disabled')"
+            :severity="app.preview_watermark_enabled ? 'success' : 'danger'"
+          />
+        </div>
+        <p class="desc-text">{{ t('settings.config.message_preview_watermark') }}</p>
+        <div v-if="app" class="btn-row">
+          <Button
+            v-if="!app.preview_watermark_enabled"
+            :label="t('settings.config.enable_preview_watermark')"
+            size="small"
+            @click="toggleWatermark(true)"
+          />
+          <Button
+            v-else
+            :label="t('settings.config.disable_preview_watermark')"
+            severity="danger"
+            size="small"
+            @click="toggleWatermark(false)"
+          />
+        </div>
+        <form v-if="app?.preview_watermark_enabled" class="cfg-form sub-panel" @submit.prevent="handleSaveWatermark">
+          <div class="form-row">
+            <label class="form-label">{{ t('settings.config.watermark_date_format') }}</label>
+            <div class="form-col">
+              <InputText v-model="watermark.date_format" maxlength="100" fluid placeholder="dd MMM yyyy" />
+              <div class="btn-row">
+                <Button
+                  v-for="preset in ['dd MMM yyyy', 'MMM dd, yyyy', 'dd-MMM-yyyy', 'yyyy-MM-dd']"
+                  :key="preset"
+                  type="button"
+                  :label="preset"
+                  severity="secondary"
+                  outlined
+                  size="small"
+                  @click="watermark.date_format = preset"
+                />
+              </div>
+              <small class="help-text">
+                {{ t('settings.config.watermark_preview_label') }}: <code>{{ watermarkPreview }}</code>
+              </small>
+            </div>
+          </div>
+          <div class="form-actions">
+            <Button type="submit" :label="t('save')" icon="pi pi-check" size="small" />
+            <span v-if="watermarkSaved" class="saved-ok">
+              <i class="pi pi-check" /> {{ t('settings.config.watermark_saved') }}
+            </span>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- 7. Branding & Theme -->
+    <section class="cfg-card">
+      <h2 v-html="DOMPurify.sanitize(t('settings.config.title_theme'))" />
+      <form class="cfg-form" @submit.prevent="handleSaveTheme">
+        <div class="form-row">
+          <label class="form-label">{{ t('settings.config.application_name') }}</label>
+          <div class="form-col">
+            <InputText v-model="themeForm.name" fluid />
+          </div>
+        </div>
+        <div class="form-row">
+          <label class="form-label">{{ t('settings.config.main_color') }}</label>
+          <div class="form-col inline-pair">
+            <input v-model="themeForm.color" type="color" class="color-swatch" />
+            <code>{{ themeForm.color }}</code>
+          </div>
+        </div>
+        <div class="form-row">
+          <label class="form-label">{{ t('settings.config.custom_css') }}</label>
+          <div class="form-col">
+            <Textarea
+              v-model="themeForm.css"
+              rows="4"
+              fluid
+              :placeholder="t('settings.config.custom_css_placeholder')"
+            />
+          </div>
+        </div>
+        <div class="form-actions">
+          <Button type="submit" :label="t('save')" icon="pi pi-check" size="small" />
+        </div>
+      </form>
+
+      <Divider />
+
+      <div class="cfg-form">
+        <div class="form-row">
+          <label class="form-label">{{ t('settings.config.logo') }}</label>
+          <div class="form-col inline-pair">
+            <input type="file" accept="image/gif,image/png,image/jpeg" @change="onFilePick('logo', $event)" />
+            <Button
+              :label="t('send')"
+              icon="pi pi-upload"
+              severity="secondary"
+              outlined
+              size="small"
+              :disabled="!logoFile || sendingImage"
+              @click="handleUploadImage('logo')"
+            />
+          </div>
+        </div>
+        <div class="form-row">
+          <label class="form-label">{{ t('settings.config.background_image') }}</label>
+          <div class="form-col inline-pair">
+            <input type="file" accept="image/gif,image/png,image/jpeg" @change="onFilePick('background', $event)" />
+            <Button
+              :label="t('send')"
+              icon="pi pi-upload"
+              severity="secondary"
+              outlined
+              size="small"
+              :disabled="!bgFile || sendingImage"
+              @click="handleUploadImage('background')"
+            />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. SMTP & Email -->
+    <section class="cfg-card">
+      <h2 v-html="DOMPurify.sanitize(t('settings.config.title_smtp'))" />
+      <form class="cfg-form" @submit.prevent="handleSaveSmtp">
+        <div class="form-row">
+          <label class="form-label">{{ t('settings.config.smtp_hostname') }}</label>
+          <div class="form-col"><InputText v-model="smtp.hostname" fluid placeholder="localhost" /></div>
+        </div>
+        <div class="form-row">
+          <label class="form-label">{{ t('settings.config.smtp_port') }}</label>
+          <div class="form-col short-col"><InputNumber v-model="smtp.port as number | null" :use-grouping="false" fluid placeholder="587" /></div>
+        </div>
+        <div class="form-row">
+          <label class="form-label">{{ t('settings.config.smtp_security') }}</label>
+          <div class="form-col">
+            <Select v-model="smtp.security" :options="smtpSecurityOptions" option-label="label" option-value="value" fluid />
+            <small class="help-text">{{ t('settings.config.smtp_security_help') }}</small>
+          </div>
+        </div>
+        <div class="form-row">
+          <label class="form-label">{{ t('settings.config.smtp_username') }}</label>
+          <div class="form-col">
+            <InputText v-model="smtp.username" autocomplete="off" fluid />
+            <small class="help-text">{{ t('settings.config.smtp_username_help') }}</small>
+          </div>
+        </div>
+        <div class="form-row">
+          <label class="form-label">{{ t('settings.config.smtp_password') }}</label>
+          <div class="form-col">
+            <Password v-model="smtp.password" :feedback="false" toggle-mask fluid :input-props="{ autocomplete: 'new-password' }" />
+            <small class="help-text">{{ t('settings.config.smtp_password_help') }}</small>
+          </div>
+        </div>
+        <div class="form-row">
+          <label class="form-label">{{ t('settings.config.smtp_from_name') }}</label>
+          <div class="form-col">
+            <InputText v-model="smtp.from_name" fluid placeholder="FormosaBearV" />
+            <small class="help-text">{{ t('settings.config.smtp_from_name_help') }}</small>
+          </div>
+        </div>
+        <div class="form-row">
+          <label class="form-label">{{ t('settings.config.smtp_from') }}</label>
+          <div class="form-col"><InputText v-model="smtp.from" type="email" fluid /></div>
+        </div>
+        <div class="form-row">
+          <span class="form-label" />
+          <div class="form-col">
+            <label class="check-label">
+              <Checkbox v-model="smtp.workflow_email_enabled" binary />
+              <span>{{ t('settings.config.workflow_email_enabled') }}</span>
+            </label>
+            <small class="help-text">{{ t('settings.config.workflow_email_enabled_help') }}</small>
+          </div>
+        </div>
+        <div class="form-actions">
+          <Button type="submit" :label="t('save')" icon="pi pi-check" size="small" />
+        </div>
+      </form>
+
+      <Divider />
+
+      <div class="cfg-form">
+        <div class="form-row">
+          <label class="form-label">{{ t('settings.config.smtp_test_to') }}</label>
+          <div class="form-col">
+            <div class="inline-pair">
+              <InputText v-model="smtp.test_to" type="email" placeholder="admin@example.com" fluid />
+              <Button
+                type="button"
+                :label="t('settings.config.smtp_test_btn')"
+                icon="pi pi-send"
+                size="small"
+                :loading="testingSmtp"
+                @click="handleTestSmtp"
+              />
+            </div>
+            <small class="help-text">{{ t('settings.config.smtp_test_help') }}</small>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9. System Webhooks & Loopback Toggle -->
+    <section class="cfg-card" data-testid="config-webhooks">
+      <h2 v-html="DOMPurify.sanitize(t('settings.config.webhooks'))" />
+      <p class="desc-text">{{ t('settings.config.webhooks_explain') }}</p>
+
+      <div v-if="app" class="loopback-box">
+        <label class="check-label">
+          <Checkbox
+            :model-value="Boolean(app.webhook_allow_loopback)"
+            binary
+            @update:model-value="handleToggleLoopback(Boolean($event))"
+          />
+          <strong>{{ t('settings.config.webhook_allow_loopback') }}</strong>
+        </label>
+        <small class="help-text">{{ t('settings.config.webhook_allow_loopback_help') }}</small>
+      </div>
+
+      <form class="cfg-form" @submit.prevent="handleAddWebhook">
+        <div class="form-row">
+          <label class="form-label">{{ t('settings.config.webhook_event') }}</label>
+          <div class="form-col">
+            <Select v-model="newWebhook.event" :options="webhookEvents" fluid />
+          </div>
+        </div>
+        <div class="form-row">
+          <label class="form-label">{{ t('settings.config.webhook_url') }}</label>
+          <div class="form-col">
+            <InputText v-model="newWebhook.url" fluid placeholder="https://example.com/webhook" />
+          </div>
+        </div>
+        <div class="form-actions">
+          <Button
+            type="submit"
+            :label="t('settings.config.webhook_add')"
+            icon="pi pi-plus"
+            size="small"
+            :disabled="!newWebhook.url.trim()"
+          />
+        </div>
+      </form>
+
+      <div v-if="webhooks.length > 0" class="table-wrap">
+        <table class="fbv-table">
+          <thead>
+            <tr>
+              <th>{{ t('settings.config.webhook_event') }}</th>
+              <th>{{ t('settings.config.webhook_url') }}</th>
+              <th>{{ t('settings.config.webhook_create_date') }}</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="w in webhooks" :key="w.id">
+              <td><code>{{ w.event }}</code></td>
+              <td>{{ w.url }}</td>
+              <td class="help-text">{{ w.create_date ? formatDate(w.create_date) : '-' }}</td>
+              <td class="text-right">
+                <Button icon="pi pi-trash" severity="danger" text size="small" @click="handleDeleteWebhook(w)" />
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <OrgLabelsDialog v-model:visible="orgLabelsOpen" @saved="showSavedToast()" />
+  </div>
+</template>
+
+<style scoped>
+.settings-config {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cfg-card {
+  background: var(--fbv-surface-card);
+  border: 1px solid var(--fbv-border-color);
+  border-radius: 10px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cfg-card h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.cfg-card h3 {
+  margin: 0;
+  font-size: 1.02rem;
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.desc-text {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--fbv-text-muted);
+}
+
+.cfg-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sub-panel {
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--fbv-surface-subtle);
+  border: 1px solid var(--fbv-border-color);
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.form-label {
+  font-weight: 600;
+  font-size: 0.88rem;
+  text-align: right;
+  padding-top: 6px;
+}
+
+.form-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 580px;
+}
+
+.short-col {
+  max-width: 180px;
+}
+
+.form-actions {
+  padding-left: 192px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.btn-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.inline-pair {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.help-text {
+  color: var(--fbv-text-muted);
+  font-size: 0.8rem;
+}
+
+.check-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.ext-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--fbv-border-color);
+  color: var(--fbv-text);
+  text-decoration: none;
+  font-size: 0.86rem;
+}
+
+.wf-mgr-box,
+.loopback-box {
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--fbv-surface-subtle);
+  border: 1px solid var(--fbv-border-color);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mgr-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--p-primary-color) 14%, transparent);
+  color: var(--p-primary-color);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.chip-x {
+  background: transparent;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+
+.picker-wrap {
+  position: relative;
+  max-width: 420px;
+}
+
+.picker-dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  max-height: 220px;
+  overflow-y: auto;
+  background: var(--fbv-surface-card);
+  border: 1px solid var(--fbv-border-color);
+  border-radius: 8px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.16);
+  z-index: 30;
+}
+
+.picker-empty {
+  padding: 10px;
+  text-align: center;
+  font-size: 0.84rem;
+  color: var(--fbv-text-muted);
+}
+
+.picker-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--fbv-border-color);
+  color: var(--fbv-text);
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+}
+
+.picker-item:hover {
+  background: var(--fbv-surface-subtle);
+}
+
+.saved-ok {
+  color: var(--p-green-600, #16a34a);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.path-banner {
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: var(--fbv-surface-subtle);
+  border: 1px solid var(--fbv-border-color);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.88rem;
+}
+
+.toggle-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.color-swatch {
+  width: 44px;
+  height: 34px;
+  border: 1px solid var(--fbv-border-color);
+  border-radius: 6px;
+  padding: 2px;
+  cursor: pointer;
+  background: transparent;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.fbv-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+.fbv-table th,
+.fbv-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--fbv-border-color);
+  text-align: left;
+}
+
+.text-right {
+  text-align: right !important;
+}
+
+@media (max-width: 768px) {
+  .form-row {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  .form-label {
+    text-align: left;
+    padding-top: 0;
+  }
+
+  .form-actions {
+    padding-left: 0;
+  }
+}
+</style>

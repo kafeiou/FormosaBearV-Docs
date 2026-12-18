@@ -12,7 +12,7 @@
     "login_failed_message": "帳號或密碼不正確",
     "password_lost_btn": "忘記密碼？",
     "password_lost_sent_title": "發送密碼重置郵件",
-    "password_lost_sent_message": "一封電子郵件已經發送到<strong>{username}</ strong>以重置您的密碼",
+    "password_lost_sent_message": "一封電子郵件已經發送到<strong>{username}</strong>以重置您的密碼",
     "password_lost_error_title": "密碼重置錯誤",
     "password_lost_error_message": "無法發送密碼重置電子郵件，請聯繫您的管理員進行手動重置",
     "password_lost_ldap_forbidden": "LDAP 網域帳號不支援透過此處重設密碼。請聯絡您的系統管理員或至企業目錄服務進行密碼變更。"
@@ -43,7 +43,7 @@
     "font_decrease": "縮小字型 (A-)",
     "font_reset": "重設為預設字型大小 (100%)",
     "font_increase": "放大字型 (A+)",
-    "global_quota_warning": "<strong>提醒！</ strong>儲存空間已經使用{'{'}{'{'}current | number: 0{'}'}{'}'} MB（{'{'}{'{'}percent | number: 1{'}'}{'}'}％）總計{'{'}{'{'}total | number: 0{'}'}{'}'} MB",
+    "global_quota_warning": "<strong>提醒！</strong>儲存空間已經使用{'{'}{'{'}current | number: 0{'}'}{'}'} MB（{'{'}{'{'}percent | number: 1{'}'}{'}'}％）總計{'{'}{'{'}total | number: 0{'}'}{'}'} MB",
     "nav_trash": "垃圾桶",
     "nav_workflow": "工作流程"
   },
@@ -489,7 +489,7 @@
       "logo": "標誌 (正方形)",
       "background_image": "背景圖片",
       "uploading_image": "上傳圖片中...",
-      "title_smtp": "電子郵件<small>設定</ small>",
+      "title_smtp": "電子郵件<small>設定</small>",
       "smtp_hostname": "SMTP主機名稱",
       "smtp_port": "SMTP埠",
       "smtp_from": "寄件者電子郵件",
@@ -991,7 +991,7 @@
       "add_child_unit": "新增下屬單位"
     },
     "account": {
-      "title": "帳號<small>帳號</ small>",
+      "title": "帳號<small>帳號</small>",
       "password": "密碼",
       "password_confirm": "密碼 (確認)",
       "updated": "帳號更新成功",

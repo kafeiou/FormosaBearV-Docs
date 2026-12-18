@@ -6,6 +6,9 @@ const DARK_MODE_KEY = 'fbv-dark-mode'
 const FONT_SIZE_KEY = 'formosaFontSize'
 const TAG_TREE_DOC_COLOR_LIGHT_KEY = 'formosaTagTreeDocColorLight'
 const TAG_TREE_DOC_COLOR_DARK_KEY = 'formosaTagTreeDocColorDark'
+const SHOW_VERSION_MIMETYPE_KEY = 'showVersionMimetype'
+const SHOW_VERSION_CREATE_DATE_KEY = 'showVersionCreateDate'
+const DOC_DATE_DISPLAY_MODE_KEY = 'docDateDisplayMode'
 const DEFAULT_TAG_TREE_DOC_COLOR_LIGHT = '#8b5a2b'
 const DEFAULT_TAG_TREE_DOC_COLOR_DARK = '#d4a373'
 const MIN_FONT_SIZE = 12
@@ -23,6 +26,9 @@ export const useThemeStore = defineStore('theme', () => {
   const fontSize = ref(DEFAULT_FONT_SIZE)
   const tagTreeDocColorLight = ref(DEFAULT_TAG_TREE_DOC_COLOR_LIGHT)
   const tagTreeDocColorDark = ref(DEFAULT_TAG_TREE_DOC_COLOR_DARK)
+  const showVersionMimetype = ref(false)
+  const showVersionCreateDate = ref(false)
+  const docDateDisplayMode = ref<'datetime' | 'date' | 'relative'>('datetime')
 
   const fontScalePercent = computed(() => Math.round((fontSize.value / DEFAULT_FONT_SIZE) * 100))
 
@@ -85,6 +91,27 @@ export const useThemeStore = defineStore('theme', () => {
     applyTagTreeDocColors(DEFAULT_TAG_TREE_DOC_COLOR_LIGHT, DEFAULT_TAG_TREE_DOC_COLOR_DARK)
   }
 
+  function setShowVersionMimetype(val: boolean) {
+    showVersionMimetype.value = val
+    try {
+      localStorage.setItem(SHOW_VERSION_MIMETYPE_KEY, val ? 'true' : 'false')
+    } catch {}
+  }
+
+  function setShowVersionCreateDate(val: boolean) {
+    showVersionCreateDate.value = val
+    try {
+      localStorage.setItem(SHOW_VERSION_CREATE_DATE_KEY, val ? 'true' : 'false')
+    } catch {}
+  }
+
+  function setDocDateDisplayMode(mode: 'datetime' | 'date' | 'relative') {
+    docDateDisplayMode.value = mode
+    try {
+      localStorage.setItem(DOC_DATE_DISPLAY_MODE_KEY, mode)
+    } catch {}
+  }
+
   function initTheme() {
     let savedDark = false
     let savedFont = DEFAULT_FONT_SIZE
@@ -99,6 +126,12 @@ export const useThemeStore = defineStore('theme', () => {
       }
       savedLightColor = localStorage.getItem(TAG_TREE_DOC_COLOR_LIGHT_KEY) || DEFAULT_TAG_TREE_DOC_COLOR_LIGHT
       savedDarkColor = localStorage.getItem(TAG_TREE_DOC_COLOR_DARK_KEY) || DEFAULT_TAG_TREE_DOC_COLOR_DARK
+      showVersionMimetype.value = localStorage.getItem(SHOW_VERSION_MIMETYPE_KEY) === 'true'
+      showVersionCreateDate.value = localStorage.getItem(SHOW_VERSION_CREATE_DATE_KEY) === 'true'
+      const savedMode = localStorage.getItem(DOC_DATE_DISPLAY_MODE_KEY)
+      if (savedMode === 'date' || savedMode === 'relative' || savedMode === 'datetime') {
+        docDateDisplayMode.value = savedMode
+      }
     } catch {
       // Ignore storage errors
     }
@@ -136,6 +169,9 @@ export const useThemeStore = defineStore('theme', () => {
     fontScalePercent,
     tagTreeDocColorLight,
     tagTreeDocColorDark,
+    showVersionMimetype,
+    showVersionCreateDate,
+    docDateDisplayMode,
     MIN_FONT_SIZE,
     MAX_FONT_SIZE,
     initTheme,
@@ -143,6 +179,9 @@ export const useThemeStore = defineStore('theme', () => {
     applyFontSize,
     applyTagTreeDocColors,
     resetTagTreeDocColors,
+    setShowVersionMimetype,
+    setShowVersionCreateDate,
+    setDocDateDisplayMode,
     changeFontSize,
     resetFontSize,
     toggleDarkMode,

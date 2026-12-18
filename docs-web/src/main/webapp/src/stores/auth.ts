@@ -37,7 +37,7 @@ export const useAuthStore = defineStore('auth', () => {
     return (u.name && u.name.trim()) ? u.name.trim() : (u.username || '')
   })
 
-  async function refreshUser(force = false): Promise<UserInfo> {
+  async function refreshUser(force = true): Promise<UserInfo> {
     if (initialized.value && !force) {
       return user.value
     }
