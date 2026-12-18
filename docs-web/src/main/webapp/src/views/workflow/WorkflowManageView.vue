@@ -120,7 +120,7 @@ async function loadModels() {
   } catch (err) {
     toast.add({
       severity: 'error',
-      summary: DOMPurify.sanitize(t('settings.workflow.title'), { RETURN_DOM: true }).textContent ?? '',
+      summary: DOMPurify.sanitize(t('settings.workflow.title'), { RETURN_DOM: true })?.textContent ?? '',
       detail: extractApiError(err).message,
       life: 4000,
     })
