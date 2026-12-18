@@ -84,6 +84,15 @@ function openLostDialog() {
   lostDialogVisible.value = true
 }
 
+function escapeHtml(input: string): string {
+  return input
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
 async function handlePasswordLost() {
   if (!lostUsername.value.trim() || lostSubmitting.value) return
   lostSubmitting.value = true
@@ -94,7 +103,7 @@ async function handlePasswordLost() {
     toast.add({
       severity: 'success',
       summary: t('login.password_lost_sent_title'),
-      detail: t('login.password_lost_sent_message', { username: lostUsername.value.trim() }).replace(/<[^>]+>/g, ''),
+      detail: escapeHtml(t('login.password_lost_sent_message', { username: lostUsername.value.trim() })),
       life: 5000,
     })
   } catch (err) {
