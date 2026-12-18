@@ -206,7 +206,6 @@ const groupExpandModeOptions = computed(() => [
 const actionTypeOptions = computed(() => [
   { value: 'ADD_TAG' as const, label: t('action_type.ADD_TAG') },
   { value: 'REMOVE_TAG' as const, label: t('action_type.REMOVE_TAG') },
-  { value: 'PROCESS_FILES' as const, label: t('action_type.PROCESS_FILES') },
 ])
 
 function defaultTransitionsForType(type: 'VALIDATE' | 'APPROVE'): StepTransition[] {
