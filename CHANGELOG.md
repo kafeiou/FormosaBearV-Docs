@@ -6,7 +6,23 @@ This document details the notable changes, security enhancements, architecture i
 
 ---
 
-## [v3.03-SNAPSHOT] (Unreleased)
+## [v4.0.0-SNAPSHOT]
+
+### Added & Improved
+- **Complete Vue 3 Frontend Modernization (Phases 0–6 — Replacing Legacy AngularJS 1.8 / Grunt / Bootstrap 3)**:
+  - **Modern Frontend Stack (`docs-web/src/main/webapp/`)**: migrated the entire web application to **Vue 3.5 + PrimeVue 4 + Vite 7 + Pinia 3 + TypeScript 5.9 + vue-i18n 11** with zero external CDN dependencies for full air-gapped / offline operation, unified Light & Dark themes (`html.dark-mode`), header font-size scaling (`A- / 100% / A+`), 16-language parity checker (`npm run i18n:check`, 1,532 keys × 16 locales), and Vitest unit test suite (`36/36` passing).
+  - **Documents, Search, Preview & Sharing**: rebuilt Document Search (`#/document`), Document Viewer (`DocumentView.vue`), PDF.js canvas preview with watermark & raw text viewer, file version history, Trash recycle bin (`#/settings/trash`), and anonymous read-only Public Share (`#/share/:docId/:shareId`); decoupled Document Search from workflow badges and added sanitized Lucene `<strong>` highlight snippets directly in search results.
+  - **5-Level Tag Management & Enhanced Reports**: rebuilt Tag & Document Management (`#/tagadmin`) with 5-level hierarchy, instant ancestor-expanding search, drag-and-drop sorting, ACL management, and multi-format Tag Reports (**PDF** with embedded Noto Sans CJK TrueType fonts & visual document dividers across Windows/Linux/Docker, **HTML**, **Excel** with multi-line cell sizing, and **JSON**); synced Dark Mode across built-in plugin iframes (`online-exam`, `openproject-scheduler`).
+  - **Organization Architecture, Directory & Settings Center**: rebuilt Users & Groups Org Directory Tree (`#/user`, L0–L4 hierarchy & People List), Admin Impersonation banner, and all Settings modules (`account`, `security` + API Keys, `session`, `share`, `config` with live OCR check guardrail, `vocabulary`, `metadata`, `inbox`, `ldap`, `monitoring`, `backup`, `plugins`, and `sbom`).
+  - **Workflow Center & Dynamic Form Engine**: rebuilt all 6 Workflow Center tabs (`#/workflow`), Workflow Management (`#/workflow/manage`), Workflow Designer (12 dynamic field types including nested teal `GRID`, stage-level `editable_by`/`visible_to`, conditional routing, parallel/sequential countersign, Built-in Templates modal, and live API Guide), and dedicated full-width workflow document view (`/workflow/document/:id/workflow`) without jumping to Document Search; standardized reassign logs across UI and PDF (`[Reassigned] YYYYMMDD HH:mm`, display names only, `--` dividers).
+  - **Automated Vue 3 Frontend SBOM (`vite.config.ts`, `SbomService.java`)**: added a Vite build plugin that emits `dist/sbom-frontend.json` with exact installed npm versions and CycloneDX `purl`s, removing all retired AngularJS/jQuery/Bootstrap 3 entries from runtime SBOM reports.
+- **Backend Search Reliability & Bilingual CLI Tool Docs**:
+  - **Automatic RAM Lucene Startup Reindex & Highlight Preservation (`LuceneIndexingHandler.java`)**: automatically schedules a background `OcrMode.NONE` index rebuild when starting with in-memory (`RAM`) Lucene storage so restarts never leave document titles or filenames unsearchable, and prevents document-level hits from overwriting file-level `highlight` snippets with `null`.
+  - **CLI Tools Polish (`tools/`)**: standardized English primary (`README.md`) + Traditional Chinese (`README.zh-TW.md`) documentation across `file-importer`, `moodle-exporter`, and `workflow-api-client`, and updated `FileImporter.java` / `file-importer.jar` to always emit English CLI & log labels for consistent cross-platform terminal rendering.
+
+---
+
+## [v3.0.3]
 
 ### Added & Improved
 - **Main Form Field Stage-Level Edit Permissions, Strict Confidentiality & Workflow Designer Layout Polish (`WorkflowFormUtil.java`, `RouteResource.java`, `DocumentResource.java`, `RouteModelResource.java`, `WorkflowForm.js`, `settings.workflow.edit.html`, `SettingsWorkflowEdit.js`, `Workflow.js`, `DocumentViewWorkflow.js`, `document.view.html`, `DocumentView.js`, `TestWorkflowFieldStagePermissions.java`, 16 locales)**:

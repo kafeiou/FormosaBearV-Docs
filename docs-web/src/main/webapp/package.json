@@ -2,7 +2,7 @@
   "name": "formosabearv-docs",
   "description": "FormosaBearV Enterprise Document Management & Workflow System",
   "license": "GPL-2.0",
-  "version": "3.03.0",
+  "version": "4.0.0",
   "private": true,
   "type": "module",
   "scripts": {

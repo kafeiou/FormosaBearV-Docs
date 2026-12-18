@@ -6,7 +6,23 @@
 
 ---
 
-## [v3.03-SNAPSHOT]（未發布）
+## [v4.0.0-SNAPSHOT]
+
+### 新增與優化 (Added & Improved)
+- **Vue 3 前端架構全面現代化改版（Phase 0～6，全面取代舊版 AngularJS 1.8 / Grunt / Bootstrap 3）**：
+  - **現代化前端技術棧（`docs-web/src/main/webapp/`）**：全面遷移至 **Vue 3.5 + PrimeVue 4 + Vite 7 + Pinia 3 + TypeScript 5.9 + vue-i18n 11**，全程離線零外部 CDN 相依，內建全站淺色／深色雙主題（`html.dark-mode`）、導覽列字型縮放（`A- / 100% / A+`）、16 國語系完整性檢核（`npm run i18n:check`，1,532 鍵 × 16 語系）與 Vitest 單元測試（36/36 全數通過）。
+  - **文件搜尋、預覽與公開分享**：重構文件搜尋（`#/document`）、文件檢視頁、PDF.js 浮水印預覽與純文字檢視、檔案歷史版本、回收桶（`#/settings/trash`）與免登入唯讀公開分享頁（`#/share/:docId/:shareId`）；文件搜尋徹底與工作流程脫鉤，並於搜尋結果直接呈現 Lucene 粗體命中相連片段（`<strong>`）。
+  - **5 層標籤管理與多格式報表升級**：重構標籤文件管理（`#/tagadmin`）支援 5 層階層、即時搜尋展開、拖曳排序與權限管理；強化多格式標籤匯出報表（**PDF** 內嵌 Noto Sans CJK TrueType 字型跨 Windows／Linux／Docker 正常顯示並加入同標籤多文件區隔線、**HTML**、**Excel** 依多行內容自動調整欄寬列高、**JSON**），並同步內建外掛 iframe（線上考試、OpenProject 排程）深淺色主題。
+  - **組織架構、通訊錄與設定中心**：重構帳號與群組雙分頁組織樹（`#/user`，L0～L4 階層與人員清單）、管理者變身橫幅與全套設定模組（個人設定、安全性與 API Key、連線階段、已分享連結、系統組態含 OCR 儲存前檢查防呆、詞彙、中繼資料、收件匣、多台 LDAP、系統監控、備份還原、外掛管理與 SBOM）。
+  - **工作流程中心與動態表單引擎**：完整重構工作流程中心 6 大分頁（`#/workflow`）、工作流程管理（`#/workflow/manage`）、流程設計器（12 種動態欄位含藍綠色 `GRID` 明細表、關卡權限 `editable_by`/`visible_to`、條件路由、平行／串簽會簽、16 國「內建範本」彈窗與即時 API 整合指南），並新增專屬全寬流程文件檢視頁（`/workflow/document/:id/workflow`），點選流程不再誤跳至「文件搜尋」；前後端與 PDF 統一改派紀錄排版（`[改派] YYYYMMDD HH:mm`、純名稱 `來源 -> 目標`、`--` 區隔）。
+  - **自動化 Vue 3 前端 SBOM（`vite.config.ts`、`SbomService.java`）**：新增 Vite 建置外掛自動產出 `dist/sbom-frontend.json`（含實際安裝版本與 CycloneDX `purl`），於執行期 SBOM 徹底移除已退役之 AngularJS／jQuery／Bootstrap 3 條目。
+- **全文檢索穩定性與 CLI 工具雙語文件強化**：
+  - **RAM Lucene 啟動自動重建索引與命中片段保留（`LuceneIndexingHandler.java`）**：記憶體索引（`RAM`）啟動時自動於背景執行純索引重建（`OcrMode.NONE`），避免重啟後文件標題與檔名搜尋為空；並修正同文件標題與附件同時命中時 `highlight` 片段被覆寫為 `null` 之問題。
+  - **CLI 工具統一雙語文件與英文輸出（`tools/`）**：將 `file-importer`、`moodle-exporter`、`workflow-api-client` 統一整理為英文為主（`README.md`）＋繁體中文（`README.zh-TW.md`），並將 `FileImporter.java`／`file-importer.jar` 改為固定英文終端與 Log 標籤，徹底避免 Windows CMD 亂碼。
+
+---
+
+## [v3.0.3]
 
 ### 新增與優化 (Added & Improved)
 - **工作流程主表單欄位關卡填寫權限、嚴格機密遮蔽與設計器版面優化（`WorkflowFormUtil.java`、`RouteResource.java`、`DocumentResource.java`、`RouteModelResource.java`、`WorkflowForm.js`、`settings.workflow.edit.html`、`SettingsWorkflowEdit.js`、`Workflow.js`、`DocumentViewWorkflow.js`、`document.view.html`、`DocumentView.js`、`TestWorkflowFieldStagePermissions.java`、16 國語系）**：
