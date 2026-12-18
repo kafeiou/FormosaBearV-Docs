@@ -92,11 +92,19 @@ public final class BuiltInWorkflowTemplateLoader {
     }
 
     public static JsonObject loadTemplate(String folder, String locale) {
+        if (Strings.isNullOrEmpty(folder)) {
+            throw new IllegalArgumentException("Invalid built-in template folder: " + folder);
+        }
+        String safeFolder = folder.trim();
+        if (!TEMPLATE_FOLDERS.contains(safeFolder)) {
+            throw new IllegalArgumentException("Invalid built-in template folder: " + folder);
+        }
+
         String norm = normalizeLocale(locale);
-        String path = "/workflows/" + folder + "/" + norm + ".json";
+        String path = "/workflows/" + safeFolder + "/" + norm + ".json";
         InputStream is = BuiltInWorkflowTemplateLoader.class.getResourceAsStream(path);
         if (is == null && !"en".equals(norm)) {
-            path = "/workflows/" + folder + "/en.json";
+            path = "/workflows/" + safeFolder + "/en.json";
             is = BuiltInWorkflowTemplateLoader.class.getResourceAsStream(path);
         }
         if (is == null) {
