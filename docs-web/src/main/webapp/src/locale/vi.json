@@ -1598,7 +1598,15 @@
     "stage_custom": "Bước chỉ định...",
     "vis_all": "Mọi người (Mặc định)",
     "vis_editable_only": "Chỉ bước được sửa (Bảo mật)",
-    "grid_expand": "Phóng to bảng"
+    "grid_expand": "Phóng to bảng",
+    "type_label": "Nhãn (Văn bản & URL)",
+    "label_content_placeholder": "Nhập hướng dẫn, URL (https://...) hoặc [Chữ liên kết](https://...)",
+    "label_content_help": "Hỗ trợ văn bản thuần, tự động nhận diện URL (https://, http://, mailto:) và [Chữ](URL).",
+    "label_tone": "Kiểu hiển thị",
+    "label_tone_default": "Văn bản thường",
+    "label_tone_info": "Thông tin (Xanh)",
+    "label_tone_warn": "Lưu ý (Vàng)",
+    "label_show_in_pdf": "Hiển thị khi xuất PDF"
   },
   "workflow_picker": {
     "search_placeholder": "Tìm quy trình hoặc danh mục...",

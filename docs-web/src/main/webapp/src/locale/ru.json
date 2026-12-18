@@ -1598,7 +1598,15 @@
     "stage_custom": "Выбранные этапы...",
     "vis_all": "Все (по умолч.)",
     "vis_editable_only": "Только этапы редактирования (Конфиденциально)",
-    "grid_expand": "Развернуть таблицу"
+    "grid_expand": "Развернуть таблицу",
+    "type_label": "Метка (Текст и URL)",
+    "label_content_placeholder": "Введите текст, URL (https://...) или [Текст](https://...)",
+    "label_content_help": "Поддерживает обычный текст, автоссылки (https://, http://, mailto:) и [Текст](URL).",
+    "label_tone": "Стиль",
+    "label_tone_default": "Обычный текст",
+    "label_tone_info": "Инфо (Синий)",
+    "label_tone_warn": "Внимание (Янтарный)",
+    "label_show_in_pdf": "Включать в экспорт PDF"
   },
   "workflow_picker": {
     "search_placeholder": "Поиск процесса или категории...",

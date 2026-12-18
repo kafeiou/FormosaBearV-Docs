@@ -75,6 +75,17 @@ const visModeOptions = computed(() => [
   { value: 'CUSTOM', label: t('workflow_form.stage_custom') },
 ])
 
+const labelVisModeOptions = computed(() => [
+  { value: 'ALL', label: t('workflow_form.vis_all') },
+  { value: 'CUSTOM', label: t('workflow_form.stage_custom') },
+])
+
+const labelToneOptions = computed(() => [
+  { value: 'default' as const, label: t('workflow_form.label_tone_default') },
+  { value: 'info' as const, label: t('workflow_form.label_tone_info') },
+  { value: 'warn' as const, label: t('workflow_form.label_tone_warn') },
+])
+
 function touch() {
   emit('update:modelValue', [...fields.value])
 }
@@ -119,6 +130,14 @@ function onFieldTypeChange(f: WorkflowFormField, newType: WorkflowFieldType) {
     }
     if (!f.max_rows) f.max_rows = GRID_DEFAULT_MAX_ROWS
     f.show_in_summary = false
+  }
+  if (newType === 'LABEL') {
+    f.required = false
+    f.show_in_summary = false
+    delete f.editable_by
+    if (f.content === undefined) f.content = ''
+    if (!f.tone) f.tone = 'default'
+    if (f.show_in_pdf === undefined) f.show_in_pdf = true
   }
   touch()
 }
@@ -324,7 +343,7 @@ function toggleStageVisible(f: WorkflowFormField, stage: string, checked: boolea
           style="flex: 1; min-width: 120px;"
           @update:model-value="touch"
         />
-        <label class="wf-inline-check">
+        <label v-if="f.type !== 'LABEL'" class="wf-inline-check">
           <Checkbox v-model="f.required" binary @update:model-value="touch" />
           <span>{{ t('workflow_form.required') }}</span>
         </label>
@@ -363,6 +382,41 @@ function toggleStageVisible(f: WorkflowFormField, stage: string, checked: boolea
 
       <!-- Type-specific options -->
       <div class="wf-row-sub">
+        <div v-if="f.type === 'LABEL'" class="wf-label-editor">
+          <Textarea
+            v-model="f.content"
+            :placeholder="t('workflow_form.label_content_placeholder')"
+            rows="3"
+            auto-resize
+            maxlength="2000"
+            style="width: 100%;"
+            @update:model-value="touch"
+          />
+          <div class="wf-label-opts-row">
+            <div class="wf-label-tone-wrap">
+              <span class="wf-stage-label">{{ t('workflow_form.label_tone') }}</span>
+              <Select
+                :model-value="f.tone || 'default'"
+                :options="labelToneOptions"
+                option-label="label"
+                option-value="value"
+                size="small"
+                style="width: 150px;"
+                @update:model-value="(v) => { f.tone = v; touch() }"
+              />
+            </div>
+            <label class="wf-inline-check">
+              <Checkbox
+                :model-value="f.show_in_pdf !== false"
+                binary
+                @update:model-value="(v) => { f.show_in_pdf = Boolean(v); touch() }"
+              />
+              <span>{{ t('workflow_form.label_show_in_pdf') }}</span>
+            </label>
+          </div>
+          <small class="wf-label-help">{{ t('workflow_form.label_content_help') }}</small>
+        </div>
+
         <InputText
           v-if="f.type === 'TEXT' || f.type === 'TEXTAREA'"
           v-model="f.placeholder"
@@ -407,7 +461,7 @@ function toggleStageVisible(f: WorkflowFormField, stage: string, checked: boolea
           @update:model-value="(v) => setFieldOptionsText(f, String(v ?? ''))"
         />
 
-        <label v-if="allowSummary && f.type !== 'GRID'" class="wf-inline-check">
+        <label v-if="allowSummary && f.type !== 'GRID' && f.type !== 'LABEL'" class="wf-inline-check">
           <Checkbox v-model="f.show_in_summary" binary @update:model-value="touch" />
           <span class="wf-muted-sm">{{ t('workflow_form.show_in_summary') }}</span>
         </label>
@@ -548,7 +602,7 @@ function toggleStageVisible(f: WorkflowFormField, stage: string, checked: boolea
 
       <!-- Stage Permissions (Main Form Only) -->
       <div v-if="allowStagePermissions" class="wf-stage-perms">
-        <div class="wf-stage-col">
+        <div v-if="f.type !== 'LABEL'" class="wf-stage-col">
           <label class="wf-stage-label">{{ t('workflow_form.editable_by') }}</label>
           <Select
             :model-value="getEditMode(f)"
@@ -583,7 +637,7 @@ function toggleStageVisible(f: WorkflowFormField, stage: string, checked: boolea
           <label class="wf-stage-label">{{ t('workflow_form.visible_to') }}</label>
           <Select
             :model-value="getVisMode(f)"
-            :options="visModeOptions"
+            :options="f.type === 'LABEL' ? labelVisModeOptions : visModeOptions"
             option-label="label"
             option-value="value"
             size="small"
@@ -709,5 +763,30 @@ function toggleStageVisible(f: WorkflowFormField, stage: string, checked: boolea
   flex-wrap: wrap;
   gap: 8px;
   padding-top: 3px;
+}
+
+.wf-label-editor {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.wf-label-opts-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.wf-label-tone-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wf-label-help {
+  color: var(--fbv-text-muted);
+  font-size: 0.78rem;
 }
 </style>

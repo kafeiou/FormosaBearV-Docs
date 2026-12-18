@@ -1598,7 +1598,15 @@
     "stage_custom": "Hapa specifikë...",
     "vis_all": "Të gjithë (Parazgjedhur)",
     "vis_editable_only": "Vetëm hapat me leje (Konfidenciale)",
-    "grid_expand": "Zgjero tabelën"
+    "grid_expand": "Zgjero tabelën",
+    "type_label": "Etiketë (Tekst & URL)",
+    "label_content_placeholder": "Shkruani tekst, URL (https://...) ose [Tekst](https://...)",
+    "label_content_help": "Mbështet tekst të thjeshtë, URL automatike (https://, http://, mailto:) dhe [Tekst](URL).",
+    "label_tone": "Stili",
+    "label_tone_default": "Tekst i thjeshtë",
+    "label_tone_info": "Info (Blu)",
+    "label_tone_warn": "Njoftim (I verdhë)",
+    "label_show_in_pdf": "Përfshi në eksportin PDF"
   },
   "workflow_picker": {
     "search_placeholder": "Kërko rrjedhë pune ose kategori...",

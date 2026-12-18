@@ -1598,7 +1598,15 @@
     "stage_custom": "Wybrane etapy...",
     "vis_all": "Wszyscy (Domyślnie)",
     "vis_editable_only": "Tylko etapy edycji (Poufne)",
-    "grid_expand": "Powiększ tabelę"
+    "grid_expand": "Powiększ tabelę",
+    "type_label": "Etykieta (Tekst i URL)",
+    "label_content_placeholder": "Wpisz tekst, adres URL (https://...) lub [Tekst](https://...)",
+    "label_content_help": "Obsługuje zwykły tekst, automatyczne URL (https://, http://, mailto:) oraz [Tekst](URL).",
+    "label_tone": "Styl",
+    "label_tone_default": "Zwykły tekst",
+    "label_tone_info": "Info (Niebieski)",
+    "label_tone_warn": "Uwaga (Bursztynowy)",
+    "label_show_in_pdf": "Uwzględnij w eksporcie PDF"
   },
   "workflow_picker": {
     "search_placeholder": "Szukaj przepływu lub kategorii...",

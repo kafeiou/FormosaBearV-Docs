@@ -1598,7 +1598,15 @@
     "stage_custom": "Određeni koraci...",
     "vis_all": "Svi (Podrazumevano)",
     "vis_editable_only": "Samo koraci za izmenu (Poverljivo)",
-    "grid_expand": "Proširi tabelu"
+    "grid_expand": "Proširi tabelu",
+    "type_label": "Ознака (Текст и URL)",
+    "label_content_placeholder": "Унесите текст, URL (https://...) или [Текст](https://...)",
+    "label_content_help": "Подржава обичан текст, аутоматске URL-ове (https://, http://, mailto:) и [Текст](URL).",
+    "label_tone": "Стил",
+    "label_tone_default": "Обичан текст",
+    "label_tone_info": "Инфо (Плаво)",
+    "label_tone_warn": "Напомена (Жуто)",
+    "label_show_in_pdf": "Укључи у PDF извоз"
   },
   "workflow_picker": {
     "search_placeholder": "Pretraži tok rada ili kategoriju...",

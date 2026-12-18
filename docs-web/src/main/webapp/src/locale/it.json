@@ -1598,7 +1598,15 @@
     "stage_custom": "Fasi specifiche...",
     "vis_all": "Tutti (Predefinito)",
     "vis_editable_only": "Solo fasi autorizzate (Riservato)",
-    "grid_expand": "Espandi tabella"
+    "grid_expand": "Espandi tabella",
+    "type_label": "Etichetta (Testo e URL)",
+    "label_content_placeholder": "Inserisci testo, URL (https://...) o [Testo](https://...)",
+    "label_content_help": "Supporta testo semplice, URL automatici (https://, http://, mailto:) e [Testo](URL).",
+    "label_tone": "Stile",
+    "label_tone_default": "Testo semplice",
+    "label_tone_info": "Info (Blu)",
+    "label_tone_warn": "Avviso (Ambra)",
+    "label_show_in_pdf": "Includi in esportazione PDF"
   },
   "workflow_picker": {
     "search_placeholder": "Cerca flusso o categoria...",

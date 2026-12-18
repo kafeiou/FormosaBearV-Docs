@@ -8,6 +8,7 @@ import {
   formatStepComment,
   hydrateFormData,
   isFieldEditableByInitiator,
+  parseLabelSegments,
   serializeFormData,
   splitDateTimeValue,
   translateWorkflowError,
@@ -243,5 +244,32 @@ describe('workflowForm utilities', () => {
         { key: 'f_1', label: 'Assignee', type: 'USER_PICKER' },
       ]),
     ).toBe('workflow_error.self_assignment(field=Assignee)')
+  })
+
+  it('parses LABEL text+URL segments safely and skips LABEL in form validation/serialization', () => {
+    const segs = parseLabelSegments(
+      'See [Policy](https://docs.example.com/p) or https://example.com/a. Ignore javascript:alert(1)',
+    )
+    expect(segs).toEqual([
+      { type: 'text', text: 'See ' },
+      { type: 'link', text: 'Policy', href: 'https://docs.example.com/p' },
+      { type: 'text', text: ' or ' },
+      { type: 'link', text: 'https://example.com/a', href: 'https://example.com/a' },
+      { type: 'text', text: '. Ignore javascript:alert(1)' },
+    ])
+
+    const fields: WorkflowFormField[] = [
+      {
+        key: 'notice',
+        label: 'Notice',
+        type: 'LABEL',
+        content: 'Read https://example.com',
+        tone: 'info',
+        show_in_pdf: true,
+      },
+      { key: 'title', label: 'Title', type: 'TEXT', required: true },
+    ]
+    expect(validateWorkflowForm(fields, { title: 'OK' }, mockT)).toBe('')
+    expect(JSON.parse(serializeFormData(fields, { title: 'OK' }))).toEqual({ title: 'OK' })
   })
 })

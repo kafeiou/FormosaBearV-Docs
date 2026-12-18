@@ -1598,7 +1598,15 @@
     "stage_custom": "指定关卡...",
     "vis_all": "全部显示（默认）",
     "vis_editable_only": "仅可编辑对象显示（严格机密）",
-    "grid_expand": "放大编辑表格"
+    "grid_expand": "放大编辑表格",
+    "type_label": "说明标签（文字／网址）",
+    "label_content_placeholder": "输入说明文字、网址（https://...），或 [链接文字](https://...)",
+    "label_content_help": "支持纯文本、自动识别网址（https://、http://、mailto:）与 [链接文字](网址) 语法。",
+    "label_tone": "显示样式",
+    "label_tone_default": "纯文本",
+    "label_tone_info": "蓝色提示",
+    "label_tone_warn": "黄色警示",
+    "label_show_in_pdf": "导出 PDF 时显示"
   },
   "workflow_picker": {
     "search_placeholder": "搜索工作流程或分类...",

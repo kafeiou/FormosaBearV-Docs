@@ -21,8 +21,40 @@ import java.util.*;
 public final class WorkflowFormUtil {
     public static final Set<String> VALID_TYPES = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
             "TEXT", "TEXTAREA", "NUMBER", "DATE", "DATE_RANGE", "DATETIME_RANGE",
-            "SELECT", "CHECKBOX_GROUP", "CHECKBOX", "USER_PICKER", "TARGET_PICKER", "GRID"
+            "SELECT", "CHECKBOX_GROUP", "CHECKBOX", "USER_PICKER", "TARGET_PICKER", "GRID", "LABEL"
     )));
+
+    public static final Set<String> VALID_LABEL_TONES = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+            "default", "info", "warn"
+    )));
+
+    private static final java.util.regex.Pattern MD_LINK_PATTERN = java.util.regex.Pattern.compile(
+            "\\[([^\\]\\r\\n]+)\\]\\(((?:https?://|mailto:)[^\\s)\\r\\n]+)\\)",
+            java.util.regex.Pattern.CASE_INSENSITIVE
+    );
+
+    /**
+     * Converts LABEL markdown links [text](url) into clean plain text "text (url)" for PDF export.
+     */
+    public static String formatLabelContentForPdf(String content) {
+        if (Strings.isNullOrEmpty(content)) {
+            return "-";
+        }
+        String trimmed = content.trim();
+        if (trimmed.isEmpty()) {
+            return "-";
+        }
+        java.util.regex.Matcher m = MD_LINK_PATTERN.matcher(trimmed);
+        StringBuffer sb = new StringBuffer();
+        while (m.find()) {
+            String text = m.group(1).trim();
+            String url = m.group(2).trim();
+            String replacement = text.equalsIgnoreCase(url) ? url : (text + " (" + url + ")");
+            m.appendReplacement(sb, java.util.regex.Matcher.quoteReplacement(replacement));
+        }
+        m.appendTail(sb);
+        return sb.toString();
+    }
 
     public static final Set<String> VALID_GRID_COLUMN_TYPES = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
             "TEXT", "TEXTAREA", "NUMBER", "DATE", "SELECT", "CHECKBOX"
@@ -119,9 +151,10 @@ public final class WorkflowFormUtil {
                 throw new IllegalArgumentException("Duplicate form field key: " + key);
             }
 
-            boolean required = f.getBoolean("required", false);
-            boolean showInSummary = f.getBoolean("show_in_summary", false);
-            String placeholder = f.getString("placeholder", "").trim();
+            boolean isLabel = "LABEL".equals(type);
+            boolean required = !isLabel && f.getBoolean("required", false);
+            boolean showInSummary = !isLabel && f.getBoolean("show_in_summary", false);
+            String placeholder = isLabel ? "" : f.getString("placeholder", "").trim();
             if (placeholder.length() > 200) {
                 placeholder = placeholder.substring(0, 200);
             }
@@ -138,9 +171,24 @@ public final class WorkflowFormUtil {
                 fb.add("placeholder", placeholder);
             }
 
-            JsonArray cleanEditableBy = normalizeStageTokenArray(f, "editable_by", false);
-            if (cleanEditableBy != null) {
-                fb.add("editable_by", cleanEditableBy);
+            if (isLabel) {
+                String content = f.getString("content", "").trim();
+                if (content.length() > 2000) {
+                    throw new IllegalArgumentException("LABEL field '" + label + "' content exceeds maximum length of 2000 characters");
+                }
+                String tone = f.getString("tone", "default").trim().toLowerCase(Locale.ROOT);
+                if (!VALID_LABEL_TONES.contains(tone)) {
+                    tone = "default";
+                }
+                boolean showInPdf = f.getBoolean("show_in_pdf", true);
+                fb.add("content", content);
+                fb.add("tone", tone);
+                fb.add("show_in_pdf", showInPdf);
+            } else {
+                JsonArray cleanEditableBy = normalizeStageTokenArray(f, "editable_by", false);
+                if (cleanEditableBy != null) {
+                    fb.add("editable_by", cleanEditableBy);
+                }
             }
             JsonArray cleanVisibleTo = normalizeStageTokenArray(f, "visible_to", true);
             if (cleanVisibleTo != null) {
@@ -318,6 +366,9 @@ public final class WorkflowFormUtil {
             boolean isNullOrMissing = rawVal == null || rawVal.getValueType() == JsonValue.ValueType.NULL;
 
             switch (type) {
+                case "LABEL":
+                    // Display-only label component; never required and never stored in form_data
+                    break;
                 case "TEXT":
                 case "TEXTAREA": {
                     String str = isNullOrMissing ? "" : readStringValue(rawVal).trim();

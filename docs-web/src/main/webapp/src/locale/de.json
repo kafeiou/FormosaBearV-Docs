@@ -1598,7 +1598,15 @@
     "stage_custom": "Bestimmte Schritte...",
     "vis_all": "Alle (Standard)",
     "vis_editable_only": "Nur bearbeitende Schritte (Vertraulich)",
-    "grid_expand": "Tabelle vergrößern"
+    "grid_expand": "Tabelle vergrößern",
+    "type_label": "Hinweis (Text & URL)",
+    "label_content_placeholder": "Hinweistext, URL (https://...) oder [Linktext](https://...) eingeben",
+    "label_content_help": "Unterstützt Klartext, automatische URLs (https://, http://, mailto:) und [Linktext](URL).",
+    "label_tone": "Stil",
+    "label_tone_default": "Klartext",
+    "label_tone_info": "Info (Blau)",
+    "label_tone_warn": "Hinweis (Gelb)",
+    "label_show_in_pdf": "Im PDF-Export anzeigen"
   },
   "workflow_picker": {
     "search_placeholder": "Workflow oder Kategorie suchen...",

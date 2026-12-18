@@ -1598,7 +1598,15 @@
     "stage_custom": "Pasos específicos...",
     "vis_all": "Todos (Predeterminado)",
     "vis_editable_only": "Solo etapas editables (Confidencial)",
-    "grid_expand": "Ampliar tabla"
+    "grid_expand": "Ampliar tabla",
+    "type_label": "Etiqueta (Texto y URL)",
+    "label_content_placeholder": "Ingrese texto, URL (https://...) o [Texto](https://...)",
+    "label_content_help": "Admite texto plano, enlaces automáticos (https://, http://, mailto:) y [Texto](URL).",
+    "label_tone": "Estilo",
+    "label_tone_default": "Texto simple",
+    "label_tone_info": "Info (Azul)",
+    "label_tone_warn": "Aviso (Ámbar)",
+    "label_show_in_pdf": "Incluir en exportación PDF"
   },
   "workflow_picker": {
     "search_placeholder": "Buscar flujo o categoría...",

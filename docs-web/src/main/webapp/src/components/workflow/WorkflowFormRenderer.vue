@@ -14,6 +14,7 @@ import { useDirectoryStore } from '@/stores/directory'
 import {
   combineDateTimeValue,
   formatDateToIso,
+  parseLabelSegments,
   splitDateTimeValue,
   TARGET_PICKER_MAX,
   TIME_SLOTS_30M,
@@ -218,6 +219,21 @@ onMounted(() => {
               </template>
               <span v-else>-</span>
             </div>
+            <div v-else-if="f.type === 'LABEL'" class="wf-label-block" :class="`tone-${f.tone || 'default'}`" data-testid="wf-label-block">
+              <template v-for="(seg, sIdx) in parseLabelSegments(f.content)" :key="sIdx">
+                <a
+                  v-if="seg.type === 'link'"
+                  :href="seg.href"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="wf-label-link"
+                >
+                  {{ seg.text }}
+                </a>
+                <template v-else>{{ seg.text }}</template>
+              </template>
+              <span v-if="!f.content">-</span>
+            </div>
             <span v-else class="wf-ro-text">{{ formatReadonlyValue(f) }}</span>
           </div>
         </div>
@@ -234,9 +250,30 @@ onMounted(() => {
             <span v-if="f.required" class="wf-req">*</span>
           </label>
 
+          <!-- LABEL (Display-only text + URL block) -->
+          <div
+            v-if="f.type === 'LABEL'"
+            class="wf-label-block"
+            :class="`tone-${f.tone || 'default'}`"
+            data-testid="wf-label-block"
+          >
+            <template v-for="(seg, sIdx) in parseLabelSegments(f.content)" :key="sIdx">
+              <a
+                v-if="seg.type === 'link'"
+                :href="seg.href"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="wf-label-link"
+              >
+                {{ seg.text }}
+              </a>
+              <template v-else>{{ seg.text }}</template>
+            </template>
+          </div>
+
           <!-- TEXT -->
           <InputText
-            v-if="f.type === 'TEXT'"
+            v-else-if="f.type === 'TEXT'"
             :model-value="String(data[f.key] ?? '')"
             :placeholder="f.placeholder || ''"
             size="small"
@@ -548,5 +585,37 @@ onMounted(() => {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+.wf-label-block {
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  white-space: pre-line;
+  word-break: break-word;
+  border: 1px solid var(--fbv-border);
+  background: var(--fbv-surface-alt);
+  color: var(--fbv-text-color);
+}
+
+.wf-label-block.tone-info {
+  border-color: color-mix(in srgb, #2563eb 45%, var(--fbv-border));
+  background: color-mix(in srgb, #2563eb 10%, var(--fbv-surface));
+}
+
+.wf-label-block.tone-warn {
+  border-color: color-mix(in srgb, #d97706 50%, var(--fbv-border));
+  background: color-mix(in srgb, #f59e0b 12%, var(--fbv-surface));
+}
+
+.wf-label-link {
+  color: var(--p-primary-color);
+  text-decoration: underline;
+  font-weight: 500;
+}
+
+.wf-label-link:hover {
+  opacity: 0.85;
 }
 </style>

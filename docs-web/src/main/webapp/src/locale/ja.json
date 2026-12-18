@@ -1598,7 +1598,15 @@
     "stage_custom": "指定ステップ...",
     "vis_all": "全員表示（既定）",
     "vis_editable_only": "編集権限者のみ表示（機密）",
-    "grid_expand": "テーブルを拡大編集"
+    "grid_expand": "テーブルを拡大編集",
+    "type_label": "ラベル（テキスト／URL）",
+    "label_content_placeholder": "説明文、URL（https://...）、または [リンク文字](https://...) を入力",
+    "label_content_help": "プレーンテキスト、URL自動リンク（https://, http://, mailto:）、[文字](URL) に対応します。",
+    "label_tone": "表示スタイル",
+    "label_tone_default": "通常テキスト",
+    "label_tone_info": "情報（青）",
+    "label_tone_warn": "注意（黄）",
+    "label_show_in_pdf": "PDF 出力に含める"
   },
   "workflow_picker": {
     "search_placeholder": "ワークフローまたはカテゴリを検索...",

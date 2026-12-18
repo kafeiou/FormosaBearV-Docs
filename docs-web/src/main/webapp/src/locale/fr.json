@@ -1598,7 +1598,15 @@
     "stage_custom": "Étapes spécifiques...",
     "vis_all": "Tous (Défaut)",
     "vis_editable_only": "Étapes autorisées uniquement (Confidentiel)",
-    "grid_expand": "Agrandir le tableau"
+    "grid_expand": "Agrandir le tableau",
+    "type_label": "Étiquette (Texte & URL)",
+    "label_content_placeholder": "Saisissez un texte, une URL (https://...) ou [Texte](https://...)",
+    "label_content_help": "Prend en charge le texte brut, les URL automatiques (https://, http://, mailto:) et [Texte](URL).",
+    "label_tone": "Style",
+    "label_tone_default": "Texte simple",
+    "label_tone_info": "Info (Bleu)",
+    "label_tone_warn": "Avertissement (Ambre)",
+    "label_show_in_pdf": "Inclure dans le PDF"
   },
   "workflow_picker": {
     "search_placeholder": "Rechercher un workflow ou une catégorie...",

@@ -1598,7 +1598,15 @@
     "stage_custom": "Specific Steps...",
     "vis_all": "Everyone (Default)",
     "vis_editable_only": "Editable Stages Only (Confidential)",
-    "grid_expand": "Expand Table"
+    "grid_expand": "Expand Table",
+    "type_label": "Label (Text & URL)",
+    "label_content_placeholder": "Enter guidance text, bare URLs (https://...), or [Link Text](https://...)",
+    "label_content_help": "Supports plain text, auto-linked URLs (https://, http://, mailto:), and [Link Text](URL).",
+    "label_tone": "Style",
+    "label_tone_default": "Plain Text",
+    "label_tone_info": "Info (Blue)",
+    "label_tone_warn": "Notice (Amber)",
+    "label_show_in_pdf": "Include in PDF export"
   },
   "workflow_picker": {
     "search_placeholder": "Search workflow or category...",

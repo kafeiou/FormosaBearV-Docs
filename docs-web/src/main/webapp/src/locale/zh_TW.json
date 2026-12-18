@@ -1598,7 +1598,15 @@
     "stage_custom": "指定關卡...",
     "vis_all": "全部顯示（預設）",
     "vis_editable_only": "僅可編輯對象顯示（嚴格機密）",
-    "grid_expand": "放大編輯表格"
+    "grid_expand": "放大編輯表格",
+    "type_label": "說明標籤（文字／網址）",
+    "label_content_placeholder": "輸入說明文字、網址（https://...），或 [連結文字](https://...)",
+    "label_content_help": "支援純文字、自動辨識網址（https://、http://、mailto:）與 [連結文字](網址) 語法。",
+    "label_tone": "顯示樣式",
+    "label_tone_default": "純文字",
+    "label_tone_info": "藍色提示",
+    "label_tone_warn": "黃色警示",
+    "label_show_in_pdf": "匯出 PDF 時顯示"
   },
   "workflow_picker": {
     "search_placeholder": "搜尋工作流程或分類...",

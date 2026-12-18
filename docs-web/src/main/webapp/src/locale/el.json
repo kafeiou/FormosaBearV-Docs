@@ -1598,7 +1598,15 @@
     "stage_custom": "Συγκεκριμένα βήματα...",
     "vis_all": "Όλοι (Προεπιλογή)",
     "vis_editable_only": "Μόνο βήματα επεξεργασίας (Εμπιστευτικό)",
-    "grid_expand": "Ανάπτυξη πίνακα"
+    "grid_expand": "Ανάπτυξη πίνακα",
+    "type_label": "Ετικέτα (Κείμενο & URL)",
+    "label_content_placeholder": "Εισαγάγετε κείμενο, URL (https://...) ή [Κείμενο](https://...)",
+    "label_content_help": "Υποστηρίζει απλό κείμενο, αυτόματα URL (https://, http://, mailto:) και [Κείμενο](URL).",
+    "label_tone": "Στυλ",
+    "label_tone_default": "Απλό κείμενο",
+    "label_tone_info": "Πληροφορία (Μπλε)",
+    "label_tone_warn": "Ειδοποίηση (Κίτρινο)",
+    "label_show_in_pdf": "Συμπερίληψη στην εξαγωγή PDF"
   },
   "workflow_picker": {
     "search_placeholder": "Αναζήτηση ροής ή κατηγορίας...",

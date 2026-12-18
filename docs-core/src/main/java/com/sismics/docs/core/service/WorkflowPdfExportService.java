@@ -219,13 +219,19 @@ public class WorkflowPdfExportService {
                 int scalarCount = 0;
                 for (int fi = 0; fi < initFields.size(); fi++) {
                     JsonObject fDef = initFields.getJsonObject(fi);
-                    if ("GRID".equals(fDef.getString("type", ""))) {
+                    String fType = fDef.getString("type", "");
+                    if ("GRID".equals(fType)) {
                         gridFields.add(fDef);
+                        continue;
+                    }
+                    if ("LABEL".equals(fType) && !fDef.getBoolean("show_in_pdf", true)) {
                         continue;
                     }
                     String fKey = fDef.getString("key", "");
                     String fLabel = fDef.getString("label", fKey);
-                    String fVal = WorkflowFormUtil.formatFieldValue(fDef, initData.get(fKey), lang);
+                    String fVal = "LABEL".equals(fType)
+                            ? WorkflowFormUtil.formatLabelContentForPdf(fDef.getString("content", ""))
+                            : WorkflowFormUtil.formatFieldValue(fDef, initData.get(fKey), lang);
 
                     PdfPCell lc = new PdfPCell(new Phrase(fLabel, tdBoldFont));
                     lc.setBackgroundColor(new Color(241, 245, 249));
@@ -309,11 +315,26 @@ public class WorkflowPdfExportService {
                 }
                 JsonArray sFields = WorkflowFormUtil.parseArrayOrEmpty(step.getFormFields());
                 JsonObject sData = WorkflowFormUtil.parseObjectOrEmpty(step.getFormData());
-                if (!sFields.isEmpty() && !sData.isEmpty()) {
+                if (!sFields.isEmpty()) {
                     for (int fi = 0; fi < sFields.size(); fi++) {
                         JsonObject fDef = sFields.getJsonObject(fi);
                         String fKey = fDef.getString("key", "");
-                        if (sData.containsKey(fKey) && !sData.isNull(fKey)) {
+                        String fType = fDef.getString("type", "");
+                        if ("LABEL".equals(fType)) {
+                            if (fDef.getBoolean("show_in_pdf", true)) {
+                                String lblContent = WorkflowFormUtil.formatLabelContentForPdf(fDef.getString("content", ""));
+                                if (!"-".equals(lblContent)) {
+                                    if (commentAndForm.length() > 0) {
+                                        commentAndForm.append("\n");
+                                    }
+                                    commentAndForm.append(fDef.getString("label", fKey))
+                                            .append(": ")
+                                            .append(lblContent);
+                                }
+                            }
+                            continue;
+                        }
+                        if (!sData.isEmpty() && sData.containsKey(fKey) && !sData.isNull(fKey)) {
                             if (commentAndForm.length() > 0) {
                                 commentAndForm.append("\n");
                             }

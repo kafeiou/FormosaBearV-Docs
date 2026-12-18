@@ -15,6 +15,7 @@ export type WorkflowFieldType =
   | 'USER_PICKER'
   | 'TARGET_PICKER'
   | 'GRID'
+  | 'LABEL'
 
 export type GridColumnType = 'TEXT' | 'TEXTAREA' | 'NUMBER' | 'DATE' | 'SELECT' | 'CHECKBOX'
 
@@ -46,6 +47,9 @@ export interface WorkflowFormField {
   show_in_summary?: boolean
   editable_by?: string[]
   visible_to?: string[]
+  content?: string
+  tone?: 'default' | 'info' | 'warn'
+  show_in_pdf?: boolean
 }
 
 export interface StepConditionRule {

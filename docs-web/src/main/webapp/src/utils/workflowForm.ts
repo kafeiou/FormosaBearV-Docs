@@ -19,7 +19,58 @@ export const WORKFLOW_FIELD_TYPES: WorkflowFieldType[] = [
   'USER_PICKER',
   'TARGET_PICKER',
   'GRID',
+  'LABEL',
 ]
+
+export type LabelSegment =
+  | { type: 'text'; text: string }
+  | { type: 'link'; text: string; href: string }
+
+/**
+ * Safely parses plain text mixed with Markdown links [text](url) and bare URLs
+ * (http://, https://, mailto:) into typed render segments with zero raw HTML.
+ */
+export function parseLabelSegments(content?: string | null): LabelSegment[] {
+  if (!content) return []
+  const segments: LabelSegment[] = []
+  const pushText = (text: string) => {
+    if (!text) return
+    const prev = segments[segments.length - 1]
+    if (prev && prev.type === 'text') prev.text += text
+    else segments.push({ type: 'text', text })
+  }
+  const pattern =
+    /\[([^\]\r\n]+)\]\(((?:https?:\/\/|mailto:)[^\s)\r\n]+)\)|((?:https?:\/\/|mailto:)[^\s<>()\r\n]+)/gi
+  let lastIndex = 0
+  let match: RegExpExecArray | null
+  while ((match = pattern.exec(content)) !== null) {
+    if (match.index > lastIndex) {
+      pushText(content.slice(lastIndex, match.index))
+    }
+    if (match[1] !== undefined && match[2] !== undefined) {
+      segments.push({ type: 'link', text: match[1], href: match[2] })
+    } else if (match[3] !== undefined) {
+      let url = match[3]
+      let trailing = ''
+      const punctMatch = /[.,;:!?。，；：！？、]+$/.exec(url)
+      if (punctMatch) {
+        trailing = punctMatch[0]
+        url = url.slice(0, url.length - trailing.length)
+      }
+      if (url) {
+        segments.push({ type: 'link', text: url, href: url })
+      }
+      if (trailing) {
+        pushText(trailing)
+      }
+    }
+    lastIndex = pattern.lastIndex
+  }
+  if (lastIndex < content.length) {
+    pushText(content.slice(lastIndex))
+  }
+  return segments
+}
 
 export const GRID_COLUMN_TYPES: GridColumnType[] = [
   'TEXT',
@@ -126,7 +177,13 @@ export function filterInitiatorFields(
   fields: WorkflowFormField[] | null | undefined,
 ): WorkflowFormField[] {
   if (!Array.isArray(fields)) return []
-  return fields.filter((f) => isFieldEditableByInitiator(f))
+  return fields.filter((f) => {
+    if (f.type === 'LABEL') {
+      if (!Array.isArray(f.visible_to) || f.visible_to.length === 0) return true
+      return f.visible_to.includes('ALL') || f.visible_to.includes('INITIATOR')
+    }
+    return isFieldEditableByInitiator(f)
+  })
 }
 
 /**
@@ -145,6 +202,7 @@ export function hydrateFormData(
   const out: Record<string, unknown> = {}
   const src = rawData && typeof rawData === 'object' ? rawData : {}
   for (const f of fields || []) {
+    if (f.type === 'LABEL') continue
     const val = src[f.key]
     if (f.type === 'CHECKBOX') {
       out[f.key] = val === true || val === 'true'
@@ -242,6 +300,7 @@ export function serializeFormData(
   const src = formData && typeof formData === 'object' ? formData : {}
 
   for (const f of fields || []) {
+    if (f.type === 'LABEL') continue
     const val = src[f.key]
     if (f.type === 'CHECKBOX') {
       out[f.key] = Boolean(val)
@@ -341,6 +400,7 @@ export function validateWorkflowForm(
 ): string {
   const src = formData && typeof formData === 'object' ? formData : {}
   for (const f of fields || []) {
+    if (f.type === 'LABEL') continue
     const val = src[f.key]
     if (f.type === 'DATE_RANGE' || f.type === 'DATETIME_RANGE') {
       const obj = (val && typeof val === 'object' ? val : {}) as Record<string, unknown>
