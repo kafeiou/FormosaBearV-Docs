@@ -1185,7 +1185,13 @@
       "disable_message": "La désactivation de « {name} » supprimera ses étiquettes protégées et leurs permissions ACL (vous devrez réattribuer les permissions en cas de réactivation). Les données historiques seront conservées. Continuer ?",
       "disable_success": "« {name} » désactivé et ses étiquettes protégées supprimées.",
       "action_failed": "L'opération sur le plugin a échoué. Veuillez réessayer.",
-      "disable_purge_message": "AVERTISSEMENT : La désactivation de « {name} » supprimera définitivement TOUTES les données du plugin (paramètres, jetons, modèles, journaux), ses étiquettes protégées et son groupe dédié, sans possibilité de restauration (OpenProject reste intact). Continuer ?"
+      "disable_purge_message": "AVERTISSEMENT : La désactivation de « {name} » supprimera définitivement TOUTES les données du plugin (paramètres, jetons, modèles, journaux), ses étiquettes protégées et son groupe dédié, sans possibilité de restauration (OpenProject reste intact). Continuer ?",
+      "enabling": "Activation...",
+      "disabling": "Désactivation...",
+      "upgrading": "Mise à niveau...",
+      "enabling_notice": "Activation du plugin « {name} », veuillez patienter...",
+      "disabling_notice": "Désactivation du plugin « {name} », veuillez patienter...",
+      "upgrading_notice": "Mise à niveau du plugin « {name} », veuillez patienter..."
     },
     "menu_sbom": "Composition logicielle (SBOM)",
     "sbom": {

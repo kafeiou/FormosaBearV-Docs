@@ -18,6 +18,8 @@ const workspaceStore = useWorkspaceStore()
 const plugins = ref<ManagedPluginItem[]>([])
 const loading = ref(false)
 const busyId = ref('')
+const busyAction = ref<'' | 'enable' | 'disable' | 'upgrade'>('')
+const busyName = ref('')
 const actionSuccess = ref('')
 const actionError = ref('')
 
@@ -38,6 +40,8 @@ async function execAction(
   successMsg: string,
 ) {
   busyId.value = plugin.id
+  busyAction.value = action
+  busyName.value = plugin.name
   actionSuccess.value = ''
   actionError.value = ''
   try {
@@ -48,6 +52,8 @@ async function execAction(
     actionError.value = extractApiError(err).message || t('settings.plugins.action_failed')
   } finally {
     busyId.value = ''
+    busyAction.value = ''
+    busyName.value = ''
   }
 }
 
@@ -115,6 +121,19 @@ onMounted(() => {
       <span v-html="DOMPurify.sanitize(t('settings.plugins.official_notice'))" />
     </Message>
 
+    <Message v-if="busyId && busyAction" severity="info" :closable="false" data-testid="plugin-busy-notice">
+      <span class="busy-notice-content">
+        <i class="pi pi-spin pi-spinner" />
+        {{
+          busyAction === 'enable'
+            ? t('settings.plugins.enabling_notice', { name: busyName })
+            : busyAction === 'disable'
+              ? t('settings.plugins.disabling_notice', { name: busyName })
+              : t('settings.plugins.upgrading_notice', { name: busyName })
+        }}
+      </span>
+    </Message>
+
     <Message v-if="actionSuccess" severity="success" closable @close="actionSuccess = ''">
       {{ actionSuccess }}
     </Message>
@@ -174,39 +193,66 @@ onMounted(() => {
               </td>
               <td class="nowrap">
                 <Tag
+                  v-if="busyId === p.id && busyAction"
+                  :value="
+                    busyAction === 'enable'
+                      ? t('settings.plugins.enabling')
+                      : busyAction === 'disable'
+                        ? t('settings.plugins.disabling')
+                        : t('settings.plugins.upgrading')
+                  "
+                  severity="warn"
+                />
+                <Tag
+                  v-else
                   :value="p.enabled ? t('enabled') : t('disabled')"
                   :severity="p.enabled ? 'success' : 'secondary'"
                 />
               </td>
               <td class="text-right nowrap-actions">
-                <RouterLink v-if="p.enabled" :to="`/plugin/${p.id}`" class="open-link">
+                <RouterLink v-if="p.enabled && busyId !== p.id" :to="`/plugin/${p.id}`" class="open-link">
                   <i class="pi pi-external-link" /> {{ t('settings.plugins.open') }}
                 </RouterLink>
                 <Button
                   v-if="p.upgrade_available"
-                  :label="t('settings.plugins.upgrade', { version: p.bundled_version })"
+                  :label="
+                    busyId === p.id && busyAction === 'upgrade'
+                      ? t('settings.plugins.upgrading')
+                      : t('settings.plugins.upgrade', { version: p.bundled_version })
+                  "
                   icon="pi pi-arrow-circle-up"
                   severity="info"
                   size="small"
-                  :loading="busyId === p.id"
+                  :loading="busyId === p.id && busyAction === 'upgrade'"
+                  :disabled="Boolean(busyId)"
                   @click="handleUpgrade(p)"
                 />
                 <Button
                   v-if="!p.enabled"
-                  :label="t('settings.plugins.enable')"
+                  :label="
+                    busyId === p.id && busyAction === 'enable'
+                      ? t('settings.plugins.enabling')
+                      : t('settings.plugins.enable')
+                  "
                   icon="pi pi-power-off"
                   severity="success"
                   size="small"
-                  :loading="busyId === p.id"
+                  :loading="busyId === p.id && busyAction === 'enable'"
+                  :disabled="Boolean(busyId)"
                   @click="toggleEnable(p, true)"
                 />
                 <Button
                   v-else
-                  :label="t('settings.plugins.disable')"
+                  :label="
+                    busyId === p.id && busyAction === 'disable'
+                      ? t('settings.plugins.disabling')
+                      : t('settings.plugins.disable')
+                  "
                   icon="pi pi-ban"
                   severity="warn"
                   size="small"
-                  :loading="busyId === p.id"
+                  :loading="busyId === p.id && busyAction === 'disable'"
+                  :disabled="Boolean(busyId)"
                   @click="toggleEnable(p, false)"
                 />
               </td>
@@ -228,6 +274,13 @@ onMounted(() => {
 .page-title {
   margin: 0;
   font-size: 1.45rem;
+}
+
+.busy-notice-content {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
 }
 
 .plugins-card {
