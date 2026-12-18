@@ -172,6 +172,12 @@ public class PluginService {
         return compareVersions(bundledVersion, installedVersion) > 0;
     }
 
+    private static void validatePluginId(String pluginId) {
+        if (Strings.isNullOrEmpty(pluginId) || !pluginId.matches("[a-z0-9\\-]+")) {
+            throw new IllegalArgumentException("Invalid plugin id");
+        }
+    }
+
     /**
      * Enables an official built-in plugin using lazy registration:
      * <ul>
@@ -182,6 +188,7 @@ public class PluginService {
      * </ul>
      */
     public static Plugin enableOfficialPlugin(String pluginId, String actorUserId) throws IOException {
+        validatePluginId(pluginId);
         PluginDao pluginDao = new PluginDao();
         Plugin existing = pluginDao.getById(pluginId);
         Optional<BundledPluginEntry> bundledOpt = findBundledPlugin(pluginId);
