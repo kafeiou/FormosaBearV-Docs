@@ -24,7 +24,7 @@ function generateFrontendSbomPlugin(): Plugin {
           } catch {
             // Fallback to cleaned package.json range if node_modules entry is unavailable
           }
-          const purlName = name.startsWith('@') ? name.replace('@', '%40') : name
+          const purlName = name.startsWith('@') ? name.replace(/@/g, '%40') : name
           return {
             group: 'npm',
             name,
