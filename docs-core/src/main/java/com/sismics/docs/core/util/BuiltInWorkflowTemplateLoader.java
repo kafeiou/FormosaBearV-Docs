@@ -91,6 +91,17 @@ public final class BuiltInWorkflowTemplateLoader {
         return LOCALE_TO_DOC_LANG.getOrDefault(normalizeLocale(locale), "eng");
     }
 
+    private static String sanitizeLocaleForTemplatePath(String locale) {
+        String norm = normalizeLocale(locale);
+        if (!LOCALE_TO_DOC_LANG.containsKey(norm)
+                || norm.contains("..")
+                || norm.contains("/")
+                || norm.contains("\\")) {
+            throw new IllegalArgumentException("Invalid built-in template locale: " + locale);
+        }
+        return norm;
+    }
+
     public static JsonObject loadTemplate(String folder, String locale) {
         if (Strings.isNullOrEmpty(folder)) {
             throw new IllegalArgumentException("Invalid built-in template folder: " + folder);
@@ -100,10 +111,7 @@ public final class BuiltInWorkflowTemplateLoader {
             throw new IllegalArgumentException("Invalid built-in template folder: " + folder);
         }
 
-        String norm = normalizeLocale(locale);
-        if (!LOCALE_TO_DOC_LANG.containsKey(norm)) {
-            throw new IllegalArgumentException("Invalid built-in template locale: " + locale);
-        }
+        String norm = sanitizeLocaleForTemplatePath(locale);
 
         String path = "/workflows/" + safeFolder + "/" + norm + ".json";
         InputStream is = BuiltInWorkflowTemplateLoader.class.getResourceAsStream(path);
