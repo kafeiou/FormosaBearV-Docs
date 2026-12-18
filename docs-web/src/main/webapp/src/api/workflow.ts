@@ -1,0 +1,715 @@
+import api, { toFormBody } from './client'
+import { getActiveLocale } from '@/i18n'
+import type { DocumentAclItem } from './document'
+
+export type WorkflowFieldType =
+  | 'TEXT'
+  | 'TEXTAREA'
+  | 'NUMBER'
+  | 'DATE'
+  | 'DATE_RANGE'
+  | 'DATETIME_RANGE'
+  | 'SELECT'
+  | 'CHECKBOX_GROUP'
+  | 'CHECKBOX'
+  | 'USER_PICKER'
+  | 'TARGET_PICKER'
+  | 'GRID'
+
+export type GridColumnType = 'TEXT' | 'TEXTAREA' | 'NUMBER' | 'DATE' | 'SELECT' | 'CHECKBOX'
+
+export interface GridColumnDef {
+  key: string
+  label: string
+  type: GridColumnType
+  required?: boolean
+  options?: string[]
+  unit?: string
+  min?: number | null
+  max?: number | null
+  width?: number | null
+  placeholder?: string
+}
+
+export interface WorkflowFormField {
+  key: string
+  label: string
+  type: WorkflowFieldType
+  required?: boolean
+  placeholder?: string
+  options?: string[]
+  unit?: string
+  min?: number | null
+  max?: number | null
+  columns?: GridColumnDef[]
+  max_rows?: number | null
+  show_in_summary?: boolean
+  editable_by?: string[]
+  visible_to?: string[]
+}
+
+export interface StepConditionRule {
+  field: string
+  operator:
+    | 'EQ'
+    | 'NEQ'
+    | 'GT'
+    | 'GTE'
+    | 'LT'
+    | 'LTE'
+    | 'CONTAINS'
+    | 'NOT_CONTAINS'
+    | 'IS_EMPTY'
+    | 'IS_NOT_EMPTY'
+  value?: string
+}
+
+export interface StepCondition {
+  logic: 'AND' | 'OR'
+  clauses: StepConditionRule[]
+}
+
+export interface StepTargetRule {
+  condition: StepCondition
+  target: StepTargetConfig
+}
+
+export type StepTargetMode =
+  | 'STATIC'
+  | 'DIRECT_MANAGER'
+  | 'ORG_MANAGER'
+  | 'DEPARTMENT_MANAGER'
+  | 'RANK_MANAGER'
+  | 'GROUP_MANAGER'
+  | 'FORM_USER'
+  | 'FORM_TARGETS'
+
+export interface StepTargetConfig {
+  mode?: StepTargetMode
+  type?: 'USER' | 'GROUP' | 'UNASSIGNED' | string
+  name?: string
+  org_level?: number
+  min_rank?: number
+  group_name?: string
+  field_key?: string
+  multi_mode?: 'PARALLEL' | 'SEQUENTIAL'
+  parallel_mode?: 'ALL' | 'ANY'
+  group_expand_mode?: 'GROUP_MANAGER' | 'GROUP'
+}
+
+export interface StepTransitionAction {
+  type: 'ADD_TAG' | 'REMOVE_TAG' | 'PROCESS_FILES'
+  tag?: string
+}
+
+export interface StepTransition {
+  name: 'VALIDATED' | 'APPROVED' | 'REJECTED' | string
+  actions: StepTransitionAction[]
+}
+
+export interface RouteModelStep {
+  type: 'VALIDATE' | 'APPROVE'
+  name: string
+  target: StepTargetConfig
+  multi_mode?: 'PARALLEL' | 'SEQUENTIAL'
+  parallel_mode?: 'ALL' | 'ANY'
+  group_expand_mode?: 'GROUP_MANAGER' | 'GROUP'
+  allow_upload?: boolean
+  require_upload?: boolean
+  skip_if_same_as_previous?: boolean
+  skip_if_unassigned?: boolean
+  allow_reject?: boolean
+  allow_reassign?: boolean
+  step_condition?: StepCondition | null
+  target_rules?: StepTargetRule[]
+  form_fields?: WorkflowFormField[]
+  transitions?: StepTransition[]
+}
+
+export interface RouteModelAclSummary {
+  id: string
+  name: string
+  type: 'USER' | 'GROUP'
+  perm?: string
+}
+
+export interface RouteModelItem {
+  id: string
+  name: string
+  category?: string
+  version?: number
+  header?: string
+  footer?: string
+  steps?: string | RouteModelStep[]
+  form_fields?: WorkflowFormField[]
+  require_files?: boolean
+  uses_department_manager?: boolean
+  api_enabled?: boolean
+  api_slug?: string
+  webhook_url?: string
+  webhook_secret?: string
+  webhook_events?: string[] | string
+  webhook_api_only?: boolean
+  acls?: DocumentAclItem[]
+  read_acls?: RouteModelAclSummary[]
+  writable?: boolean
+}
+
+export interface BuiltInTemplateItem {
+  folder: string
+  name: string
+  category?: string
+  step_count?: number
+  field_count?: number
+  description?: string
+}
+
+export interface ImportPreviewResult {
+  workflow?: RouteModelItem & { steps?: RouteModelStep[] }
+  name_conflict?: boolean
+  suggested_name?: string
+  api_slug_conflict?: boolean
+  original_api_slug?: string
+  missing_targets?: Array<{
+    step_index?: number
+    step_name?: string
+    location?: string
+    type?: 'USER' | 'GROUP' | string
+    name?: string
+  }>
+}
+
+export interface RouteSummaryField {
+  key?: string
+  label: string
+  value: string
+}
+
+export interface RouteListItem {
+  route_id: string
+  document_id: string
+  document_title: string
+  route_name: string
+  route_category?: string
+  route_version?: number
+  status: 'PENDING' | 'COMPLETED' | 'REJECTED' | 'CANCELLED' | string
+  step_name?: string
+  current_step_target?: string
+  current_step_unassigned?: boolean
+  has_unassigned_step?: boolean
+  creator_username?: string
+  creator_name?: string
+  action_date?: number
+  summary_fields?: RouteSummaryField[]
+}
+
+export interface RouteStepReassignLog {
+  from_name: string
+  to_name: string
+  by: string
+  at: number
+  reason?: string
+}
+
+export interface RouteStepDetail {
+  id: string
+  name: string
+  type: 'VALIDATE' | 'APPROVE' | string
+  target: {
+    type: 'USER' | 'GROUP' | 'UNASSIGNED' | string
+    name: string
+  }
+  validator_username?: string
+  transition?: 'APPROVED' | 'VALIDATED' | 'REJECTED' | 'CANCELLED' | 'SKIPPED' | string
+  comment?: string
+  end_date?: number
+  can_reassign?: boolean
+  parallel_group?: string
+  parallel_mode?: 'ALL' | 'ANY' | string
+  form_fields?: WorkflowFormField[]
+  form_data?: Record<string, unknown>
+  reassign_logs?: RouteStepReassignLog[]
+}
+
+export interface ActiveRouteStep {
+  id: string
+  name: string
+  type: 'VALIDATE' | 'APPROVE' | string
+  target: {
+    type: 'USER' | 'GROUP' | 'UNASSIGNED' | string
+    name: string
+  }
+  transitionable?: boolean
+  is_proxy?: boolean
+  allow_upload?: boolean
+  require_upload?: boolean
+  allow_reject?: boolean
+  allow_reassign?: boolean
+  parallel_group?: string
+  parallel_mode?: 'ALL' | 'ANY' | string
+  form_fields?: WorkflowFormField[]
+  editable_route_fields?: WorkflowFormField[]
+  route_form_data?: Record<string, unknown>
+}
+
+export interface RouteDetail {
+  route_id?: string
+  id?: string
+  document_id?: string
+  document_title?: string
+  document_readable?: boolean
+  route_name?: string
+  name?: string
+  route_version?: number
+  version?: number
+  status: 'PENDING' | 'COMPLETED' | 'REJECTED' | 'CANCELLED' | string
+  header?: string
+  footer?: string
+  description?: string
+  creator_username?: string
+  creator_name?: string
+  department_name?: string
+  create_date?: number
+  share_token?: string
+  can_manage_share?: boolean
+  can_cancel?: boolean
+  form_fields?: WorkflowFormField[]
+  form_data?: Record<string, unknown>
+  summary_fields?: RouteSummaryField[]
+  steps: RouteStepDetail[]
+}
+
+export interface WebhookDeliveryItem {
+  id: string
+  group_key?: string
+  route_model_id?: string
+  route_model_name?: string
+  route_category?: string
+  document_id?: string
+  document_title?: string
+  external_ref?: string
+  creator_username?: string
+  creator_name?: string
+  event: string
+  status: 'SUCCESS' | 'FAILED' | 'PENDING' | string
+  http_status?: number
+  attempt_count?: number
+  target_url?: string
+  last_error?: string
+  last_attempt_date?: number
+  create_date?: number
+  payload?: string
+  event_count?: number
+  failed_count?: number
+  retry_target_id?: string
+  events?: WebhookDeliveryItem[]
+  _expanded?: boolean
+  _showPayload?: boolean
+  _retrying?: boolean
+}
+
+export interface RouteModelApiSpec {
+  id: string
+  name: string
+  api_slug?: string
+  api_enabled?: boolean
+  trigger_path?: string
+  require_files?: boolean
+  description_required?: boolean
+  uses_department_manager?: boolean
+  can_trigger_on_behalf?: boolean
+  form_fields?: Array<{
+    key: string
+    label: string
+    type: string
+    required?: boolean
+    options?: string[]
+    unit?: string
+    columns?: GridColumnDef[]
+    description?: string
+  }>
+  sample_form_data?: Record<string, unknown>
+  sample_payload?: Record<string, unknown>
+  steps?: Array<Record<string, unknown>>
+  [key: string]: unknown
+}
+
+export interface RouteMaintainSnapshot {
+  route_id: string
+  document_id: string
+  title: string
+  description: string
+  cancel_reason: string
+  create_date: number | null
+  form_fields?: WorkflowFormField[]
+  form_data?: Record<string, unknown>
+  steps: Array<{
+    id: string
+    name: string
+    transition: string
+    validator_username?: string
+    end_date: number | null
+    comment?: string
+    form_fields?: WorkflowFormField[]
+    form_data?: Record<string, unknown>
+  }>
+  files: Array<{
+    id: string
+    name: string
+    size: number
+  }>
+  audit_logs: Array<{
+    id: string
+    class_entity: string
+    type: string
+    create_date: number | null
+    username: string
+    message: string
+    delete?: boolean
+  }>
+}
+
+// ============================================================
+// Route Models API (/api/routemodel)
+// ============================================================
+
+export async function listRouteModels(params?: {
+  sort_column?: number
+  asc?: boolean
+  apiOnly?: boolean
+}): Promise<RouteModelItem[]> {
+  const { data } = await api.get<{ routemodels?: RouteModelItem[] }>('/routemodel', {
+    params: { sort_column: 1, asc: true, ...params },
+  })
+  return data?.routemodels ?? []
+}
+
+export async function getRouteModel(id: string): Promise<RouteModelItem> {
+  const { data } = await api.get<RouteModelItem>(`/routemodel/${encodeURIComponent(id)}`)
+  return data
+}
+
+export interface SaveRouteModelPayload {
+  name: string
+  category?: string
+  header?: string
+  footer?: string
+  steps: string
+  form_fields?: string
+  require_files?: boolean
+  api_enabled?: boolean
+  api_slug?: string
+  webhook_url?: string
+  webhook_secret?: string
+  webhook_events?: string
+  webhook_api_only?: boolean
+}
+
+export async function createRouteModel(payload: SaveRouteModelPayload): Promise<{ id: string }> {
+  const { data } = await api.put<{ id: string }>(
+    '/routemodel',
+    toFormBody(payload as unknown as Record<string, unknown>),
+  )
+  return data
+}
+
+export async function updateRouteModel(
+  id: string,
+  payload: SaveRouteModelPayload,
+): Promise<{ id: string; version?: number }> {
+  const { data } = await api.post<{ id: string; version?: number }>(
+    `/routemodel/${encodeURIComponent(id)}`,
+    toFormBody(payload as unknown as Record<string, unknown>),
+  )
+  return data
+}
+
+export async function deleteRouteModel(id: string): Promise<void> {
+  await api.delete(`/routemodel/${encodeURIComponent(id)}`)
+}
+
+export function exportRouteModelJsonUrl(id: string): string {
+  return `api/routemodel/${encodeURIComponent(id)}/export`
+}
+
+export async function listBuiltInTemplates(locale: string): Promise<BuiltInTemplateItem[]> {
+  const { data } = await api.get<{ templates?: BuiltInTemplateItem[] }>('/routemodel/builtin/templates', {
+    params: { locale },
+  })
+  return data?.templates ?? []
+}
+
+export async function previewBuiltInTemplate(
+  folder: string,
+  locale: string,
+): Promise<ImportPreviewResult> {
+  const { data } = await api.post<ImportPreviewResult>(
+    '/routemodel/builtin/preview',
+    toFormBody({ folder, locale }),
+  )
+  return data
+}
+
+export async function previewImportRouteModel(jsonStr: string): Promise<ImportPreviewResult> {
+  const { data } = await api.post<ImportPreviewResult>(
+    '/routemodel/import/preview',
+    toFormBody({ json: jsonStr }),
+  )
+  return data
+}
+
+export async function getRouteModelApiSpec(idOrSlug: string): Promise<RouteModelApiSpec> {
+  const { data } = await api.get<RouteModelApiSpec>(
+    `/routemodel/${encodeURIComponent(idOrSlug)}/api-spec`,
+  )
+  return data
+}
+
+export function getRouteModelOpenApiUrl(idOrSlug: string): string {
+  return `api/routemodel/${encodeURIComponent(idOrSlug)}/api-spec?format=openapi`
+}
+
+export async function testRouteModelWebhook(
+  id: string,
+  overrideUrl?: string,
+  overrideSecret?: string,
+): Promise<{ status: string; http_status?: number; last_error?: string }> {
+  const body: Record<string, unknown> = {}
+  if (overrideUrl !== undefined) body.webhook_url = overrideUrl
+  if (overrideSecret !== undefined) body.webhook_secret = overrideSecret
+  const { data } = await api.post<{ status: string; http_status?: number; last_error?: string }>(
+    `/routemodel/${encodeURIComponent(id)}/webhook/test`,
+    toFormBody(body),
+  )
+  return data
+}
+
+// ============================================================
+// Routes API (/api/route)
+// ============================================================
+
+export async function listRoutes(params: {
+  scope: 'pending' | 'initiated' | 'reviewed' | 'all'
+  offset?: number
+  limit?: number
+  dateFrom?: string
+  dateTo?: string
+  q?: string
+  category?: string
+  unassignedOnly?: boolean
+}): Promise<{ items: RouteListItem[]; total: number }> {
+  const query: Record<string, unknown> = {
+    scope: params.scope,
+    offset: params.offset ?? 0,
+    limit: params.limit ?? 50,
+    tz_offset: new Date().getTimezoneOffset(),
+  }
+  if (params.dateFrom) query.dateFrom = params.dateFrom
+  if (params.dateTo) query.dateTo = params.dateTo
+  if (params.q && params.q.trim()) query.q = params.q.trim()
+  if (params.category) query.category = params.category
+  if (params.scope === 'all' && params.unassignedOnly) query.unassignedOnly = true
+
+  const { data } = await api.get<{ items?: RouteListItem[]; total?: number }>('/route/list', {
+    params: query,
+  })
+  return {
+    items: data?.items ?? [],
+    total: data?.total ?? 0,
+  }
+}
+
+export async function getDocumentRoutes(documentId: string): Promise<RouteDetail[]> {
+  const { data } = await api.get<{ routes?: RouteDetail[] }>('/route', {
+    params: { documentId },
+  })
+  return data?.routes ?? []
+}
+
+export async function getRouteDetail(routeId: string): Promise<RouteDetail> {
+  const { data } = await api.get<RouteDetail>(`/route/${encodeURIComponent(routeId)}/detail`)
+  return data
+}
+
+export async function startRoute(payload: {
+  routeModelId: string
+  documentId: string
+  description?: string
+  formData?: string
+  departmentGroupId?: string
+}): Promise<{ route_step?: ActiveRouteStep; route_steps?: ActiveRouteStep[] }> {
+  const { data } = await api.post<{ route_step?: ActiveRouteStep; route_steps?: ActiveRouteStep[] }>(
+    '/route/start',
+    toFormBody(payload as unknown as Record<string, unknown>),
+  )
+  return data
+}
+
+export async function quickStartRoute(payload: {
+  routeModelId: string
+  title: string
+  description?: string
+  formData?: string
+  departmentGroupId?: string
+  files?: string
+  tags?: string
+}): Promise<{ document_id?: string; route_id?: string }> {
+  const { data } = await api.post<{ document_id?: string; route_id?: string }>(
+    '/route/quick_start',
+    toFormBody(payload as unknown as Record<string, unknown>),
+  )
+  return data
+}
+
+export async function validateRouteStep(payload: {
+  documentId: string
+  transition: 'VALIDATED' | 'APPROVED' | 'REJECTED'
+  comment?: string
+  stepId?: string
+  returnToStepId?: string | null
+  formData?: string
+  routeFormData?: string
+}): Promise<{
+  readable?: boolean
+  route_step?: ActiveRouteStep
+  route_steps?: ActiveRouteStep[]
+}> {
+  const body: Record<string, unknown> = {
+    documentId: payload.documentId,
+    transition: payload.transition,
+  }
+  if (payload.comment !== undefined) body.comment = payload.comment
+  if (payload.stepId) body.stepId = payload.stepId
+  if (payload.returnToStepId) body.returnToStepId = payload.returnToStepId
+  if (payload.formData) body.formData = payload.formData
+  if (payload.routeFormData) body.routeFormData = payload.routeFormData
+
+  const { data } = await api.post<{
+    readable?: boolean
+    route_step?: ActiveRouteStep
+    route_steps?: ActiveRouteStep[]
+  }>('/route/validate', toFormBody(body))
+  return data
+}
+
+export async function cancelRoute(documentId: string, comment?: string): Promise<void> {
+  const params: Record<string, string> = { documentId }
+  if (comment && comment.trim()) params.comment = comment.trim()
+  await api.delete('/route', { params })
+}
+
+export async function reassignRouteStep(
+  stepId: string,
+  payload: { targetType: string; targetName: string; reason: string },
+): Promise<{ step?: RouteStepDetail; is_current_step?: boolean }> {
+  const { data } = await api.post<{ step?: RouteStepDetail; is_current_step?: boolean }>(
+    `/route/step/${encodeURIComponent(stepId)}/reassign`,
+    toFormBody(payload as unknown as Record<string, unknown>),
+  )
+  return data
+}
+
+export async function toggleRouteShare(
+  routeId: string,
+  enabled: boolean,
+): Promise<{ share_token?: string }> {
+  const { data } = await api.post<{ share_token?: string }>(
+    `/route/${encodeURIComponent(routeId)}/share`,
+    toFormBody({ enabled }),
+  )
+  return data ?? {}
+}
+
+export function buildRouteExportPdfUrl(documentId: string, routeId?: string | null): string {
+  const lang = getActiveLocale() || 'en'
+  const tz = new Date().getTimezoneOffset()
+  const q = new URLSearchParams({
+    documentId,
+    lang,
+    tz_offset: String(tz),
+  })
+  if (routeId) q.set('routeId', routeId)
+  return `api/route/export?${q.toString()}`
+}
+
+export function buildRouteSharePdfUrl(shareToken: string): string {
+  if (!shareToken) return ''
+  const lang = getActiveLocale() || 'en'
+  const tz = new Date().getTimezoneOffset()
+  const base = window.location.origin + window.location.pathname.replace(/\/[^/]*$/, '')
+  return `${base}/api/route/export?shareToken=${encodeURIComponent(shareToken)}&lang=${encodeURIComponent(lang)}&tz_offset=${encodeURIComponent(tz)}`
+}
+
+export async function getRouteMaintainSnapshot(routeId: string): Promise<RouteMaintainSnapshot> {
+  const { data } = await api.get<RouteMaintainSnapshot>(
+    `/route/${encodeURIComponent(routeId)}/maintain`,
+  )
+  return data
+}
+
+export async function saveRouteMaintainSnapshot(
+  routeId: string,
+  body: Record<string, unknown>,
+): Promise<void> {
+  await api.post(`/route/${encodeURIComponent(routeId)}/maintain`, body, {
+    headers: { 'Content-Type': 'application/json' },
+  })
+}
+
+export async function uploadSilentDocumentFile(
+  documentId: string,
+  file: File,
+): Promise<{ id: string; size?: number }> {
+  const fd = new FormData()
+  fd.append('id', documentId)
+  fd.append('silent', 'true')
+  fd.append('file', file, encodeURIComponent(file.name))
+  const { data } = await api.put<{ id: string; size?: number }>('/file', fd)
+  return data
+}
+
+export async function deleteSilentDocumentFile(fileId: string): Promise<void> {
+  await api.delete(`/file/${encodeURIComponent(fileId)}`, { params: { silent: true } })
+}
+
+// ============================================================
+// Webhook Deliveries API (/api/webhook/deliveries)
+// ============================================================
+
+export async function listWebhookDeliveries(params: {
+  status?: string
+  event?: string
+  category?: string
+  routeModelId?: string
+  q?: string
+  grouped?: boolean
+  offset?: number
+  limit?: number
+}): Promise<{ deliveries: WebhookDeliveryItem[]; total: number }> {
+  const query: Record<string, unknown> = {
+    offset: params.offset ?? 0,
+    limit: params.limit ?? 20,
+    grouped: params.grouped !== false,
+  }
+  if (params.status) query.status = params.status
+  if (params.event) query.event = params.event
+  if (params.category) query.category = params.category
+  if (params.routeModelId) query.routeModelId = params.routeModelId
+  if (params.q && params.q.trim()) query.q = params.q.trim()
+
+  const { data } = await api.get<{ deliveries?: WebhookDeliveryItem[]; total?: number }>(
+    '/webhook/deliveries',
+    { params: query },
+  )
+  return {
+    deliveries: data?.deliveries ?? [],
+    total: data?.total ?? 0,
+  }
+}
+
+export async function retryWebhookDelivery(id: string): Promise<Partial<WebhookDeliveryItem>> {
+  const { data } = await api.post<Partial<WebhookDeliveryItem>>(
+    `/webhook/deliveries/${encodeURIComponent(id)}/retry`,
+  )
+  return data ?? {}
+}

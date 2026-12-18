@@ -57,7 +57,7 @@ async function handleLogin() {
       remember: remember.value,
     })
     if (user.onboarding) {
-      await router.replace({ name: 'document' })
+      await router.replace({ name: 'document-default' })
     } else {
       await router.replace({ name: 'tagadmin' })
     }

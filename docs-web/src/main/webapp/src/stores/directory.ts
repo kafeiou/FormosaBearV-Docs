@@ -1,7 +1,9 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { searchAclTargets, type AclTargetGroup, type AclTargetUser } from '@/api/acl'
+import { listUsers } from '@/api/user'
 import { getActiveLocale } from '@/i18n'
+import { useAuthStore } from './auth'
 
 export const useDirectoryStore = defineStore('directory', () => {
   const users = ref<AclTargetUser[]>([])
@@ -14,8 +16,28 @@ export const useDirectoryStore = defineStore('directory', () => {
     if (inflight && !force) return inflight
     inflight = (async () => {
       try {
-        const res = await searchAclTargets('')
-        users.value = res.users
+        const [res, allUsers] = await Promise.all([
+          searchAclTargets(''),
+          listUsers(1, true).catch(() => []),
+        ])
+        const userMap = new Map<string, AclTargetUser>()
+        for (const u of res.users) {
+          userMap.set(u.name, u)
+        }
+        for (const u of allUsers) {
+          if (!userMap.has(u.username)) {
+            userMap.set(u.username, {
+              name: u.username,
+              type: 'USER',
+              display_name: u.name,
+              email: u.email,
+              job_title: u.job_title,
+            })
+          } else if (u.name && !userMap.get(u.username)!.display_name) {
+            userMap.get(u.username)!.display_name = u.name
+          }
+        }
+        users.value = Array.from(userMap.values())
         groups.value = res.groups
         loaded.value = true
       } catch {
@@ -36,6 +58,10 @@ export const useDirectoryStore = defineStore('directory', () => {
     if (explicitName && explicitName.trim()) return explicitName.trim()
     const found = users.value.find((u) => u.name === username)
     if (found?.display_name && found.display_name.trim()) return found.display_name.trim()
+    const authStore = useAuthStore()
+    if (authStore.user?.username === username && authStore.user?.name?.trim()) {
+      return authStore.user.name.trim()
+    }
     return username
   }
 

@@ -149,7 +149,7 @@
         "workflow_start_label": "¿Qué flujo de trabajo iniciar?",
         "add_more_workflow": "Añadir más flujos de trabajo",
         "start_workflow_submit": "Iniciar flujo de trabajo",
-        "full_name": "<strong>{name}</strong> iniciado a {'{'}{'{'} create_date | date {'}'}{'}'}",
+        "full_name": "<strong>{name}</strong> iniciado a {create_date}",
         "cancel_workflow": "Cancelar el flujo de trabajo actual",
         "cancel_workflow_title": "Cancelar flujo de trabajo",
         "cancel_workflow_message": "¿Desea realmente cancelar el flujo de trabajo actual?",

@@ -149,7 +149,7 @@
         "workflow_start_label": "哪個工作流程啟動？",
         "add_more_workflow": "新增工作流程",
         "start_workflow_submit": "開始工作流程",
-        "full_name": "<strong>{name}</strong>開始於{'{'}{'{'} create_date | date {'}'}{'}'}",
+        "full_name": "<strong>{name}</strong>開始於{create_date}",
         "cancel_workflow": "取消目前的工作流程",
         "cancel_workflow_title": "取消工作流程",
         "cancel_workflow_message": "你真的想取消目前的工作流程嗎？",

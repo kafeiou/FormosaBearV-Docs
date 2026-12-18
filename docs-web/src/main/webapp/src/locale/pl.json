@@ -149,7 +149,7 @@
         "workflow_start_label": "Który przepływ uruchomić?",
         "add_more_workflow": "Dodaj więcej przepływów",
         "start_workflow_submit": "Uruchom przepływ",
-        "full_name": "<strong>{name}</strong> uruchomiony {'{'}{'{'} create_date | date {'}'}{'}'}",
+        "full_name": "<strong>{name}</strong> uruchomiony {create_date}",
         "cancel_workflow": "Anuluj bieżący przepływ",
         "cancel_workflow_title": "Anuluj przepływ",
         "cancel_workflow_message": "Naprawdę chcesz anulować bieżący przepływ?",

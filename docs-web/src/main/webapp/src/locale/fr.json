@@ -149,7 +149,7 @@
         "workflow_start_label": "Quel workflow démarrer ?",
         "add_more_workflow": "Ajouter plus de workflows",
         "start_workflow_submit": "Démarrer le workflow",
-        "full_name": "<strong>{name}</strong> a démarré le {'{'}{'{'} create_date | date {'}'}{'}'}",
+        "full_name": "<strong>{name}</strong> a démarré le {create_date}",
         "cancel_workflow": "Annuler le workflow en cours",
         "cancel_workflow_title": "Annuler le workflow",
         "cancel_workflow_message": "Voulez-vous vraiment annuler le workflow en cours ?",

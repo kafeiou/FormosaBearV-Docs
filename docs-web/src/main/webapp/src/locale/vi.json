@@ -149,7 +149,7 @@
         "workflow_start_label": "Bắt đầu quy trình nào?",
         "add_more_workflow": "Thêm quy trình khác",
         "start_workflow_submit": "Bắt đầu quy trình",
-        "full_name": "<strong>{name}</strong> bắt đầu vào {'{'}{'{'} create_date | date {'}'}{'}'}",
+        "full_name": "<strong>{name}</strong> bắt đầu vào {create_date}",
         "cancel_workflow": "Hủy quy trình hiện tại",
         "cancel_workflow_title": "Hủy quy trình",
         "cancel_workflow_message": "Bạn có chắc chắn muốn hủy quy trình làm việc hiện tại?",

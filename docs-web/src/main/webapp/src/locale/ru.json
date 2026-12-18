@@ -149,7 +149,7 @@
         "workflow_start_label": "Какой рабочий процесс нужно запустить?",
         "add_more_workflow": "Добавить больше рабочих процессов",
         "start_workflow_submit": "Начать рабочий процесс",
-        "full_name": "<strong>{name}</strong> запущен на {'{'}{'{'}create_date | date {'}'}{'}'}",
+        "full_name": "<strong>{name}</strong> запущен на {create_date}",
         "cancel_workflow": "Отмена текущего рабочего процесса",
         "cancel_workflow_title": "Отменить рабочий процесс",
         "cancel_workflow_message": "Вы действительно хотите отменить текущий рабочий процесс?",

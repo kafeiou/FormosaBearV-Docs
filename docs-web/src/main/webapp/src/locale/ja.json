@@ -149,7 +149,7 @@
         "workflow_start_label": "開始するワークフローを選択：",
         "add_more_workflow": "他のワークフローを追加",
         "start_workflow_submit": "ワークフローを開始",
-        "full_name": "<strong>{name}</strong>（開始日：{'{'}{'{'} create_date | date {'}'}{'}'}）",
+        "full_name": "<strong>{name}</strong>（開始日：{create_date}）",
         "cancel_workflow": "現在のワークフローをキャンセル",
         "cancel_workflow_title": "ワークフローのキャンセル",
         "cancel_workflow_message": "現在のワークフローを本当にキャンセルしますか？",

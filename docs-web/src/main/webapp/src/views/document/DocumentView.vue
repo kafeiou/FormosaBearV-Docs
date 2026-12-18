@@ -12,8 +12,11 @@ import Checkbox from 'primevue/checkbox'
 import Message from 'primevue/message'
 import Tag from 'primevue/tag'
 import DocumentViewContent from './DocumentViewContent.vue'
+import DocumentViewWorkflow from './DocumentViewWorkflow.vue'
 import DocumentViewPermissions from './DocumentViewPermissions.vue'
 import DocumentViewActivity from './DocumentViewActivity.vue'
+import DocumentReviewerCard from '@/components/workflow/DocumentReviewerCard.vue'
+import type { ActiveRouteStep } from '@/api/workflow'
 import {
   buildDocumentPdfUrl,
   deleteDocument,
@@ -50,6 +53,8 @@ const loading = ref(false)
 const loadError = ref<'not_found' | 'forbidden' | 'error' | null>(null)
 const activeTab = ref<'content' | 'workflow' | 'permissions' | 'activity'>('content')
 const fileCount = ref(0)
+const workflowRefreshKey = ref(0)
+const contentRefreshKey = ref(0)
 
 // Comments
 const comments = ref<CommentItem[]>([])
@@ -84,23 +89,34 @@ function syncTabFromRoute() {
   }
 }
 
-async function loadDocument() {
+async function loadDocument(silent = false) {
   if (!docId.value) return
-  loading.value = true
-  loadError.value = null
+  if (!silent) {
+    loading.value = true
+    loadError.value = null
+  }
   try {
     const data = await getDocument(docId.value)
     doc.value = data
     fileCount.value = data.file_count ?? 0
-    syncTabFromRoute()
+    if (!silent) {
+      const explicitTab = typeof route.params.tab === 'string' ? route.params.tab : ''
+      if (data.route_step && !explicitTab) {
+        activeTab.value = 'workflow'
+      } else {
+        syncTabFromRoute()
+      }
+    }
   } catch (err) {
-    doc.value = null
-    const status = (err as { response?: { status?: number } })?.response?.status
-    if (status === 404) loadError.value = 'not_found'
-    else if (status === 403) loadError.value = 'forbidden'
-    else loadError.value = 'error'
+    if (!silent) {
+      doc.value = null
+      const status = (err as { response?: { status?: number } })?.response?.status
+      if (status === 404) loadError.value = 'not_found'
+      else if (status === 403) loadError.value = 'forbidden'
+      else loadError.value = 'error'
+    }
   } finally {
-    loading.value = false
+    if (!silent) loading.value = false
   }
 }
 
@@ -260,6 +276,53 @@ function onFilesUpdated(cnt: number) {
   }
 }
 
+function onSelectActiveStep(step: ActiveRouteStep) {
+  if (doc.value) {
+    doc.value.route_step = step as unknown as Record<string, unknown>
+  }
+}
+
+async function onReviewerValidated(payload: {
+  readable: boolean
+  route_step?: ActiveRouteStep | null
+  route_steps?: ActiveRouteStep[]
+}) {
+  if (!payload.readable) {
+    refreshList?.()
+    if (isTagAdminContext.value) {
+      await router.push({ name: 'tagadmin', query: route.query })
+    } else {
+      await router.push({ name: 'document-default' })
+    }
+    return
+  }
+  if (doc.value) {
+    doc.value.route_step = payload.route_step
+      ? (payload.route_step as unknown as Record<string, unknown>)
+      : undefined
+    doc.value.route_steps = (payload.route_steps || []) as unknown as Record<string, unknown>[]
+  }
+  workflowRefreshKey.value++
+  await loadDocument(true)
+}
+
+function onWorkflowTabUpdated(payload?: { route_step?: ActiveRouteStep | null; title?: string }) {
+  if (payload?.title && doc.value) {
+    doc.value.title = payload.title
+  }
+  if (payload && 'route_step' in payload && doc.value) {
+    doc.value.route_step = payload.route_step
+      ? (payload.route_step as unknown as Record<string, unknown>)
+      : undefined
+  }
+  void loadDocument(true)
+}
+
+function onStepFilesUploaded() {
+  contentRefreshKey.value++
+  void loadDocument(true)
+}
+
 function goTag(tagId: string) {
   router.push({ name: 'tagadmin-edit', params: { id: tagId } })
 }
@@ -326,7 +389,7 @@ function confirmDeleteComment(c: CommentItem) {
       </Message>
     </div>
 
-    <div v-else-if="doc" class="view-grid">
+    <div v-else-if="doc" class="view-grid" :class="{ 'has-reviewer': Boolean(doc.route_step) }">
       <!-- Center Document Area -->
       <div class="doc-card">
         <div class="doc-header">
@@ -462,14 +525,17 @@ function confirmDeleteComment(c: CommentItem) {
         <div class="tab-body">
           <DocumentViewContent
             v-if="activeTab === 'content'"
+            :key="contentRefreshKey"
             :document="doc"
             @files-updated="onFilesUpdated"
           />
-          <div v-else-if="activeTab === 'workflow'" class="wf-placeholder">
-            <Message severity="info" :closable="false">
-              {{ t('document.view.workflow.workflow') }} — Phase 5
-            </Message>
-          </div>
+          <DocumentViewWorkflow
+            v-else-if="activeTab === 'workflow'"
+            :document="doc"
+            :file-count="fileCount"
+            :refresh-key="workflowRefreshKey"
+            @route-updated="onWorkflowTabUpdated"
+          />
           <DocumentViewPermissions
             v-else-if="activeTab === 'permissions'"
             :document="doc"
@@ -482,8 +548,19 @@ function confirmDeleteComment(c: CommentItem) {
         </div>
       </div>
 
-      <!-- Right Sidebar: Comments -->
-      <aside class="comments-card">
+      <!-- Right Sidebar: Active Workflow Reviewer Card + Comments -->
+      <aside class="right-sidebar">
+        <DocumentReviewerCard
+          v-if="doc.route_step"
+          :document-id="doc.id"
+          :route-step="(doc.route_step as unknown as ActiveRouteStep)"
+          :route-steps="(doc.route_steps as unknown as ActiveRouteStep[] | undefined)"
+          @select-step="onSelectActiveStep"
+          @validated="onReviewerValidated"
+          @files-uploaded="onStepFilesUploaded"
+        />
+
+        <div class="comments-card">
         <div class="comments-header">
           <i class="pi pi-comments" />
           <span>{{ t('document.view.comments') }}</span>
@@ -531,6 +608,7 @@ function confirmDeleteComment(c: CommentItem) {
             data-testid="doc-comment-submit"
           />
         </form>
+        </div>
       </aside>
     </div>
 
@@ -629,6 +707,16 @@ function confirmDeleteComment(c: CommentItem) {
   grid-template-columns: minmax(0, 1fr) 280px;
   gap: 16px;
   align-items: start;
+}
+
+.view-grid.has-reviewer {
+  grid-template-columns: minmax(0, 1fr) 330px;
+}
+
+.right-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
 .doc-card,
@@ -832,7 +920,8 @@ function confirmDeleteComment(c: CommentItem) {
 }
 
 @media (max-width: 1120px) {
-  .view-grid {
+  .view-grid,
+  .view-grid.has-reviewer {
     grid-template-columns: 1fr;
   }
 }

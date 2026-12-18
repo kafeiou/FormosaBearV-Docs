@@ -218,3 +218,187 @@ html.dark-mode .tag-dnd-over-inside {
   background-color: rgba(56, 189, 248, 0.24) !important;
   outline-color: #38bdf8;
 }
+
+/* ============================================================================
+   Workflow Center, Form Builder, GRID & Renderer Visual Frames (Light & Dark)
+   ============================================================================ */
+.wf-section-panel,
+.wf-builder-card {
+  border: 2px solid #3b82f6;
+  border-radius: 6px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  background-color: rgba(59, 130, 246, 0.04);
+}
+html.dark-mode .wf-section-panel,
+html.dark-mode .wf-builder-card {
+  border-color: #60a5fa;
+  background-color: rgba(96, 165, 250, 0.08);
+}
+
+.wf-grid-builder-box {
+  border: 2px solid #0d9488;
+  border-radius: 6px;
+  padding: 10px 12px;
+  margin-top: 8px;
+  background-color: rgba(13, 148, 136, 0.05);
+}
+html.dark-mode .wf-grid-builder-box {
+  border-color: #2dd4bf;
+  background-color: rgba(45, 212, 191, 0.08);
+}
+
+.wf-grid-builder-col {
+  border: 1.5px solid #14b8a6;
+  border-radius: 5px;
+  padding: 8px 10px;
+  margin-bottom: 6px;
+  background-color: var(--fbv-surface);
+}
+html.dark-mode .wf-grid-builder-col {
+  border-color: #5eead4;
+  background-color: rgba(15, 23, 42, 0.55);
+}
+
+.wf-form-renderer-box {
+  border: 2px solid #2563eb;
+  border-radius: 6px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  background-color: var(--fbv-form-bg);
+}
+html.dark-mode .wf-form-renderer-box {
+  border-color: #60a5fa;
+  background-color: var(--fbv-form-bg);
+}
+
+.wf-header-banner {
+  background: rgba(37, 99, 235, 0.08);
+  border-left: 4px solid #2563eb;
+  color: var(--fbv-text);
+  padding: 8px 12px;
+  border-radius: 4px;
+  margin-bottom: 12px;
+  white-space: pre-wrap;
+  font-size: 0.9rem;
+}
+html.dark-mode .wf-header-banner {
+  background: rgba(96, 165, 250, 0.14);
+  border-left-color: #60a5fa;
+}
+
+.wf-footer-banner {
+  background: rgba(100, 116, 139, 0.1);
+  border-left: 4px solid #64748b;
+  color: var(--fbv-text-muted);
+  padding: 8px 12px;
+  border-radius: 4px;
+  margin-top: 12px;
+  white-space: pre-wrap;
+  font-size: 0.85rem;
+}
+html.dark-mode .wf-footer-banner {
+  background: rgba(148, 163, 184, 0.12);
+  border-left-color: #94a3b8;
+}
+
+.wf-current-step-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  background: #dbeafe;
+  color: #1d4ed8;
+  border: 1px solid #93c5fd;
+}
+html.dark-mode .wf-current-step-pill {
+  background: rgba(37, 99, 235, 0.25);
+  color: #93c5fd;
+  border-color: #3b82f6;
+}
+
+.wf-unassigned-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  background: #fee2e2;
+  color: #b91c1c;
+  border: 1px solid #fca5a5;
+}
+html.dark-mode .wf-unassigned-pill {
+  background: rgba(220, 38, 38, 0.25);
+  color: #fca5a5;
+  border-color: #ef4444;
+}
+
+.wf-summary-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.wf-summary-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 1px 7px;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  background: var(--fbv-surface-alt);
+  border: 1px solid var(--fbv-border);
+  color: var(--fbv-text);
+}
+
+.wf-summary-label {
+  color: var(--fbv-text-muted);
+  font-weight: 600;
+}
+
+.wf-current-step-row {
+  background-color: rgba(37, 99, 235, 0.08) !important;
+}
+html.dark-mode .wf-current-step-row {
+  background-color: rgba(96, 165, 250, 0.14) !important;
+}
+
+.wf-skipped-row {
+  opacity: 0.72;
+  font-style: italic;
+}
+
+.wf-reassign-box {
+  margin-top: 6px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--fbv-border);
+  background: var(--fbv-surface-alt);
+}
+
+.wf-reassign-log {
+  margin-top: 4px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 0.78rem;
+  background: rgba(245, 158, 11, 0.1);
+  border-left: 3px solid #f59e0b;
+}
+
+.wf-share-bar {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--fbv-border);
+  background: var(--fbv-surface-alt);
+}

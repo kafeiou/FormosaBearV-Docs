@@ -149,7 +149,7 @@
         "workflow_start_label": "Cilin rrjedhë pune të filloni?",
         "add_more_workflow": "Shto më shumë flukse pune",
         "start_workflow_submit": "Filloni rrjedhën e punës",
-        "full_name": "<strong>{name}</strong> filloi më {'{'}{'{'} create_date | date {'}'}{'}'}",
+        "full_name": "<strong>{name}</strong> filloi më {create_date}",
         "cancel_workflow": "Anuloni rrjedhën aktuale të punës",
         "cancel_workflow_title": "Anuloni rrjedhën e punës",
         "cancel_workflow_message": "Dëshiron vërtet të anulosh rrjedhën aktuale të punës?",

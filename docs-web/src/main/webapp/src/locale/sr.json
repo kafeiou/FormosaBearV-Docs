@@ -149,7 +149,7 @@
         "workflow_start_label": "Који ток рада покренути?",
         "add_more_workflow": "Додај још токова рада",
         "start_workflow_submit": "Покрени ток рада",
-        "full_name": "<strong>{name}</strong> покренут {'{'}{'{'} create_date | date {'}'}{'}'}",
+        "full_name": "<strong>{name}</strong> покренут {create_date}",
         "cancel_workflow": "Откажи тренутни ток рада",
         "cancel_workflow_title": "Откажи ток рада",
         "cancel_workflow_message": "Да ли заиста желите да откажете тренутни ток рада?",

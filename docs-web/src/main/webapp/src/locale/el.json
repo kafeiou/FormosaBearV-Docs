@@ -149,7 +149,7 @@
         "workflow_start_label": "Ποιά ροή εργασίας να ξεκινήσει;",
         "add_more_workflow": "Προσθήκη περισσότερων ροών εργασίας",
         "start_workflow_submit": "Έναρξη ροής εργασίας",
-        "full_name": "<strong>{name}</strong> ξεκίνησε στις {'{'}{'{'} create_date | date {'}'}{'}'}",
+        "full_name": "<strong>{name}</strong> ξεκίνησε στις {create_date}",
         "cancel_workflow": "Ακύρωση τρέχουσας ροής εργασίας",
         "cancel_workflow_title": "Ακύρωση της ροής εργασίας",
         "cancel_workflow_message": "Θέλεις πραγματικά να ακυρώσης την τρέχουσα ροή εργασίας;",

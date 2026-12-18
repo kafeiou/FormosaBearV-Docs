@@ -179,20 +179,45 @@ const router = createRouter({
         },
         {
           path: 'workflow',
-          name: 'workflow',
-          component: () => import('@/views/PhasePlaceholderView.vue'),
-          props: { moduleKey: 'index.nav_workflow', phase: 'Phase 5' },
-        },
-        {
-          path: 'workflow/manage',
-          name: 'workflow-manage',
-          component: () => import('@/views/PhasePlaceholderView.vue'),
-          props: { moduleKey: 'settings.workflow.title', phase: 'Phase 5' },
-          meta: { requiresWorkflowManager: true },
+          component: () => import('@/views/workflow/WorkflowCenterView.vue'),
+          children: [
+            {
+              path: '',
+              name: 'workflow',
+              component: { render: () => null },
+              meta: {},
+            },
+            {
+              path: 'manage',
+              name: 'workflow-manage',
+              component: () => import('@/views/workflow/WorkflowManageView.vue'),
+              meta: { requiresWorkflowManager: true },
+            },
+            {
+              path: 'manage/add',
+              name: 'workflow-manage-add',
+              component: () => import('@/views/workflow/WorkflowManageEditView.vue'),
+              meta: { requiresWorkflowManager: true },
+            },
+            {
+              path: 'manage/edit/:id',
+              name: 'workflow-manage-edit',
+              component: () => import('@/views/workflow/WorkflowManageEditView.vue'),
+              meta: { requiresWorkflowManager: true },
+            },
+          ],
         },
         {
           path: 'settings/workflow',
           redirect: { name: 'workflow-manage' },
+        },
+        {
+          path: 'settings/workflow/add',
+          redirect: { name: 'workflow-manage-add' },
+        },
+        {
+          path: 'settings/workflow/edit/:id',
+          redirect: (to) => ({ name: 'workflow-manage-edit', params: { id: to.params.id } }),
         },
         {
           path: 'user',
