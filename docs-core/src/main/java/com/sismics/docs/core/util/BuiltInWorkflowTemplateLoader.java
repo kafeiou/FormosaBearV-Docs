@@ -101,6 +101,10 @@ public final class BuiltInWorkflowTemplateLoader {
         }
 
         String norm = normalizeLocale(locale);
+        if (!LOCALE_TO_DOC_LANG.containsKey(norm)) {
+            throw new IllegalArgumentException("Invalid built-in template locale: " + locale);
+        }
+
         String path = "/workflows/" + safeFolder + "/" + norm + ".json";
         InputStream is = BuiltInWorkflowTemplateLoader.class.getResourceAsStream(path);
         if (is == null && !"en".equals(norm)) {
