@@ -411,7 +411,7 @@
       "drop_to_root": "Thả vào đây để chuyển lên cấp cao nhất (Thẻ gốc)",
       "confirm_doc_add_only": "Gắn thẻ \"{to}\" cho tài liệu \"{doc}\"?",
       "confirm_move_tag_title": "Xác nhận chuyển cấp thẻ",
-      "btn_add_tag": "Gắn thêm thẻ này",
+      "btn_add_tag": "Gắn thẻ này",
       "confirm_doc_move_or_add": "Tài liệu \"{doc}\" đã được kéo từ \"{from}\" sang \"{to}\". Bạn muốn chuyển sang thẻ này (gỡ thẻ cũ) hay gắn thêm thẻ này?",
       "btn_move_tag": "Chuyển sang thẻ này"
     },
@@ -1277,7 +1277,8 @@
       "acl_target": "Đối tượng",
       "acl_permission": "Quyền hạn",
       "add_permission": "Thêm quyền",
-      "search_user_group": "Tìm kiếm người dùng hoặc nhóm"
+      "search_user_group": "Tìm kiếm người dùng hoặc nhóm",
+      "already_exists": "Đã có quyền tương tự"
     },
     "auditlog": {
       "log_created": "đã tạo",

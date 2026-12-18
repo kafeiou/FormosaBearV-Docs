@@ -30,6 +30,7 @@ import { getLanguageLabel } from '@/constants/locales'
 import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
 import { useDirectoryStore } from '@/stores/directory'
+import { TAG_ADMIN_CONTEXT_KEY } from '@/composables/useTagAdminContext'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -40,6 +41,8 @@ const appStore = useAppStore()
 const authStore = useAuthStore()
 const directory = useDirectoryStore()
 const refreshList = inject<(() => void) | null>('documentListRefresh', null)
+const tagCtx = inject(TAG_ADMIN_CONTEXT_KEY, null)
+const isTagAdminContext = computed(() => String(route.name || '').startsWith('tagadmin-'))
 
 const docId = computed(() => String(route.params.id || ''))
 const doc = ref<DocumentDetail | null>(null)
@@ -130,11 +133,27 @@ onMounted(() => {
 
 function switchTab(tab: 'content' | 'workflow' | 'permissions' | 'activity') {
   activeTab.value = tab
-  router.replace({ name: 'document-view-tab', params: { id: docId.value, tab } })
+  if (isTagAdminContext.value) {
+    router.replace({
+      name: 'tagadmin-doc-view-tab',
+      params: { id: docId.value, tab },
+      query: route.query,
+    })
+  } else {
+    router.replace({ name: 'document-view-tab', params: { id: docId.value, tab } })
+  }
 }
 
 function goEdit() {
-  router.push({ name: 'document-edit', params: { id: docId.value } })
+  if (isTagAdminContext.value) {
+    router.push({
+      name: 'tagadmin-doc-edit',
+      params: { id: docId.value },
+      query: route.query,
+    })
+  } else {
+    router.push({ name: 'document-edit', params: { id: docId.value } })
+  }
 }
 
 function confirmDelete() {
@@ -150,7 +169,12 @@ function confirmDelete() {
       try {
         await deleteDocument(doc.value!.id)
         refreshList?.()
-        router.push({ name: 'document-default' })
+        await tagCtx?.notifyDocumentDeleted()
+        if (isTagAdminContext.value) {
+          router.push({ name: 'tagadmin', query: route.query })
+        } else {
+          router.push({ name: 'document-default' })
+        }
       } catch (err) {
         toast.add({
           severity: 'error',
@@ -226,6 +250,18 @@ function onAclsUpdated(nextAcls: DocumentAclItem[]) {
   if (doc.value) {
     doc.value.acls = nextAcls
   }
+}
+
+function onFilesUpdated(cnt: number) {
+  const changed = cnt !== fileCount.value
+  fileCount.value = cnt
+  if (changed && isTagAdminContext.value) {
+    void tagCtx?.notifyDocumentFilesUpdated()
+  }
+}
+
+function goTag(tagId: string) {
+  router.push({ name: 'tagadmin-edit', params: { id: tagId } })
 }
 
 async function submitComment() {
@@ -309,7 +345,9 @@ function confirmDeleteComment(c: CommentItem) {
                 v-for="tg in doc.tags"
                 :key="tg.id"
                 class="tag-pill"
+                style="cursor: pointer"
                 :style="{ backgroundColor: tg.color || '#64748b' }"
+                @click="goTag(tg.id)"
               >
                 {{ tg.name }}
               </span>
@@ -425,7 +463,7 @@ function confirmDeleteComment(c: CommentItem) {
           <DocumentViewContent
             v-if="activeTab === 'content'"
             :document="doc"
-            @files-updated="(cnt) => (fileCount = cnt)"
+            @files-updated="onFilesUpdated"
           />
           <div v-else-if="activeTab === 'workflow'" class="wf-placeholder">
             <Message severity="info" :closable="false">

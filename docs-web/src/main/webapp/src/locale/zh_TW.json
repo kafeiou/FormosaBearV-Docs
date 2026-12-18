@@ -411,7 +411,7 @@
       "drop_to_root": "拖放到此移至最上層（根標籤）",
       "confirm_doc_add_only": "確定要將文件「{doc}」加掛至標籤「{to}」嗎？",
       "confirm_move_tag_title": "變更標籤階層確認",
-      "btn_add_tag": "同時加掛此標籤",
+      "btn_add_tag": "加掛此標籤",
       "confirm_doc_move_or_add": "已將文件「{doc}」從「{from}」拖曳至「{to}」。請問要將文件搬移至此標籤（移除原標籤），還是保留原標籤並同時加掛此標籤？",
       "btn_move_tag": "搬移至此標籤"
     },
@@ -1277,7 +1277,8 @@
       "acl_target": "對象",
       "acl_permission": "權限",
       "add_permission": "新增權限",
-      "search_user_group": "搜尋帳號或群組"
+      "search_user_group": "搜尋帳號或群組",
+      "already_exists": "已有相同權限"
     },
     "auditlog": {
       "log_created": "建立",

@@ -147,13 +147,24 @@ async function handleAdd() {
     }
     selectedTargetKey.value = ''
     selectedPerm.value = 'READ'
-    emit('updated', nextAcls)
+    const displayTarget =
+      type === 'GROUP'
+        ? directoryStore.formatGroupDisplay(target)
+        : directoryStore.formatUserDisplay(target)
     if (addedCount > 0) {
+      emit('updated', nextAcls)
       toast.add({
         severity: 'success',
         summary: t('directive.acledit.add_permission'),
-        detail: target,
+        detail: displayTarget,
         life: 2500,
+      })
+    } else {
+      toast.add({
+        severity: 'warn',
+        summary: t('directive.acledit.already_exists'),
+        detail: displayTarget,
+        life: 3500,
       })
     }
   } catch (err) {

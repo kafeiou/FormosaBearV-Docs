@@ -411,7 +411,7 @@
       "drop_to_root": "Hier ablegen, um auf oberste Ebene (Stamm-Tag) zu verschieben",
       "confirm_doc_add_only": "Tag \"{to}\" zu Dokument \"{doc}\" hinzufügen?",
       "confirm_move_tag_title": "Tag-Hierarchie ändern",
-      "btn_add_tag": "Tag zusätzlich hinzufügen",
+      "btn_add_tag": "Tag hinzufügen",
       "confirm_doc_move_or_add": "Dokument \"{doc}\" wurde von \"{from}\" auf \"{to}\" gezogen. Möchten Sie es verschieben (altes Tag entfernen) oder das Tag zusätzlich hinzufügen?",
       "btn_move_tag": "In dieses Tag verschieben"
     },
@@ -1277,7 +1277,8 @@
       "acl_target": "Für",
       "acl_permission": "Zugriffsberechtigung",
       "add_permission": "Zugriffsberechtigung hinzufügen",
-      "search_user_group": "Suchen nach einem Benutzer oder einer Gruppe"
+      "search_user_group": "Suchen nach einem Benutzer oder einer Gruppe",
+      "already_exists": "Berechtigung existiert bereits"
     },
     "auditlog": {
       "log_created": "erstellt",

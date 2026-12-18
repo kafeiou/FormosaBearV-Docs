@@ -148,6 +148,27 @@ export async function deleteDocument(id: string): Promise<void> {
   await api.delete(`/document/${encodeURIComponent(id)}`)
 }
 
+export async function updateDocumentTags(
+  id: string,
+  tags: string[],
+  preserveHidden = true,
+): Promise<{ tags: DocumentTagRef[] }> {
+  const { data } = await api.post<{ tags?: DocumentTagRef[] }>(
+    `/document/${encodeURIComponent(id)}/tags`,
+    toFormBody({ tags, preserve_hidden: preserveHidden }),
+  )
+  return { tags: data?.tags ?? [] }
+}
+
+export async function importEmlDocument(file: File): Promise<{ id: string }> {
+  const formData = new FormData()
+  formData.append('file', file, encodeURIComponent(file.name))
+  const { data } = await api.put<{ id: string }>('/document/eml', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  })
+  return data
+}
+
 export function buildDocumentPdfUrl(
   id: string,
   options: { metadata?: boolean; comments?: boolean; fitimagetopage?: boolean; margin?: number; share?: string },

@@ -411,7 +411,7 @@
       "drop_to_root": "Déposer ici pour déplacer au niveau racine",
       "confirm_doc_add_only": "Ajouter l'étiquette « {to} » au document « {doc} » ?",
       "confirm_move_tag_title": "Déplacer la hiérarchie de l'étiquette",
-      "btn_add_tag": "Ajouter aussi cette étiquette",
+      "btn_add_tag": "Ajouter cette étiquette",
       "confirm_doc_move_or_add": "Le document « {doc} » a été glissé de « {from} » vers « {to} ». Voulez-vous le déplacer (retirer l'ancienne étiquette) ou ajouter aussi cette étiquette ?",
       "btn_move_tag": "Déplacer vers cette étiquette"
     },
@@ -1277,7 +1277,8 @@
       "acl_target": "Pour",
       "acl_permission": "Permission",
       "add_permission": "Ajouter une permission",
-      "search_user_group": "Rechercher un utilisateur ou un groupe"
+      "search_user_group": "Rechercher un utilisateur ou un groupe",
+      "already_exists": "Autorisation déjà existante"
     },
     "auditlog": {
       "log_created": "créé",

@@ -142,3 +142,79 @@ html.dark-mode .brand-v-badge {
   text-align: center;
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
 }
+
+/* Tag-admin tree document book icon (customizable per light/dark scheme) */
+.tag-tree-doc-icon {
+  color: var(--tag-tree-doc-color-light, #8b5a2b);
+}
+
+html.dark-mode .tag-tree-doc-icon {
+  color: var(--tag-tree-doc-color-dark, #d4a373);
+}
+
+/* Inline Bootstrap-legacy label styles used inside i18n HTML help copy */
+.fbv-i18n-html .label,
+.fbv-i18n-html .label-info,
+.fbv-i18n-html .btn-info {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background-color: #0284c7;
+  color: #ffffff;
+  font-size: 0.85em;
+  font-weight: 600;
+  line-height: 1.3;
+  vertical-align: baseline;
+}
+
+.fbv-i18n-html .fas.fa-tag::before {
+  content: '🏷️ ';
+  font-style: normal;
+}
+
+/* Tag & Document Tree Drag-and-Drop indicators */
+.tag-dnd-draggable {
+  cursor: grab;
+}
+.tag-dnd-draggable:active {
+  cursor: grabbing;
+}
+.tag-dnd-dragging {
+  opacity: 0.4;
+}
+.tag-dnd-over-before,
+.tag-dnd-over-after {
+  position: relative;
+}
+.tag-dnd-over-before::before,
+.tag-dnd-over-after::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  right: 0;
+  height: 3px;
+  background-color: #2563eb;
+  border-radius: 2px;
+  z-index: 2;
+}
+.tag-dnd-over-before::before {
+  top: -1.5px;
+}
+.tag-dnd-over-after::before {
+  bottom: -1.5px;
+}
+.tag-dnd-over-inside {
+  background-color: rgba(37, 99, 235, 0.18) !important;
+  outline: 2px solid #2563eb;
+  outline-offset: -1px;
+  border-radius: 4px;
+}
+html.dark-mode .tag-dnd-over-before::before,
+html.dark-mode .tag-dnd-over-after::before {
+  background-color: #38bdf8;
+  box-shadow: 0 0 7px rgba(56, 189, 248, 0.85);
+}
+html.dark-mode .tag-dnd-over-inside {
+  background-color: rgba(56, 189, 248, 0.24) !important;
+  outline-color: #38bdf8;
+}

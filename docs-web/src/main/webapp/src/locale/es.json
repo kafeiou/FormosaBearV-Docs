@@ -411,7 +411,7 @@
       "drop_to_root": "Suelte aquí para mover al nivel superior (Etiqueta raíz)",
       "confirm_doc_add_only": "¿Agregar la etiqueta \"{to}\" al documento \"{doc}\"?",
       "confirm_move_tag_title": "Mover jerarquía de etiqueta",
-      "btn_add_tag": "Agregar también esta etiqueta",
+      "btn_add_tag": "Agregar esta etiqueta",
       "confirm_doc_move_or_add": "Se arrastró el documento \"{doc}\" de \"{from}\" a \"{to}\". ¿Desea moverlo (quitar la etiqueta anterior) o agregar también esta etiqueta?",
       "btn_move_tag": "Mover a esta etiqueta"
     },
@@ -1277,7 +1277,8 @@
       "acl_target": "Para",
       "acl_permission": "Permiso",
       "add_permission": "Añadir un permiso",
-      "search_user_group": "Buscar un usuario o grupo"
+      "search_user_group": "Buscar un usuario o grupo",
+      "already_exists": "El permiso ya existe"
     },
     "auditlog": {
       "log_created": "creado",

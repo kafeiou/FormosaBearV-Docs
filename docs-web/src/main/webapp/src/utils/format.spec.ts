@@ -4,6 +4,7 @@ import {
   canDownloadFile,
   formatDate,
   formatFileSize,
+  hasNativeThumbnail,
   isPdfConvertible,
   isTextReaderFile,
   renderSafeMarkdown,
@@ -76,6 +77,18 @@ describe('file type helpers & renderSafeMarkdown', () => {
     expect(isPdfConvertible('application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'a.docx')).toBe(true)
     expect(isTextReaderFile('text/plain', 'notes.txt')).toBe(true)
     expect(isTextReaderFile('application/octet-stream', 'readme.md')).toBe(true)
+  })
+
+  it('detects all 7 backend FormatHandler thumbnail MIME types', () => {
+    expect(hasNativeThumbnail('application/pdf')).toBe(true)
+    expect(hasNativeThumbnail('image/png')).toBe(true)
+    expect(hasNativeThumbnail('video/mp4')).toBe(true)
+    expect(hasNativeThumbnail('text/plain')).toBe(true)
+    expect(hasNativeThumbnail('text/markdown')).toBe(true)
+    expect(hasNativeThumbnail('text/x-markdown')).toBe(true)
+    expect(hasNativeThumbnail('text/csv')).toBe(true)
+    expect(hasNativeThumbnail('text/html')).toBe(true)
+    expect(hasNativeThumbnail('application/zip')).toBe(false)
   })
 
   it('escapes raw HTML while rendering markdown formatting safely', () => {

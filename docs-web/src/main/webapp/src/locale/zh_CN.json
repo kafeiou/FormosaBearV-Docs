@@ -411,7 +411,7 @@
       "drop_to_root": "拖放到此处移至最上层（根标签）",
       "confirm_doc_add_only": "确定要将文档“{doc}”添加到标签“{to}”吗？",
       "confirm_move_tag_title": "变更标签层级确认",
-      "btn_add_tag": "同时添加此标签",
+      "btn_add_tag": "添加此标签",
       "confirm_doc_move_or_add": "已将文档“{doc}”从“{from}”拖动至“{to}”。请问要移动到此标签（移除原标签），还是保留原标签并同时添加此标签？",
       "btn_move_tag": "移动到此标签"
     },
@@ -1277,7 +1277,8 @@
       "acl_target": "用于",
       "acl_permission": "允许",
       "add_permission": "添加一个许可",
-      "search_user_group": "搜索一个用户或组"
+      "search_user_group": "搜索一个用户或组",
+      "already_exists": "已有相同权限"
     },
     "auditlog": {
       "log_created": "创建",

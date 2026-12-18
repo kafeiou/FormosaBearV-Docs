@@ -411,7 +411,7 @@
       "drop_to_root": "Drop here to move to top level (Root Tag)",
       "confirm_doc_add_only": "Attach tag \"{to}\" to document \"{doc}\"?",
       "confirm_move_tag_title": "Move Tag Hierarchy",
-      "btn_add_tag": "Also add this tag",
+      "btn_add_tag": "Add this tag",
       "confirm_doc_move_or_add": "Document \"{doc}\" was dragged from \"{from}\" to \"{to}\". Would you like to move it to this tag (removing the old tag) or add this tag as well?",
       "btn_move_tag": "Move to this tag"
     },
@@ -1277,7 +1277,8 @@
       "acl_target": "For",
       "acl_permission": "Permission",
       "add_permission": "Add a permission",
-      "search_user_group": "Search a user or group"
+      "search_user_group": "Search a user or group",
+      "already_exists": "Permission already exists"
     },
     "auditlog": {
       "log_created": "created",

@@ -411,7 +411,7 @@
       "drop_to_root": "Upuść tutaj, aby przenieść na najwyższy poziom (Tag główny)",
       "confirm_doc_add_only": "Dodać tag \"{to}\" do dokumentu \"{doc}\"?",
       "confirm_move_tag_title": "Przenieś hierarchię tagu",
-      "btn_add_tag": "Dodaj również ten tag",
+      "btn_add_tag": "Dodaj ten tag",
       "confirm_doc_move_or_add": "Dokument \"{doc}\" przeciągnięto z \"{from}\" do \"{to}\". Przenieść go (usuwając stary tag) czy dodać również ten tag?",
       "btn_move_tag": "Przenieś do tego tagu"
     },
@@ -1277,7 +1277,8 @@
       "acl_target": "Dla",
       "acl_permission": "Uprawnienia",
       "add_permission": "Dodaj uprawnienie",
-      "search_user_group": "Wyszukaj użytkownika lub grupę"
+      "search_user_group": "Wyszukaj użytkownika lub grupę",
+      "already_exists": "Uprawnienie już istnieje"
     },
     "auditlog": {
       "log_created": "utworzony",

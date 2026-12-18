@@ -4,15 +4,25 @@ import { fetchThemeInfo, type ThemeInfo } from '@/api/app'
 
 const DARK_MODE_KEY = 'fbv-dark-mode'
 const FONT_SIZE_KEY = 'formosaFontSize'
+const TAG_TREE_DOC_COLOR_LIGHT_KEY = 'formosaTagTreeDocColorLight'
+const TAG_TREE_DOC_COLOR_DARK_KEY = 'formosaTagTreeDocColorDark'
+const DEFAULT_TAG_TREE_DOC_COLOR_LIGHT = '#8b5a2b'
+const DEFAULT_TAG_TREE_DOC_COLOR_DARK = '#d4a373'
 const MIN_FONT_SIZE = 12
 const MAX_FONT_SIZE = 22
 const DEFAULT_FONT_SIZE = 14
+
+function isValidHexColor(val: string | null | undefined): val is string {
+  return typeof val === 'string' && /^#[0-9a-fA-F]{6}$/.test(val.trim())
+}
 
 export const useThemeStore = defineStore('theme', () => {
   const isDark = ref(false)
   const appName = ref('FormosaBearV')
   const brandColor = ref('')
   const fontSize = ref(DEFAULT_FONT_SIZE)
+  const tagTreeDocColorLight = ref(DEFAULT_TAG_TREE_DOC_COLOR_LIGHT)
+  const tagTreeDocColorDark = ref(DEFAULT_TAG_TREE_DOC_COLOR_DARK)
 
   const fontScalePercent = computed(() => Math.round((fontSize.value / DEFAULT_FONT_SIZE) * 100))
 
@@ -54,9 +64,32 @@ export const useThemeStore = defineStore('theme', () => {
     applyFontSize(DEFAULT_FONT_SIZE)
   }
 
+  function applyTagTreeDocColors(lightColor?: string | null, darkColor?: string | null) {
+    const safeLight = isValidHexColor(lightColor) ? lightColor.trim() : DEFAULT_TAG_TREE_DOC_COLOR_LIGHT
+    const safeDark = isValidHexColor(darkColor) ? darkColor.trim() : DEFAULT_TAG_TREE_DOC_COLOR_DARK
+    tagTreeDocColorLight.value = safeLight
+    tagTreeDocColorDark.value = safeDark
+    if (typeof document !== 'undefined') {
+      document.documentElement.style.setProperty('--tag-tree-doc-color-light', safeLight)
+      document.documentElement.style.setProperty('--tag-tree-doc-color-dark', safeDark)
+    }
+    try {
+      localStorage.setItem(TAG_TREE_DOC_COLOR_LIGHT_KEY, safeLight)
+      localStorage.setItem(TAG_TREE_DOC_COLOR_DARK_KEY, safeDark)
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  function resetTagTreeDocColors() {
+    applyTagTreeDocColors(DEFAULT_TAG_TREE_DOC_COLOR_LIGHT, DEFAULT_TAG_TREE_DOC_COLOR_DARK)
+  }
+
   function initTheme() {
     let savedDark = false
     let savedFont = DEFAULT_FONT_SIZE
+    let savedLightColor = DEFAULT_TAG_TREE_DOC_COLOR_LIGHT
+    let savedDarkColor = DEFAULT_TAG_TREE_DOC_COLOR_DARK
     try {
       savedDark = localStorage.getItem(DARK_MODE_KEY) === 'true'
       const rawFont = localStorage.getItem(FONT_SIZE_KEY)
@@ -64,11 +97,14 @@ export const useThemeStore = defineStore('theme', () => {
         const parsed = parseInt(rawFont, 10)
         if (!Number.isNaN(parsed)) savedFont = parsed
       }
+      savedLightColor = localStorage.getItem(TAG_TREE_DOC_COLOR_LIGHT_KEY) || DEFAULT_TAG_TREE_DOC_COLOR_LIGHT
+      savedDarkColor = localStorage.getItem(TAG_TREE_DOC_COLOR_DARK_KEY) || DEFAULT_TAG_TREE_DOC_COLOR_DARK
     } catch {
       // Ignore storage errors
     }
     applyDarkClass(savedDark)
     applyFontSize(savedFont)
+    applyTagTreeDocColors(savedLightColor, savedDarkColor)
   }
 
   function toggleDarkMode() {
@@ -98,11 +134,15 @@ export const useThemeStore = defineStore('theme', () => {
     brandColor,
     fontSize,
     fontScalePercent,
+    tagTreeDocColorLight,
+    tagTreeDocColorDark,
     MIN_FONT_SIZE,
     MAX_FONT_SIZE,
     initTheme,
     applyDarkClass,
     applyFontSize,
+    applyTagTreeDocColors,
+    resetTagTreeDocColors,
     changeFontSize,
     resetFontSize,
     toggleDarkMode,

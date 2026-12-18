@@ -5,16 +5,19 @@ import Message from 'primevue/message'
 import ProgressSpinner from 'primevue/progressspinner'
 import { fetchEnabledPlugins, type EnabledPlugin } from '@/api/plugin'
 import { getActiveLocale, onLocaleChange } from '@/i18n'
+import { useThemeStore } from '@/stores/theme'
 
 const props = defineProps<{
   id: string
 }>()
 
 const { t } = useI18n()
+const themeStore = useThemeStore()
 const loading = ref(true)
 const plugin = ref<EnabledPlugin | null>(null)
 const errorMsg = ref('')
 const currentLocale = ref(getActiveLocale())
+const iframeRef = ref<HTMLIFrameElement | null>(null)
 
 let unbindLocale: (() => void) | null = null
 
@@ -47,6 +50,20 @@ async function loadPlugin() {
   }
 }
 
+function syncThemeToIframe() {
+  const win = iframeRef.value?.contentWindow
+  if (!win) return
+  try {
+    win.postMessage({ type: 'fbv-theme', dark: themeStore.isDark }, window.location.origin)
+  } catch {
+    // Ignore cross-origin or unloaded iframe errors
+  }
+}
+
+watch(() => themeStore.isDark, () => {
+  syncThemeToIframe()
+})
+
 watch(() => props.id, () => {
   void loadPlugin()
 })
@@ -75,10 +92,12 @@ onUnmounted(() => {
 
     <iframe
       v-else-if="iframeSrc"
+      ref="iframeRef"
       :src="iframeSrc"
       class="plugin-iframe"
       :title="plugin?.name || id"
       data-testid="plugin-iframe"
+      @load="syncThemeToIframe"
     />
   </div>
 </template>

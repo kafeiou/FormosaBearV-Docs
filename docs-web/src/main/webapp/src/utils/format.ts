@@ -108,6 +108,11 @@ export function hasNativeThumbnail(mime?: string | null): boolean {
     || m === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
     || m === 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
     || m === 'application/vnd.oasis.opendocument.text'
+    || m === 'text/plain'
+    || m === 'text/csv'
+    || m === 'text/markdown'
+    || m === 'text/x-markdown'
+    || m === 'text/html'
   )
 }
 

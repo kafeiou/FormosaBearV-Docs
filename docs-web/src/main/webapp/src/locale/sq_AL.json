@@ -411,7 +411,7 @@
       "drop_to_root": "Lësho këtu për ta kaluar në nivelin kryesor (Etiketë rrënjë)",
       "confirm_doc_add_only": "Të shtohet etiketa \"{to}\" te dokumenti \"{doc}\"?",
       "confirm_move_tag_title": "Zhvendos hierarkinë e etiketës",
-      "btn_add_tag": "Shto edhe këtë etiketë",
+      "btn_add_tag": "Shto këtë etiketë",
       "confirm_doc_move_or_add": "Dokumenti \"{doc}\" u tërhoq nga \"{from}\" te \"{to}\". Dëshironi ta zhvendosni (duke hequr etiketën e vjetër) apo ta shtoni edhe këtë etiketë?",
       "btn_move_tag": "Zhvendos te kjo etiketë"
     },
@@ -1277,7 +1277,8 @@
       "acl_target": "Për",
       "acl_permission": "Leja",
       "add_permission": "Shto një leje",
-      "search_user_group": "Kërkoni një përdorues ose grup"
+      "search_user_group": "Kërkoni një përdorues ose grup",
+      "already_exists": "Leja ekziston tashmë"
     },
     "auditlog": {
       "log_created": "krijuar",

@@ -411,7 +411,7 @@
       "drop_to_root": "Rilascia qui per spostare al livello radice",
       "confirm_doc_add_only": "Aggiungere il tag \"{to}\" al documento \"{doc}\"?",
       "confirm_move_tag_title": "Sposta gerarchia tag",
-      "btn_add_tag": "Aggiungi anche questo tag",
+      "btn_add_tag": "Aggiungi questo tag",
       "confirm_doc_move_or_add": "Il documento \"{doc}\" è stato trascinato da \"{from}\" a \"{to}\". Vuoi spostarlo (rimuovendo il vecchio tag) o aggiungere anche questo tag?",
       "btn_move_tag": "Sposta in questo tag"
     },
@@ -1277,7 +1277,8 @@
       "acl_target": "Per",
       "acl_permission": "Permesso",
       "add_permission": "Aggiungi un permesso",
-      "search_user_group": "Cerca un utente o un gruppo"
+      "search_user_group": "Cerca un utente o un gruppo",
+      "already_exists": "Permesso già esistente"
     },
     "auditlog": {
       "log_created": "creato",

@@ -74,13 +74,69 @@ const router = createRouter({
         },
         {
           path: 'tag',
-          redirect: { name: 'tagadmin' },
+          redirect: (to) => ({ name: 'tagadmin', query: to.query }),
+        },
+        {
+          path: 'tag/:id',
+          redirect: (to) => ({ name: 'tagadmin-edit', params: { id: to.params.id }, query: to.query }),
+        },
+        {
+          path: 'tag/:tagId/document/:id/edit',
+          redirect: (to) => ({ name: 'tagadmin-doc-edit', params: { id: to.params.id }, query: to.query }),
+        },
+        {
+          path: 'tag/:tagId/document/:id/view/:tab?',
+          redirect: (to) => ({
+            name: 'tagadmin-doc-view-tab',
+            params: { id: to.params.id, tab: String(to.params.tab || 'content') },
+            query: to.query,
+          }),
         },
         {
           path: 'tagadmin',
-          name: 'tagadmin',
-          component: () => import('@/views/PhasePlaceholderView.vue'),
-          props: { moduleKey: 'index.nav_tag_management', phase: 'Phase 2' },
+          component: () => import('@/views/tag/TagAdminLayout.vue'),
+          children: [
+            {
+              path: '',
+              name: 'tagadmin',
+              component: () => import('@/views/tag/TagAdminDefaultView.vue'),
+            },
+            {
+              path: 'document-add',
+              name: 'tagadmin-doc-add',
+              component: () => import('@/views/document/DocumentEditView.vue'),
+            },
+            {
+              path: 'document/:id',
+              name: 'tagadmin-doc',
+              component: () => import('@/views/tag/TagAdminDocumentView.vue'),
+              children: [
+                {
+                  path: 'view',
+                  redirect: (to) => ({
+                    name: 'tagadmin-doc-view-tab',
+                    params: { id: to.params.id, tab: 'content' },
+                    query: to.query,
+                  }),
+                },
+                {
+                  path: 'view/:tab(content|workflow|permissions|activity)',
+                  name: 'tagadmin-doc-view-tab',
+                  component: () => import('@/views/document/DocumentView.vue'),
+                },
+                {
+                  path: 'edit',
+                  name: 'tagadmin-doc-edit',
+                  component: () => import('@/views/document/DocumentEditView.vue'),
+                },
+              ],
+            },
+            {
+              path: ':id',
+              name: 'tagadmin-edit',
+              component: () => import('@/views/tag/TagEditView.vue'),
+            },
+          ],
         },
         {
           path: 'document/trash',

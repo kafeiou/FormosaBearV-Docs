@@ -27,6 +27,7 @@ import { extractApiError } from '@/api/client'
 import { ACCEPTED_LANGUAGES } from '@/constants/locales'
 import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
+import { TAG_ADMIN_CONTEXT_KEY } from '@/composables/useTagAdminContext'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -35,6 +36,8 @@ const toast = useToast()
 const appStore = useAppStore()
 const authStore = useAuthStore()
 const refreshList = inject<(() => void) | null>('documentListRefresh', null)
+const tagCtx = inject(TAG_ADMIN_CONTEXT_KEY, null)
+const isTagAdminContext = computed(() => String(route.name || '').startsWith('tagadmin-'))
 
 const docId = computed(() => (typeof route.params.id === 'string' ? route.params.id : ''))
 const isEdit = computed(() => Boolean(docId.value))
@@ -306,7 +309,24 @@ async function save() {
 
     await authStore.refreshUser()
     refreshList?.()
-    router.push({ name: 'document-view', params: { id: targetId } })
+    if (isTagAdminContext.value) {
+      await tagCtx?.notifyDocumentTagsUpdated({
+        documentId: targetId,
+        tagIds: [...form.tagIds],
+        isNew: !isEdit.value,
+      })
+      const query: Record<string, string> = {}
+      if (typeof route.query.focus === 'string' && route.query.focus) {
+        query.focus = route.query.focus
+      }
+      router.push({
+        name: 'tagadmin-doc-view-tab',
+        params: { id: targetId, tab: 'content' },
+        query,
+      })
+    } else {
+      router.push({ name: 'document-view', params: { id: targetId } })
+    }
   } catch (err) {
     errorMsg.value = extractApiError(err).message
   } finally {
@@ -315,6 +335,22 @@ async function save() {
 }
 
 function cancel() {
+  if (isTagAdminContext.value) {
+    const query: Record<string, string> = {}
+    if (typeof route.query.focus === 'string' && route.query.focus) {
+      query.focus = route.query.focus
+    }
+    if (isEdit.value) {
+      router.push({
+        name: 'tagadmin-doc-view-tab',
+        params: { id: docId.value, tab: 'content' },
+        query,
+      })
+    } else {
+      router.push({ name: 'tagadmin', query })
+    }
+    return
+  }
   if (isEdit.value) {
     router.push({ name: 'document-view', params: { id: docId.value } })
   } else {

@@ -411,7 +411,7 @@
       "drop_to_root": "ここにドロップして最上位（ルートタグ）へ移動",
       "confirm_doc_add_only": "ドキュメント「{doc}」にタグ「{to}」を追加しますか？",
       "confirm_move_tag_title": "タグ階層の移動確認",
-      "btn_add_tag": "このタグも追加",
+      "btn_add_tag": "このタグを追加",
       "confirm_doc_move_or_add": "ドキュメント「{doc}」を「{from}」から「{to}」へドロップしました。このタグへ移動（元タグを削除）しますか？それとも追加しますか？",
       "btn_move_tag": "このタグへ移動"
     },
@@ -1277,7 +1277,8 @@
       "acl_target": "対象",
       "acl_permission": "権限",
       "add_permission": "権限を追加",
-      "search_user_group": "ユーザーまたはグループを検索"
+      "search_user_group": "ユーザーまたはグループを検索",
+      "already_exists": "同じ権限がすでに存在します"
     },
     "auditlog": {
       "log_created": "作成",
