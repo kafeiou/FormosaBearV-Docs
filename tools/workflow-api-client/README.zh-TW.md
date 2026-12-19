@@ -54,6 +54,8 @@ java tools/workflow-api-client/FormosaBearWorkflowClient.java \
   --webhook-receiver --port 9090 --secret whsec_YOUR_SECRET
 ```
 
+> **Windows 終端機 UTF-8 編碼提醒**：在 Windows CMD 或 PowerShell 5.1 預設字碼頁（例如 Big5 / MS950）下，含中文或多語系的終端輸出與 `--title` / `--description` 參數可能出現亂碼。建議先執行 `chcp 65001`（PowerShell 可一併設定 `[Console]::OutputEncoding = [System.Text.Encoding]::UTF8`），並在執行 `java` 時加上 `-Dfile.encoding=UTF-8`（包含 `--webhook-receiver`）；`--form-file` 表單檔案則建議以 **UTF-8（無 BOM）** 儲存。
+
 ## 本機端到端 Webhook 測試流程與正式環境提醒
 
 ```mermaid

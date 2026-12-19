@@ -54,6 +54,8 @@ java tools/workflow-api-client/FormosaBearWorkflowClient.java \
   --webhook-receiver --port 9090 --secret whsec_YOUR_SECRET
 ```
 
+> **Windows UTF-8 Tip**: On Windows CMD or PowerShell 5.1, the default console code page (e.g., MS950 / Big5) may garble CJK or multilingual text in CLI output or `--title` / `--description` arguments. Run `chcp 65001` first (in PowerShell also set `[Console]::OutputEncoding = [System.Text.Encoding]::UTF8`), pass `-Dfile.encoding=UTF-8` to `java` (including `--webhook-receiver`), and save `--form-file` JSON files as **UTF-8 (without BOM)**.
+
 ## End-to-End Local Webhook Testing Walkthrough & Production Notice
 
 ```mermaid
