@@ -102,6 +102,24 @@ public class RouteModel implements Loggable {
     private boolean webhookApiOnly;
 
     /**
+     * Optional DOCX template UUID stored under workflow_templates.
+     */
+    @Column(name = "RTM_DOCXTEMPLATEID_C", length = 36)
+    private String docxTemplateId;
+
+    /**
+     * Optional original filename of the uploaded DOCX template.
+     */
+    @Column(name = "RTM_DOCXTEMPLATENAME_C", length = 255)
+    private String docxTemplateName;
+
+    /**
+     * Default setting for whether exported template PDFs append the system approval history page.
+     */
+    @Column(name = "RTM_DOCXAPPENDHISTORY_B", nullable = false)
+    private boolean docxAppendHistory = true;
+
+    /**
      * Model version number (starts at 1, increments on each update).
      */
     @Column(name = "RTM_VERSION_N", nullable = false)
@@ -242,6 +260,33 @@ public class RouteModel implements Loggable {
 
     public RouteModel setWebhookApiOnly(boolean webhookApiOnly) {
         this.webhookApiOnly = webhookApiOnly;
+        return this;
+    }
+
+    public String getDocxTemplateId() {
+        return docxTemplateId;
+    }
+
+    public RouteModel setDocxTemplateId(String docxTemplateId) {
+        this.docxTemplateId = docxTemplateId;
+        return this;
+    }
+
+    public String getDocxTemplateName() {
+        return docxTemplateName;
+    }
+
+    public RouteModel setDocxTemplateName(String docxTemplateName) {
+        this.docxTemplateName = docxTemplateName;
+        return this;
+    }
+
+    public boolean isDocxAppendHistory() {
+        return docxAppendHistory;
+    }
+
+    public RouteModel setDocxAppendHistory(boolean docxAppendHistory) {
+        this.docxAppendHistory = docxAppendHistory;
         return this;
     }
 

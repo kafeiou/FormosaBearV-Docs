@@ -126,6 +126,36 @@ public class Route implements Loggable {
     private String triggerSource;
 
     /**
+     * Snapshotted DOCX template UUID (optional).
+     */
+    @Column(name = "RTE_DOCXTEMPLATEID_C", length = 36)
+    private String docxTemplateId;
+
+    /**
+     * Snapshotted DOCX template original filename (optional).
+     */
+    @Column(name = "RTE_DOCXTEMPLATENAME_C", length = 255)
+    private String docxTemplateName;
+
+    /**
+     * Snapshotted default for appending approval history to template PDF.
+     */
+    @Column(name = "RTE_DOCXAPPENDHISTORY_B", nullable = false)
+    private boolean docxAppendHistory = true;
+
+    /**
+     * Public share link PDF mode ("STANDARD" or "TEMPLATE").
+     */
+    @Column(name = "RTE_SHAREPDFMODE_C", nullable = false, length = 16)
+    private String sharePdfMode = "STANDARD";
+
+    /**
+     * Public share link setting for appending approval history when sharePdfMode is TEMPLATE.
+     */
+    @Column(name = "RTE_SHAREAPPENDHISTORY_B", nullable = false)
+    private boolean shareAppendHistory = true;
+
+    /**
      * Creation date.
      */
     @Column(name = "RTE_CREATEDATE_D", nullable = false)
@@ -278,6 +308,51 @@ public class Route implements Loggable {
 
     public Route setTriggerSource(String triggerSource) {
         this.triggerSource = triggerSource;
+        return this;
+    }
+
+    public String getDocxTemplateId() {
+        return docxTemplateId;
+    }
+
+    public Route setDocxTemplateId(String docxTemplateId) {
+        this.docxTemplateId = docxTemplateId;
+        return this;
+    }
+
+    public String getDocxTemplateName() {
+        return docxTemplateName;
+    }
+
+    public Route setDocxTemplateName(String docxTemplateName) {
+        this.docxTemplateName = docxTemplateName;
+        return this;
+    }
+
+    public boolean isDocxAppendHistory() {
+        return docxAppendHistory;
+    }
+
+    public Route setDocxAppendHistory(boolean docxAppendHistory) {
+        this.docxAppendHistory = docxAppendHistory;
+        return this;
+    }
+
+    public String getSharePdfMode() {
+        return sharePdfMode == null ? "STANDARD" : sharePdfMode;
+    }
+
+    public Route setSharePdfMode(String sharePdfMode) {
+        this.sharePdfMode = sharePdfMode == null ? "STANDARD" : sharePdfMode;
+        return this;
+    }
+
+    public boolean isShareAppendHistory() {
+        return shareAppendHistory;
+    }
+
+    public Route setShareAppendHistory(boolean shareAppendHistory) {
+        this.shareAppendHistory = shareAppendHistory;
         return this;
     }
 

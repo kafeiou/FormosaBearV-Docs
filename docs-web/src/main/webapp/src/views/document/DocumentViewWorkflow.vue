@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import DOMPurify from 'dompurify'
 import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
+import { useToast } from 'primevue/usetoast'
 import Textarea from 'primevue/textarea'
 import Select from 'primevue/select'
 import Checkbox from 'primevue/checkbox'
@@ -43,6 +44,7 @@ import { useWorkspaceStore } from '@/stores/workspace'
 import UserTargetPicker, { type SelectedTarget } from '@/components/UserTargetPicker.vue'
 import WorkflowPicker from '@/components/workflow/WorkflowPicker.vue'
 import WorkflowFormRenderer from '@/components/workflow/WorkflowFormRenderer.vue'
+import WorkflowExportMenu from '@/components/workflow/WorkflowExportMenu.vue'
 import WorkflowMaintainDialog from '@/components/workflow/WorkflowMaintainDialog.vue'
 
 const props = defineProps<{
@@ -56,6 +58,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const toast = useToast()
 const appStore = useAppStore()
 const authStore = useAuthStore()
 const directory = useDirectoryStore()
@@ -329,8 +332,31 @@ async function handleToggleShare(route: RouteDetail) {
   shareTogglingMap[id] = true
   shareCopiedMap[id] = false
   try {
-    const resp = await toggleRouteShare(id, !route.share_token)
+    const resp = await toggleRouteShare(id, !route.share_token, {
+      pdfMode: route.share_pdf_mode === 'TEMPLATE' ? 'TEMPLATE' : 'STANDARD',
+      appendHistory: route.share_append_history ?? route.docx_append_history ?? true,
+    })
     route.share_token = resp.share_token || ''
+    if (resp.share_pdf_mode) route.share_pdf_mode = resp.share_pdf_mode
+    if (resp.share_append_history !== undefined) route.share_append_history = resp.share_append_history
+  } finally {
+    shareTogglingMap[id] = false
+  }
+}
+
+async function handleUpdateShareOptions(
+  route: RouteDetail,
+  pdfMode: 'STANDARD' | 'TEMPLATE',
+  appendHistory: boolean,
+) {
+  const id = routeIdOf(route)
+  if (!id || !route.share_token || shareTogglingMap[id]) return
+  shareTogglingMap[id] = true
+  try {
+    const resp = await toggleRouteShare(id, true, { pdfMode, appendHistory })
+    route.share_pdf_mode = resp.share_pdf_mode || pdfMode
+    route.share_append_history = resp.share_append_history ?? appendHistory
+    toast.add({ severity: 'success', summary: t('workflow.share_options_updated'), life: 3000 })
   } finally {
     shareTogglingMap[id] = false
   }
@@ -574,14 +600,13 @@ onMounted(async () => {
             size="small"
             @click="openMaintain(r, $event)"
           />
-          <Button
-            type="button"
-            label="PDF"
-            icon="pi pi-file-pdf"
-            severity="secondary"
-            outlined
-            size="small"
-            @click="exportPdf(routeIdOf(r), $event)"
+          <WorkflowExportMenu
+            :document-id="document.id"
+            :route-id="routeIdOf(r)"
+            :has-docx-template="Boolean(r.has_docx_template)"
+            :default-append-history="r.docx_append_history !== false"
+            :can-export-docx="Boolean(r.can_export_docx)"
+            :compact="true"
           />
         </div>
 
@@ -787,6 +812,40 @@ onMounted(async () => {
               size="small"
               @click="copyShare(r)"
             />
+          </div>
+          <div v-if="r.share_token && r.has_docx_template" class="doc-wf-share-mode-row">
+            <span class="doc-wf-muted">{{ t('workflow.share_pdf_mode_label') }}:</span>
+            <label class="doc-wf-share-radio">
+              <input
+                type="radio"
+                :name="`doc-share-mode-${routeIdOf(r)}`"
+                value="STANDARD"
+                :checked="(r.share_pdf_mode || 'STANDARD') !== 'TEMPLATE'"
+                :disabled="Boolean(shareTogglingMap[routeIdOf(r)])"
+                @change="handleUpdateShareOptions(r, 'STANDARD', r.share_append_history ?? true)"
+              />
+              <span>{{ t('workflow.export_standard_pdf') }}</span>
+            </label>
+            <label class="doc-wf-share-radio">
+              <input
+                type="radio"
+                :name="`doc-share-mode-${routeIdOf(r)}`"
+                value="TEMPLATE"
+                :checked="r.share_pdf_mode === 'TEMPLATE'"
+                :disabled="Boolean(shareTogglingMap[routeIdOf(r)])"
+                @change="handleUpdateShareOptions(r, 'TEMPLATE', r.share_append_history ?? r.docx_append_history ?? true)"
+              />
+              <span>{{ t('workflow.export_template_pdf') }}</span>
+            </label>
+            <label v-if="r.share_pdf_mode === 'TEMPLATE'" class="doc-wf-share-radio">
+              <Checkbox
+                :model-value="r.share_append_history !== false"
+                binary
+                :disabled="Boolean(shareTogglingMap[routeIdOf(r)])"
+                @update:model-value="(v: boolean) => handleUpdateShareOptions(r, 'TEMPLATE', Boolean(v))"
+              />
+              <span>{{ t('workflow.export_append_history_opt') }}</span>
+            </label>
           </div>
         </div>
       </div>
@@ -1023,5 +1082,21 @@ onMounted(async () => {
   display: flex;
   gap: 6px;
   margin-top: 8px;
+}
+
+.doc-wf-share-mode-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+  font-size: 0.84rem;
+}
+
+.doc-wf-share-radio {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
 }
 </style>

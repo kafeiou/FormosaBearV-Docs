@@ -67,7 +67,9 @@ public class RouteDao {
                 "select r.RTE_ID_C c0, r.RTE_NAME_C c1, r.RTE_CREATEDATE_D c2, r.RTE_VERSION_N c3, "
                         + "uc.USE_USERNAME_C, uc.USE_NAME_C, r.RTE_DESCRIPTION_C, r.RTE_IDROUTEMODEL_C, r.RTE_FORMFIELDS_C, r.RTE_FORMDATA_C, "
                         + "coalesce(r.RTE_IDCREATOR_C, al.LOG_IDUSER_C), r.RTE_HEADER_C, r.RTE_FOOTER_C, r.RTE_SHARETOKEN_C, r.RTE_DEPTNAME_C, "
-                        + "r.RTE_CANCELREASON_C, r.RTE_CANCELUSER_C, ucan.USE_USERNAME_C, r.RTE_IDDEPTGROUP_C");
+                        + "r.RTE_CANCELREASON_C, r.RTE_CANCELUSER_C, ucan.USE_USERNAME_C, r.RTE_IDDEPTGROUP_C, "
+                        + "r.RTE_DOCXTEMPLATEID_C, r.RTE_DOCXTEMPLATENAME_C, r.RTE_DOCXAPPENDHISTORY_B, "
+                        + "r.RTE_SHAREPDFMODE_C, r.RTE_SHAREAPPENDHISTORY_B");
         sb.append(" from T_ROUTE r ");
         sb.append(" left join T_AUDIT_LOG al on al.LOG_IDENTITY_C = r.RTE_ID_C and al.LOG_CLASSENTITY_C = 'Route' and al.LOG_TYPE_C = 'CREATE' ");
         sb.append(" left join T_USER uc on uc.USE_ID_C = coalesce(r.RTE_IDCREATOR_C, al.LOG_IDUSER_C) ");
@@ -116,7 +118,15 @@ public class RouteDao {
             dto.setCancelReason((String) o[i++]);
             dto.setCancelUserId((String) o[i++]);
             dto.setCancelUsername((String) o[i++]);
-            dto.setDepartmentGroupId((String) o[i]);
+            dto.setDepartmentGroupId((String) o[i++]);
+            dto.setDocxTemplateId((String) o[i++]);
+            dto.setDocxTemplateName((String) o[i++]);
+            Object ah = o[i++];
+            dto.setDocxAppendHistory(ah == null || Boolean.TRUE.equals(ah));
+            String spm = (String) o[i++];
+            dto.setSharePdfMode(Strings.isNullOrEmpty(spm) ? "STANDARD" : spm);
+            Object sah = o[i];
+            dto.setShareAppendHistory(sah == null || Boolean.TRUE.equals(sah));
             seen.put(id, dto);
         }
         return new ArrayList<>(seen.values());
@@ -508,7 +518,9 @@ public class RouteDao {
                         + "r.RTE_IDROUTEMODEL_C, r.RTE_FORMFIELDS_C, r.RTE_FORMDATA_C, "
                         + "r.RTE_HEADER_C, r.RTE_FOOTER_C, r.RTE_SHARETOKEN_C, r.RTE_DEPTNAME_C, "
                         + "r.RTE_CANCELREASON_C, r.RTE_CANCELUSER_C, ucan.USE_USERNAME_C, r.RTE_IDDEPTGROUP_C, "
-                        + "r.RTE_EXTERNALREF_C, r.RTE_TRIGGERSOURCE_C "
+                        + "r.RTE_EXTERNALREF_C, r.RTE_TRIGGERSOURCE_C, "
+                        + "r.RTE_DOCXTEMPLATEID_C, r.RTE_DOCXTEMPLATENAME_C, r.RTE_DOCXAPPENDHISTORY_B, "
+                        + "r.RTE_SHAREPDFMODE_C, r.RTE_SHAREAPPENDHISTORY_B "
                         + "from T_ROUTE r "
                         + "join T_DOCUMENT d on d.DOC_ID_C = r.RTE_IDDOCUMENT_C and d.DOC_DELETEDATE_D is null "
                         + "left join T_AUDIT_LOG al on al.LOG_IDENTITY_C = r.RTE_ID_C and al.LOG_CLASSENTITY_C = 'Route' and al.LOG_TYPE_C = 'CREATE' "
@@ -547,9 +559,34 @@ public class RouteDao {
         m.put("cancel_username", Strings.nullToEmpty((String) o[i++]));
         m.put("department_group_id", Strings.nullToEmpty((String) o[i++]));
         m.put("external_ref", Strings.nullToEmpty((String) o[i++]));
-        String triggerSource = (String) o[i];
+        String triggerSource = (String) o[i++];
         m.put("trigger_source", Strings.isNullOrEmpty(triggerSource) ? "WEB" : triggerSource);
+        m.put("docx_template_id", Strings.nullToEmpty((String) o[i++]));
+        m.put("docx_template_name", Strings.nullToEmpty((String) o[i++]));
+        Object ah = o[i++];
+        m.put("docx_append_history", ah == null || Boolean.TRUE.equals(ah));
+        String spm = (String) o[i++];
+        m.put("share_pdf_mode", Strings.isNullOrEmpty(spm) ? "STANDARD" : spm);
+        Object sah = o[i];
+        m.put("share_append_history", sah == null || Boolean.TRUE.equals(sah));
         return m;
+    }
+
+    /**
+     * Updates or clears the public PDF share token and share PDF mode for a workflow round.
+     */
+    public void updateShareToken(String routeId, String shareToken, String sharePdfMode, Boolean shareAppendHistory) {
+        EntityManager em = ThreadLocalContext.get().getEntityManager();
+        String mode = "TEMPLATE".equalsIgnoreCase(sharePdfMode) ? "TEMPLATE" : "STANDARD";
+        boolean appendHist = shareAppendHistory == null || shareAppendHistory;
+        em.createNativeQuery(
+                "update T_ROUTE set RTE_SHARETOKEN_C = :token, RTE_SHAREPDFMODE_C = :mode, RTE_SHAREAPPENDHISTORY_B = :appendHist "
+                        + "where RTE_ID_C = :id and RTE_DELETEDATE_D is null")
+                .setParameter("token", Strings.emptyToNull(shareToken))
+                .setParameter("mode", mode)
+                .setParameter("appendHist", appendHist)
+                .setParameter("id", routeId)
+                .executeUpdate();
     }
 
     /**

@@ -74,15 +74,89 @@ public class DocxFormatHandler implements FormatHandler {
             try (InputStream inputStream = Files.newInputStream(file);
                  OutputStream outputStream = Files.newOutputStream(temporaryPdfFile)) {
                 XWPFDocument document = new XWPFDocument(inputStream);
-                normalizeParagraphLineSpacing(document);
-                PdfOptions options = PdfOptions.create();
-                options.fontEncoding(BaseFont.IDENTITY_H);
-                options.fontProvider(PdfUtil.getFontProvider(containsCjk(document)));
-                PdfConverter.getInstance().convert(document, outputStream, options);
+                convertToPdf(document, outputStream);
             }
         }
 
         return temporaryPdfFile;
+    }
+
+    /**
+     * Converts an in-memory XWPFDocument to PDF using the bundled CJK font provider
+     * and normalized paragraph line spacing.
+     */
+    public static void convertToPdf(XWPFDocument document, OutputStream outputStream) throws Exception {
+        XWPFDocument targetDoc = document;
+        boolean reloaded = false;
+        if (targetDoc.getStyles() == null) {
+            targetDoc.createStyles();
+            java.io.ByteArrayOutputStream buf = new java.io.ByteArrayOutputStream();
+            targetDoc.write(buf);
+            targetDoc = new XWPFDocument(new java.io.ByteArrayInputStream(buf.toByteArray()));
+            reloaded = true;
+        }
+        // Ensure body section has an explicit A4 page size for xdocreport PdfConverter
+        org.openxmlformats.schemas.wordprocessingml.x2006.main.CTBody body = targetDoc.getDocument().getBody();
+        if (body != null) {
+            org.openxmlformats.schemas.wordprocessingml.x2006.main.CTSectPr sectPr =
+                    body.isSetSectPr() ? body.getSectPr() : body.addNewSectPr();
+            if (!sectPr.isSetPgSz()) {
+                org.openxmlformats.schemas.wordprocessingml.x2006.main.CTPageSz pgSz = sectPr.addNewPgSz();
+                pgSz.setW(BigInteger.valueOf(11906)); // A4 width in twips
+                pgSz.setH(BigInteger.valueOf(16838)); // A4 height in twips
+            }
+        }
+        try {
+            ensureTableGrids(targetDoc);
+            normalizeParagraphLineSpacing(targetDoc);
+            PdfOptions options = PdfOptions.create();
+            options.fontEncoding(BaseFont.IDENTITY_H);
+            options.fontProvider(PdfUtil.getFontProvider(containsCjk(targetDoc)));
+            PdfConverter.getInstance().convert(targetDoc, outputStream, options);
+        } finally {
+            if (reloaded) {
+                targetDoc.close();
+            }
+        }
+    }
+
+    private static void ensureTableGrids(XWPFDocument document) {
+        for (XWPFTable table : document.getTables()) {
+            ensureTableGrid(table);
+        }
+        for (XWPFHeader header : document.getHeaderList()) {
+            for (XWPFTable table : header.getTables()) {
+                ensureTableGrid(table);
+            }
+        }
+        for (XWPFFooter footer : document.getFooterList()) {
+            for (XWPFTable table : footer.getTables()) {
+                ensureTableGrid(table);
+            }
+        }
+    }
+
+    private static void ensureTableGrid(XWPFTable table) {
+        if (table.getCTTbl().getTblGrid() == null) {
+            int maxCols = 0;
+            for (XWPFTableRow row : table.getRows()) {
+                maxCols = Math.max(maxCols, row.getTableCells().size());
+            }
+            if (maxCols > 0) {
+                org.openxmlformats.schemas.wordprocessingml.x2006.main.CTTblGrid grid = table.getCTTbl().addNewTblGrid();
+                long colWidth = 9000L / maxCols;
+                for (int c = 0; c < maxCols; c++) {
+                    grid.addNewGridCol().setW(BigInteger.valueOf(colWidth));
+                }
+            }
+        }
+        for (XWPFTableRow row : table.getRows()) {
+            for (XWPFTableCell cell : row.getTableCells()) {
+                for (XWPFTable nested : cell.getTables()) {
+                    ensureTableGrid(nested);
+                }
+            }
+        }
     }
 
     /**

@@ -86,6 +86,16 @@ public class RouteDto {
 
     private String cancelUsername;
 
+    private String docxTemplateId;
+
+    private String docxTemplateName;
+
+    private boolean docxAppendHistory = true;
+
+    private String sharePdfMode = "STANDARD";
+
+    private boolean shareAppendHistory = true;
+
     public String getId() {
         return id;
     }
@@ -254,6 +264,51 @@ public class RouteDto {
 
     public RouteDto setCancelUsername(String cancelUsername) {
         this.cancelUsername = cancelUsername;
+        return this;
+    }
+
+    public String getDocxTemplateId() {
+        return docxTemplateId;
+    }
+
+    public RouteDto setDocxTemplateId(String docxTemplateId) {
+        this.docxTemplateId = docxTemplateId;
+        return this;
+    }
+
+    public String getDocxTemplateName() {
+        return docxTemplateName;
+    }
+
+    public RouteDto setDocxTemplateName(String docxTemplateName) {
+        this.docxTemplateName = docxTemplateName;
+        return this;
+    }
+
+    public boolean isDocxAppendHistory() {
+        return docxAppendHistory;
+    }
+
+    public RouteDto setDocxAppendHistory(boolean docxAppendHistory) {
+        this.docxAppendHistory = docxAppendHistory;
+        return this;
+    }
+
+    public String getSharePdfMode() {
+        return sharePdfMode == null ? "STANDARD" : sharePdfMode;
+    }
+
+    public RouteDto setSharePdfMode(String sharePdfMode) {
+        this.sharePdfMode = sharePdfMode == null ? "STANDARD" : sharePdfMode;
+        return this;
+    }
+
+    public boolean isShareAppendHistory() {
+        return shareAppendHistory;
+    }
+
+    public RouteDto setShareAppendHistory(boolean shareAppendHistory) {
+        this.shareAppendHistory = shareAppendHistory;
         return this;
     }
 }

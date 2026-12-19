@@ -15,17 +15,26 @@ import com.sismics.docs.core.model.jpa.RouteModel;
 import com.sismics.docs.core.model.jpa.User;
 import com.sismics.docs.core.util.ActionUtil;
 import com.sismics.docs.core.util.WorkflowFormUtil;
+import com.sismics.docs.core.service.WorkflowDocxTemplateService;
 import com.sismics.docs.core.util.jpa.SortCriteria;
 import com.sismics.docs.rest.constant.BaseFunction;
 import com.sismics.rest.exception.ClientException;
 import com.sismics.rest.exception.ForbiddenClientException;
 import com.sismics.rest.util.AclUtil;
 import com.sismics.rest.util.ValidationUtil;
+import org.glassfish.jersey.media.multipart.FormDataBodyPart;
+import org.glassfish.jersey.media.multipart.FormDataParam;
 
 import jakarta.json.*;
 import jakarta.ws.rs.*;
+import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.core.StreamingOutput;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.io.StringReader;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 /**
@@ -126,6 +135,9 @@ public class RouteModelResource extends BaseResource {
                     .add("api_slug", Strings.nullToEmpty(routeModelDto.getApiSlug()))
                     .add("webhook_configured", !Strings.isNullOrEmpty(routeModelDto.getWebhookUrl()))
                     .add("webhook_api_only", routeModelDto.isWebhookApiOnly())
+                    .add("docx_template_id", Strings.nullToEmpty(routeModelDto.getDocxTemplateId()))
+                    .add("docx_template_name", Strings.nullToEmpty(routeModelDto.getDocxTemplateName()))
+                    .add("docx_append_history", routeModelDto.isDocxAppendHistory())
                     .add("form_fields", WorkflowFormUtil.parseArrayOrEmpty(routeModelDto.getFormFields()));
             if (isManager) {
                 JsonArrayBuilder aclsArr = Json.createArrayBuilder();
@@ -171,7 +183,10 @@ public class RouteModelResource extends BaseResource {
                         @FormParam("webhook_url") String webhookUrl,
                         @FormParam("webhook_secret") String webhookSecret,
                         @FormParam("webhook_events") String webhookEvents,
-                        @FormParam("webhook_api_only") Boolean webhookApiOnly) {
+                        @FormParam("webhook_api_only") Boolean webhookApiOnly,
+                        @FormParam("docx_append_history") Boolean docxAppendHistory,
+                        @FormParam("builtin_docx_folder") String builtinDocxFolder,
+                        @FormParam("builtin_docx_locale") String builtinDocxLocale) {
         if (!authenticate()) {
             throw new ForbiddenClientException();
         }
@@ -197,6 +212,20 @@ public class RouteModelResource extends BaseResource {
         String normalizedWebhookUrl = normalizeAndValidateWebhookUrl(webhookUrl);
         String normalizedWebhookSecret = normalizeWebhookSecret(webhookSecret);
         String normalizedWebhookEvents = com.sismics.docs.core.service.WebhookDeliveryService.normalizeEvents(webhookEvents);
+        String attachedTemplateId = null;
+        String attachedTemplateName = null;
+        if (!Strings.isNullOrEmpty(builtinDocxFolder)
+                && com.sismics.docs.core.util.BuiltInWorkflowTemplateLoader.TEMPLATE_FOLDERS.contains(builtinDocxFolder.trim())) {
+            try {
+                String normLoc = com.sismics.docs.core.util.BuiltInWorkflowTemplateLoader.normalizeLocale(builtinDocxLocale);
+                JsonObject tpl = com.sismics.docs.core.util.BuiltInWorkflowTemplateLoader.loadTemplate(builtinDocxFolder.trim(), normLoc);
+                String[] docxInfo = com.sismics.docs.core.util.BuiltInWorkflowTemplateLoader.saveBuiltInDocxTemplate(
+                        builtinDocxFolder.trim(), normLoc, tpl);
+                attachedTemplateId = docxInfo[0];
+                attachedTemplateName = docxInfo[1];
+            } catch (Exception ignored) {
+            }
+        }
         String id = routeModelDao.create(new RouteModel()
                 .setName(name)
                 .setCategory(category)
@@ -210,7 +239,10 @@ public class RouteModelResource extends BaseResource {
                 .setWebhookUrl(normalizedWebhookUrl)
                 .setWebhookSecret(normalizedWebhookSecret)
                 .setWebhookEvents(normalizedWebhookEvents)
-                .setWebhookApiOnly(Boolean.TRUE.equals(webhookApiOnly)), principal.getId());
+                .setWebhookApiOnly(Boolean.TRUE.equals(webhookApiOnly))
+                .setDocxTemplateId(attachedTemplateId)
+                .setDocxTemplateName(attachedTemplateName)
+                .setDocxAppendHistory(docxAppendHistory == null || docxAppendHistory), principal.getId());
 
         // Create read ACL
         AclDao aclDao = new AclDao();
@@ -562,7 +594,8 @@ public class RouteModelResource extends BaseResource {
                            @FormParam("webhook_url") String webhookUrl,
                            @FormParam("webhook_secret") String webhookSecret,
                            @FormParam("webhook_events") String webhookEvents,
-                           @FormParam("webhook_api_only") Boolean webhookApiOnly) {
+                           @FormParam("webhook_api_only") Boolean webhookApiOnly,
+                           @FormParam("docx_append_history") Boolean docxAppendHistory) {
         if (!authenticate()) {
             throw new ForbiddenClientException();
         }
@@ -603,6 +636,7 @@ public class RouteModelResource extends BaseResource {
                 ? com.sismics.docs.core.service.WebhookDeliveryService.normalizeEvents(webhookEvents)
                 : routeModel.getWebhookEvents();
         boolean effectiveWebhookApiOnly = webhookApiOnly != null ? webhookApiOnly : routeModel.isWebhookApiOnly();
+        boolean effectiveDocxAppendHistory = docxAppendHistory != null ? docxAppendHistory : routeModel.isDocxAppendHistory();
 
         // Update the route model
         RouteModel updated = routeModelDao.update(routeModel.setName(name)
@@ -617,7 +651,8 @@ public class RouteModelResource extends BaseResource {
                 .setWebhookUrl(effectiveWebhookUrl)
                 .setWebhookSecret(effectiveWebhookSecret)
                 .setWebhookEvents(effectiveWebhookEvents)
-                .setWebhookApiOnly(effectiveWebhookApiOnly), principal.getId());
+                .setWebhookApiOnly(effectiveWebhookApiOnly)
+                .setDocxAppendHistory(effectiveDocxAppendHistory), principal.getId());
 
         // Always return OK
         JsonObjectBuilder response = Json.createObjectBuilder()
@@ -718,12 +753,235 @@ public class RouteModelResource extends BaseResource {
                         ? com.sismics.docs.core.service.WebhookDeliveryService.DEFAULT_EVENTS
                         : routeModel.getWebhookEvents())
                 .add("webhook_api_only", routeModel.isWebhookApiOnly())
+                .add("docx_template_id", Strings.nullToEmpty(routeModel.getDocxTemplateId()))
+                .add("docx_template_name", Strings.nullToEmpty(routeModel.getDocxTemplateName()))
+                .add("docx_append_history", routeModel.isDocxAppendHistory())
                 .add("form_fields", WorkflowFormUtil.parseArrayOrEmpty(routeModel.getFormFields()));
 
         // Add ACL
         AclUtil.addAcls(response, id, getTargetIdList(null));
 
         return Response.ok().entity(response.build()).build();
+    }
+
+    /**
+     * Uploads or replaces a DOCX blank form template for a route model (max 100 MB).
+     */
+    @POST
+    @Path("{id: [a-z0-9\\-]+}/template")
+    @Consumes("multipart/form-data")
+    public Response uploadDocxTemplate(@PathParam("id") String id,
+                                       @FormDataParam("file") FormDataBodyPart fileBodyPart,
+                                       @FormDataParam("append_history") Boolean appendHistory) {
+        if (!authenticate()) {
+            throw new ForbiddenClientException();
+        }
+        checkWorkflowManager();
+
+        RouteModelDao routeModelDao = new RouteModelDao();
+        RouteModel routeModel = routeModelDao.getActiveById(id);
+        if (routeModel == null) {
+            throw new NotFoundException();
+        }
+        if (fileBodyPart == null) {
+            throw new ClientException("ValidationError", "file is required");
+        }
+        String rawName = fileBodyPart.getContentDisposition() != null
+                ? fileBodyPart.getContentDisposition().getFileName() : "template.docx";
+        String fileName = Strings.isNullOrEmpty(rawName) ? "template.docx" : rawName.trim();
+        if (fileName.length() > 255) {
+            fileName = fileName.substring(fileName.length() - 255);
+        }
+
+        WorkflowDocxTemplateService svc = new WorkflowDocxTemplateService();
+        String templateId;
+        try (InputStream in = fileBodyPart.getValueAs(InputStream.class)) {
+            templateId = svc.saveTemplate(in, fileName);
+        } catch (IllegalArgumentException e) {
+            throw new ClientException("ValidationError", e.getMessage());
+        } catch (Exception e) {
+            throw new com.sismics.rest.exception.ServerException("TemplateUploadError", "Error saving DOCX template", e);
+        }
+
+        RouteModel updated = routeModelDao.updateDocxTemplate(id, templateId, fileName, appendHistory, principal.getId());
+        JsonObject inspectionJson = buildInspectionJson(svc, svc.resolveTemplatePath(templateId),
+                updated.getFormFields(), updated.getSteps());
+
+        return Response.ok().entity(Json.createObjectBuilder()
+                .add("status", "ok")
+                .add("docx_template_id", templateId)
+                .add("docx_template_name", fileName)
+                .add("docx_append_history", updated.isDocxAppendHistory())
+                .add("inspection", inspectionJson)
+                .build()).build();
+    }
+
+    /**
+     * Removes the DOCX template association from a route model (preserves historical snapshots on disk).
+     */
+    @DELETE
+    @Path("{id: [a-z0-9\\-]+}/template")
+    public Response deleteDocxTemplate(@PathParam("id") String id) {
+        if (!authenticate()) {
+            throw new ForbiddenClientException();
+        }
+        checkWorkflowManager();
+
+        RouteModelDao routeModelDao = new RouteModelDao();
+        RouteModel routeModel = routeModelDao.getActiveById(id);
+        if (routeModel == null) {
+            throw new NotFoundException();
+        }
+        routeModelDao.updateDocxTemplate(id, null, null, null, principal.getId());
+        return Response.ok().entity(Json.createObjectBuilder().add("status", "ok").build()).build();
+    }
+
+    /**
+     * Inspects the currently uploaded DOCX template placeholders against the model's form fields and steps.
+     */
+    @GET
+    @Path("{id: [a-z0-9\\-]+}/template/inspect")
+    public Response inspectDocxTemplate(@PathParam("id") String id) {
+        if (!authenticate()) {
+            throw new ForbiddenClientException();
+        }
+        checkWorkflowManager();
+
+        RouteModel routeModel = new RouteModelDao().getActiveById(id);
+        if (routeModel == null) {
+            throw new NotFoundException();
+        }
+        WorkflowDocxTemplateService svc = new WorkflowDocxTemplateService();
+        java.nio.file.Path tplPath = svc.resolveTemplatePath(routeModel.getDocxTemplateId());
+        if (tplPath == null) {
+            throw new NotFoundException();
+        }
+        JsonObject inspectionJson = buildInspectionJson(svc, tplPath, routeModel.getFormFields(), routeModel.getSteps());
+        return Response.ok().entity(Json.createObjectBuilder()
+                .add("status", "ok")
+                .add("inspection", inspectionJson)
+                .build()).build();
+    }
+
+    /**
+     * Downloads a sample preview (PDF or DOCX) rendered with realistic dummy data for designer verification.
+     */
+    @GET
+    @Path("{id: [a-z0-9\\-]+}/template/preview")
+    public Response previewDocxTemplate(@PathParam("id") String id,
+                                        @QueryParam("format") String format,
+                                        @QueryParam("appendHistory") Boolean appendHistory,
+                                        @QueryParam("lang") String lang,
+                                        @QueryParam("tz_offset") Integer tzOffset) {
+        if (!authenticate()) {
+            throw new ForbiddenClientException();
+        }
+        checkWorkflowManager();
+
+        RouteModel routeModel = new RouteModelDao().getActiveById(id);
+        if (routeModel == null) {
+            throw new NotFoundException();
+        }
+        WorkflowDocxTemplateService svc = new WorkflowDocxTemplateService();
+        java.nio.file.Path tplPath = svc.resolveTemplatePath(routeModel.getDocxTemplateId());
+        if (tplPath == null) {
+            throw new NotFoundException();
+        }
+
+        WorkflowDocxTemplateService.SamplePreviewBundle sample = svc.buildSamplePreview(
+                routeModel.getName(), routeModel.getFormFields(), routeModel.getSteps(),
+                routeModel.getHeader(), routeModel.getFooter(), lang);
+        boolean asDocx = "docx".equalsIgnoreCase(format);
+        boolean effectiveAppend = appendHistory != null ? appendHistory : routeModel.isDocxAppendHistory();
+
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        try {
+            if (asDocx) {
+                svc.renderDocx(tplPath, sample.context, baos);
+            } else {
+                svc.renderPdf(tplPath, sample.context, sample.roundRecord, sample.document,
+                        principal.getName(), effectiveAppend, lang, tzOffset, baos);
+            }
+        } catch (Exception e) {
+            throw new com.sismics.rest.exception.ServerException("TemplatePreviewError", "Error generating template preview", e);
+        }
+
+        byte[] bytes = baos.toByteArray();
+        String safeName = Strings.nullToEmpty(routeModel.getName()).replaceAll("[\\\\/:*?\"<>|]", "_").trim();
+        if (safeName.isEmpty()) safeName = "template";
+        String ext = asDocx ? ".docx" : ".pdf";
+        String outName = "preview-" + safeName + ext;
+        String encodedName = URLEncoder.encode(outName, StandardCharsets.UTF_8).replace("+", "%20");
+        String mediaType = asDocx
+                ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                : "application/pdf";
+        StreamingOutput stream = os -> {
+            os.write(bytes);
+            os.flush();
+        };
+        return Response.ok(stream, mediaType)
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"preview" + ext + "\"; filename*=UTF-8''" + encodedName)
+                .header(HttpHeaders.CONTENT_LENGTH, bytes.length)
+                .build();
+    }
+
+    /**
+     * Generates and downloads a starter A4 .docx blank form template for this workflow model
+     * containing all its current form field placeholders (no signature boxes).
+     */
+    @GET
+    @Path("{id: [a-z0-9\\-]+}/template/starter")
+    public Response downloadStarterDocxTemplate(@PathParam("id") String id,
+                                                @QueryParam("lang") String lang) {
+        if (!authenticate()) {
+            throw new ForbiddenClientException();
+        }
+        checkWorkflowManager();
+
+        RouteModel routeModel = new RouteModelDao().getActiveById(id);
+        if (routeModel == null) {
+            throw new NotFoundException();
+        }
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        try {
+            new WorkflowDocxTemplateService().generateStarterDocx(
+                    routeModel.getName(), routeModel.getFormFields(), lang, baos);
+        } catch (Exception e) {
+            throw new com.sismics.rest.exception.ServerException("TemplateStarterError", "Error generating starter DOCX template", e);
+        }
+        byte[] bytes = baos.toByteArray();
+        String safeName = Strings.nullToEmpty(routeModel.getName()).replaceAll("[\\\\/:*?\"<>|]", "_").trim();
+        if (safeName.isEmpty()) safeName = "template";
+        String outName = safeName + "-template.docx";
+        String encodedName = URLEncoder.encode(outName, StandardCharsets.UTF_8).replace("+", "%20");
+        StreamingOutput stream = os -> {
+            os.write(bytes);
+            os.flush();
+        };
+        return Response.ok(stream, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"template.docx\"; filename*=UTF-8''" + encodedName)
+                .header(HttpHeaders.CONTENT_LENGTH, bytes.length)
+                .build();
+    }
+
+    private static JsonObject buildInspectionJson(WorkflowDocxTemplateService svc, java.nio.file.Path tplPath,
+                                                  String formFieldsJson, String stepsJson) {
+        JsonArrayBuilder matchedArr = Json.createArrayBuilder();
+        JsonArrayBuilder unknownArr = Json.createArrayBuilder();
+        if (tplPath != null) {
+            try {
+                WorkflowDocxTemplateService.InspectionResult res = svc.inspectTemplate(tplPath, formFieldsJson, stepsJson);
+                for (String m : res.matched) matchedArr.add(m);
+                for (String u : res.unknown) unknownArr.add(u);
+            } catch (Exception ignored) {
+            }
+        }
+        return Json.createObjectBuilder()
+                .add("matched", matchedArr)
+                .add("unknown", unknownArr)
+                .build();
     }
 
     /**
@@ -853,7 +1111,18 @@ public class RouteModelResource extends BaseResource {
         }
         String normalizedLocale = com.sismics.docs.core.util.BuiltInWorkflowTemplateLoader.normalizeLocale(locale);
         JsonObject tpl = com.sismics.docs.core.util.BuiltInWorkflowTemplateLoader.loadTemplate(folder.trim(), normalizedLocale);
-        return previewImport(tpl.toString());
+        Response previewResp = previewImport(tpl.toString());
+        if (previewResp.getEntity() instanceof JsonObject) {
+            JsonObject base = (JsonObject) previewResp.getEntity();
+            JsonObjectBuilder enriched = Json.createObjectBuilder();
+            for (java.util.Map.Entry<String, JsonValue> entry : base.entrySet()) {
+                enriched.add(entry.getKey(), entry.getValue());
+            }
+            enriched.add("builtin_docx_folder", folder.trim());
+            enriched.add("builtin_docx_locale", normalizedLocale);
+            return Response.ok().entity(enriched.build()).build();
+        }
+        return previewResp;
     }
 
     /**

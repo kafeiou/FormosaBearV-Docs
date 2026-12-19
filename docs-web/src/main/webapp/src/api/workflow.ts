@@ -154,6 +154,9 @@ export interface RouteModelItem {
   webhook_secret?: string
   webhook_events?: string[] | string
   webhook_api_only?: boolean
+  docx_template_id?: string
+  docx_template_name?: string
+  docx_append_history?: boolean
   acls?: DocumentAclItem[]
   read_acls?: RouteModelAclSummary[]
   writable?: boolean
@@ -174,6 +177,8 @@ export interface ImportPreviewResult {
   suggested_name?: string
   api_slug_conflict?: boolean
   original_api_slug?: string
+  builtin_docx_folder?: string
+  builtin_docx_locale?: string
   missing_targets?: Array<{
     step_index?: number
     step_name?: string
@@ -277,6 +282,12 @@ export interface RouteDetail {
   department_name?: string
   create_date?: number
   share_token?: string
+  share_pdf_mode?: 'STANDARD' | 'TEMPLATE' | string
+  share_append_history?: boolean
+  has_docx_template?: boolean
+  docx_template_name?: string
+  docx_append_history?: boolean
+  can_export_docx?: boolean
   can_manage_share?: boolean
   can_cancel?: boolean
   form_fields?: WorkflowFormField[]
@@ -410,6 +421,69 @@ export interface SaveRouteModelPayload {
   webhook_secret?: string
   webhook_events?: string
   webhook_api_only?: boolean
+  docx_append_history?: boolean
+  builtin_docx_folder?: string
+  builtin_docx_locale?: string
+}
+
+export interface DocxTemplateInspection {
+  matched: string[]
+  unknown: string[]
+}
+
+export async function uploadRouteModelDocxTemplate(
+  id: string,
+  file: File,
+  appendHistory?: boolean,
+): Promise<{
+  status: string
+  docx_template_id: string
+  docx_template_name: string
+  docx_append_history: boolean
+  inspection: DocxTemplateInspection
+}> {
+  const fd = new FormData()
+  fd.append('file', file, file.name)
+  if (appendHistory !== undefined) {
+    fd.append('append_history', String(appendHistory))
+  }
+  const { data } = await api.post(`/routemodel/${encodeURIComponent(id)}/template`, fd)
+  return data
+}
+
+export async function deleteRouteModelDocxTemplate(id: string): Promise<void> {
+  await api.delete(`/routemodel/${encodeURIComponent(id)}/template`)
+}
+
+export async function inspectRouteModelDocxTemplate(
+  id: string,
+): Promise<{ inspection: DocxTemplateInspection }> {
+  const { data } = await api.get<{ inspection: DocxTemplateInspection }>(
+    `/routemodel/${encodeURIComponent(id)}/template/inspect`,
+  )
+  return data
+}
+
+export function buildRouteModelTemplatePreviewUrl(
+  id: string,
+  format: 'pdf' | 'docx',
+  appendHistory: boolean,
+): string {
+  const lang = getActiveLocale() || 'en'
+  const tz = new Date().getTimezoneOffset()
+  const q = new URLSearchParams({
+    format,
+    appendHistory: String(appendHistory),
+    lang,
+    tz_offset: String(tz),
+  })
+  return `api/routemodel/${encodeURIComponent(id)}/template/preview?${q.toString()}`
+}
+
+export function buildRouteModelTemplateStarterUrl(id: string): string {
+  const lang = getActiveLocale() || 'en'
+  const q = new URLSearchParams({ lang })
+  return `api/routemodel/${encodeURIComponent(id)}/template/starter?${q.toString()}`
 }
 
 export async function createRouteModel(payload: SaveRouteModelPayload): Promise<{ id: string }> {
@@ -619,15 +693,24 @@ export async function reassignRouteStep(
 export async function toggleRouteShare(
   routeId: string,
   enabled: boolean,
-): Promise<{ share_token?: string }> {
-  const { data } = await api.post<{ share_token?: string }>(
-    `/route/${encodeURIComponent(routeId)}/share`,
-    toFormBody({ enabled }),
-  )
+  options?: { pdfMode?: 'STANDARD' | 'TEMPLATE'; appendHistory?: boolean },
+): Promise<{ share_token?: string; share_pdf_mode?: string; share_append_history?: boolean }> {
+  const body: Record<string, unknown> = { enabled }
+  if (options?.pdfMode) body.pdf_mode = options.pdfMode
+  if (options?.appendHistory !== undefined) body.append_history = options.appendHistory
+  const { data } = await api.post<{
+    share_token?: string
+    share_pdf_mode?: string
+    share_append_history?: boolean
+  }>(`/route/${encodeURIComponent(routeId)}/share`, toFormBody(body))
   return data ?? {}
 }
 
-export function buildRouteExportPdfUrl(documentId: string, routeId?: string | null): string {
+export function buildRouteExportPdfUrl(
+  documentId: string,
+  routeId?: string | null,
+  options?: { mode?: 'standard' | 'template'; format?: 'pdf' | 'docx'; appendHistory?: boolean },
+): string {
   const lang = getActiveLocale() || 'en'
   const tz = new Date().getTimezoneOffset()
   const q = new URLSearchParams({
@@ -636,6 +719,9 @@ export function buildRouteExportPdfUrl(documentId: string, routeId?: string | nu
     tz_offset: String(tz),
   })
   if (routeId) q.set('routeId', routeId)
+  if (options?.mode) q.set('mode', options.mode)
+  if (options?.format) q.set('format', options.format)
+  if (options?.appendHistory !== undefined) q.set('appendHistory', String(options.appendHistory))
   return `api/route/export?${q.toString()}`
 }
 

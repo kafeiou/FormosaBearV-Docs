@@ -1,4 +1,4 @@
-[ English ](WORKFLOW_API_GUIDE.md) | [ 繁體中文 ](WORKFLOW_API_GUIDE.zh-TW.md)
+[ English ](WORKFLOW_API_GUIDE.md) | [ 繁體中文 ](WORKFLOW_API_GUIDE.zh-TW.md) | **Design-Time JSON Spec:** [Workflow JSON Guide](WORKFLOW_JSON_GUIDE.md)
 
 # Workflow Data Access Guide (REST API & Database SQL)
 

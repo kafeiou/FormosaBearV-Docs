@@ -791,7 +791,12 @@ public class RouteResource extends BaseResource {
                 .setDepartmentGroupId(selectedDeptId)
                 .setDepartmentName(selectedDeptName)
                 .setExternalRef(Strings.emptyToNull(externalRef))
-                .setTriggerSource(Strings.isNullOrEmpty(triggerSource) ? "WEB" : triggerSource);
+                .setTriggerSource(Strings.isNullOrEmpty(triggerSource) ? "WEB" : triggerSource)
+                .setDocxTemplateId(routeModel.getDocxTemplateId())
+                .setDocxTemplateName(routeModel.getDocxTemplateName())
+                .setDocxAppendHistory(routeModel.isDocxAppendHistory())
+                .setSharePdfMode("STANDARD")
+                .setShareAppendHistory(routeModel.isDocxAppendHistory());
         RouteDao routeDao = new RouteDao();
         routeDao.create(route, initiatorUserId);
 
@@ -1749,6 +1754,7 @@ public class RouteResource extends BaseResource {
             JsonObject rawData = WorkflowFormUtil.parseObjectOrEmpty(routeDto.getFormData());
             JsonArray visFields = WorkflowFormUtil.filterVisibleFields(rawFields, viewerStages, isWfMgr);
             JsonObject visData = WorkflowFormUtil.filterVisibleData(rawFields, rawData, viewerStages, isWfMgr);
+            boolean hasDocxTemplate = !Strings.isNullOrEmpty(routeDto.getDocxTemplateId());
             routes.add(Json.createObjectBuilder()
                     .add("id", routeDto.getId())
                     .add("route_model_id", Strings.nullToEmpty(routeDto.getRouteModelId()))
@@ -1759,6 +1765,12 @@ public class RouteResource extends BaseResource {
                     .add("footer", Strings.nullToEmpty(routeDto.getFooter()))
                     .add("department_name", Strings.nullToEmpty(routeDto.getDepartmentName()))
                     .add("share_token", canManageShare ? Strings.nullToEmpty(routeDto.getShareToken()) : "")
+                    .add("share_pdf_mode", Strings.nullToEmpty(routeDto.getSharePdfMode()))
+                    .add("share_append_history", routeDto.isShareAppendHistory())
+                    .add("has_docx_template", hasDocxTemplate)
+                    .add("docx_template_name", Strings.nullToEmpty(routeDto.getDocxTemplateName()))
+                    .add("docx_append_history", routeDto.isDocxAppendHistory())
+                    .add("can_export_docx", isWfMgr && hasDocxTemplate)
                     .add("can_manage_share", canManageShare)
                     .add("can_cancel", canCancel)
                     .add("cancel_reason", Strings.nullToEmpty(routeDto.getCancelReason()))
@@ -2023,6 +2035,7 @@ public class RouteResource extends BaseResource {
         JsonArray detailVisFields = WorkflowFormUtil.filterVisibleFields(detailRawFields, detailViewerStages, isWfMgr);
         JsonObject detailVisData = WorkflowFormUtil.filterVisibleData(detailRawFields, detailRawData, detailViewerStages, isWfMgr);
 
+        boolean hasDocxTemplate = !Strings.isNullOrEmpty(String.valueOf(header.getOrDefault("docx_template_id", "")));
         return Response.ok().entity(Json.createObjectBuilder()
                 .add("route_id", String.valueOf(header.get("route_id")))
                 .add("route_model_id", String.valueOf(header.get("route_model_id")))
@@ -2038,6 +2051,12 @@ public class RouteResource extends BaseResource {
                 .add("external_ref", String.valueOf(header.get("external_ref")))
                 .add("trigger_source", String.valueOf(header.get("trigger_source")))
                 .add("share_token", canManageShare ? String.valueOf(header.get("share_token")) : "")
+                .add("share_pdf_mode", String.valueOf(header.getOrDefault("share_pdf_mode", "STANDARD")))
+                .add("share_append_history", Boolean.TRUE.equals(header.get("share_append_history")))
+                .add("has_docx_template", hasDocxTemplate)
+                .add("docx_template_name", String.valueOf(header.getOrDefault("docx_template_name", "")))
+                .add("docx_append_history", Boolean.TRUE.equals(header.get("docx_append_history")))
+                .add("can_export_docx", isWfMgr && hasDocxTemplate)
                 .add("can_manage_share", canManageShare)
                 .add("can_cancel", canCancel)
                 .add("cancel_reason", String.valueOf(header.get("cancel_reason")))
@@ -2420,7 +2439,9 @@ public class RouteResource extends BaseResource {
     @POST
     @Path("{routeId: [a-z0-9\\-]+}/share")
     public Response toggleShare(@PathParam("routeId") String routeId,
-                                @FormParam("enabled") Boolean enabled) {
+                                @FormParam("enabled") Boolean enabled,
+                                @FormParam("pdf_mode") String pdfMode,
+                                @FormParam("append_history") Boolean appendHistory) {
         if (!authenticate() || principal.isGuest() || "guest".equalsIgnoreCase(principal.getName())) {
             throw new ForbiddenClientException();
         }
@@ -2448,6 +2469,11 @@ public class RouteResource extends BaseResource {
             throw new ClientException("RouteNotFinished", "Public PDF sharing can only be enabled after the workflow has finished");
         }
 
+        boolean hasTemplate = !Strings.isNullOrEmpty(String.valueOf(header.getOrDefault("docx_template_id", "")));
+        String effectiveMode = ("TEMPLATE".equalsIgnoreCase(pdfMode) && hasTemplate) ? "TEMPLATE" : "STANDARD";
+        boolean defaultAppend = Boolean.TRUE.equals(header.get("docx_append_history"));
+        boolean effectiveAppend = appendHistory != null ? appendHistory : defaultAppend;
+
         String token;
         if (enable) {
             String existing = String.valueOf(header.get("share_token"));
@@ -2455,12 +2481,14 @@ public class RouteResource extends BaseResource {
         } else {
             token = null;
         }
-        routeDao.updateShareToken(routeId, token);
+        routeDao.updateShareToken(routeId, token, effectiveMode, effectiveAppend);
 
         return Response.ok().entity(Json.createObjectBuilder()
                 .add("status", "ok")
                 .add("enabled", enable)
                 .add("share_token", Strings.nullToEmpty(token))
+                .add("share_pdf_mode", effectiveMode)
+                .add("share_append_history", effectiveAppend)
                 .build()).build();
     }
 
@@ -2483,6 +2511,9 @@ public class RouteResource extends BaseResource {
     public Response exportPdf(@QueryParam("documentId") String documentId,
                               @QueryParam("routeId") String routeId,
                               @QueryParam("shareToken") String shareToken,
+                              @QueryParam("mode") String mode,
+                              @QueryParam("format") String format,
+                              @QueryParam("appendHistory") Boolean appendHistory,
                               @QueryParam("lang") String lang,
                               @QueryParam("tz_offset") Integer tzOffset) {
         RouteDao routeDao = new RouteDao();
@@ -2491,6 +2522,9 @@ public class RouteResource extends BaseResource {
         List<RouteDto> routeDtoList;
         String exportedBy;
         boolean inlineDisposition = false;
+        String effectiveMode = Strings.nullToEmpty(mode).trim().toLowerCase(java.util.Locale.ROOT);
+        String effectiveFormat = Strings.nullToEmpty(format).trim().toLowerCase(java.util.Locale.ROOT);
+        Boolean effectiveAppendHistory = appendHistory;
 
         if (!Strings.isNullOrEmpty(shareToken)) {
             Map<String, Object> header = routeDao.findRouteHeaderByShareToken(shareToken.trim());
@@ -2517,10 +2551,23 @@ public class RouteResource extends BaseResource {
                     .setFormData((String) header.get("form_data"))
                     .setCreateTimestamp(((Number) header.get("create_date")).longValue())
                     .setCreatorUsername(String.valueOf(header.get("creator_username")))
-                    .setCreatorName(String.valueOf(header.get("creator_name")));
+                    .setCreatorName(String.valueOf(header.get("creator_name")))
+                    .setDocxTemplateId(String.valueOf(header.getOrDefault("docx_template_id", "")))
+                    .setDocxTemplateName(String.valueOf(header.getOrDefault("docx_template_name", "")))
+                    .setDocxAppendHistory(Boolean.TRUE.equals(header.get("docx_append_history")))
+                    .setSharePdfMode(String.valueOf(header.getOrDefault("share_pdf_mode", "STANDARD")))
+                    .setShareAppendHistory(Boolean.TRUE.equals(header.get("share_append_history")));
             routeDtoList = java.util.Collections.singletonList(single);
             exportedBy = "Public Share Link";
             inlineDisposition = true;
+            // Public share always outputs PDF and obeys the route's configured share_pdf_mode
+            effectiveFormat = "pdf";
+            if ("TEMPLATE".equalsIgnoreCase(single.getSharePdfMode()) && !Strings.isNullOrEmpty(single.getDocxTemplateId())) {
+                effectiveMode = "template";
+                effectiveAppendHistory = single.isShareAppendHistory();
+            } else {
+                effectiveMode = "standard";
+            }
         } else {
             if (!authenticate()) {
                 throw new ForbiddenClientException();
@@ -2531,6 +2578,9 @@ public class RouteResource extends BaseResource {
 
             List<String> targetIdList = getTargetIdList(null);
             boolean isWfMgr = canManageWorkflows();
+            if ("docx".equals(effectiveFormat) && !isWfMgr) {
+                throw new ForbiddenClientException();
+            }
             exportedBy = principal.getName();
 
             if (!Strings.isNullOrEmpty(routeId)) {
@@ -2556,11 +2606,15 @@ public class RouteResource extends BaseResource {
                         .setDescription(String.valueOf(header.get("description")))
                         .setHeader(String.valueOf(header.get("header")))
                         .setFooter(String.valueOf(header.get("footer")))
+                        .setDepartmentName(String.valueOf(header.get("department_name")))
                         .setFormFields((String) header.get("form_fields"))
                         .setFormData((String) header.get("form_data"))
                         .setCreateTimestamp(((Number) header.get("create_date")).longValue())
                         .setCreatorUsername(String.valueOf(header.get("creator_username")))
-                        .setCreatorName(String.valueOf(header.get("creator_name")));
+                        .setCreatorName(String.valueOf(header.get("creator_name")))
+                        .setDocxTemplateId(String.valueOf(header.getOrDefault("docx_template_id", "")))
+                        .setDocxTemplateName(String.valueOf(header.getOrDefault("docx_template_name", "")))
+                        .setDocxAppendHistory(Boolean.TRUE.equals(header.get("docx_append_history")));
                 routeDtoList = java.util.Collections.singletonList(single);
             } else {
                 ValidationUtil.validateRequired(documentId, "documentId");
@@ -2598,6 +2652,66 @@ public class RouteResource extends BaseResource {
                     roundNum++, routeDto, computeRouteStatus(steps), steps));
         }
 
+        boolean useTemplateMode = "template".equals(effectiveMode) || "docx".equals(effectiveFormat);
+        String safeTitle = Strings.nullToEmpty(documentDto.getTitle()).replaceAll("[\\\\/:*?\"<>|]", "_").trim();
+        if (safeTitle.isEmpty()) {
+            safeTitle = documentId;
+        }
+
+        if (useTemplateMode) {
+            // Find the target round with a DOCX template (latest round if document-level)
+            WorkflowPdfExportService.RoundRecord targetRound = null;
+            for (int ri = rounds.size() - 1; ri >= 0; ri--) {
+                if (!Strings.isNullOrEmpty(rounds.get(ri).route.getDocxTemplateId())) {
+                    targetRound = rounds.get(ri);
+                    break;
+                }
+            }
+            if (targetRound == null) {
+                throw new NotFoundException();
+            }
+            com.sismics.docs.core.service.WorkflowDocxTemplateService tplSvc =
+                    new com.sismics.docs.core.service.WorkflowDocxTemplateService();
+            java.nio.file.Path tplPath = tplSvc.resolveTemplatePath(targetRound.route.getDocxTemplateId());
+            if (tplPath == null) {
+                throw new NotFoundException();
+            }
+            com.sismics.docs.core.service.WorkflowDocxTemplateService.TemplateContext tplCtx =
+                    tplSvc.buildContext(documentDto, targetRound.route, targetRound.steps, targetRound.status, lang, tzOffset);
+
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            boolean asDocx = "docx".equals(effectiveFormat);
+            boolean doAppendHistory = effectiveAppendHistory != null
+                    ? effectiveAppendHistory
+                    : targetRound.route.isDocxAppendHistory();
+            try {
+                if (asDocx) {
+                    tplSvc.renderDocx(tplPath, tplCtx, baos);
+                } else {
+                    tplSvc.renderPdf(tplPath, tplCtx, targetRound, documentDto, exportedBy, doAppendHistory, lang, tzOffset, baos);
+                }
+            } catch (Exception e) {
+                throw new com.sismics.rest.exception.ServerException("TemplateExportError", "Error exporting workflow template", e);
+            }
+            byte[] outBytes = baos.toByteArray();
+            String ext = asDocx ? ".docx" : ".pdf";
+            String fileName = "workflow-" + safeTitle + ext;
+            String encodedFileName = URLEncoder.encode(fileName, StandardCharsets.UTF_8).replace("+", "%20");
+            String mediaType = asDocx
+                    ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                    : "application/pdf";
+            StreamingOutput stream = os -> {
+                os.write(outBytes);
+                os.flush();
+            };
+            String dispType = (inlineDisposition && !asDocx) ? "inline" : "attachment";
+            return Response.ok(stream, mediaType)
+                    .header(HttpHeaders.CONTENT_DISPOSITION,
+                            dispType + "; filename=\"workflow" + ext + "\"; filename*=UTF-8''" + encodedFileName)
+                    .header(HttpHeaders.CONTENT_LENGTH, outBytes.length)
+                    .build();
+        }
+
         List<File> files = new FileDao().getByDocumentId(null, documentId);
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         try {
@@ -2608,10 +2722,6 @@ public class RouteResource extends BaseResource {
         }
 
         byte[] pdfBytes = baos.toByteArray();
-        String safeTitle = Strings.nullToEmpty(documentDto.getTitle()).replaceAll("[\\\\/:*?\"<>|]", "_").trim();
-        if (safeTitle.isEmpty()) {
-            safeTitle = documentId;
-        }
         String fileName = "workflow-" + safeTitle + ".pdf";
         String encodedFileName = URLEncoder.encode(fileName, StandardCharsets.UTF_8).replace("+", "%20");
         StreamingOutput stream = os -> {

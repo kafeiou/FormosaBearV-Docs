@@ -58,6 +58,12 @@ public class RouteModelDto {
 
     private boolean webhookApiOnly;
 
+    private String docxTemplateId;
+
+    private String docxTemplateName;
+
+    private boolean docxAppendHistory = true;
+
     public String getId() {
         return id;
     }
@@ -181,6 +187,33 @@ public class RouteModelDto {
 
     public RouteModelDto setWebhookApiOnly(boolean webhookApiOnly) {
         this.webhookApiOnly = webhookApiOnly;
+        return this;
+    }
+
+    public String getDocxTemplateId() {
+        return docxTemplateId;
+    }
+
+    public RouteModelDto setDocxTemplateId(String docxTemplateId) {
+        this.docxTemplateId = docxTemplateId;
+        return this;
+    }
+
+    public String getDocxTemplateName() {
+        return docxTemplateName;
+    }
+
+    public RouteModelDto setDocxTemplateName(String docxTemplateName) {
+        this.docxTemplateName = docxTemplateName;
+        return this;
+    }
+
+    public boolean isDocxAppendHistory() {
+        return docxAppendHistory;
+    }
+
+    public RouteModelDto setDocxAppendHistory(boolean docxAppendHistory) {
+        this.docxAppendHistory = docxAppendHistory;
         return this;
     }
 }

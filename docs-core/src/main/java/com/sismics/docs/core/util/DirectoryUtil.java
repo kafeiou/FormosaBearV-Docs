@@ -187,6 +187,15 @@ public class DirectoryUtil {
     }
 
     /**
+     * Returns the workflow DOCX templates directory.
+     *
+     * @return Workflow templates directory.
+     */
+    public static Path getWorkflowTemplatesDirectory() {
+        return getDataSubDirectory("workflow_templates");
+    }
+
+    /**
      * Returns a subdirectory of the base data directory
      * 
      * @return Subdirectory

@@ -78,11 +78,30 @@ public class RouteModelDao {
         routeModelDb.setWebhookSecret(routeModel.getWebhookSecret());
         routeModelDb.setWebhookEvents(routeModel.getWebhookEvents());
         routeModelDb.setWebhookApiOnly(routeModel.isWebhookApiOnly());
+        routeModelDb.setDocxAppendHistory(routeModel.isDocxAppendHistory());
         routeModelDb.setVersion(routeModelDb.getVersion() + 1);
 
         // Create audit log
         AuditLogUtil.create(routeModelDb, AuditLogType.UPDATE, userId);
 
+        return routeModelDb;
+    }
+
+    /**
+     * Updates the DOCX template metadata for a route model without changing other fields.
+     */
+    public RouteModel updateDocxTemplate(String id, String templateId, String templateName, Boolean appendHistory, String userId) {
+        EntityManager em = ThreadLocalContext.get().getEntityManager();
+        RouteModel routeModelDb = getActiveById(id);
+        if (routeModelDb == null) {
+            return null;
+        }
+        routeModelDb.setDocxTemplateId(templateId);
+        routeModelDb.setDocxTemplateName(templateName);
+        if (appendHistory != null) {
+            routeModelDb.setDocxAppendHistory(appendHistory);
+        }
+        AuditLogUtil.create(routeModelDb, AuditLogType.UPDATE, userId);
         return routeModelDb;
     }
 
@@ -197,7 +216,7 @@ public class RouteModelDao {
         Map<String, Object> parameterMap = new HashMap<String, Object>();
         List<String> criteriaList = new ArrayList<>();
 
-        StringBuilder sb = new StringBuilder("select rm.RTM_ID_C c0, rm.RTM_NAME_C c1, rm.RTM_CREATEDATE_D c2, rm.RTM_VERSION_N c3, rm.RTM_FORMFIELDS_C, rm.RTM_CATEGORY_C, rm.RTM_HEADER_C, rm.RTM_FOOTER_C, rm.RTM_STEPS_C, rm.RTM_REQUIREFILES_B, rm.RTM_APIENABLED_B, rm.RTM_APISLUG_C, rm.RTM_WEBHOOKURL_C, rm.RTM_WEBHOOKAPIONLY_B");
+        StringBuilder sb = new StringBuilder("select rm.RTM_ID_C c0, rm.RTM_NAME_C c1, rm.RTM_CREATEDATE_D c2, rm.RTM_VERSION_N c3, rm.RTM_FORMFIELDS_C, rm.RTM_CATEGORY_C, rm.RTM_HEADER_C, rm.RTM_FOOTER_C, rm.RTM_STEPS_C, rm.RTM_REQUIREFILES_B, rm.RTM_APIENABLED_B, rm.RTM_APISLUG_C, rm.RTM_WEBHOOKURL_C, rm.RTM_WEBHOOKAPIONLY_B, rm.RTM_DOCXTEMPLATEID_C, rm.RTM_DOCXTEMPLATENAME_C, rm.RTM_DOCXAPPENDHISTORY_B");
         sb.append(" from T_ROUTE_MODEL rm ");
 
         // Add search criterias
@@ -244,7 +263,11 @@ public class RouteModelDao {
             dto.setApiEnabled(Boolean.TRUE.equals(o[i++]));
             dto.setApiSlug((String) o[i++]);
             dto.setWebhookUrl((String) o[i++]);
-            dto.setWebhookApiOnly(Boolean.TRUE.equals(o[i]));
+            dto.setWebhookApiOnly(Boolean.TRUE.equals(o[i++]));
+            dto.setDocxTemplateId((String) o[i++]);
+            dto.setDocxTemplateName((String) o[i++]);
+            Object ah = o[i];
+            dto.setDocxAppendHistory(ah == null || Boolean.TRUE.equals(ah));
             dtoList.add(dto);
         }
         return dtoList;

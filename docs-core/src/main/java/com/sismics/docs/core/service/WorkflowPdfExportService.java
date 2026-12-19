@@ -389,6 +389,216 @@ public class WorkflowPdfExportService {
         pdfDoc.close();
     }
 
+    /**
+     * Generates a standalone approval history PDF (without page numbers) intended to be merged
+     * as new page(s) at the end of a DOCX-template-rendered PDF before unified x/y page stamping.
+     */
+    public void exportApprovalHistoryOnlyPdf(DocumentDto document,
+                                             RoundRecord rec,
+                                             String exportedBy,
+                                             String lang,
+                                             Integer tzOffsetMinutes,
+                                             OutputStream out) throws Exception {
+        PdfUtil.registerFonts();
+        Map<String, String> l = getLabels(lang);
+
+        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm");
+        if (tzOffsetMinutes != null) {
+            int offsetMs = -tzOffsetMinutes * 60 * 1000;
+            TimeZone tz = TimeZone.getTimeZone("GMT");
+            tz.setRawOffset(offsetMs);
+            sdf.setTimeZone(tz);
+        }
+
+        Font titleFont = FontFactory.getFont(PdfUtil.BUNDLED_CJK_FONT_FAMILY, BaseFont.IDENTITY_H, BaseFont.EMBEDDED, 14f, Font.BOLD, new Color(30, 58, 95));
+        Font sectionFont = FontFactory.getFont(PdfUtil.BUNDLED_CJK_FONT_FAMILY, BaseFont.IDENTITY_H, BaseFont.EMBEDDED, 10.5f, Font.BOLD, Color.WHITE);
+        Font metaLabelFont = FontFactory.getFont(PdfUtil.BUNDLED_CJK_FONT_FAMILY, BaseFont.IDENTITY_H, BaseFont.EMBEDDED, 9f, Font.BOLD, new Color(51, 65, 85));
+        Font metaValFont = FontFactory.getFont(PdfUtil.BUNDLED_CJK_FONT_FAMILY, BaseFont.IDENTITY_H, BaseFont.EMBEDDED, 9f, Font.NORMAL, new Color(15, 23, 42));
+        Font thFont = FontFactory.getFont(PdfUtil.BUNDLED_CJK_FONT_FAMILY, BaseFont.IDENTITY_H, BaseFont.EMBEDDED, 8.5f, Font.BOLD, new Color(30, 41, 59));
+        Font tdFont = FontFactory.getFont(PdfUtil.BUNDLED_CJK_FONT_FAMILY, BaseFont.IDENTITY_H, BaseFont.EMBEDDED, 8.5f, Font.NORMAL, new Color(30, 41, 59));
+        Font tdBoldFont = FontFactory.getFont(PdfUtil.BUNDLED_CJK_FONT_FAMILY, BaseFont.IDENTITY_H, BaseFont.EMBEDDED, 8.5f, Font.BOLD, new Color(30, 41, 59));
+        Font headerFont = FontFactory.getFont(PdfUtil.BUNDLED_CJK_FONT_FAMILY, BaseFont.IDENTITY_H, BaseFont.EMBEDDED, 11f, Font.BOLD, new Color(30, 41, 59));
+        Font footerFont = FontFactory.getFont(PdfUtil.BUNDLED_CJK_FONT_FAMILY, BaseFont.IDENTITY_H, BaseFont.EMBEDDED, 9.5f, Font.NORMAL, new Color(51, 65, 85));
+
+        String pageHeader = rec != null && rec.route != null && !Strings.isNullOrEmpty(rec.route.getHeader())
+                ? rec.route.getHeader().trim() : "";
+        String pageFooter = rec != null && rec.route != null && !Strings.isNullOrEmpty(rec.route.getFooter())
+                ? rec.route.getFooter().trim() : "";
+        int headerLines = pageHeader.isEmpty() ? 0 : Math.min(pageHeader.split("\\r?\\n").length, 5);
+        int footerLines = pageFooter.isEmpty() ? 1 : Math.min(pageFooter.split("\\r?\\n").length, 5);
+        float topMargin = headerLines == 0 ? 30f : (26f + headerLines * 15f + 14f);
+        float bottomMargin = 26f + footerLines * 14f + 14f;
+
+        com.lowagie.text.Document pdfDoc = new com.lowagie.text.Document(PageSize.A4, 28f, 28f, topMargin, bottomMargin);
+        PdfWriter writer = PdfWriter.getInstance(pdfDoc, out);
+        if (!pageHeader.isEmpty() || !pageFooter.isEmpty()) {
+            writer.setPageEvent(new HeaderFooterNoPageNumEvent(pageHeader, pageFooter, headerFont, footerFont));
+        }
+        pdfDoc.open();
+
+        Paragraph title = new Paragraph(l.get("title"), titleFont);
+        title.setSpacingAfter(8f);
+        pdfDoc.add(title);
+
+        PdfPTable metaTable = new PdfPTable(new float[]{1.8f, 4.2f, 1.8f, 3.2f});
+        metaTable.setWidthPercentage(100f);
+        metaTable.setSpacingAfter(8f);
+        addMetaRow(metaTable, l.get("doc_title"), document != null ? Strings.nullToEmpty(document.getTitle()) : "-",
+                l.get("exported_at"), sdf.format(new Date()), metaLabelFont, metaValFont);
+        addMetaRow(metaTable, l.get("doc_id"), document != null ? Strings.nullToEmpty(document.getId()) : "-",
+                l.get("exported_by"), Strings.nullToEmpty(exportedBy), metaLabelFont, metaValFont);
+        pdfDoc.add(metaTable);
+
+        com.sismics.docs.core.dao.GroupDao groupDao = new com.sismics.docs.core.dao.GroupDao();
+        com.sismics.docs.core.dao.UserDao userDao = new com.sismics.docs.core.dao.UserDao();
+        Map<String, String> localizedGroupCache = new HashMap<>();
+        Map<String, String> userJobTitleCache = new HashMap<>();
+
+        String creatorDisplay = formatUserWithTitle(rec.route.getCreatorName(), rec.route.getCreatorUsername(), userDao, userJobTitleCache);
+        String deptDisplay = resolveLocalizedGroupName(rec.route.getDepartmentName(), lang, groupDao, localizedGroupCache);
+        String deptSuffix = !Strings.isNullOrEmpty(deptDisplay)
+                ? ("   |   " + l.get("department") + ": " + deptDisplay)
+                : "";
+        long createTs = rec.route.getCreateTimestamp() == null ? System.currentTimeMillis() : rec.route.getCreateTimestamp();
+        String roundHeaderText = String.format("#%d  %s (v%d)   |   %s: %s   |   %s: %s%s   |   %s: %s",
+                rec.roundNumber,
+                Strings.nullToEmpty(rec.route.getName()),
+                rec.route.getVersion(),
+                l.get("status"), translateStatus(l, rec.status),
+                l.get("initiator"), creatorDisplay,
+                deptSuffix,
+                l.get("started_at"), sdf.format(new Date(createTs)));
+
+        PdfPTable banner = new PdfPTable(1);
+        banner.setWidthPercentage(100f);
+        banner.setSpacingBefore(4f);
+        banner.setSpacingAfter(0f);
+        PdfPCell bCell = new PdfPCell(new Phrase(roundHeaderText, sectionFont));
+        bCell.setBackgroundColor(bannerColor(rec.status));
+        bCell.setPadding(6f);
+        bCell.setBorderColor(bannerColor(rec.status));
+        banner.addCell(bCell);
+        pdfDoc.add(banner);
+
+        PdfPTable stepsTable = new PdfPTable(new float[]{0.6f, 2.0f, 1.1f, 1.5f, 1.5f, 1.2f, 1.7f, 2.9f});
+        stepsTable.setWidthPercentage(100f);
+        stepsTable.setSpacingAfter(8f);
+
+        String[] headers = new String[]{
+                "#", l.get("col_step"), l.get("col_type"), l.get("col_target"),
+                l.get("col_validator"), l.get("col_result"), l.get("col_date"), l.get("col_comment")
+        };
+        for (String h : headers) {
+            PdfPCell hc = new PdfPCell(new Phrase(h, thFont));
+            hc.setBackgroundColor(new Color(241, 245, 249));
+            hc.setPadding(5f);
+            hc.setBorderColor(new Color(203, 213, 225));
+            hc.setHorizontalAlignment(Element.ALIGN_LEFT);
+            stepsTable.addCell(hc);
+        }
+
+        int idx = 1;
+        for (RouteStepDto step : rec.steps) {
+            addCell(stepsTable, String.valueOf(idx++), tdFont, Element.ALIGN_CENTER);
+            addCell(stepsTable, Strings.nullToEmpty(step.getName()), tdBoldFont, Element.ALIGN_LEFT);
+            addCell(stepsTable, translateStepType(l, step.getType()), tdFont, Element.ALIGN_LEFT);
+            String targetDisplay;
+            if (com.sismics.docs.core.util.RoutingUtil.UNASSIGNED_TARGET_ID.equals(step.getTargetId())) {
+                targetDisplay = step.getEndDateTimestamp() != null ? "-" : l.get("unassigned");
+            } else if ("GROUP".equals(step.getTargetType())) {
+                targetDisplay = resolveLocalizedGroupName(step.getTargetName(), lang, groupDao, localizedGroupCache);
+            } else if ("USER".equals(step.getTargetType())) {
+                targetDisplay = formatUserWithTitle(null, step.getTargetName(), userDao, userJobTitleCache);
+            } else {
+                targetDisplay = Strings.nullToEmpty(step.getTargetName());
+            }
+            addCell(stepsTable, targetDisplay, tdFont, Element.ALIGN_LEFT);
+            String validatorDisplay = Strings.isNullOrEmpty(step.getValidatorUserName())
+                    ? "-"
+                    : formatUserWithTitle(null, step.getValidatorUserName(), userDao, userJobTitleCache);
+            addCell(stepsTable, validatorDisplay, tdFont, Element.ALIGN_LEFT);
+            String resText = Strings.isNullOrEmpty(step.getTransition())
+                    ? l.get("status_pending")
+                    : translateTransition(l, step.getTransition());
+            addCell(stepsTable, resText, tdBoldFont, Element.ALIGN_LEFT);
+            String endText = step.getEndDateTimestamp() == null ? "-" : sdf.format(new Date(step.getEndDateTimestamp()));
+            addCell(stepsTable, endText, tdFont, Element.ALIGN_LEFT);
+
+            StringBuilder commentAndForm = new StringBuilder();
+            if (!Strings.isNullOrEmpty(step.getComment())) {
+                if ("AUTO_SKIPPED_SAME_REVIEWER".equals(step.getComment())) {
+                    commentAndForm.append(l.get("auto_skipped_note"));
+                } else if ("AUTO_SKIPPED_NO_TARGET".equals(step.getComment())) {
+                    commentAndForm.append(l.get("auto_skipped_no_target"));
+                } else if ("AUTO_SKIPPED_CONDITION".equals(step.getComment())) {
+                    commentAndForm.append(l.get("auto_skipped_condition"));
+                } else if ("AUTO_SKIPPED_PARALLEL_ANY".equals(step.getComment())) {
+                    commentAndForm.append(l.get("auto_skipped_parallel_any"));
+                } else {
+                    commentAndForm.append(formatLocalizedStepComment(step.getComment(), l, lang, groupDao, localizedGroupCache, userDao, userJobTitleCache));
+                }
+            }
+            JsonArray sFields = WorkflowFormUtil.parseArrayOrEmpty(step.getFormFields());
+            JsonObject sData = WorkflowFormUtil.parseObjectOrEmpty(step.getFormData());
+            if (!sFields.isEmpty()) {
+                for (int fi = 0; fi < sFields.size(); fi++) {
+                    JsonObject fDef = sFields.getJsonObject(fi);
+                    String fKey = fDef.getString("key", "");
+                    String fType = fDef.getString("type", "");
+                    if ("LABEL".equals(fType)) {
+                        if (fDef.getBoolean("show_in_pdf", true)) {
+                            String lblContent = WorkflowFormUtil.formatLabelContentForPdf(fDef.getString("content", ""));
+                            if (!"-".equals(lblContent)) {
+                                if (commentAndForm.length() > 0) commentAndForm.append("\n");
+                                commentAndForm.append(fDef.getString("label", fKey)).append(": ").append(lblContent);
+                            }
+                        }
+                        continue;
+                    }
+                    if (!sData.isEmpty() && sData.containsKey(fKey) && !sData.isNull(fKey)) {
+                        if (commentAndForm.length() > 0) commentAndForm.append("\n");
+                        commentAndForm.append(fDef.getString("label", fKey)).append(": ")
+                                .append(WorkflowFormUtil.formatFieldValue(fDef, sData.get(fKey), lang));
+                    }
+                }
+            }
+            JsonArray reassignLogs = WorkflowFormUtil.parseArrayOrEmpty(step.getReassignLog());
+            if (!reassignLogs.isEmpty()) {
+                SimpleDateFormat compactSdf = new SimpleDateFormat("yyyyMMdd HH:mm");
+                for (int ri = 0; ri < reassignLogs.size(); ri++) {
+                    JsonObject rl = reassignLogs.getJsonObject(ri);
+                    if (commentAndForm.length() > 0) commentAndForm.append("\n--\n");
+                    String atStr = rl.containsKey("at") ? compactSdf.format(new Date(rl.getJsonNumber("at").longValue())) : "";
+                    String rawFromType = rl.getString("from_type", "");
+                    String rawFromName = rl.getString("from_name", "");
+                    String fromName;
+                    if ("UNASSIGNED".equals(rawFromName)) {
+                        fromName = l.get("unassigned");
+                    } else if ("GROUP".equalsIgnoreCase(rawFromType)) {
+                        fromName = resolveLocalizedGroupName(rawFromName, lang, groupDao, localizedGroupCache);
+                    } else {
+                        fromName = formatUserWithTitle(null, rawFromName, userDao, userJobTitleCache);
+                    }
+                    String rawToType = rl.getString("to_type", "");
+                    String rawToName = rl.getString("to_name", "");
+                    String toName = "GROUP".equalsIgnoreCase(rawToType)
+                            ? resolveLocalizedGroupName(rawToName, lang, groupDao, localizedGroupCache)
+                            : formatUserWithTitle(null, rawToName, userDao, userJobTitleCache);
+                    String rReason = rl.getString("reason", "").trim();
+                    String prefix = (lang != null && lang.toLowerCase(Locale.ROOT).startsWith("zh"))
+                            ? "[改派]" : "[Reassigned]";
+                    commentAndForm.append(prefix);
+                    if (!atStr.isEmpty()) commentAndForm.append(" ").append(atStr);
+                    commentAndForm.append("\n").append(fromName).append(" -> ").append(toName);
+                    if (!rReason.isEmpty()) commentAndForm.append("\n").append(rReason);
+                }
+            }
+            addCell(stepsTable, commentAndForm.length() == 0 ? "-" : commentAndForm.toString(), tdFont, Element.ALIGN_LEFT);
+        }
+        pdfDoc.add(stepsTable);
+        pdfDoc.close();
+    }
+
     private static class HeaderFooterPageEvent extends PdfPageEventHelper {
         private final String headerText;
         private final String footerText;
@@ -475,6 +685,76 @@ public class WorkflowPdfExportService {
         public void onCloseDocument(PdfWriter writer, com.lowagie.text.Document document) {
             ColumnText.showTextAligned(totalTemplate, Element.ALIGN_LEFT,
                     new Phrase(String.valueOf(writer.getPageNumber() - 1), footerFont), 0, 0, 0);
+        }
+    }
+
+    /**
+     * Renders repeating header and footer on standalone approval history pages without stamping page numbers
+     * (continuous x / y page numbers are stamped after merging with the DOCX template PDF).
+     */
+    private static class HeaderFooterNoPageNumEvent extends PdfPageEventHelper {
+        private final String headerText;
+        private final String footerText;
+        private final Font headerFont;
+        private final Font footerFont;
+
+        HeaderFooterNoPageNumEvent(String headerText, String footerText, Font headerFont, Font footerFont) {
+            this.headerText = Strings.nullToEmpty(headerText);
+            this.footerText = Strings.nullToEmpty(footerText);
+            this.headerFont = headerFont;
+            this.footerFont = footerFont;
+        }
+
+        @Override
+        public void onEndPage(PdfWriter writer, com.lowagie.text.Document document) {
+            PdfContentByte cb = writer.getDirectContent();
+            Rectangle page = document.getPageSize();
+            float left = document.left();
+            float right = document.right();
+
+            if (!headerText.isEmpty()) {
+                float headerTop = page.getTop() - 14f;
+                float headerBottom = document.top() + 6f;
+                ColumnText ct = new ColumnText(cb);
+                ct.setSimpleColumn(left, headerBottom, right, headerTop);
+                Paragraph hp = new Paragraph(headerText, headerFont);
+                hp.setAlignment(Element.ALIGN_CENTER);
+                hp.setLeading(15f);
+                ct.addElement(hp);
+                try {
+                    ct.go();
+                } catch (Exception ignored) {
+                }
+                cb.saveState();
+                cb.setColorStroke(new Color(203, 213, 225));
+                cb.setLineWidth(0.5f);
+                cb.moveTo(left, document.top() + 4f);
+                cb.lineTo(right, document.top() + 4f);
+                cb.stroke();
+                cb.restoreState();
+            }
+
+            if (!footerText.isEmpty()) {
+                float ruleY = document.bottom() - 6f;
+                cb.saveState();
+                cb.setColorStroke(new Color(203, 213, 225));
+                cb.setLineWidth(0.5f);
+                cb.moveTo(left, ruleY);
+                cb.lineTo(right, ruleY);
+                cb.stroke();
+                cb.restoreState();
+
+                ColumnText fct = new ColumnText(cb);
+                fct.setSimpleColumn(left, 12f, right - 64f, ruleY - 2f);
+                Paragraph fp = new Paragraph(footerText, footerFont);
+                fp.setAlignment(Element.ALIGN_LEFT);
+                fp.setLeading(13.5f);
+                fct.addElement(fp);
+                try {
+                    fct.go();
+                } catch (Exception ignored) {
+                }
+            }
         }
     }
 

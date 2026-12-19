@@ -7,6 +7,7 @@ import com.sismics.docs.core.dao.GroupDao;
 import com.sismics.docs.core.model.jpa.Acl;
 import com.sismics.docs.core.model.jpa.Group;
 import com.sismics.docs.core.model.jpa.RouteModel;
+import com.sismics.docs.core.service.WorkflowDocxTemplateService;
 import jakarta.json.Json;
 import jakarta.json.JsonArray;
 import jakarta.json.JsonObject;
@@ -15,6 +16,8 @@ import jakarta.persistence.EntityManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -159,6 +162,13 @@ public final class BuiltInWorkflowTemplateLoader {
                 continue;
             }
 
+            String[] docxInfo = null;
+            try {
+                docxInfo = saveBuiltInDocxTemplate(folder, norm, tpl);
+            } catch (Exception e) {
+                log.warn("Failed to attach built-in DOCX template for {}/{}: {}", folder, norm, e.getMessage());
+            }
+
             RouteModel rm = em.find(RouteModel.class, id);
             if (rm != null && rm.getDeleteDate() == null) {
                 rm.setName(name)
@@ -166,6 +176,11 @@ public final class BuiltInWorkflowTemplateLoader {
                         .setRequireFiles(requireFiles)
                         .setFormFields(formFields != null ? formFields.toString() : null)
                         .setSteps(steps != null ? steps.toString() : "[]");
+                if (docxInfo != null) {
+                    rm.setDocxTemplateId(docxInfo[0])
+                            .setDocxTemplateName(docxInfo[1])
+                            .setDocxAppendHistory(true);
+                }
                 if (Strings.isNullOrEmpty(rm.getApiSlug()) && !Strings.isNullOrEmpty(apiSlug)) {
                     rm.setApiSlug(apiSlug);
                 }
@@ -181,6 +196,9 @@ public final class BuiltInWorkflowTemplateLoader {
                         .setApiSlug(apiSlug)
                         .setFormFields(formFields != null ? formFields.toString() : null)
                         .setSteps(steps != null ? steps.toString() : "[]")
+                        .setDocxTemplateId(docxInfo != null ? docxInfo[0] : null)
+                        .setDocxTemplateName(docxInfo != null ? docxInfo[1] : null)
+                        .setDocxAppendHistory(true)
                         .setCreateDate(new Date());
                 em.persist(rm);
                 ensureAcl(em, id, "administrators", PermType.READ, actorId);
@@ -192,6 +210,39 @@ public final class BuiltInWorkflowTemplateLoader {
             applied++;
         }
         return applied;
+    }
+
+    /**
+     * Resolves a static /workflows/{folder}/{locale}.docx resource if present; otherwise generates
+     * a clean A4 starter .docx from the localized JSON definition and saves it via WorkflowDocxTemplateService.
+     *
+     * @return 2-element array [templateUuid, fileName]
+     */
+    public static String[] saveBuiltInDocxTemplate(String folder, String locale, JsonObject tpl) throws Exception {
+        String safeFolder = folder == null ? "" : folder.trim();
+        String norm = normalizeLocale(locale);
+        String name = tpl != null ? tpl.getString("name", safeFolder) : safeFolder;
+        String safeFileBase = name.replaceAll("[\\\\/:*?\"<>|]", "_").trim();
+        if (safeFileBase.isEmpty()) safeFileBase = safeFolder;
+        String fileName = safeFileBase + "-" + norm + ".docx";
+
+        byte[] docxBytes;
+        String staticPath = "/workflows/" + safeFolder + "/" + norm + ".docx";
+        try (InputStream staticIn = BuiltInWorkflowTemplateLoader.class.getResourceAsStream(staticPath)) {
+            if (staticIn != null) {
+                docxBytes = staticIn.readAllBytes();
+            } else {
+                String fieldsJson = (tpl != null && tpl.containsKey("form_fields") && !tpl.isNull("form_fields"))
+                        ? tpl.getJsonArray("form_fields").toString() : "[]";
+                ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                new WorkflowDocxTemplateService().generateStarterDocx(name, fieldsJson, norm, baos);
+                docxBytes = baos.toByteArray();
+            }
+        }
+
+        WorkflowDocxTemplateService svc = new WorkflowDocxTemplateService();
+        String templateId = svc.saveTemplate(new ByteArrayInputStream(docxBytes), fileName);
+        return new String[]{templateId, fileName};
     }
 
     private static void ensureAcl(EntityManager em, String sourceId, String targetId, PermType perm, String actorId) {

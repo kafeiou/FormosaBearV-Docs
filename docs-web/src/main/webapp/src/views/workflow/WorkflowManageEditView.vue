@@ -44,6 +44,7 @@ import { getJobRankLabel, getOrgLevelLabel } from '@/utils/orgTree'
 import AclEdit from '@/components/AclEdit.vue'
 import UserTargetPicker, { type SelectedTarget } from '@/components/UserTargetPicker.vue'
 import WorkflowFormBuilder from '@/components/workflow/WorkflowFormBuilder.vue'
+import WorkflowDocxTemplatePanel from '@/components/workflow/WorkflowDocxTemplatePanel.vue'
 import WorkflowApiGuideDialog from '@/components/workflow/WorkflowApiGuideDialog.vue'
 
 const { t } = useI18n()
@@ -94,6 +95,9 @@ const form = reactive({
   webhook_url: '',
   webhook_secret: '',
   webhook_api_only: false,
+  docx_template_id: '',
+  docx_template_name: '',
+  docx_append_history: true,
 })
 
 const webhookEvents = reactive({
@@ -509,6 +513,9 @@ function applyModelData(m: Partial<RouteModelItem>) {
   form.webhook_url = m.webhook_url || ''
   form.webhook_secret = m.webhook_secret || ''
   form.webhook_api_only = Boolean(m.webhook_api_only)
+  form.docx_template_id = m.docx_template_id || ''
+  form.docx_template_name = m.docx_template_name || ''
+  form.docx_append_history = m.docx_append_history !== false
 
   const evList: string[] = Array.isArray(m.webhook_events)
     ? m.webhook_events
@@ -766,6 +773,9 @@ async function handleSave() {
       webhook_secret: form.webhook_secret.trim(),
       webhook_events: selectedEvents.join(','),
       webhook_api_only: form.webhook_api_only,
+      docx_append_history: form.docx_append_history,
+      builtin_docx_folder: !isEdit.value ? draftPreview.value?.builtin_docx_folder : undefined,
+      builtin_docx_locale: !isEdit.value ? draftPreview.value?.builtin_docx_locale : undefined,
     }
 
     if (isEdit.value) {
@@ -1066,6 +1076,18 @@ onMounted(() => {
           v-model="mainFormFields"
           :allow-summary="true"
           :allow-stage-permissions="true"
+          :steps="steps"
+        />
+      </div>
+
+      <!-- 2b. Optional DOCX Blank Form Template -->
+      <div class="wf-card">
+        <WorkflowDocxTemplatePanel
+          :model-id="isEdit ? modelId : null"
+          v-model:template-id="form.docx_template_id"
+          v-model:template-name="form.docx_template_name"
+          v-model:append-history="form.docx_append_history"
+          :form-fields="mainFormFields"
           :steps="steps"
         />
       </div>

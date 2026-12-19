@@ -1,4 +1,4 @@
-[ English ](WORKFLOW_API_GUIDE.md) | [ 繁體中文 ](WORKFLOW_API_GUIDE.zh-TW.md)
+[ English ](WORKFLOW_API_GUIDE.md) | [ 繁體中文 ](WORKFLOW_API_GUIDE.zh-TW.md) | **設計期匯入規格：**[工作流程 JSON 規格書](WORKFLOW_JSON_GUIDE.zh-TW.md)
 
 # 工作流程資料存取指南（REST API 與資料庫 SQL）
 
