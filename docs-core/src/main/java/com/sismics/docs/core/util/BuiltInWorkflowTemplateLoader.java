@@ -219,8 +219,13 @@ public final class BuiltInWorkflowTemplateLoader {
      * @return 2-element array [templateUuid, fileName]
      */
     public static String[] saveBuiltInDocxTemplate(String folder, String locale, JsonObject tpl) throws Exception {
-        String safeFolder = folder == null ? "" : folder.trim();
-        String norm = normalizeLocale(locale);
+        String rawFolder = folder == null ? "" : folder.trim();
+        int folderIdx = TEMPLATE_FOLDERS.indexOf(rawFolder);
+        if (folderIdx < 0) {
+            throw new IllegalArgumentException("Invalid built-in workflow folder: " + rawFolder);
+        }
+        String safeFolder = TEMPLATE_FOLDERS.get(folderIdx);
+        String norm = sanitizeLocaleForTemplatePath(locale);
         String name = tpl != null ? tpl.getString("name", safeFolder) : safeFolder;
         String safeFileBase = name.replaceAll("[\\\\/:*?\"<>|]", "_").trim();
         if (safeFileBase.isEmpty()) safeFileBase = safeFolder;
